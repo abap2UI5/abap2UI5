@@ -14,16 +14,10 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
     " methods this repository uses. Editing it here is the normal way to work:
     " add or change methods directly, the master catalog harvests them back.
     "
-    " The trim is NOT driven by the core engine alone. The symbols marked
-    " `FROZEN-ONLY` below have no caller in src/00 - src/02; they survive
-    " purely because the frozen legacy classes (z2ui5_cl_xml_view, the
-    " built-in popups) still call them - this repository's src/99 until
-    " 2026-11-17, the extension repository's since, compiled against this
-    " class. They are not dead code and must not be trimmed away while an
-    " installation can have those classes next to a release, but they are
-    " also not part of the framework's own utility surface: when the
-    " extension stops calling them, every FROZEN-ONLY symbol goes. Do not
-    " build new callers on them.
+    " The trim is driven by the core alone: a public method without a
+    " caller in src/00 - src/02 goes (npm run check:frozen-only). What the
+    " legacy classes of the extension repository need they call on
+    " z2ui5_cl_util there, which holds the original (2026-11-28).
     CONSTANTS:
       BEGIN OF cs_ui5_msg_type,
         e TYPE string VALUE `Error` ##NO_TEXT,
@@ -42,9 +36,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
     CLASS-DATA cv_char_util_cr_lf          TYPE c LENGTH 2 READ-ONLY.
 
     CLASS-DATA cv_char_util_horizontal_tab TYPE c LENGTH 1 READ-ONLY.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-DATA cv_format_e_xml_attr        TYPE i          READ-ONLY.
 
     " RTTI type-kind / kind / visibility constants, so callers can branch on
     " stored type_kind/kind fields without referencing cl_abap_typedescr /
@@ -215,23 +206,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
       RETURNING
         VALUE(result) TYPE ty_t_msg.
 
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS rtti_get_data_element_text_l
-      IMPORTING
-        !val          TYPE any
-      RETURNING
-        VALUE(result) TYPE string.
-
-    " Extracts the DDIC data element name (`\TYPE=...` part of the absolute
-    " name) from a component's elementary type, so callers do not reference
-    " cl_abap_elemdescr directly.
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS rtti_get_ddic_type_name
-      IMPORTING
-        type          TYPE REF TO cl_abap_datadescr
-      RETURNING
-        VALUE(result) TYPE string.
-
     " Thin wrappers around cl_abap_typedescr=>describe_by_data(_ref), so the
     " RTTI describe calls live in one place. Return cl_abap_typedescr, which
     " already carries type_kind / kind / absolute_name.
@@ -318,33 +292,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         val           TYPE REF TO data
       RETURNING
         VALUE(result) TYPE abap_bool.
-
-    TYPES:
-      BEGIN OF ty_s_sel_tab_type,
-        tabledescr       TYPE REF TO cl_abap_tabledescr,
-        check_table_line TYPE abap_bool,
-      END OF ty_s_sel_tab_type.
-
-    " Builds a working table type from the line type of the source table. If
-    " the source line is elementary it is wrapped into a `TAB_LINE` component
-    " (check_table_line reports whether that happened). By default no extra
-    " column is added; when add_sel_field = abap_true an additional boolean
-    " flag column named sel_field_name (default `ZZSELKZ`) is inserted.
-    " Keeps the dynamic RTTI type construction (describe_by_data / create) in
-    " one place so it can be ported once for non-ABAP runtimes.
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    " `ir_tab` keeps its Hungarian name against the `val` convention used by
-    " the rest of this class: z2ui5_cl_pop_to_select (the extension
-    " repository, src/99/02 here until 2026-11-17) passes it as a NAMED
-    " argument, and that class is frozen, so renaming the parameter would
-    " break code this repository does not hold. It goes with the symbol.
-    CLASS-METHODS rtti_create_sel_tab_type
-      IMPORTING
-        ir_tab         TYPE REF TO data
-        add_sel_field  TYPE abap_bool DEFAULT abap_false
-        sel_field_name TYPE clike     DEFAULT `ZZSELKZ`
-      RETURNING
-        VALUE(result)  TYPE ty_s_sel_tab_type.
 
     " depth guards the mutual recursion between these two (an include whose
     " expansion reaches itself would otherwise be an unbounded stack) - same
@@ -449,20 +396,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         VALUE(result) TYPE string
       RAISING
         cx_xslt_serialization_error.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS boolean_check_by_data
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE abap_bool.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS boolean_abap_2_json
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE string.
 
     CLASS-METHODS c_trim_upper
       IMPORTING
@@ -723,88 +656,17 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
       RETURNING
         VALUE(result) TYPE abap_bool.
 
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS boolean_check_by_name
-      IMPORTING
-        val           TYPE string
-      RETURNING
-        VALUE(result) TYPE abap_bool.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS filter_get_token_t_by_range_t
-      IMPORTING
-        val           TYPE ANY TABLE
-      RETURNING
-        VALUE(result) TYPE ty_t_token ##NEEDED.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS filter_get_token_range_mapping
-      RETURNING
-        VALUE(result) TYPE ty_t_name_value.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS itab_corresponding
-      IMPORTING
-        val  TYPE STANDARD TABLE
-      CHANGING
-        !tab TYPE STANDARD TABLE.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS itab_filter_by_val
-      IMPORTING
-        val         TYPE clike
-        fields      TYPE string_table OPTIONAL
-        ignore_case TYPE abap_bool DEFAULT abap_false
-      CHANGING
-        !tab        TYPE STANDARD TABLE.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS itab_get_by_struc
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE ty_t_name_value.
-
     CLASS-METHODS conv_copy_ref_data
       IMPORTING
         !from         TYPE any
       RETURNING
         VALUE(result) TYPE REF TO data.
 
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS conv_get_xstring_by_data_uri
-      IMPORTING
-        val           TYPE clike
-      RETURNING
-        VALUE(result) TYPE xstring.
-
     CLASS-METHODS rtti_check_clike
       IMPORTING
         val           TYPE any
       RETURNING
         VALUE(result) TYPE abap_bool.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS rtti_check_table
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE abap_bool.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS rtti_check_structure
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE abap_bool.
-
-    TYPES:
-      BEGIN OF ty_s_data_element_text,
-        header TYPE string,
-        short  TYPE string,
-        medium TYPE string,
-        long   TYPE string,
-      END OF ty_s_data_element_text.
 
     TYPES:
       BEGIN OF ty_s_class_descr,
@@ -855,27 +717,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS rtti_get_data_element_texts
-      IMPORTING
-        val           TYPE clike
-      RETURNING
-        VALUE(result) TYPE ty_s_data_element_text.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS conv_decode_x_base64
-      IMPORTING
-        val           TYPE string
-      RETURNING
-        VALUE(result) TYPE xstring.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS conv_encode_x_base64
-      IMPORTING
-        val           TYPE xstring
-      RETURNING
-        VALUE(result) TYPE string.
-
     " c_escape_xml and z2ui5_cl_ui5_util_json_fl=>escape_controls build
     " their control-character sets with it, and z2ui5_cl_ui5_util_http
     " decodes a response body without a charset as UTF-8 through it
@@ -885,10 +726,8 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
-    " back in the utility surface since 2026-09 - it used to carry the
-    " frozen-only marker (no framework caller, kept for src/99), but the
-    " GET-shell ETag hashes the UTF-8 bytes of its cache key, so the
-    " framework itself calls this again: see hash_checksum
+    " the GET-shell ETag hashes the UTF-8 bytes of its cache key: see
+    " hash_checksum
     CLASS-METHODS conv_get_xstring_by_string
       IMPORTING
         val           TYPE string
@@ -912,18 +751,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
     CLASS-METHODS rtti_check_printable
       IMPORTING
         val           TYPE any
-      RETURNING
-        VALUE(result) TYPE abap_bool.
-
-    " abap_true when one component of a row holds the search text - the
-    " per-field half of itab_filter_by_val. A component that is not printable
-    " (a table of children, a reference) holds no text and answers false
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS itab_filter_check_field
-      IMPORTING
-        field         TYPE any
-        search        TYPE string
-        ignore_case   TYPE abap_bool
       RETURNING
         VALUE(result) TYPE abap_bool.
 
@@ -956,16 +783,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
 
   PRIVATE SECTION.
 
-    " a token template of filter_get_token_range_mapping with {LOW} and
-    " {HIGH} filled in as written
-    CLASS-METHODS filter_token_fill
-      IMPORTING
-        template      TYPE string
-        low           TYPE string
-        high          TYPE string
-      RETURNING
-        VALUE(result) TYPE string.
-
     CLASS-METHODS rtti_get_class_descr_on_cloud
       IMPORTING
         classname     TYPE clike
@@ -980,15 +797,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         !time         TYPE timestampl
       RETURNING
         VALUE(result) TYPE ty_p_seconds.
-
-    TYPES:
-      BEGIN OF ty_s_bool_cache,
-        typedescr TYPE REF TO cl_abap_typedescr,
-        is_bool   TYPE abap_bool,
-      END OF ty_s_bool_cache.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-DATA mt_bool_cache TYPE HASHED TABLE OF ty_s_bool_cache WITH UNIQUE KEY typedescr.
 
     TYPES:
       BEGIN OF ty_s_attri_cache,
@@ -1089,22 +897,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         read_description TYPE abap_bool DEFAULT abap_false
       RETURNING
         VALUE(result)    TYPE ty_t_classes.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS rtti_get_dtel_texts_by_ddic
-      IMPORTING
-        name        TYPE string
-      EXPORTING
-        texts       TYPE ty_s_data_element_text
-        do_fallback TYPE abap_bool.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS rtti_get_dtel_texts_by_xco
-      IMPORTING
-        name        TYPE string
-      EXPORTING
-        texts       TYPE ty_s_data_element_text
-        do_fallback TYPE abap_bool.
 
 
     CLASS-METHODS msg_map
@@ -1380,7 +1172,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     cv_char_util_newline        = cl_abap_char_utilities=>newline.
     cv_char_util_cr_lf          = cl_abap_char_utilities=>cr_lf.
     cv_char_util_horizontal_tab = cl_abap_char_utilities=>horizontal_tab.
-    cv_format_e_xml_attr        = cl_abap_format=>e_xml_attr.
 
     cv_typedescr_typekind_table      = cl_abap_typedescr=>typekind_table.
     cv_typedescr_typekind_dref       = cl_abap_typedescr=>typekind_dref.
@@ -1402,62 +1193,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
   METHOD db_rollback.
 
     ROLLBACK WORK.
-
-  ENDMETHOD.
-
-  METHOD boolean_abap_2_json.
-
-    IF boolean_check_by_data( val ).
-      result = COND #( WHEN val = abap_true THEN `true` ELSE `false` ).
-    ELSE.
-      result = val.
-    ENDIF.
-
-  ENDMETHOD.
-
-  METHOD boolean_check_by_data.
-
-    TRY.
-        DATA(lo_descr) = cl_abap_elemdescr=>describe_by_data( val ).
-
-        " all supported boolean types are character-like flags, this check
-        " filters out every other type before the cache lookup
-        IF lo_descr->type_kind <> cl_abap_typedescr=>typekind_char.
-          RETURN.
-        ENDIF.
-
-        " type descriptors are singletons, so the reference identifies the
-        " type without converting/hashing the absolute name on every call
-        READ TABLE mt_bool_cache REFERENCE INTO DATA(lr_cache)
-             WITH TABLE KEY typedescr = lo_descr.
-        IF sy-subrc = 0.
-          result = lr_cache->is_bool.
-          RETURN.
-        ENDIF.
-
-        result = boolean_check_by_name( lo_descr->get_relative_name( ) ).
-
-        INSERT VALUE #( typedescr = lo_descr is_bool = result ) INTO TABLE mt_bool_cache.
-
-      CATCH cx_root ##NO_HANDLER.
-    ENDTRY.
-
-  ENDMETHOD.
-
-  METHOD boolean_check_by_name.
-
-    CASE val.
-      WHEN `ABAP_BOOL`
-          OR `XSDBOOLEAN`
-          OR `FLAG`
-          OR `XFLAG`
-          OR `XFELD`
-          OR `ABAP_BOOLEAN`
-          OR `WDY_BOOLEAN`
-          OR `BOOLE_D`
-          OR `OS_BOOLEAN`.
-        result = abap_true.
-    ENDCASE.
 
   ENDMETHOD.
 
@@ -1522,23 +1257,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD conv_get_xstring_by_data_uri.
-
-    DATA lv_metadata TYPE string ##NEEDED.
-    DATA lv_base64   TYPE string.
-
-    IF val CS `,`.
-      SPLIT val AT `,` INTO lv_metadata lv_base64.
-    ELSE.
-      " a bare base64 payload, without the `data:...;base64,` prefix - the
-      " SPLIT put the whole value into the metadata half and the payload
-      " decoded to an empty xstring without a word
-      lv_base64 = val.
-    ENDIF.
-    result = conv_decode_x_base64( lv_base64 ).
-
-  ENDMETHOD.
-
   METHOD c_trim.
 
     result = val.
@@ -1570,199 +1288,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
   METHOD c_trim_upper.
 
     result = to_upper( c_trim( val ) ).
-
-  ENDMETHOD.
-
-  METHOD filter_get_token_range_mapping.
-
-    result = VALUE #( (   n = `EQ`      v = `={LOW}` )
-                      (   n = `LT`      v = `<{LOW}` )
-                      (   n = `LE`      v = `<={LOW}` )
-                      (   n = `GT`      v = `>{LOW}` )
-                      (   n = `GE`      v = `>={LOW}` )
-                      (   n = `CP`      v = `*{LOW}*` )
-                      (   n = `BT`      v = `{LOW}...{HIGH}` )
-                      (   n = `NB`      v = `!({LOW}...{HIGH})` )
-                      (   n = `NE`      v = `!(={LOW})` )
-                      (   n = `NP`      v = `!(*{LOW}*)` )
-                      (   n = `!<leer>` v = `!(<leer>)` )
-                      (   n = `<leer>`  v = `<leer>` ) ).
-
-  ENDMETHOD.
-
-  METHOD filter_get_token_t_by_range_t.
-
-    DATA(lt_mapping) = filter_get_token_range_mapping( ).
-
-    DATA lt_tab TYPE ty_t_range.
-
-    itab_corresponding( EXPORTING val = val
-                        CHANGING  tab = lt_tab ).
-
-    " LOW / HIGH again from the source row, through data_get_string: the
-    " move into the string fields above wrote a number the way a MOVE does
-    " - sign behind it and padded (`5- `), so a select-option on an integer
-    " field showed `=42 ` and `5-...10 `
-    " UNASSIGN + IS ASSIGNED, not sy-subrc, in the loop (#1937)
-    FIELD-SYMBOLS <lt_source> TYPE ANY TABLE.
-    FIELD-SYMBOLS <ls_range>  TYPE ty_s_range.
-    FIELD-SYMBOLS <lv_part>   TYPE any.
-    ASSIGN val TO <lt_source>.
-    IF <lt_source> IS ASSIGNED.
-      DATA(lv_index) = 0.
-      LOOP AT <lt_source> ASSIGNING FIELD-SYMBOL(<ls_source>).
-        lv_index = lv_index + 1.
-        UNASSIGN <ls_range>.
-        ASSIGN lt_tab[ lv_index ] TO <ls_range>.
-        IF <ls_range> IS NOT ASSIGNED.
-          EXIT.
-        ENDIF.
-        UNASSIGN <lv_part>.
-        ASSIGN COMPONENT `LOW` OF STRUCTURE <ls_source> TO <lv_part>.
-        IF <lv_part> IS ASSIGNED.
-          <ls_range>-low = data_get_string( <lv_part> ).
-        ENDIF.
-        UNASSIGN <lv_part>.
-        ASSIGN COMPONENT `HIGH` OF STRUCTURE <ls_source> TO <lv_part>.
-        IF <lv_part> IS ASSIGNED.
-          <ls_range>-high = data_get_string( <lv_part> ).
-        ENDIF.
-      ENDLOOP.
-    ENDIF.
-
-    LOOP AT lt_tab REFERENCE INTO DATA(lr_row).
-
-      " an option the mapping does not know - initial (a row appended with
-      " sign and low only) or lower-case - used to raise a raw
-      " CX_SY_ITAB_LINE_NOT_FOUND out of the whole call; it renders as the
-      " equality token, which is what a range row without an option means
-      DATA lv_option TYPE string.
-      DATA lv_value  TYPE string.
-      lv_option = to_upper( lr_row->option ).
-      lv_value = VALUE #( lt_mapping[ n = lv_option ]-v OPTIONAL ). "#EC CI_SORTSEQ
-      IF lv_value IS INITIAL.
-        lv_value = lt_mapping[ n = `EQ` ]-v. "#EC CI_SORTSEQ
-      ENDIF.
-      IF ( lv_option = `CP` OR lv_option = `NP` ) AND lr_row->low CA `*`.
-        " LOW is a pattern already - wrapping it in the template's asterisks
-        " would turn `abc*` into `*abc**`
-        lv_value = COND #( WHEN lv_option = `CP` THEN lr_row->low
-                           ELSE |!({ lr_row->low })| ).
-      ELSE.
-        lv_value = filter_token_fill( template = lv_value
-                                      low      = lr_row->low
-                                      high     = lr_row->high ).
-      ENDIF.
-
-      " an excluding row must not render like its including twin - negate the
-      " token so the MultiInput shows the filter's real meaning
-      IF lr_row->sign = `E`.
-        lv_value = |!({ lv_value })|.
-      ENDIF.
-
-      INSERT VALUE #( key      = lv_value
-                      text     = lv_value
-                      visible  = abap_true
-                      editable = abap_true ) INTO TABLE result.
-    ENDLOOP.
-
-  ENDMETHOD.
-
-  METHOD filter_token_fill.
-
-    " built by concatenation, not REPLACE ... WITH: LOW and HIGH are data,
-    " and the transpiled runtime reads a WITH text like a regex replacement
-    " ( `$&`, `$$`, `\{` change - backlog item runtime-replace-with-literal ).
-    " HIGH first: a LOW that spells `{HIGH}` is then never substituted a
-    " second time ( {LOW} stands before {HIGH} in every template )
-    DATA lv_off  TYPE i.
-    DATA lv_rest TYPE i.
-
-    result = template.
-    lv_off = find( val = result
-                   sub = `{HIGH}` ).
-    IF lv_off >= 0.
-      lv_rest = lv_off + 6.
-      result = substring( val = result
-                          len = lv_off ) && high && substring( val = result
-                                                               off = lv_rest ).
-    ENDIF.
-    lv_off = find( val = result
-                   sub = `{LOW}` ).
-    IF lv_off >= 0.
-      lv_rest = lv_off + 5.
-      result = substring( val = result
-                          len = lv_off ) && low && substring( val = result
-                                                              off = lv_rest ).
-    ENDIF.
-
-  ENDMETHOD.
-
-  METHOD itab_filter_by_val.
-    " TRANSPILER NOTE: ABAP CS is always case-insensitive, so the two match
-    " branches below differ deliberately: ignore_case = abap_true uses
-    " to_upper + CS (JS: toLowerCase().includes(toLowerCase())), the default
-    " uses find( ) for a genuinely case-sensitive match (JS: plain includes()).
-    FIELD-SYMBOLS <row>   TYPE any.
-    FIELD-SYMBOLS <field> TYPE any.
-
-    DATA(lv_search) = COND string( WHEN ignore_case = abap_true
-                                   THEN to_upper( val )
-                                   ELSE val ).
-    " an empty search is no filter: every row stays. Said here rather than
-    " left to the match below - whether find( ) or CS reports a hit for an
-    " empty substring is not something to build on, and a row with nothing
-    " printable in it (only a table of children, only a reference) matched
-    " nothing and was deleted
-    IF lv_search IS INITIAL.
-      RETURN.
-    ENDIF.
-    DATA(lv_field_count) = lines( fields ).
-
-    LOOP AT tab ASSIGNING <row>.
-
-      DATA(lv_tabix) = sy-tabix.
-      DATA(lv_check_found) = abap_false.
-      DATA(lv_index) = 1.
-      DO.
-        IF fields IS INITIAL.
-          ASSIGN COMPONENT lv_index OF STRUCTURE <row> TO <field>.
-          IF sy-subrc <> 0.
-            IF lv_index = 1.
-              " elementary line type (e.g. string_table) has no components -
-              " match against the whole line instead of deleting every row
-              ASSIGN <row> TO <field>.
-            ELSE.
-              EXIT.
-            ENDIF.
-          ENDIF.
-        ELSE.
-          IF lv_index > lv_field_count.
-            EXIT.
-          ENDIF.
-          DATA(lv_name) = fields[ lv_index ].
-          ASSIGN COMPONENT lv_name OF STRUCTURE <row> TO <field>.
-          IF sy-subrc <> 0.
-            lv_index = lv_index + 1.
-            CONTINUE.
-          ENDIF.
-        ENDIF.
-
-        IF itab_filter_check_field( field       = <field>
-                                    search      = lv_search
-                                    ignore_case = ignore_case ) = abap_true.
-          lv_check_found = abap_true.
-          EXIT.
-        ENDIF.
-
-        lv_index = lv_index + 1.
-      ENDDO.
-
-      IF lv_check_found = abap_false.
-        DELETE tab INDEX lv_tabix.
-      ENDIF.
-
-    ENDLOOP.
 
   ENDMETHOD.
 
@@ -2398,52 +1923,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD itab_corresponding.
-
-    FIELD-SYMBOLS <row_in>  TYPE any.
-    FIELD-SYMBOLS <row_out> TYPE any.
-
-    LOOP AT val ASSIGNING <row_in>.
-      INSERT INITIAL LINE INTO TABLE tab ASSIGNING <row_out>.
-      MOVE-CORRESPONDING <row_in> TO <row_out>.
-    ENDLOOP.
-
-  ENDMETHOD.
-
-  METHOD itab_get_by_struc.
-
-    DATA(lt_attri) = rtti_get_t_attri_by_any( val ).
-    LOOP AT lt_attri REFERENCE INTO DATA(lr_attri).
-
-      ASSIGN COMPONENT lr_attri->name OF STRUCTURE val TO FIELD-SYMBOL(<component>).
-      IF sy-subrc <> 0.
-        CONTINUE.
-      ENDIF.
-
-      CASE rtti_get_type_kind( <component> ).
-
-        " skip components that cannot be moved into the string value: tables,
-        " nested structures and references would raise an unhandled move
-        " error at runtime
-        WHEN cl_abap_typedescr=>typekind_table OR
-             cl_abap_typedescr=>typekind_struct1 OR
-             cl_abap_typedescr=>typekind_struct2 OR
-             cl_abap_typedescr=>typekind_dref OR
-             cl_abap_typedescr=>typekind_oref.
-
-        WHEN OTHERS.
-          " through data_get_string, not a plain MOVE: that writes the sign
-          " BEHIND a number, so -5 read `5-` and a packed -12.50 `12.50-`
-          INSERT VALUE #(
-            n = lr_attri->name
-            v = data_get_string( <component> )
-            ) INTO TABLE result.
-      ENDCASE.
-
-    ENDLOOP.
-
-  ENDMETHOD.
-
   METHOD msg_get_t.
 
     result = msg_get_internal( val ).
@@ -2466,29 +1945,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
           cl_abap_datadescr=>typekind_time.
         result = abap_true.
     ENDCASE.
-
-  ENDMETHOD.
-
-  METHOD itab_filter_check_field.
-
-    " a table, a deep structure or a reference cannot go into a string
-    " template - with no field list every component is visited, and a
-    " master-detail row (a table of children inside the row) dumped the
-    " whole filter. Such a component holds no text to match
-    IF rtti_check_printable( field ) = abap_false.
-      RETURN.
-    ENDIF.
-
-    DATA(lv_value) = |{ field }|.
-    IF ignore_case = abap_true.
-      lv_value = to_upper( lv_value ).
-      IF lv_value CS search.
-        result = abap_true.
-      ENDIF.
-    ELSEIF find( val = lv_value
-                 sub = search ) >= 0.
-      result = abap_true.
-    ENDIF.
 
   ENDMETHOD.
 
@@ -2754,19 +2210,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD rtti_get_data_element_text_l.
-
-    result = rtti_get_data_element_texts( val )-long.
-
-  ENDMETHOD.
-
-  METHOD rtti_get_ddic_type_name.
-
-    result = substring_after( val = CAST cl_abap_elemdescr( type )->absolute_name
-                              sub = `\TYPE=` ).
-
-  ENDMETHOD.
-
   METHOD rtti_get_typedescr_by_data_ref.
 
     " REFERENCE_IS_INITIAL - see rtti_get_t_attri_by_oref
@@ -3010,79 +2453,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
   METHOD rtti_get_typedescr_by_data.
 
     result = cl_abap_typedescr=>describe_by_data( val ).
-
-  ENDMETHOD.
-
-  METHOD rtti_create_sel_tab_type.
-
-    DATA lt_comp TYPE cl_abap_structdescr=>component_table.
-
-    FIELD-SYMBOLS <tab> TYPE ANY TABLE.
-
-    " an unbound reference left <tab> unassigned and describe_by_data dumped
-    " with GETWA_NOT_ASSIGNED; a reference to a scalar failed the cast below.
-    " Both are the caller's mistake and answer as the framework's exception
-    IF ir_tab IS NOT BOUND.
-      RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
-        EXPORTING
-          val = `RTTI_CREATE_SEL_TAB_TYPE: no table reference supplied`.
-    ENDIF.
-    ASSIGN ir_tab->* TO <tab>.
-
-    DATA lo_table TYPE REF TO cl_abap_tabledescr.
-    TRY.
-        lo_table = CAST cl_abap_tabledescr( cl_abap_typedescr=>describe_by_data( <tab> ) ).
-      CATCH cx_root INTO DATA(lx_cast).
-        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
-          EXPORTING
-            val = lx_cast.
-    ENDTRY.
-
-    " decide the line kind by RTTI instead of by a failing cast: the CATCH
-    " branch cast to cl_abap_elemdescr sat outside any TRY, so a table whose
-    " line is itself a table or a reference raised CX_SY_MOVE_CAST_ERROR
-    DATA(lo_line) = lo_table->get_table_line_type( ).
-    CASE lo_line->kind.
-      WHEN cv_typedescr_kind_struct.
-        DATA(lo_struct) = CAST cl_abap_structdescr( lo_line ).
-        lt_comp = lo_struct->get_components( ).
-      WHEN cv_typedescr_kind_elem.
-        result-check_table_line = abap_true.
-        DATA(lo_elem) = CAST cl_abap_elemdescr( lo_line ).
-        INSERT VALUE #( name = `TAB_LINE`
-                        type = lo_elem ) INTO TABLE lt_comp.
-      WHEN OTHERS.
-        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
-          EXPORTING
-            val = `RTTI_CREATE_SEL_TAB_TYPE: a table of tables or references has no selectable line`.
-    ENDCASE.
-
-    IF add_sel_field = abap_true
-        AND NOT line_exists( lt_comp[ name = sel_field_name ] ). "#EC CI_SORTSEQ
-      DATA(lo_type_bool) = cl_abap_typedescr=>describe_by_name( `ABAP_BOOL` ).
-      INSERT VALUE #( name = sel_field_name
-                      type = CAST #( lo_type_bool ) ) INTO TABLE lt_comp.
-    ENDIF.
-
-    DATA(lo_line_type) = cl_abap_structdescr=>create( lt_comp ).
-    result-tabledescr = cl_abap_tabledescr=>create( lo_line_type ).
-
-  ENDMETHOD.
-
-  METHOD rtti_check_table.
-
-    result = xsdbool( rtti_get_type_kind( val ) = cl_abap_typedescr=>typekind_table ).
-
-  ENDMETHOD.
-
-  METHOD rtti_check_structure.
-
-    TRY.
-        DATA(lo_type) = cl_abap_typedescr=>describe_by_data( val ).
-        result = xsdbool( lo_type->kind = cl_abap_typedescr=>kind_struct ).
-      CATCH cx_root.
-        result = abap_false.
-    ENDTRY.
 
   ENDMETHOD.
 
@@ -3890,81 +3260,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD conv_decode_x_base64.
-    DATA lv_web_http_name TYPE c LENGTH 19.
-    DATA classname        TYPE c LENGTH 15.
-    DATA lx_first         TYPE REF TO cx_root.
-
-    TRY.
-
-        lv_web_http_name = `CL_WEB_HTTP_UTILITY`.
-        CALL METHOD (lv_web_http_name)=>(`DECODE_X_BASE64`)
-          EXPORTING
-            encoded = val
-          RECEIVING
-            decoded = result.
-        RETURN.
-
-      CATCH cx_root INTO lx_first ##NO_HANDLER.
-        " the cause is chained below if the classic API fails too - the
-        " two-TRY shape of conv_get_string_by_xstring, reasoning there
-    ENDTRY.
-
-    TRY.
-
-        classname = `CL_HTTP_UTILITY`.
-        CALL METHOD (classname)=>(`DECODE_X_BASE64`)
-          EXPORTING
-            encoded = val
-          RECEIVING
-            decoded = result.
-
-      CATCH cx_root.
-        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
-          EXPORTING
-            val      = `UNSUPPORTED_BASE64_API - neither CL_WEB_HTTP_UTILITY nor CL_HTTP_UTILITY could decode here`
-            previous = lx_first.
-    ENDTRY.
-
-  ENDMETHOD.
-
-  METHOD conv_encode_x_base64.
-    DATA lv_web_http_name TYPE c LENGTH 19.
-    DATA classname        TYPE c LENGTH 15.
-    DATA lx_first         TYPE REF TO cx_root.
-
-    TRY.
-
-        lv_web_http_name = `CL_WEB_HTTP_UTILITY`.
-        CALL METHOD (lv_web_http_name)=>(`ENCODE_X_BASE64`)
-          EXPORTING
-            unencoded = val
-          RECEIVING
-            encoded   = result.
-        RETURN.
-
-      CATCH cx_root INTO lx_first ##NO_HANDLER.
-        " see conv_decode_x_base64
-    ENDTRY.
-
-    TRY.
-
-        classname = `CL_HTTP_UTILITY`.
-        CALL METHOD (classname)=>(`ENCODE_X_BASE64`)
-          EXPORTING
-            unencoded = val
-          RECEIVING
-            encoded   = result.
-
-      CATCH cx_root.
-        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
-          EXPORTING
-            val      = `UNSUPPORTED_BASE64_API - neither CL_WEB_HTTP_UTILITY nor CL_HTTP_UTILITY could encode here`
-            previous = lx_first.
-    ENDTRY.
-
-  ENDMETHOD.
-
   METHOD conv_get_string_by_xstring.
 
     DATA lv_invalid TYPE abap_bool.
@@ -4301,164 +3596,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
         ls_class
         INTO TABLE result.
     ENDLOOP.
-
-  ENDMETHOD.
-
-  METHOD rtti_get_data_element_texts.
-
-    DATA data_element_name TYPE string.
-    DATA lv_do_fallback    TYPE abap_bool.
-
-    data_element_name = val.
-
-    TRY.
-        rtti_get_dtel_texts_by_ddic( EXPORTING name        = data_element_name
-                                     IMPORTING texts       = result
-                                               do_fallback = lv_do_fallback ).
-      CATCH cx_root.
-        rtti_get_dtel_texts_by_xco( EXPORTING name        = data_element_name
-                                    IMPORTING texts       = result
-                                              do_fallback = lv_do_fallback ).
-    ENDTRY.
-
-    IF lv_do_fallback = abap_true AND result IS INITIAL.
-      result-header = val.
-      result-long = val.
-      result-medium = val.
-      result-short = val.
-    ENDIF.
-
-  ENDMETHOD.
-
-  METHOD rtti_get_dtel_texts_by_ddic.
-
-    DATA ddic_ref TYPE REF TO data.
-    DATA: BEGIN OF ddic,
-            reptext   TYPE string,
-            scrtext_s TYPE string,
-            scrtext_m TYPE string,
-            scrtext_l TYPE string,
-          END OF ddic.
-    DATA struct_descr TYPE REF TO cl_abap_structdescr.
-    FIELD-SYMBOLS <ddic> TYPE data.
-    DATA lo_typedescr TYPE REF TO cl_abap_typedescr.
-
-    CLEAR texts.
-    do_fallback = abap_false.
-
-    cl_abap_typedescr=>describe_by_name( `T100` ).
-
-    struct_descr ?= cl_abap_structdescr=>describe_by_name( `DFIES` ).
-
-    CREATE DATA ddic_ref TYPE HANDLE struct_descr.
-
-    " IS ASSIGNED, not sy-subrc, and a RETURN rather than an ASSERT: the
-    " symbol is the unassign_data shape (#1937), and an ASSERTION_FAILED
-    " here is a short dump the caller's own TRY cannot take - so the XCO
-    " fallback it exists for would never run. The two branches below answer
-    " a failure the same way
-    ASSIGN ddic_ref->* TO <ddic>.
-    IF <ddic> IS NOT ASSIGNED.
-      RETURN.
-    ENDIF.
-
-    cl_abap_elemdescr=>describe_by_name( EXPORTING  p_name     = name
-                                         RECEIVING p_descr_ref = lo_typedescr
-                                         EXCEPTIONS OTHERS     = 1 ).
-    IF sy-subrc <> 0.
-      RETURN.
-    ENDIF.
-
-    CALL METHOD lo_typedescr->(`GET_DDIC_FIELD`)
-      RECEIVING
-        p_flddescr   = <ddic>
-      EXCEPTIONS
-        not_found    = 1
-        no_ddic_type = 2
-        OTHERS       = 3.
-    IF sy-subrc <> 0.
-      RETURN.
-    ENDIF.
-
-    MOVE-CORRESPONDING <ddic> TO ddic.
-    texts-header = ddic-reptext.
-    texts-short  = ddic-scrtext_s.
-    texts-medium = ddic-scrtext_m.
-    texts-long   = ddic-scrtext_l.
-    do_fallback  = abap_true.
-
-  ENDMETHOD.
-
-  METHOD rtti_get_dtel_texts_by_xco.
-
-    DATA data_element TYPE REF TO object.
-    DATA content      TYPE REF TO object.
-    DATA exists       TYPE abap_bool.
-    DATA lv_xco_cp_abap_dictionary TYPE string.
-    " A dynamic call checks its actual parameters against the formal ones at
-    " runtime and converts nothing, so both sides are typed exactly as XCO
-    " declares them. The name is sxco_ad_object_name (CHAR30), passed by
-    " reference - a string there raised CX_SY_DYN_CALL_ILLEGAL_TYPE. Each
-    " label is if_xco_dtel_content=>ts_field_label, a text (CHAR60) and its
-    " length (NUMC2) - received into a string, every one raised the same.
-    " Both ended in the CATCH below, so on ABAP Cloud every data element came
-    " back with empty texts (or its own name, as the caller's fallback). The
-    " shapes are written out because the XCO types exist on cloud only
-    DATA lv_name TYPE c LENGTH 30.
-    DATA: BEGIN OF ls_label,
-            text   TYPE c LENGTH 60,
-            length TYPE n LENGTH 2,
-          END OF ls_label.
-
-    CLEAR texts.
-    do_fallback = abap_false.
-
-    TRY.
-        lv_name = name.
-        lv_xco_cp_abap_dictionary = `XCO_CP_ABAP_DICTIONARY`.
-        CALL METHOD (lv_xco_cp_abap_dictionary)=>(`DATA_ELEMENT`)
-          EXPORTING
-            iv_name         = lv_name
-          RECEIVING
-            ro_data_element = data_element.
-
-        CALL METHOD data_element->(`IF_XCO_AD_DATA_ELEMENT~EXISTS`)
-          RECEIVING
-            rv_exists = exists.
-
-        IF exists = abap_false.
-          RETURN.
-        ENDIF.
-
-        CALL METHOD data_element->(`IF_XCO_AD_DATA_ELEMENT~CONTENT`)
-          RECEIVING
-            ro_content = content.
-
-        CALL METHOD content->(`IF_XCO_DTEL_CONTENT~GET_HEADING_FIELD_LABEL`)
-          RECEIVING
-            rs_heading_field_label = ls_label.
-        texts-header = ls_label-text.
-
-        CALL METHOD content->(`IF_XCO_DTEL_CONTENT~GET_SHORT_FIELD_LABEL`)
-          RECEIVING
-            rs_short_field_label = ls_label.
-        texts-short = ls_label-text.
-
-        CALL METHOD content->(`IF_XCO_DTEL_CONTENT~GET_MEDIUM_FIELD_LABEL`)
-          RECEIVING
-            rs_medium_field_label = ls_label.
-        texts-medium = ls_label-text.
-
-        CALL METHOD content->(`IF_XCO_DTEL_CONTENT~GET_LONG_FIELD_LABEL`)
-          RECEIVING
-            rs_long_field_label = ls_label.
-        texts-long = ls_label-text.
-
-        do_fallback = abap_true.
-
-      CATCH cx_root.
-        do_fallback = abap_true.
-    ENDTRY.
 
   ENDMETHOD.
 

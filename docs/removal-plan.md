@@ -36,6 +36,21 @@ later one, the deprecation issue linked from the `BREAKING:` line - is
 
 ## 0. Already done (do not re-litigate)
 
+- [x] **The language model seam and the guide class** removed on 2026-11-28
+      (maintainer decision, no deprecation release): `z2ui5_if_ui5_llm`,
+      `z2ui5_cx_ui5_llm`, `z2ui5_cl_ui5_llm` from `src/02`, and `src/01/05`
+      with the providers, the transport and the generated
+      `z2ui5_cl_ui5_llm_guide`. In a release since 1.150.0. What breaks: an
+      app that names one of them does not compile - it uses
+      abap2UI5-addons/abap-agent-runtime (`z2ui5_cl_agent_llm=>create( )`,
+      `z2ui5_if_agent_llm`) or a client of its own. Callers at removal, by
+      code search over the organisations: none in an addon or a sample;
+      `abap2UI5/linter` and `abap2UI5/app-template` name them in data and
+      prose, `abap2UI5/docs` on three pages - still owed there.
+- [x] **The `FROZEN-ONLY` symbols of `z2ui5_cl_ui5_util_context`** removed on
+      2026-11-28, with their tests - abap2UI5-ext calls its own
+      `z2ui5_cl_util` for them since the same day.
+
 - [x] `custom_mapper` and `custom_filter` of `z2ui5_if_client~_bind( )`
       removed on 2026-11-28 (maintainer decision). Both handed app code a
       reference into the mirrored AJSON library (`src/00/01`), a type this
@@ -426,8 +441,8 @@ breaking change for any downstream app that still references it.
       - Since 2026-11-25 they ship, with the rest of `src/99`, from
         [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext)
         (2026-11-17 to 2026-11-25 from abap2UI5/frontend, now retired).
-      - abap2UI5-ext reads nothing `FROZEN-ONLY` from the core, so the
-        FROZEN-ONLY symbols can still leave with the rest of `src/99`.
+      - abap2UI5-ext reads nothing `FROZEN-ONLY` from the core (the
+        symbols left on 2026-11-28).
 - [x] **`src/99/02/` — 17 `z2ui5_cl_pop_*` classes**
       → [popups addon](https://github.com/abap2UI5-addons/popups) — out of
       the core since 2026-11-17, ship from abap2UI5-ext
@@ -464,15 +479,10 @@ breaking change for any downstream app that still references it.
 **Did not fall out with the move, because the classes still exist - one
 repository further:**
 
-- [ ] the `FROZEN-ONLY` methods in `z2ui5_cl_ui5_util_context` (`src/00/03/`) — they
-      exist solely because the legacy classes still call them, and those are
-      compiled against a release of this repository. They go when the
-      extension stops calling them (its own copies in `z2ui5_cl_util`, or the
-      classes deleted there) - a change over there first. Then: grep the
-      marker, delete the marked block. (No count here on purpose: this said 23
-      while the file carried 25, because a marker is added by whoever needs one
-      and nothing tells this page. `grep -c FROZEN-ONLY` is the answer, and it
-      is the same command that does the work.)
+- [x] the `FROZEN-ONLY` methods in `z2ui5_cl_ui5_util_context` (`src/00/03/`) —
+      removed 2026-11-28, after the extension redirected its calls to its own
+      copies in `z2ui5_cl_util`. `check:frozen-only` keeps its other half: a
+      public method of the class has a caller in `src/00` – `src/02`.
 - [ ] `npm run check:frozen` + its step in the `check_gates` workflow — kept:
       it refuses a new `src/99`, and `MOVED_OUT` in it is the record of what
       went where. It can go whenever that record is not wanted any more.

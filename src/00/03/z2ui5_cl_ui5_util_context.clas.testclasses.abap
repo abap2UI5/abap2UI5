@@ -2,14 +2,6 @@ CLASS ltcl_test DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
   PRIVATE SECTION.
-    METHODS test_bool_abap_true       FOR TESTING RAISING cx_static_check.
-    METHODS test_bool_abap_false      FOR TESTING RAISING cx_static_check.
-    METHODS test_bool_char_non_bool   FOR TESTING RAISING cx_static_check.
-    METHODS test_bool_string_empty    FOR TESTING RAISING cx_static_check.
-    METHODS test_bool_string_literal  FOR TESTING RAISING cx_static_check.
-    METHODS test_bool_string_binding  FOR TESTING RAISING cx_static_check.
-    METHODS test_bool_check_by_data   FOR TESTING RAISING cx_static_check.
-    METHODS test_bool_cache_hit       FOR TESTING RAISING cx_static_check.
     METHODS test_url_param_case       FOR TESTING RAISING cx_static_check.
     METHODS test_url_param_no_phantom FOR TESTING RAISING cx_static_check.
     METHODS test_url_param_startup    FOR TESTING RAISING cx_static_check.
@@ -166,93 +158,6 @@ CLASS ltcl_test IMPLEMENTATION.
       CATCH z2ui5_cx_ui5_util_error INTO DATA(lx_obj).
         cl_abap_unit_assert=>assert_true( xsdbool( lx_obj->get_text( ) CS `RTTI_REFERENCE_IS_INITIAL` ) ).
     ENDTRY.
-
-  ENDMETHOD.
-
-  METHOD test_bool_abap_true.
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `true`
-        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( abap_true ) ).
-
-  ENDMETHOD.
-
-  METHOD test_bool_abap_false.
-
-    " an initial abap_bool is a boolean and renders as false,
-    " it must not be confused with an initial string (see below)
-    cl_abap_unit_assert=>assert_equals(
-        exp = `false`
-        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( abap_false ) ).
-
-  ENDMETHOD.
-
-  METHOD test_bool_char_non_bool.
-
-    " a plain single character type is not a boolean flag,
-    " its value has to pass through unchanged
-    DATA lv_char TYPE c LENGTH 1 VALUE 'X'.
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `X`
-        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( lv_char ) ).
-
-  ENDMETHOD.
-
-  METHOD test_bool_string_empty.
-
-    " an initial string stays empty so the property is dropped
-    " later and the UI5 default applies
-    DATA lv_string TYPE string.
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = ``
-        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( lv_string ) ).
-
-  ENDMETHOD.
-
-  METHOD test_bool_string_literal.
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `true`
-        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( `true` ) ).
-
-  ENDMETHOD.
-
-  METHOD test_bool_string_binding.
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `{path}`
-        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( `{path}` ) ).
-
-  ENDMETHOD.
-
-  METHOD test_bool_check_by_data.
-
-    DATA lv_char TYPE c LENGTH 1 VALUE 'X'.
-    DATA lv_int  TYPE i VALUE 5.
-
-    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>boolean_check_by_data( abap_true ) ).
-    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>boolean_check_by_data( abap_false ) ).
-    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>boolean_check_by_data( lv_char ) ).
-    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>boolean_check_by_data( `X` ) ).
-    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>boolean_check_by_data( lv_int ) ).
-
-  ENDMETHOD.
-
-  METHOD test_bool_cache_hit.
-
-    " second call for the same type is answered from the
-    " descriptor-keyed cache and has to return the same result
-    z2ui5_cl_ui5_util_context=>boolean_abap_2_json( abap_true ).
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `true`
-        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( abap_true ) ).
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `false`
-        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( abap_false ) ).
 
   ENDMETHOD.
 
@@ -423,7 +328,6 @@ CLASS ltcl_string DEFINITION FINAL
     METHODS test_trim_tabs         FOR TESTING RAISING cx_static_check.
     METHODS test_trim_inner_kept   FOR TESTING RAISING cx_static_check.
     METHODS test_trim_case         FOR TESTING RAISING cx_static_check.
-    METHODS test_bool_by_name      FOR TESTING RAISING cx_static_check.
     METHODS test_url_create        FOR TESTING RAISING cx_static_check.
     METHODS test_url_create_empty  FOR TESTING RAISING cx_static_check.
     METHODS test_url_roundtrip     FOR TESTING RAISING cx_static_check.
@@ -440,7 +344,6 @@ CLASS ltcl_string DEFINITION FINAL
     METHODS test_ui5_binding_literal FOR TESTING RAISING cx_static_check.
     METHODS test_ui5_handler_string FOR TESTING RAISING cx_static_check.
     METHODS test_ui5_braces_balanced FOR TESTING RAISING cx_static_check.
-    METHODS test_data_uri          FOR TESTING RAISING cx_static_check.
 
 ENDCLASS.
 
@@ -640,21 +543,6 @@ CLASS ltcl_string IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD test_data_uri.
-
-    " the payload is what follows the comma of a data URI...
-    cl_abap_unit_assert=>assert_equals(
-        exp = `4869`
-        act = |{ z2ui5_cl_ui5_util_context=>conv_get_xstring_by_data_uri( `data:text/plain;base64,SGk=` ) }| ).
-
-    " ...and a bare base64 value without the prefix is the payload itself -
-    " it used to land in the metadata half and decode to nothing
-    cl_abap_unit_assert=>assert_equals(
-        exp = `4869`
-        act = |{ z2ui5_cl_ui5_util_context=>conv_get_xstring_by_data_uri( `SGk=` ) }| ).
-
-  ENDMETHOD.
-
   METHOD test_escape_html.
 
     " All five characters, and the ampersand FIRST: escaping it after the
@@ -712,20 +600,6 @@ CLASS ltcl_string IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD test_bool_by_name.
-
-    " the name check drives whether an attribute is serialised as a JSON
-    " boolean, so both the hit list and the rejection of look-alikes matter
-    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>boolean_check_by_name( `ABAP_BOOL` ) ).
-    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>boolean_check_by_name( `XFELD` ) ).
-    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>boolean_check_by_name( `BOOLE_D` ) ).
-
-    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>boolean_check_by_name( `abap_bool` ) ).
-    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>boolean_check_by_name( `STRING` ) ).
-    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>boolean_check_by_name( `` ) ).
-
-  ENDMETHOD.
-
   METHOD test_url_create.
 
     DATA lt_params TYPE z2ui5_cl_ui5_util_context=>ty_t_name_value.
@@ -774,7 +648,6 @@ CLASS ltcl_rtti DEFINITION FINAL
         name TYPE string,
         city TYPE string,
       END OF ty_s_row.
-    TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.
 
     " a structure with an include, for the component expansion: the
     " include's own components are expanded in place of the include entry
@@ -802,17 +675,10 @@ CLASS ltcl_rtti DEFINITION FINAL
     METHODS test_printable_decfloat FOR TESTING RAISING cx_static_check.
     METHODS test_srtti_pair_roundtrip FOR TESTING RAISING cx_static_check.
     METHODS test_html_get_plain FOR TESTING RAISING cx_static_check.
-    METHODS test_check_table     FOR TESTING RAISING cx_static_check.
-    METHODS test_check_structure FOR TESTING RAISING cx_static_check.
     METHODS test_check_ref_data  FOR TESTING RAISING cx_static_check.
     METHODS test_bound_not_init  FOR TESTING RAISING cx_static_check.
-    METHODS test_struc_to_pairs  FOR TESTING RAISING cx_static_check.
     METHODS test_scan_flag       FOR TESTING RAISING cx_static_check.
     METHODS test_scan_flag_nested FOR TESTING RAISING cx_static_check.
-    METHODS test_sel_tab_unbound  FOR TESTING RAISING cx_static_check.
-    METHODS test_sel_tab_elem     FOR TESTING RAISING cx_static_check.
-    METHODS test_sel_tab_of_tabs  FOR TESTING RAISING cx_static_check.
-    METHODS test_sel_tab_existing FOR TESTING RAISING cx_static_check.
     METHODS test_error_attributes FOR TESTING RAISING cx_static_check.
     METHODS test_error_unbound    FOR TESTING RAISING cx_static_check.
 
@@ -1001,30 +867,6 @@ CLASS ltcl_rtti IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD test_check_table.
-
-    DATA lt_row TYPE ty_t_row.
-    DATA ls_row TYPE ty_s_row.
-
-    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>rtti_check_table( lt_row ) ).
-
-    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>rtti_check_table( ls_row ) ).
-    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>rtti_check_table( `abc` ) ).
-
-  ENDMETHOD.
-
-  METHOD test_check_structure.
-
-    DATA ls_row TYPE ty_s_row.
-    DATA lt_row TYPE ty_t_row.
-
-    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>rtti_check_structure( ls_row ) ).
-
-    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>rtti_check_structure( `abc` ) ).
-    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>rtti_check_structure( lt_row ) ).
-
-  ENDMETHOD.
-
   METHOD test_check_ref_data.
 
     DATA lr_data TYPE REF TO data.
@@ -1055,26 +897,6 @@ CLASS ltcl_rtti IMPLEMENTATION.
     cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>check_bound_a_not_initial( lr_unbound ) ).
     cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>check_bound_a_not_initial( lr_initial ) ).
     cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>check_bound_a_not_initial( lr_filled ) ).
-
-  ENDMETHOD.
-
-  METHOD test_struc_to_pairs.
-
-    DATA ls_row TYPE ty_s_row.
-
-    ls_row-name = `Ada`.
-    ls_row-city = `London`.
-
-    DATA(lt_pair) = z2ui5_cl_ui5_util_context=>itab_get_by_struc( ls_row ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 2
-                                        act = lines( lt_pair ) ).
-
-    " component names come back from RTTI in upper case
-    cl_abap_unit_assert=>assert_equals( exp = `Ada`
-                                        act = lt_pair[ n = `NAME` ]-v ).
-    cl_abap_unit_assert=>assert_equals( exp = `London`
-                                        act = lt_pair[ n = `CITY` ]-v ).
 
   ENDMETHOD.
 
@@ -1156,81 +978,6 @@ CLASS ltcl_rtti IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD test_sel_tab_unbound.
-
-    " no table reference is the caller's mistake and is said so, not an
-    " ASSIGN on nothing
-    DATA lr_none TYPE REF TO data.
-
-    TRY.
-        z2ui5_cl_ui5_util_context=>rtti_create_sel_tab_type( lr_none ).
-        cl_abap_unit_assert=>fail( `an unbound table reference must raise` ).
-      CATCH z2ui5_cx_ui5_util_error INTO DATA(lx).
-        cl_abap_unit_assert=>assert_char_cp( exp = `*no table reference*`
-                                             act = lx->get_text( ) ).
-    ENDTRY.
-
-  ENDMETHOD.
-
-  METHOD test_sel_tab_elem.
-
-    " a table of scalars gets its line wrapped into TAB_LINE, flagged so the
-    " caller knows to unwrap it on the way back, plus the selection flag
-    DATA lt_names TYPE string_table.
-    lt_names = VALUE #( ( `a` ) ).
-
-    DATA(ls_type) = z2ui5_cl_ui5_util_context=>rtti_create_sel_tab_type( ir_tab       = REF #( lt_names )
-                                                                        add_sel_field = abap_true ).
-
-    cl_abap_unit_assert=>assert_equals( exp = abap_true
-                                        act = ls_type-check_table_line ).
-    DATA(lt_comp) = CAST cl_abap_structdescr( ls_type-tabledescr->get_table_line_type( ) )->get_components( ).
-    cl_abap_unit_assert=>assert_equals( exp = 2
-                                        act = lines( lt_comp ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `TAB_LINE`
-                                        act = lt_comp[ 1 ]-name ).
-    cl_abap_unit_assert=>assert_equals( exp = `ZZSELKZ`
-                                        act = lt_comp[ 2 ]-name ).
-
-  ENDMETHOD.
-
-  METHOD test_sel_tab_of_tabs.
-
-    " a table of tables has no line a row could be selected from
-    DATA lt_deep TYPE STANDARD TABLE OF string_table WITH EMPTY KEY.
-
-    TRY.
-        z2ui5_cl_ui5_util_context=>rtti_create_sel_tab_type( REF #( lt_deep ) ).
-        cl_abap_unit_assert=>fail( `a table of tables must raise` ).
-      CATCH z2ui5_cx_ui5_util_error INTO DATA(lx).
-        cl_abap_unit_assert=>assert_char_cp( exp = `*no selectable line*`
-                                             act = lx->get_text( ) ).
-    ENDTRY.
-
-  ENDMETHOD.
-
-  METHOD test_sel_tab_existing.
-
-    " a line that already carries the selection field keeps it - no second
-    " ZZSELKZ, and no flag on a structured line
-    TYPES:
-      BEGIN OF ty_s_sel,
-        name    TYPE string,
-        zzselkz TYPE abap_bool,
-      END OF ty_s_sel.
-    DATA lt_sel TYPE STANDARD TABLE OF ty_s_sel WITH EMPTY KEY.
-
-    DATA(ls_type) = z2ui5_cl_ui5_util_context=>rtti_create_sel_tab_type( ir_tab       = REF #( lt_sel )
-                                                                        add_sel_field = abap_true ).
-
-    cl_abap_unit_assert=>assert_equals( exp = abap_false
-                                        act = ls_type-check_table_line ).
-    DATA(lt_comp) = CAST cl_abap_structdescr( ls_type-tabledescr->get_table_line_type( ) )->get_components( ).
-    cl_abap_unit_assert=>assert_equals( exp = 2
-                                        act = lines( lt_comp ) ).
-
-  ENDMETHOD.
-
   METHOD test_error_attributes.
 
     " the attributes of an exception, as name/value pairs for the error
@@ -1268,224 +1015,11 @@ CLASS ltcl_rtti IMPLEMENTATION.
 ENDCLASS.
 
 
-CLASS ltcl_itab DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
-
-  PRIVATE SECTION.
-    TYPES:
-      BEGIN OF ty_s_row,
-        name TYPE string,
-        city TYPE string,
-      END OF ty_s_row.
-    TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.
-
-    METHODS get_rows RETURNING VALUE(result) TYPE ty_t_row.
-
-    METHODS test_filter_all_fields  FOR TESTING RAISING cx_static_check.
-    METHODS test_filter_ignore_case FOR TESTING RAISING cx_static_check.
-    METHODS test_filter_named_field FOR TESTING RAISING cx_static_check.
-    METHODS test_filter_no_match    FOR TESTING RAISING cx_static_check.
-    METHODS test_filter_elementary  FOR TESTING RAISING cx_static_check.
-    METHODS test_filter_deep_row    FOR TESTING RAISING cx_static_check.
-    " an empty search is no filter - every row stays, also one with nothing
-    " printable in it and with a field list that names nothing
-    METHODS test_filter_empty_search FOR TESTING RAISING cx_static_check.
-    METHODS test_corresponding      FOR TESTING RAISING cx_static_check.
-
-ENDCLASS.
-
-
-CLASS ltcl_itab IMPLEMENTATION.
-
-  METHOD test_filter_deep_row.
-
-    " a master-detail row carries a table of children: with no field list
-    " every component is visited, and the table component used to be put
-    " into a string template, which is a runtime error. It holds no text to
-    " match and is skipped; the printable components still decide the row
-    TYPES:
-      BEGIN OF ty_s_deep,
-        name     TYPE string,
-        children TYPE string_table,
-        ref      TYPE REF TO data,
-      END OF ty_s_deep.
-    DATA lt_deep TYPE STANDARD TABLE OF ty_s_deep WITH EMPTY KEY.
-
-    lt_deep = VALUE #( ( name = `Ada`  children = VALUE #( ( `London` ) ) )
-                       ( name = `Alan` children = VALUE #( ( `Wilmslow` ) ) ) ).
-
-    z2ui5_cl_ui5_util_context=>itab_filter_by_val( EXPORTING val = `Alan`
-                                                CHANGING  tab    = lt_deep ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( lt_deep ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `Alan`
-                                        act = lt_deep[ 1 ]-name ).
-
-  ENDMETHOD.
-
-  METHOD get_rows.
-
-    result = VALUE #( ( name = `Ada`   city = `London` )
-                      ( name = `Alan`  city = `Wilmslow` )
-                      ( name = `Grace` city = `New York` ) ).
-
-  ENDMETHOD.
-
-  METHOD test_filter_all_fields.
-
-    " with no field list every component is searched, so a hit in `city`
-    " keeps the row even though `name` does not match
-    DATA(lt_row) = get_rows( ).
-
-    z2ui5_cl_ui5_util_context=>itab_filter_by_val( EXPORTING val = `London`
-                                                CHANGING  tab    = lt_row ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( lt_row ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `Ada`
-                                        act = lt_row[ 1 ]-name ).
-
-  ENDMETHOD.
-
-  METHOD test_filter_ignore_case.
-
-    DATA(lt_row) = get_rows( ).
-
-    z2ui5_cl_ui5_util_context=>itab_filter_by_val( EXPORTING val      = `ada`
-                                                          ignore_case = abap_true
-                                                CHANGING  tab         = lt_row ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( lt_row ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `Ada`
-                                        act = lt_row[ 1 ]-name ).
-
-  ENDMETHOD.
-
-  METHOD test_filter_named_field.
-
-    " restricted to `name`, the city value must not produce a hit
-    DATA lt_fields TYPE string_table.
-
-    DATA(lt_row) = get_rows( ).
-
-    INSERT `NAME` INTO TABLE lt_fields.
-
-    z2ui5_cl_ui5_util_context=>itab_filter_by_val( EXPORTING val = `London`
-                                                          fields = lt_fields
-                                                CHANGING  tab    = lt_row ).
-
-    cl_abap_unit_assert=>assert_initial( lt_row ).
-
-  ENDMETHOD.
-
-  METHOD test_filter_no_match.
-
-    DATA(lt_row) = get_rows( ).
-
-    z2ui5_cl_ui5_util_context=>itab_filter_by_val( EXPORTING val = `Nobody`
-                                                CHANGING  tab    = lt_row ).
-
-    cl_abap_unit_assert=>assert_initial( lt_row ).
-
-  ENDMETHOD.
-
-  METHOD test_filter_empty_search.
-
-    TYPES:
-      BEGIN OF ty_s_deep,
-        children TYPE string_table,
-        ref      TYPE REF TO data,
-      END OF ty_s_deep.
-    DATA lt_deep   TYPE STANDARD TABLE OF ty_s_deep WITH EMPTY KEY.
-    DATA lt_fields TYPE string_table.
-
-    " a row with nothing printable used to match nothing and was deleted -
-    " the empty search filtered where it should not filter at all
-    lt_deep = VALUE #( ( children = VALUE #( ( `London` ) ) )
-                       ( children = VALUE #( ) ) ).
-    z2ui5_cl_ui5_util_context=>itab_filter_by_val( EXPORTING val = ``
-                                                CHANGING  tab    = lt_deep ).
-    cl_abap_unit_assert=>assert_equals( exp = 2
-                                        act = lines( lt_deep ) ).
-
-    " the ordinary rows, case-insensitive and through a field list naming a
-    " component the rows do not have: still no filter
-    DATA(lt_row) = get_rows( ).
-    INSERT `NO_SUCH_FIELD` INTO TABLE lt_fields.
-    z2ui5_cl_ui5_util_context=>itab_filter_by_val( EXPORTING val      = ``
-                                                          fields      = lt_fields
-                                                          ignore_case = abap_true
-                                                CHANGING  tab         = lt_row ).
-    cl_abap_unit_assert=>assert_equals( exp = 3
-                                        act = lines( lt_row ) ).
-
-    " a blank-padded CHAR search is empty too - its trailing blanks are no text
-    DATA lv_blank TYPE c LENGTH 10.
-    lt_row = get_rows( ).
-    z2ui5_cl_ui5_util_context=>itab_filter_by_val( EXPORTING val = lv_blank
-                                                CHANGING  tab    = lt_row ).
-    cl_abap_unit_assert=>assert_equals( exp = 3
-                                        act = lines( lt_row ) ).
-
-  ENDMETHOD.
-
-  METHOD test_filter_elementary.
-
-    " a table with an elementary line type has no components - the filter
-    " matches against the whole line instead of deleting every row
-    DATA lt_str TYPE string_table.
-
-    lt_str = VALUE #( ( `London` ) ( `Wilmslow` ) ( `New York` ) ).
-
-    z2ui5_cl_ui5_util_context=>itab_filter_by_val( EXPORTING val = `London`
-                                                CHANGING  tab    = lt_str ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( lt_str ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `London`
-                                        act = lt_str[ 1 ] ).
-
-  ENDMETHOD.
-
-  METHOD test_corresponding.
-
-    " components are matched by name, the rest stays initial
-    TYPES:
-      BEGIN OF ty_s_target,
-        name    TYPE string,
-        country TYPE string,
-      END OF ty_s_target.
-    TYPES ty_t_target TYPE STANDARD TABLE OF ty_s_target WITH EMPTY KEY.
-
-    DATA lt_target TYPE ty_t_target.
-
-    DATA(lt_row) = get_rows( ).
-
-    z2ui5_cl_ui5_util_context=>itab_corresponding( EXPORTING val = lt_row
-                                                CHANGING  tab    = lt_target ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 3
-                                        act = lines( lt_target ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `Ada`
-                                        act = lt_target[ 1 ]-name ).
-    cl_abap_unit_assert=>assert_initial( lt_target[ 1 ]-country ).
-
-  ENDMETHOD.
-
-ENDCLASS.
-
-
 CLASS ltcl_msg DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
   PRIVATE SECTION.
     METHODS test_msg_type_mapping FOR TESTING RAISING cx_static_check.
-    METHODS test_token_by_range   FOR TESTING RAISING cx_static_check.
-    METHODS test_token_numeric_range FOR TESTING RAISING cx_static_check.
-    METHODS test_token_odd_option FOR TESTING RAISING cx_static_check.
-    METHODS test_token_dollar_value FOR TESTING RAISING cx_static_check.
     " what msg_get_internal does with a STRUCTURE the caller handed in
     METHODS test_msg_initial_struct   FOR TESTING RAISING cx_static_check.
     METHODS test_msg_item_component   FOR TESTING RAISING cx_static_check.
@@ -1644,124 +1178,6 @@ CLASS ltcl_msg IMPLEMENTATION.
                                         act = z2ui5_cl_ui5_util_context=>ui5_get_msg_type( `Z` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `Information`
                                         act = z2ui5_cl_ui5_util_context=>ui5_get_msg_type( `` ) ).
-
-  ENDMETHOD.
-
-  METHOD test_token_by_range.
-
-    " every range option maps to its own token text; the placeholders
-    " {LOW}/{HIGH} are substituted from the range row
-    DATA lt_range TYPE z2ui5_cl_ui5_util_context=>ty_t_range.
-
-    lt_range = VALUE #( ( sign = `I` option = `EQ` low = `X` )
-                        ( sign = `I` option = `BT` low = `1` high = `9` )
-                        ( sign = `I` option = `CP` low = `A` )
-                        ( sign = `E` option = `EQ` low = `Y` ) ).
-
-    DATA(lt_token) = z2ui5_cl_ui5_util_context=>filter_get_token_t_by_range_t( lt_range ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 4
-                                        act = lines( lt_token ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `=X`
-                                        act = lt_token[ 1 ]-key ).
-    cl_abap_unit_assert=>assert_equals( exp = `1...9`
-                                        act = lt_token[ 2 ]-key ).
-    cl_abap_unit_assert=>assert_equals( exp = `*A*`
-                                        act = lt_token[ 3 ]-key ).
-    " an excluding row renders negated, not like its including twin
-    cl_abap_unit_assert=>assert_equals( exp = `!(=Y)`
-                                        act = lt_token[ 4 ]-key ).
-
-    " tokens come back visible and editable so the UI5 MultiInput can render
-    " and remove them
-    cl_abap_unit_assert=>assert_true( lt_token[ 1 ]-visible ).
-    cl_abap_unit_assert=>assert_true( lt_token[ 1 ]-editable ).
-
-  ENDMETHOD.
-
-  METHOD test_token_numeric_range.
-
-    " a select-option on an integer field: LOW and HIGH read as the numbers
-    " they are, sign in front and unpadded - not `=42 ` and `5-...10 `
-    TYPES:
-      BEGIN OF ty_s_int_range,
-        sign   TYPE c LENGTH 1,
-        option TYPE c LENGTH 2,
-        low    TYPE i,
-        high   TYPE i,
-      END OF ty_s_int_range.
-    TYPES ty_t_int_range TYPE STANDARD TABLE OF ty_s_int_range WITH EMPTY KEY.
-
-    DATA(lt_range) = VALUE ty_t_int_range( ( sign = `I` option = `EQ` low = 42 )
-                                           ( sign = `I` option = `BT` low = -5 high = 10 ) ).
-
-    DATA(lt_token) = z2ui5_cl_ui5_util_context=>filter_get_token_t_by_range_t( lt_range ).
-
-    cl_abap_unit_assert=>assert_equals( exp = `=42`
-                                        act = lt_token[ 1 ]-key ).
-    cl_abap_unit_assert=>assert_equals( exp = `-5...10`
-                                        act = lt_token[ 2 ]-key ).
-
-  ENDMETHOD.
-
-  METHOD test_token_dollar_value.
-
-    " LOW / HIGH are data and go into the token as written - `$&`, `$$` and
-    " a backslash before a brace included, and a value that spells the other
-    " placeholder is not substituted again
-    DATA lt_range TYPE z2ui5_cl_ui5_util_context=>ty_t_range.
-
-    lt_range = VALUE #( ( sign = `I` option = `EQ` low = `a$&b` )
-                        ( sign = `I` option = `BT` low = `$$` high = `\{x\}` )
-                        ( sign = `I` option = `BT` low = `{HIGH}` high = `9` ) ).
-
-    DATA(lt_token) = z2ui5_cl_ui5_util_context=>filter_get_token_t_by_range_t( lt_range ).
-
-    cl_abap_unit_assert=>assert_equals( exp = `=a$&b`
-                                        act = lt_token[ 1 ]-key ).
-    cl_abap_unit_assert=>assert_equals( exp = `$$...\{x\}`
-                                        act = lt_token[ 2 ]-key ).
-    cl_abap_unit_assert=>assert_equals( exp = `{HIGH}...9`
-                                        act = lt_token[ 3 ]-key ).
-
-  ENDMETHOD.
-
-  METHOD test_token_odd_option.
-
-    " a row without an option (appended with sign and low only), a lower-case
-    " option and one the mapping does not know used to raise a raw
-    " CX_SY_ITAB_LINE_NOT_FOUND for the whole table; they render as equality
-    DATA lt_range TYPE z2ui5_cl_ui5_util_context=>ty_t_range.
-    DATA ls_range LIKE LINE OF lt_range.
-    DATA lv_option TYPE string.
-
-    " filled field by field and through a variable: a VALUE #( ) row with a
-    " missing, lower-case or unknown option is exactly what the SAP syntax
-    " check warns about for a range structure
-    ls_range-sign = `I`.
-    ls_range-low  = `X`.
-    INSERT ls_range INTO TABLE lt_range.
-
-    lv_option = `eq`.
-    ls_range-option = lv_option.
-    ls_range-low    = `Y`.
-    INSERT ls_range INTO TABLE lt_range.
-
-    lv_option = `ZZ`.
-    ls_range-option = lv_option.
-    ls_range-low    = `Z`.
-    INSERT ls_range INTO TABLE lt_range.
-
-    DATA(lt_token) = z2ui5_cl_ui5_util_context=>filter_get_token_t_by_range_t( lt_range ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 3
-                                        act = lines( lt_token ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `=X`
-                                        act = lt_token[ 1 ]-key ).
-    cl_abap_unit_assert=>assert_equals( exp = `=Y`
-                                        act = lt_token[ 2 ]-key ).
-    cl_abap_unit_assert=>assert_equals( exp = `=Z`
-                                        act = lt_token[ 3 ]-key ).
 
   ENDMETHOD.
 
@@ -2604,15 +2020,10 @@ CLASS ltcl_edge DEFINITION FINAL
     METHODS test_utf8_roundtrip         FOR TESTING RAISING cx_static_check.
     METHODS test_utf8_empty             FOR TESTING RAISING cx_static_check.
     METHODS test_utf8_invalid           FOR TESTING RAISING cx_static_check.
-    METHODS test_base64_roundtrip       FOR TESTING RAISING cx_static_check.
     METHODS test_escape_html_entity     FOR TESTING RAISING cx_static_check.
-    METHODS test_struc_pairs_signs      FOR TESTING RAISING cx_static_check.
     METHODS test_class_exists_case      FOR TESTING RAISING cx_static_check.
     " a lower-case name asked FIRST answers like the upper-case one
     METHODS test_class_exists_lower     FOR TESTING RAISING cx_static_check.
-    METHODS test_bool_to_json           FOR TESTING RAISING cx_static_check.
-    METHODS test_token_excluding_bt     FOR TESTING RAISING cx_static_check.
-    METHODS test_token_pattern          FOR TESTING RAISING cx_static_check.
     METHODS test_uuid_shape             FOR TESTING RAISING cx_static_check.
     METHODS test_subtract_leap_day      FOR TESTING RAISING cx_static_check.
     METHODS test_subtract_year_end      FOR TESTING RAISING cx_static_check.
@@ -2774,21 +2185,6 @@ CLASS ltcl_edge IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD test_base64_roundtrip.
-
-    DATA lv_empty TYPE xstring.
-
-    DATA(lv_xstr) = z2ui5_cl_ui5_util_context=>conv_get_xstring_by_string( |{ utf8( `C3A4` ) }?| ).
-    DATA(lv_b64) = z2ui5_cl_ui5_util_context=>conv_encode_x_base64( lv_xstr ).
-
-    cl_abap_unit_assert=>assert_equals( exp = `w6Q/`
-                                        act = lv_b64 ).
-    cl_abap_unit_assert=>assert_equals( exp = lv_xstr
-                                        act = z2ui5_cl_ui5_util_context=>conv_decode_x_base64( lv_b64 ) ).
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>conv_encode_x_base64( lv_empty ) ).
-
-  ENDMETHOD.
-
   METHOD test_escape_html_entity.
 
     " an entity in the input is text and escaped again - the method has no
@@ -2801,32 +2197,6 @@ CLASS ltcl_edge IMPLEMENTATION.
     DATA(lv_wide) = utf8( `C3A420E282AC20F09F9880` ).
     cl_abap_unit_assert=>assert_equals( exp = lv_wide
                                         act = z2ui5_cl_ui5_util_context=>c_escape_html( lv_wide ) ).
-
-  ENDMETHOD.
-
-  METHOD test_struc_pairs_signs.
-
-    " a number reads as the number it is - the sign in front, no padding -
-    " not the way a MOVE into a string writes it (`5-`, `12.50-`)
-    TYPES:
-      BEGIN OF ty_s_num,
-        count  TYPE i,
-        amount TYPE p LENGTH 8 DECIMALS 2,
-        label  TYPE c LENGTH 10,
-      END OF ty_s_num.
-
-    DATA(ls_num) = VALUE ty_s_num( count  = -5
-                                   amount = `-12.50`
-                                   label  = `abc` ).
-
-    DATA(lt_pair) = z2ui5_cl_ui5_util_context=>itab_get_by_struc( ls_num ).
-
-    cl_abap_unit_assert=>assert_equals( exp = `-5`
-                                        act = lt_pair[ n = `COUNT` ]-v ).
-    cl_abap_unit_assert=>assert_equals( exp = `-12.50`
-                                        act = lt_pair[ n = `AMOUNT` ]-v ).
-    cl_abap_unit_assert=>assert_equals( exp = `abc`
-                                        act = lt_pair[ n = `LABEL` ]-v ).
 
   ENDMETHOD.
 
@@ -2859,68 +2229,6 @@ CLASS ltcl_edge IMPLEMENTATION.
     " global type - and the lower-case spelling gets the same answer
     cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>rtti_check_class_exists( lv_name ) ).
     cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>rtti_check_class_exists( to_lower( lv_name ) ) ).
-
-  ENDMETHOD.
-
-  METHOD test_bool_to_json.
-
-    DATA lv_bool TYPE abap_bool.
-    DATA lv_char TYPE c LENGTH 1.
-
-    lv_bool = abap_true.
-    cl_abap_unit_assert=>assert_equals( exp = `true`
-                                        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( lv_bool ) ).
-    lv_bool = abap_false.
-    cl_abap_unit_assert=>assert_equals( exp = `false`
-                                        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( lv_bool ) ).
-    " a flag-sized CHAR that is no boolean type goes through as it is
-    lv_char = `X`.
-    cl_abap_unit_assert=>assert_equals( exp = `X`
-                                        act = z2ui5_cl_ui5_util_context=>boolean_abap_2_json( lv_char ) ).
-
-  ENDMETHOD.
-
-  METHOD test_token_excluding_bt.
-
-    " an excluding interval reads negated, like every excluding row
-    DATA lt_range TYPE z2ui5_cl_ui5_util_context=>ty_t_range.
-    DATA ls_range TYPE z2ui5_cl_ui5_util_context=>ty_s_range.
-    DATA lv_sign TYPE string.
-    DATA lv_option TYPE string.
-
-    lv_sign   = `E`.
-    lv_option = `BT`.
-    ls_range-sign   = lv_sign.
-    ls_range-option = lv_option.
-    ls_range-low    = `1`.
-    ls_range-high   = `5`.
-    INSERT ls_range INTO TABLE lt_range.
-
-    DATA(lt_token) = z2ui5_cl_ui5_util_context=>filter_get_token_t_by_range_t( lt_range ).
-
-    cl_abap_unit_assert=>assert_equals( exp = `!(1...5)`
-                                        act = lt_token[ 1 ]-key ).
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>filter_get_token_t_by_range_t( VALUE z2ui5_cl_ui5_util_context=>ty_t_range( ) ) ).
-
-  ENDMETHOD.
-
-  METHOD test_token_pattern.
-
-    " a CP / NP row whose LOW is a pattern already renders as that pattern -
-    " the template's asterisks around it turned `abc*` into `*abc**`. A row
-    " without an asterisk keeps the rendering it always had
-    DATA(lt_range) = VALUE z2ui5_cl_ui5_util_context=>ty_t_range( ( sign = `I` option = `CP` low = `abc*` )
-                                                                  ( sign = `I` option = `NP` low = `*x` )
-                                                                  ( sign = `I` option = `CP` low = `xyz` ) ).
-
-    DATA(lt_token) = z2ui5_cl_ui5_util_context=>filter_get_token_t_by_range_t( lt_range ).
-
-    cl_abap_unit_assert=>assert_equals( exp = `abc*`
-                                        act = lt_token[ 1 ]-key ).
-    cl_abap_unit_assert=>assert_equals( exp = `!(*x)`
-                                        act = lt_token[ 2 ]-key ).
-    cl_abap_unit_assert=>assert_equals( exp = `*xyz*`
-                                        act = lt_token[ 3 ]-key ).
 
   ENDMETHOD.
 

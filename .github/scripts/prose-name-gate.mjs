@@ -220,6 +220,15 @@ const HISTORICAL_FILES = new Map([
   // decisions.md records it as the one deletion that decision covers, and the
   // rule-5 exceptions page names it as the producer of cs_event-z2ui5.
   ["Z2UI5_CL_POP_JS_LOADER", new Set(["changelog.txt", "docs/removal-plan.md", "docs/agents/decisions.md", "docs/agents/api-snapshot-exceptions.md"])],
+  // The language model seam and the guide class left the core on 2026-11-28
+  // (maintainer decision): the changelog announces it (and its unreleased
+  // section still carries the entries that added them), the removal plan and
+  // decisions.md record it, AGENTS.md tells an agent not to bring one back,
+  // and building-apps.md says what an app uses instead.
+  ...["Z2UI5_IF_UI5_LLM", "Z2UI5_CX_UI5_LLM", "Z2UI5_CL_UI5_LLM", "Z2UI5_CL_UI5_LLM_GUIDE"].map((name) => [
+    name,
+    new Set(["changelog.txt", "docs/removal-plan.md", "docs/agents/decisions.md", "docs/agents/building-apps.md", "AGENTS.md"]),
+  ]),
 ]);
 
 // Same idea, per file: the abap-check catalogue is a list of defects that
