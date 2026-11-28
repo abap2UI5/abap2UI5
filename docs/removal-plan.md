@@ -556,13 +556,17 @@ controls a public contract, so these break hand-written view XML. Regenerate
       handler (`press=".destroyPopup"`) - close a popup from the backend
       (`popup_destroy( )`) or with the frontend action `cs_event-popup_close`.
 
-- [ ] **Legacy app-state hash handling in `core/Router.js`** (the note in
-      `parse( )`, and the two branches in `sync( )`) — only removable if the pre-routing app-state hash is dropped
-      entirely. The two names this entry used to say to check first are
-      settled: `cs_event-clipboard_app_state` is gone and
-      `set_app_state_active( )` is now only `app_state_set_active( )`. The
-      hash itself stays — `app_state_set_active( )` writes it, and
-      `app_state_get_href( )` composes the link that restores it.
+> **Not obsolete, do not remove:** the app-state hash handling in
+> `core/Router.js` (`appStateOf( )`, the last branch of `sync( )`). This
+> entry used to list it as legacy, to go "if the pre-routing app-state hash
+> is dropped entirely". It is the implementation of
+> `app_state_set_active( )` and `app_state_get_href( )`, released API with
+> callers (2026-11-28: `samples` apps 000 and 498, `rap-ext`,
+> `embed-webcomponent`, a cookbook page of `abap2UI5/docs`). Closed on
+> 2026-11-28: the feature stays. The two names the
+> entry said to check first were settled before:
+> `cs_event-clipboard_app_state` is gone and `set_app_state_active( )` is
+> only `app_state_set_active( )`.
 
 
 ---
