@@ -152,12 +152,17 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC.
     " one thing off it, the content type (_is_css_request).
     CONSTANTS c_bundle_name TYPE string VALUE `z2ui5-name`.
 
-    " The class of the addon that answers, resolved dynamically (listed in
-    " dynamic-name-gate's EXTERNAL): static methods HASH and GET, each
-    " IMPORTING name TYPE string RETURNING VALUE(result) TYPE string. A
-    " system without the addon, or with one from before it had the class,
-    " has no such class - the request is a 404 then (_cci_call).
-    CONSTANTS c_class_cci_bundle TYPE string VALUE `Z2UI5_CL_CCI_BUNDLE`.
+    " The class of the addon that answers, without its prefix: static
+    " methods HASH and GET, each IMPORTING name TYPE string RETURNING
+    " VALUE(result) TYPE string. The prefix is this installation's own
+    " (_cci_class): the addon is renamed with the same name as the core
+    " (its build-rename), so a core renamed to ZMYUI5 asks for
+    " ZMYUI5_CL_CCI_BUNDLE, one in /CA2UI5/ for /CA2UI5/CL_CCI_BUNDLE - a
+    " literal of the full name is not rewritten by the rename and would
+    " ask for the original. A system without the addon, or with one from
+    " before it had the class, has no such class - the request is a 404
+    " then (_cci_call).
+    CONSTANTS c_class_cci_bundle TYPE string VALUE `CL_CCI_BUNDLE`.
 
     " The token in the bundle's tail (bundle/tail/embed.js, NODE_PATH_TOKEN
     " in tools/app2abap/trans2abap.js) that _http_get_bundle replaces with
@@ -306,7 +311,13 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC.
       RETURNING
         VALUE(result) TYPE string.
 
-    " one of the two methods of c_class_cci_bundle (HASH, GET) - initial
+    " the full name of the addon's class: c_class_cci_bundle behind the
+    " prefix this class itself carries (Z2UI5_, ZMYUI5_, /CA2UI5/)
+    CLASS-METHODS _cci_class
+      RETURNING
+        VALUE(result) TYPE string.
+
+    " one of the two methods of the addon's class (HASH, GET) - initial
     " when the class or the method is not there
     CLASS-METHODS _cci_call
       IMPORTING
@@ -1300,13 +1311,28 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
       RETURN.
     ENDIF.
     TRY.
-        CALL METHOD (c_class_cci_bundle)=>(iv_method)
+        DATA(lv_class) = _cci_class( ).
+        CALL METHOD (lv_class)=>(iv_method)
           EXPORTING
             name   = iv_name
           RECEIVING
             result = result.
       CATCH cx_sy_dyn_call_error ##NO_HANDLER.
     ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD _cci_class.
+
+    " this class's own name through a typed reference, which the namespace
+    " rename rewrites (rename-literal-gate.mjs) - Z2UI5_CL_UI5_HTTP_HANDLER,
+    " ZMYUI5_CL_UI5_HTTP_HANDLER, /CA2UI5/CL_UI5_HTTP_HANDLER - and of it
+    " the part before CL_, the prefix both repositories were renamed with
+    DATA lo_self TYPE REF TO z2ui5_cl_ui5_http_handler.
+
+    DATA(lv_self) = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( lo_self ).
+    result = substring_before( val = lv_self
+                               sub = `CL_UI5_HTTP_HANDLER` ) && c_class_cci_bundle.
 
   ENDMETHOD.
 
