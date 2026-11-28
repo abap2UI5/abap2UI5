@@ -123,6 +123,8 @@ sap.ui.define([], () => {
   // prefix, the elements of that prefix are the controls), a module id, a
   // class name.
   const CCI_XMLNS = /\bxmlns(?::([\w.-]+))?\s*=\s*["']z2ui5_cci\.cc["']/g;
+  // an element with its prefix - no expression is built from the view's text
+  const CCI_ELEMENT = /<(?:([\w.-]+):)?([A-Z]\w*)[\s/>]/g;
   const CCI_MODULE = /z2ui5_cci\/cc\/(\w+)/g;
   const CCI_CLASS = /z2ui5_cci\.cc\.([A-Z]\w*)/g;
 
@@ -147,10 +149,14 @@ sap.ui.define([], () => {
   function communityControls(xml) {
     const text = String(xml ?? "");
     const names = new Set();
+    const prefixes = new Set();
     for (const [, prefix] of text.matchAll(CCI_XMLNS)) {
-      const tag = prefix ? `${prefix.replace(/[.-]/g, "\\$&")}:` : "";
-      const element = new RegExp(`<${tag}([A-Z]\\w*)[\\s/>]`, "g");
-      for (const [, name] of text.matchAll(element)) names.add(name);
+      prefixes.add(prefix ?? "");
+    }
+    if (prefixes.size) {
+      for (const [, prefix, name] of text.matchAll(CCI_ELEMENT)) {
+        if (prefixes.has(prefix ?? "")) names.add(name);
+      }
     }
     for (const [, name] of text.matchAll(CCI_MODULE)) names.add(name);
     for (const [, name] of text.matchAll(CCI_CLASS)) names.add(name);

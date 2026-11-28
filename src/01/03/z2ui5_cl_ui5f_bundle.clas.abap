@@ -176,25 +176,25 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `},` && |\n| &&
              `      "z2ui5/core/CustomControls.js": function(){sap.ui.define([],()=>{"use strict";const BUNDLE_PARAM="z2ui5-bundle";const BUNDLE_CC="cc";const VERSION_PARAM="z2ui5-version";const BUNDLE_CCI="cci";co` &&
              `nst NAME_PARAM="z2ui5-name";const EMBED_MODULE="z2ui5/embed";const BUNDLE_MODULE="z2ui5/cc/bundle";const NAMES_CONTROLS=/z2ui5(?:[./]cc|_cc[ci])\b/;const CCI_XMLNS=/\bxmlns(?::([\w.-]+))?\s*=\s*["']z2` &&
-             `ui5_cci\.cc["']/g;const CCI_MODULE=/z2ui5_cci\/cc\/(\w+)/g;const CCI_CLASS=/z2ui5_cci\.cc\.([A-Z]\w*)/g;let loaded=false;let loading=null;const communityLoads=new Map;let communityOff=false;function n` &&
-             `amesControls(xml){return NAMES_CONTROLS.test(String(xml??""))}function communityControls(xml){const text=String(xml??"");const names=new Set;for(const[,prefix]of text.matchAll(CCI_XMLNS)){const tag=pr` &&
-             `efix?``${prefix.replace(/[.-]/g,"\\$&")}:``:"";const element=new RegExp(``<${tag}([A-Z]\\w*)[\\s/>]``,"g");for(const[,name]of text.matchAll(element))names.add(name)}for(const[,name]of text.matchAll(CC` &&
-             `I_MODULE))names.add(name);for(const[,name]of text.matchAll(CCI_CLASS))names.add(name);return[...names].sort()}function frontendBundle(){try{const embed=sap.ui.require(EMBED_MODULE);const version=embed` &&
-             `?.ccBundle;if(typeof version!=="string"||!version)return null;const url=embed.bundleUrl;return{version,url:typeof url==="string"&&url?url:null}}catch{return null}}function bundleUrl(ctx,frontend){cons` &&
-             `t base=frontend.url||ctx?.state?.url;if(!base)return null;try{const url=new URL(base,window.location.href);url.hash="";url.searchParams.set(BUNDLE_PARAM,BUNDLE_CC);url.searchParams.set(VERSION_PARAM,f` &&
-             `rontend.version);return url.href}catch{return null}}function communityUrl(ctx,frontend,names){const base=frontend.url||ctx?.state?.url;if(!base)return null;try{const url=new URL(base,window.location.h` &&
-             `ref);url.hash="";url.searchParams.set(BUNDLE_PARAM,BUNDLE_CCI);url.searchParams.set(NAME_PARAM,names.join(","));url.searchParams.delete(VERSION_PARAM);return url.href}catch{return null}}function bundl` &&
-             `eArrived(){try{return Boolean(sap.ui.require(BUNDLE_MODULE))}catch{return false}}const LOAD_TIMEOUT=6e4;function loadScript(url,arrived){return new Promise((resolve,reject)=>{const script=document.cre` &&
-             `ateElement("script");let timer=null;const settle=(ok,reason)=>{if(timer===null)return;clearTimeout(timer);timer=null;if(ok){resolve();return}script.remove();reject(new Error(``the custom controls this` &&
-             ` view uses could not be loaded${reason}: ${url}``))};timer=setTimeout(()=>settle(false,`` (no answer within ${LOAD_TIMEOUT/1e3} seconds)``),LOAD_TIMEOUT);script.src=url;script.async=true;script.onerro` &&
-             `r=()=>settle(false,"");script.onload=()=>setTimeout(()=>settle(arrived(),""),0);document.head.appendChild(script)})}function ensureOwn(ctx,xml){if(loaded||!namesControls(xml))return Promise.resolve();` &&
-             `const frontend=frontendBundle();if(!frontend)return Promise.resolve();if(bundleArrived()){loaded=true;return Promise.resolve()}if(!loading){const url=bundleUrl(ctx,frontend);const load=url?loadScript(` &&
-             `url,bundleArrived):Promise.reject(new Error("the custom controls this view uses could not be loaded: no endpoint to load them from"));loading=load.then(()=>{loaded=true;loading=null},e=>{loading=null;` &&
-             `throw e})}return loading}function ensureCommunity(ctx,xml){if(communityOff)return Promise.resolve();const names=communityControls(xml);if(!names.length)return Promise.resolve();const frontend=frontend` &&
-             `Bundle();if(!frontend)return Promise.resolve();const missing=names.filter(name=>!communityLoads.has(name));if(missing.length){const url=communityUrl(ctx,frontend,missing);const load=url?loadScript(url` &&
-             `,()=>true).catch(()=>{communityOff=true;for(const name of missing)communityLoads.delete(name)}):Promise.resolve();for(const name of missing)communityLoads.set(name,load)}return Promise.all(names.map(n` &&
-             `ame=>communityLoads.get(name))).then(()=>undefined)}function ensure(ctx,xml){return Promise.all([ensureOwn(ctx,xml),ensureCommunity(ctx,xml)]).then(()=>undefined)}return{ensure,namesControls,community` &&
-             `Controls}});` && |\n| &&
+             `ui5_cci\.cc["']/g;const CCI_ELEMENT=/<(?:([\w.-]+):)?([A-Z]\w*)[\s/>]/g;const CCI_MODULE=/z2ui5_cci\/cc\/(\w+)/g;const CCI_CLASS=/z2ui5_cci\.cc\.([A-Z]\w*)/g;let loaded=false;let loading=null;const co` &&
+             `mmunityLoads=new Map;let communityOff=false;function namesControls(xml){return NAMES_CONTROLS.test(String(xml??""))}function communityControls(xml){const text=String(xml??"");const names=new Set;const` &&
+             ` prefixes=new Set;for(const[,prefix]of text.matchAll(CCI_XMLNS)){prefixes.add(prefix??"")}if(prefixes.size){for(const[,prefix,name]of text.matchAll(CCI_ELEMENT)){if(prefixes.has(prefix??""))names.add(` &&
+             `name)}}for(const[,name]of text.matchAll(CCI_MODULE))names.add(name);for(const[,name]of text.matchAll(CCI_CLASS))names.add(name);return[...names].sort()}function frontendBundle(){try{const embed=sap.ui` &&
+             `.require(EMBED_MODULE);const version=embed?.ccBundle;if(typeof version!=="string"||!version)return null;const url=embed.bundleUrl;return{version,url:typeof url==="string"&&url?url:null}}catch{return n` &&
+             `ull}}function bundleUrl(ctx,frontend){const base=frontend.url||ctx?.state?.url;if(!base)return null;try{const url=new URL(base,window.location.href);url.hash="";url.searchParams.set(BUNDLE_PARAM,BUNDL` &&
+             `E_CC);url.searchParams.set(VERSION_PARAM,frontend.version);return url.href}catch{return null}}function communityUrl(ctx,frontend,names){const base=frontend.url||ctx?.state?.url;if(!base)return null;tr` &&
+             `y{const url=new URL(base,window.location.href);url.hash="";url.searchParams.set(BUNDLE_PARAM,BUNDLE_CCI);url.searchParams.set(NAME_PARAM,names.join(","));url.searchParams.delete(VERSION_PARAM);return ` &&
+             `url.href}catch{return null}}function bundleArrived(){try{return Boolean(sap.ui.require(BUNDLE_MODULE))}catch{return false}}const LOAD_TIMEOUT=6e4;function loadScript(url,arrived){return new Promise((r` &&
+             `esolve,reject)=>{const script=document.createElement("script");let timer=null;const settle=(ok,reason)=>{if(timer===null)return;clearTimeout(timer);timer=null;if(ok){resolve();return}script.remove();r` &&
+             `eject(new Error(``the custom controls this view uses could not be loaded${reason}: ${url}``))};timer=setTimeout(()=>settle(false,`` (no answer within ${LOAD_TIMEOUT/1e3} seconds)``),LOAD_TIMEOUT);scri` &&
+             `pt.src=url;script.async=true;script.onerror=()=>settle(false,"");script.onload=()=>setTimeout(()=>settle(arrived(),""),0);document.head.appendChild(script)})}function ensureOwn(ctx,xml){if(loaded||!na` &&
+             `mesControls(xml))return Promise.resolve();const frontend=frontendBundle();if(!frontend)return Promise.resolve();if(bundleArrived()){loaded=true;return Promise.resolve()}if(!loading){const url=bundleUr` &&
+             `l(ctx,frontend);const load=url?loadScript(url,bundleArrived):Promise.reject(new Error("the custom controls this view uses could not be loaded: no endpoint to load them from"));loading=load.then(()=>{l` &&
+             `oaded=true;loading=null},e=>{loading=null;throw e})}return loading}function ensureCommunity(ctx,xml){if(communityOff)return Promise.resolve();const names=communityControls(xml);if(!names.length)return` &&
+             ` Promise.resolve();const frontend=frontendBundle();if(!frontend)return Promise.resolve();const missing=names.filter(name=>!communityLoads.has(name));if(missing.length){const url=communityUrl(ctx,front` &&
+             `end,missing);const load=url?loadScript(url,()=>true).catch(()=>{communityOff=true;for(const name of missing)communityLoads.delete(name)}):Promise.resolve();for(const name of missing)communityLoads.set` &&
+             `(name,load)}return Promise.all(names.map(name=>communityLoads.get(name))).then(()=>undefined)}function ensure(ctx,xml){return Promise.all([ensureOwn(ctx,xml),ensureCommunity(ctx,xml)]).then(()=>undefi` &&
+             `ned)}return{ensure,namesControls,communityControls}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/core/Embed.js": function(){sap.ui.define(["sap/ui/core/Component","sap/ui/core/ComponentContainer"],(Component,ComponentContainer)=>{"use strict";const AREA="z2ui5EmbedArea";const STYLE=`.

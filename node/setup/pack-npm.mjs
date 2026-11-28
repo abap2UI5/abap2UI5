@@ -237,6 +237,14 @@ const FIXTURES = [...new Set(
     .map((f) => f.split(".")[0].toLowerCase()),
 )].filter((name) => !SHIPPED_SRV.has(name)).sort();
 
+/* A fixture that stands in for a class of ANOTHER repository, under that
+ * class's own name: the framework calls the real one dynamically
+ * (z2ui5_cl_ui5_http_handler=>c_class_cci_bundle, abap2UI5-addons/
+ * custom-controls), so the name is in the shipped handler by right. Its files
+ * stay out like every fixture's; only the content scan of verify( ) cannot
+ * take the NAME for a leak. */
+const STAND_INS = new Set(["z2ui5_cl_cci_bundle"]);
+
 /* A file that belongs to a fixture: `<name>.<anything>` - the transpiled
  * class, its source map, the downported source and its .clas.xml. */
 const isFixtureFile = (file) => FIXTURES.includes(path.basename(file).split(".")[0].toLowerCase());
@@ -347,12 +355,18 @@ try {
    * code trees is read back from the stage (what npm packed is what is
    * there) and searched for each fixture name and for the ZCL_TST_ prefix,
    * case-insensitively. README.md is left out of the content scan - it
-   * names the prefix to say the fixtures are not there. */
+   * names the prefix to say the fixtures are not there. A stand-in
+   * (STAND_INS) is searched for as a FILE only: its name is one the
+   * framework's own code carries. */
   const fixtureRe = new RegExp(`\\b(?:zcl_tst_\\w*${FIXTURES.map((n) => `|${n}`).join("")})\\b`, "i");
+  const contentRe = new RegExp(
+    `\\b(?:zcl_tst_\\w*${FIXTURES.filter((n) => !STAND_INS.has(n)).map((n) => `|${n}`).join("")})\\b`,
+    "i",
+  );
   const leaked = [];
   for (const f of files) {
-    const hit = fixtureRe.exec(f)
-      ?? (f === "README.md" ? null : fixtureRe.exec(fs.readFileSync(path.join(stage, f), "latin1")));
+    const hit = (isFixtureFile(f) ? fixtureRe.exec(f) : contentRe.exec(f))
+      ?? (f === "README.md" ? null : contentRe.exec(fs.readFileSync(path.join(stage, f), "latin1")));
     if (hit) leaked.push(`${f} (${hit[0]})`);
   }
   if (leaked.length) {
