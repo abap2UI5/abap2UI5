@@ -24,7 +24,7 @@
  *     an accepted advisory cannot outlive the reason it was accepted for
  *
  * Every lockfile is read: the root one and bundle/package-lock.json, which
- * is where @ui5/cli, the UI5 linter and Prettier come from. `npm audit`
+ * is where the UI5 linter and Prettier come from. `npm audit`
  * needs no node_modules - it
  * sends the lockfile to the registry's bulk advisory endpoint - which is
  * why the workflow around this runs no install.
@@ -60,13 +60,13 @@ const LEVELS = new Set(["high", "critical"]);
  * reason has to name why the fix is not simply taken. */
 const ACCEPTED = new Map([
   ["GHSA-w4pp-8pjf-rmxw", {
-    trees: ["", "bundle"],
-    reason: "pacote: DoS via addGitSha. Reached only through @ui5/cli -> @ui5/project, "
-      + "build-time and fed by the lockfile, never by user input. npm's only fix is "
-      + "@ui5/cli 2.x, a major downgrade; waits for @ui5/project to move its pacote range",
+    trees: ["bundle"],
+    reason: "pacote: DoS via addGitSha. Reached only through @ui5/linter -> @ui5/project, "
+      + "lint-time and fed by the lockfile, never by user input. Goes with the bump of "
+      + "@ui5/linter to a release whose @ui5/project has moved its pacote range",
   }],
   ["GHSA-52v5-jr5w-gjxr", {
-    trees: ["", "bundle"],
+    trees: ["bundle"],
     reason: "sigstore: certificateOIDs constraints not enforced. Same chain (@ui5/project -> "
       + "pacote -> sigstore); the provenance verification it weakens is not something the "
       + "build relies on - the lockfile pins by integrity hash. Same fix path as above",

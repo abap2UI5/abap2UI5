@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
+- Tooling: tools/app2bsp (the BSP generator of the former abap2UI5/frontend branches, without a caller since 2026-11-17) and the devDependency @ui5/cli it alone used are gone - the root lockfile holds 210 packages instead of 602 and its npm ci prints no deprecation warning; z2ui5_cl_ui5_util_context lost the six filter types (ty_s_token, ty_t_token, ty_s_range, ty_t_range, ty_s_filter_multi, ty_t_filter_multi) nothing named since their methods left
 + z2ui5_cl_ui5_headless (src/02): one POST roundtrip without HTTP - request( ) takes the request JSON the frontend sends and answers the response JSON, an instance keeps a stateful app like a browser tab's session, draft_check( ) / draft_read( ) tell whether and with what a session can be continued. Released API for code that plays the browser in ABAP: z2ui5_cl_ui5_test inherits it, abap2UI5/headless-frontend runs on it instead of the internal z2ui5_cl_ui5_handler
 - BREAKING: z2ui5_if_client~_event_client( ) is gone, deprecated since 1.143.0 (#2715) - write follow_up_action( ) with the same arguments, the same wire (npx @abap2ui5/linter src --fix rewrites it). A class that implements z2ui5_if_client itself drops the method
 ! message_box_display( ) over a RAP result: the metadata the framework collected per message (element, state area, action, %PID, %CID, %TKY) is gone - no box ever showed it, it only told text_default that the message came from RAP, which a flag says now. The texts of a box are unchanged; z2ui5_cl_ui5_util_context lost ten methods and ~260 lines
