@@ -1080,7 +1080,7 @@ CLASS ltcl_00_base IMPLEMENTATION.
   METHOD inv_json_unchanged.
 
     " I2/I6 - the model the next render ships is the model before the save
-    DATA(lv_after) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_after) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
     cl_abap_unit_assert=>assert_equals( act = lv_after
                                         exp = iv_before
                                         msg = `I2: the model changed across the draft` ).
@@ -1702,7 +1702,7 @@ CLASS ltcl_02_search IMPLEMENTATION.
                                         act = lr_attri->bind ).
 
     " the model reads the new objects
-    DATA(lv_model) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_model) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_model CS `"elem-new"` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_model CS `"inner-new"` ) ).
 
@@ -1764,23 +1764,23 @@ CLASS ltcl_03_model_out IMPLEMENTATION.
   METHOD snapshot_unchanged.
 
     bind_all( ).
-    DATA(lt_snapshot) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_snapshot( ).
-    cl_abap_unit_assert=>assert_false( NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_snapshot_changed( lt_snapshot ) ).
+    DATA(lt_snapshot) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_snapshot( ).
+    cl_abap_unit_assert=>assert_false( NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_snapshot_changed( lt_snapshot ) ).
 
     mo_app->mv_string = `changed`.
-    cl_abap_unit_assert=>assert_true( NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_snapshot_changed( lt_snapshot ) ).
+    cl_abap_unit_assert=>assert_true( NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_snapshot_changed( lt_snapshot ) ).
 
     " a bound row whose reference is gone: in no snapshot, and no change
     CLEAR mo_app->mr_elem.
-    lt_snapshot = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_snapshot( ).
-    cl_abap_unit_assert=>assert_false( NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_snapshot_changed( lt_snapshot ) ).
+    lt_snapshot = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_snapshot( ).
+    cl_abap_unit_assert=>assert_false( NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_snapshot_changed( lt_snapshot ) ).
 
   ENDMETHOD.
 
   METHOD every_bound_row.
 
     bind_all( ).
-    DATA(lv_json) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_json) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
 
     LOOP AT mt_bound INTO DATA(lv_name).
       DATA(lv_key) = substring( val = row( lv_name )-name_client
@@ -1799,14 +1799,14 @@ CLASS ltcl_03_model_out IMPLEMENTATION.
 
     mo_model->main_attri_refresh( ).
     cl_abap_unit_assert=>assert_equals( exp = `{}`
-                                        act = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ) ).
+                                        act = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ) ).
 
   ENDMETHOD.
 
   METHOD values_per_form.
 
     bind_all( ).
-    DATA(lo_json) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ) ) ).
+    DATA(lo_json) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ) ) ).
 
     cl_abap_unit_assert=>assert_equals( exp = `text`
                                         act = lo_json->get_string( `/MV_STRING` ) ).
@@ -1860,7 +1860,7 @@ CLASS ltcl_03_model_out IMPLEMENTATION.
     lr_attri->bind        = abap_true.
     lr_attri->name_client = `/MT_ROWS`.
 
-    DATA(lv_json) = NEW z2ui5_cl_ui5_srv_model_out( lo_model )->main_json_stringify( ).
+    DATA(lv_json) = NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_json CS `"empty string moved in"` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_json CS `2024-01-15` ) ).
 
@@ -1869,7 +1869,7 @@ CLASS ltcl_03_model_out IMPLEMENTATION.
   METHOD markup_escaped.
 
     bind( REF #( mo_app->mv_markup ) ).
-    DATA(lv_json) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_json) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
     " parsed back, the value is what the attribute holds - quotes, angle
     " brackets, ampersand and the line break included
     DATA(lo_json) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>parse( lv_json ) ).
@@ -1884,7 +1884,7 @@ CLASS ltcl_03_model_out IMPLEMENTATION.
     DATA(lr_attri) = bind( REF #( mo_app->mv_string ) ).
     lr_attri->check_json = abap_true.
 
-    DATA(lo_result) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ) ) ).
+    DATA(lo_result) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ) ) ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_ui5_ajs_types=>node_type-object
                                         act = lo_result->get_node_type( `/MV_STRING` )
                                         msg = `the raw JSON must become a node, not a quoted string` ).
@@ -1899,7 +1899,7 @@ CLASS ltcl_03_model_out IMPLEMENTATION.
     DATA(lr_attri) = bind( REF #( mo_app->mv_string ) ).
     lr_attri->check_json = abap_true.
     TRY.
-        NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+        NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
         cl_abap_unit_assert=>fail( `an unparseable json bind must raise` ).
       CATCH z2ui5_cx_ui5_util_error ##NO_HANDLER.
     ENDTRY.
@@ -1912,7 +1912,7 @@ CLASS ltcl_03_model_out IMPLEMENTATION.
     DATA(lr_attri) = bind( REF #( mo_app->mv_string ) ).
     lr_attri->check_json = abap_true.
 
-    DATA(lv_json) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_json) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
     DATA(lo_result) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>parse( lv_json ) ).
     cl_abap_unit_assert=>assert_true( act = lo_result->exists( lr_attri->name_client )
                                       msg = lv_json ).
@@ -1930,7 +1930,7 @@ CLASS ltcl_03_model_out IMPLEMENTATION.
     DATA(lr_attri) = bind( REF #( mo_app->ms_flat ) ).
     lr_attri->custom_filter = NEW ltcl_shp_filter( ).
 
-    DATA(lo_result) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ) ) ).
+    DATA(lo_result) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ) ) ).
     cl_abap_unit_assert=>assert_equals( exp = 7
                                         act = lo_result->get_integer( `/MS_FLAT/COL2` ) ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false
@@ -2320,7 +2320,7 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
   METHOD markup_round_trips.
 
     bind( REF #( mo_app->mv_markup ) ).
-    DATA(lv_out) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_out) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
     DATA(lv_before) = mo_app->mv_markup.
     CLEAR mo_app->mv_markup.
 
@@ -2339,7 +2339,7 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     " the backend appends two rows and ships the table...
     INSERT VALUE #( col1 = `second` ) INTO TABLE mo_app->mr_typed_tab->*.
     INSERT VALUE #( col1 = `third` ) INTO TABLE mo_app->mr_typed_tab->*.
-    DATA(lv_json) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_json) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_json CS `"third"` ) ).
 
     " ...the client sends the whole table back with its next event, and the
@@ -2923,7 +2923,7 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     DATA(lr_attri) = lo_model->main_attri_search( REF #( lo_app->mt_tab ) ).
     lr_attri->bind        = abap_true.
     lr_attri->name_client = `/MT_TAB`.
-    DATA(lv_out) = NEW z2ui5_cl_ui5_srv_model_out( lo_model )->main_json_stringify( ).
+    DATA(lv_out) = NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ).
 
     " the client sends the table back whole (a row added or removed on the
     " client replaces the delta with the array)
@@ -2946,7 +2946,7 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
                                         act = lo_app->mt_tab[ 2 ]-ts ).
     " and the next render ships exactly what the first one did
     cl_abap_unit_assert=>assert_equals( exp = lv_out
-                                        act = NEW z2ui5_cl_ui5_srv_model_out( lo_model )->main_json_stringify( ) ).
+                                        act = NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ) ).
 
   ENDMETHOD.
 
@@ -3223,7 +3223,7 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     DATA(lr_attri) = lo_model->main_attri_search( REF #( lo_app->mt_tab ) ).
     lr_attri->bind        = abap_true.
     lr_attri->name_client = `/MT_TAB`.
-    DATA(lv_out) = NEW z2ui5_cl_ui5_srv_model_out( lo_model )->main_json_stringify( ).
+    DATA(lv_out) = NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ).
 
     " whole: out and in again, unchanged
     CLEAR lo_app->mt_tab.
@@ -3470,7 +3470,7 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
                ir_val   = REF #( lo_app->mv_big )
                iv_name  = `/MV_BIG` ).
 
-    DATA(lo_out) = delta( NEW z2ui5_cl_ui5_srv_model_out( lo_model )->main_json_stringify( ) ).
+    DATA(lo_out) = delta( NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ) ).
 
     " a number a double rounds goes out as text - a component bound on its
     " own, a flat structure and the rows of a table (the fast road), a deep
@@ -3646,7 +3646,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
   METHOD save_restore_in_place.
 
     bind_all( ).
-    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
 
     NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_db_save_srtti( ).
     cl_abap_unit_assert=>assert_not_bound( act = mo_app->mr_handle_tab
@@ -3673,7 +3673,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     FIELD-SYMBOLS <nested> TYPE any.
 
     bind_all( ).
-    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
 
     roundtrip( ).
     inv_all( lv_before ).
@@ -3714,7 +3714,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
 
     bind_all( ).
     roundtrip( ).
-    DATA(lv_second) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_second) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
 
     " the restored instance changes its data through the helper's reference
     " (sample 335) before the next draft; the change reaches the model of
@@ -3726,7 +3726,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     ls_sel-col1 = `appended after the restore`.
     INSERT INITIAL LINE INTO TABLE <tab> ASSIGNING <row>.
     MOVE-CORRESPONDING ls_sel TO <row>.
-    DATA(lv_changed) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_changed) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
     cl_abap_unit_assert=>assert_differs( exp = lv_second
                                          act = lv_changed ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_changed CS `"appended after the restore"` ) ).
@@ -3822,7 +3822,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     ls_bind->name_client = `/MR_TABLE`.
     cl_abap_unit_assert=>assert_equals( exp = `MZ_INNER->MR_SHARED->*`
                                         act = ls_bind->name ).
-    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_model_out( lo_model )->main_json_stringify( ).
+    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ).
 
     NEW z2ui5_cl_ui5_srv_model_db( lo_model )->main_attri_db_save_srtti( ).
     cl_abap_unit_assert=>assert_not_initial( lr_attri->*[ name = `MZ_INNER->MR_SHARED` ]-srtti_data ).
@@ -3843,7 +3843,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true( xsdbool( lo_app->mr_table = lo_app->mr_table_tmp ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lo_app->mr_table = lo_app->mz_inner->mr_shared ) ).
     cl_abap_unit_assert=>assert_equals( exp = lv_before
-                                        act = NEW z2ui5_cl_ui5_srv_model_out( lo_model )->main_json_stringify( ) ).
+                                        act = NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ) ).
 
   ENDMETHOD.
 
@@ -3910,7 +3910,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     " skipped by every restore step, the rest comes back, and a bind on
     " what is left works
     bind_all( ).
-    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
     NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_db_save_srtti( ).
     DATA(lv_app_xml)   = z2ui5_cl_ui5_util_context=>xml_stringify( mo_app ).
     DATA(lv_attri_xml) = z2ui5_cl_ui5_util_context=>xml_stringify( mr_attri->* ).
@@ -3945,7 +3945,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     inv_search_finds_bound( ).
     " the model is the old one - MV_GONE has no value to ship
     cl_abap_unit_assert=>assert_equals( exp = lv_before
-                                        act = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ) ).
+                                        act = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ) ).
 
   ENDMETHOD.
 
@@ -4071,7 +4071,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     ls_bind = lo_model->main_attri_search( lo_b->mt_data ).
     ls_bind->bind = abap_true.
     ls_bind->name_client = `/MO_APP_MT_DATA`.
-    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_model_out( lo_model )->main_json_stringify( ).
+    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_before CS `"MO_APP_MT_DATA"` ) ).
 
     NEW z2ui5_cl_ui5_srv_model_db( lo_model )->main_attri_db_save_srtti( ).
@@ -4088,7 +4088,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     NEW z2ui5_cl_ui5_srv_model_db( lo_model )->main_attri_db_load( ).
 
     cl_abap_unit_assert=>assert_equals( exp = lv_before
-                                        act = NEW z2ui5_cl_ui5_srv_model_out( lo_model )->main_json_stringify( ) ).
+                                        act = NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ) ).
     DATA lo_b_restored TYPE REF TO ltcl_shp_sub_b.
     lo_b_restored ?= lo_host->mo_app.
     cl_abap_unit_assert=>assert_bound( lo_b_restored->mt_data ).
@@ -4109,7 +4109,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     mo_app->mv_string = `{"sap.app":{"type":"card"}}`.
     DATA(lr_json) = bind( REF #( mo_app->mv_string ) ).
     lr_json->check_json = abap_true.
-    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_before CS `"COL2"` ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( lv_before CS `"COL1"` ) ).
 
@@ -4119,7 +4119,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = abap_true
                                         act = row( `MV_STRING` )-check_json ).
     cl_abap_unit_assert=>assert_equals( exp = lv_before
-                                        act = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ) ).
+                                        act = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ) ).
 
   ENDMETHOD.
 
@@ -4137,7 +4137,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     MOVE-CORRESPONDING ls_sel TO <row>.
     bind( REF #( mo_app->mv_markup ) ).
     bind( mo_app->mr_handle_tab ).
-    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
     DATA(lv_markup) = mo_app->mv_markup.
 
     roundtrip( ).
@@ -4191,7 +4191,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     mo_app->mi_app = lo_other.
     bind( REF #( lo_other->mv_string ) ).
     bind( REF #( mo_app->mv_string ) ).
-    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
 
     roundtrip( ).
 
@@ -4331,7 +4331,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     DATA(lr_own_row) = bind( mo_app->mr_shared_a ).
     cl_abap_unit_assert=>assert_equals( exp = `MR_SHARED_A->*`
                                         act = lr_own_row->name ).
-    DATA(lv_changed) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_changed) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_changed CS `"own"` ) ).
 
     " the save: the rows say what the references say now - the typed table
@@ -4400,7 +4400,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     DATA(lr_elem) = bind( mo_app->mr_elem ).
     cl_abap_unit_assert=>assert_equals( exp = `MR_ELEM->*`
                                         act = lr_elem->name ).
-    DATA(lv_changed) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_changed) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_changed CS `"re-created"` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_changed CS `"elem-2"` ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( lv_changed CS `"shared"` ) ).
@@ -4451,7 +4451,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
                                         act = lr_attri->name ).
     cl_abap_unit_assert=>assert_equals( exp = cl_abap_typedescr=>typekind_int
                                         act = lr_attri->type_kind ).
-    DATA(lv_changed) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_changed) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_changed CS `"MR_ELEM_D":7` ) ).
 
     " the draft of that roundtrip brings the integer back, as an integer
@@ -4475,7 +4475,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
   METHOD save_without_main_is_noop.
 
     bind_all( ).
-    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
 
     NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_db_save_srtti( ).
     DATA(lv_payloads_1) = 0.
@@ -4541,7 +4541,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
                                         act = lr_table->name ).
     cl_abap_unit_assert=>assert_equals( exp = `MT_STD`
                                         act = row( `MO_INNER->MO_DEEPER->MO_DEEPER->MR_SHARED->*` )-name_ref ).
-    DATA(lv_changed) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_changed) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_changed CS `"late"` ) ).
 
     " the save keeps the alias an alias: restored in place and from a new
@@ -5065,7 +5065,7 @@ CLASS ltcl_07_view_host IMPLEMENTATION.
 
     lr_row->bind        = abap_true.
     lr_row->name_client = `/MT_TABLE`.
-    DATA(lv_json) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_json) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
     cl_abap_unit_assert=>assert_true( act = xsdbool( lv_json CS `"LH"` )
                                       msg = `the sub-app's rows never reached the host's model` ).
 
@@ -5145,7 +5145,7 @@ CLASS ltcl_07_view_host IMPLEMENTATION.
     DATA(lr_row) = mo_model->main_attri_search( REF #( lo_live->mt_table ) ).
     lr_row->bind        = abap_true.
     lr_row->name_client = `/MT_TABLE`.
-    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
 
     " the draft as the container writes and reads it
     NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_db_save_srtti( ).
@@ -5174,7 +5174,7 @@ CLASS ltcl_07_view_host IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( lo_back->mt_table ) ).
     cl_abap_unit_assert=>assert_equals( exp = lv_before
-                                        act = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ) ).
+                                        act = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ) ).
 
   ENDMETHOD.
 
@@ -5371,7 +5371,7 @@ CLASS ltcl_07_intf_attr IMPLEMENTATION.
     bind( REF #( mo_app->lif_intf_attr~mt_intf ) ).
     bind( REF #( mo_app->mi_state->mv_intf ) ).
 
-    DATA(li_doc) = z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_model_out( model( ) )->main_json_stringify( ) ).
+    DATA(li_doc) = z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_mdl_out( model( ) )->main_json_stringify( ) ).
     cl_abap_unit_assert=>assert_equals( exp = `out`
                                         act = li_doc->get_string( `/LIF_INTF_ATTR~MV_INTF` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `B`
@@ -5405,7 +5405,7 @@ CLASS ltcl_07_intf_attr IMPLEMENTATION.
     mo_cont->mt_attri->*[ name = `LIF_INTF_ATTR~MV_INTF` ]-name_client = `/NS/LIF_INTF_ATTR~MV_INTF`.
 
     cl_abap_unit_assert=>assert_equals( exp = `{"NS":{"LIF_INTF_ATTR~MV_INTF":"out"}}`
-                                        act = NEW z2ui5_cl_ui5_srv_model_out( model( ) )->main_json_stringify( ) ).
+                                        act = NEW z2ui5_cl_ui5_srv_mdl_out( model( ) )->main_json_stringify( ) ).
 
     NEW z2ui5_cl_ui5_srv_model_in( model( ) )->main_json_to_attri( z2ui5_cl_ui5_ajs=>parse( `{"NS":{"LIF_INTF_ATTR~MV_INTF":"in"}}` ) ).
     cl_abap_unit_assert=>assert_equals( exp                                  = `in`
@@ -5441,7 +5441,7 @@ CLASS ltcl_07_intf_attr IMPLEMENTATION.
     lr_alias->* = `out`.
     DATA(lv_member) = substring( val = lv_path
                                  off = 1 ).
-    DATA(li_doc) = z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_model_out( model( ) )->main_json_stringify( ) ).
+    DATA(li_doc) = z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_mdl_out( model( ) )->main_json_stringify( ) ).
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( li_doc->members( `/` ) ) ).
     cl_abap_unit_assert=>assert_equals( exp = `out`
@@ -5512,13 +5512,13 @@ CLASS ltcl_07_intf_attr IMPLEMENTATION.
     " the draft: the data reference is detached and its payload written,
     " the load puts it back - by the row's name, `~` and all
     DATA(lo_model) = model( ).
-    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_model_out( lo_model )->main_json_stringify( ).
+    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ).
     NEW z2ui5_cl_ui5_srv_model_db( lo_model )->main_attri_db_save_srtti( ).
     cl_abap_unit_assert=>assert_not_bound( mo_app->lif_intf_attr~mr_intf ).
     NEW z2ui5_cl_ui5_srv_model_db( lo_model )->main_attri_db_load( ).
     cl_abap_unit_assert=>assert_bound( mo_app->lif_intf_attr~mr_intf ).
     cl_abap_unit_assert=>assert_equals( exp = lv_before
-                                        act = NEW z2ui5_cl_ui5_srv_model_out( model( ) )->main_json_stringify( ) ).
+                                        act = NEW z2ui5_cl_ui5_srv_mdl_out( model( ) )->main_json_stringify( ) ).
 
   ENDMETHOD.
 

@@ -429,7 +429,7 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
     "! valid point in time. Statement for statement what
     "! z2ui5_cl_ui5_ajs's lcl_abap_to_json=>format_timestamp does, because a
     "! caller writes it into a document next to what ajson wrote
-    "! (z2ui5_cl_ui5_srv_model_out=>json_row): the two must not differ in a
+    "! (z2ui5_cl_ui5_srv_mdl_out=>json_row): the two must not differ in a
     "! single character, whatever the platform makes of an odd value
     CLASS-METHODS time_get_iso_by_stamp
       IMPORTING
