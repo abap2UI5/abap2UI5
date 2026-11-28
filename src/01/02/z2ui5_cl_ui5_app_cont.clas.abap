@@ -68,7 +68,7 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC FINAL.
     " carries a surplus element and does not deserialize any more, the same
     " one-time break as the type_name note in z2ui5_if_ui5_types): the
     " pre-main( ) snapshot is a copy of the bound values now
-    " (z2ui5_cl_ui5_srv_model=>main_snapshot), cheap enough to take on every
+    " (z2ui5_cl_ui5_srv_model_out=>main_snapshot), cheap enough to take on every
     " roundtrip, so nothing about the client model has to survive a draft
     " except this one bit
     DATA mv_model_client_stale TYPE abap_bool.
@@ -103,14 +103,14 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC FINAL.
     DATA ms_timer_sent TYPE z2ui5_if_ui5_types=>ty_s_timer.
 
     "! the pre-main( ) snapshot of the bound values - see
-    "! z2ui5_cl_ui5_srv_model=>main_snapshot
+    "! z2ui5_cl_ui5_srv_model_out=>main_snapshot
     METHODS model_snapshot
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_ui5_srv_model=>ty_t_snapshot.
+        VALUE(result) TYPE z2ui5_cl_ui5_srv_model_out=>ty_t_snapshot.
 
     METHODS model_snapshot_changed
       IMPORTING
-        snapshot      TYPE z2ui5_cl_ui5_srv_model=>ty_t_snapshot
+        snapshot      TYPE z2ui5_cl_ui5_srv_model_out=>ty_t_snapshot
       RETURNING
         VALUE(result) TYPE abap_bool.
 
@@ -293,7 +293,7 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     " the ids before anybody changed them - factory_by_frontend mints the
     " next ones right after
     DATA(ls_draft) = result->ms_draft.
-    result->create_model( )->main_attri_db_load( ).
+    NEW z2ui5_cl_ui5_srv_model_db( result->create_model( ) )->main_attri_db_load( ).
 
     INSERT VALUE #( id         = lv_id
                     app        = result
@@ -335,7 +335,7 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     " LIVE app instance the stack is navigating to, not against the one the
     " draft deserialized into.
     result->mo_app = app.
-    result->create_model( )->main_attri_db_load( ).
+    NEW z2ui5_cl_ui5_srv_model_db( result->create_model( ) )->main_attri_db_load( ).
 
     " Publish the container in the per-request buffer so a later db_load( ) of
     " the same draft id hands back THIS object instead of parsing the draft a
@@ -455,27 +455,27 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
   METHOD model_json_parse.
 
     DATA(lo_model) = create_model( ).
-    lo_model->main_json_to_attri( model     = io_model
-                                  iv_prefix = iv_path ).
+    NEW z2ui5_cl_ui5_srv_model_in( lo_model )->main_json_to_attri( model     = io_model
+                                                                   iv_prefix = iv_path ).
     result = lo_model->mt_skipped.
 
   ENDMETHOD.
 
   METHOD model_json_stringify.
 
-    result = create_model( )->main_json_stringify( ).
+    result = NEW z2ui5_cl_ui5_srv_model_out( create_model( ) )->main_json_stringify( ).
 
   ENDMETHOD.
 
   METHOD model_snapshot.
 
-    result = create_model( )->main_snapshot( ).
+    result = NEW z2ui5_cl_ui5_srv_model_out( create_model( ) )->main_snapshot( ).
 
   ENDMETHOD.
 
   METHOD model_snapshot_changed.
 
-    result = create_model( )->main_snapshot_changed( snapshot ).
+    result = NEW z2ui5_cl_ui5_srv_model_out( create_model( ) )->main_snapshot_changed( snapshot ).
 
   ENDMETHOD.
 

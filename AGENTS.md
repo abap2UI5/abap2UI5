@@ -113,7 +113,8 @@ src/
 │   └── 03/   z2ui5_cl_ui5_util_context (+ _http, _json_fl, z2ui5_cx_ui5_util_error) — see "Utilities"
 ├── 01/   Layer 1: Core engine
 │   ├── 01/   Draft service (z2ui5_cl_ui5_srv_draft + table z2ui5_t_01)
-│   ├── 02/   handler, client, action, frontend, app_cont, srv_bind/_event/_message/_model/_monitor, z2ui5_if_ui5_types
+│   ├── 02/   handler, client, action, frontend, app_cont, srv_bind/_event/_message/_model/_monitor, z2ui5_if_ui5_types;
+│   │         the model's out/in/draft parts (srv_model_out/_in/_db); the GET side of the node (http_get)
 │   ├── 03/   Embedded UI5 frontend — GENERATED from bundle/webapp/, never edit (rule 2)
 │   ├── 04/   Shipped apps + default exit (z2ui5_cl_ui5_app_start, _app_hi_world, _user_exit)
 │   └── 05/   Language model providers behind z2ui5_if_ui5_llm (z2ui5_cl_ui5_llm_claude, _openai, _local, _http),
@@ -129,8 +130,12 @@ There is no `src/99` any more: the frozen legacy package left the core on 2026-1
 - **Layer 0** — self-contained utilities. `noIssues` in `abaplint.jsonc` suppresses lint for all of `src/00`.
 - **Layer 1** — the engine. `z2ui5_cl_ui5f_*` (**f**rontend) are the generated classes in `src/01/03`; the bare
   `z2ui5_cl_ui5_*` segment is everything hand-written. There is no `z2ui5_cl_app_*` object any more.
+  `z2ui5_cl_ui5_srv_model` is the attribute table (dissolve, binding search); `_srv_model_out` (ABAP to JSON),
+  `_srv_model_in` (JSON to ABAP) and `_srv_model_db` (the draft's references) work on it and depend on it, never the
+  other way round (`cyclic_oo`) - a caller creates the part it needs: `NEW z2ui5_cl_ui5_srv_model_out( model )`.
 - **Layer 2** — `z2ui5_if_app`, `z2ui5_if_client`, `z2ui5_if_ui5_exit`, `z2ui5_if_ui5_monitor`,
-  `z2ui5_cl_ui5_http_handler`, `z2ui5_cl_ui5_view_builder`, and the language model seam `z2ui5_if_ui5_llm`,
+  `z2ui5_cl_ui5_http_handler` (a facade: request, CSRF, dispatch, POST and response; what it serves on a GET is
+  `z2ui5_cl_ui5_http_get` in Layer 1), `z2ui5_cl_ui5_view_builder`, and the language model seam `z2ui5_if_ui5_llm`,
   `z2ui5_cx_ui5_llm`, `z2ui5_cl_ui5_llm`, and the app test harness `z2ui5_cl_ui5_test` (a global `FOR TESTING` class -
   test code only; it drives the real handler through `mo_app_start`, its one hook in Layer 1). Recorded symbol for symbol in
   `.github/api-snapshot.json`. **A type lives on the object that uses it** (`ty_s_get` on `z2ui5_if_client`,
@@ -467,7 +472,7 @@ again:
   `sap.ui.define` dependency (`trans2abap.js` refuses it), and no control moves back into the frontend bundle
   because one app needs it at start. Details: `bundle/AGENTS.md`, rule 2.
 - **The community controls (`z2ui5_cci`) are served by this node out of the addon's classes** (`?z2ui5-bundle=cci`,
-  `z2ui5_cl_ui5_http_handler=>_http_get_cci`, a dynamic call of `_cci_class`, the addon's class under this installation's prefix) and loaded by control, and a
+  `z2ui5_cl_ui5_http_get=>_http_get_cci`, a dynamic call of `_cci_class`, the addon's class under this installation's prefix) and loaded by control, and a
   load that fails falls back to the addon's former BSP - no registry, no interface in `src/02`, and `z2ui5_ccc` stays
   a BSP. Reasoning: `docs/agents/decisions.md`.
 - **No app base class and no lifecycle hooks on `z2ui5_if_app`**; the repeated dispatcher is not duplication.

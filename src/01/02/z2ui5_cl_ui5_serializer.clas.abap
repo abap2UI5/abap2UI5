@@ -38,7 +38,7 @@ CLASS z2ui5_cl_ui5_serializer DEFINITION PUBLIC CREATE PUBLIC.
     METHODS xml_of_stored
       IMPORTING
         container     TYPE REF TO z2ui5_cl_ui5_app_cont
-        model         TYPE REF TO z2ui5_cl_ui5_srv_model
+        draft         TYPE REF TO z2ui5_cl_ui5_srv_model_db
       RETURNING
         VALUE(result) TYPE string.
 
@@ -74,7 +74,7 @@ CLASS z2ui5_cl_ui5_serializer IMPLEMENTATION.
 
     DATA(lr_live) = container->mt_attri.
     CREATE DATA lr_stored.
-    lr_stored->* = model->main_attri_db_rows( ).
+    lr_stored->* = draft->main_attri_db_rows( ).
     container->mt_attri = lr_stored.
     " CLEANUP, not CATCH: the failure goes on to stringify( ) as it was
     " raised - its first one is the cause the final error chains
@@ -110,24 +110,25 @@ CLASS z2ui5_cl_ui5_serializer IMPLEMENTATION.
 
     DATA(lo_cont) = narrow( container ).
     DATA(lo_model) = model_for( lo_cont ).
+    DATA(lo_draft) = NEW z2ui5_cl_ui5_srv_model_db( lo_model ).
 
     DATA lx_first TYPE REF TO cx_root.
 
     TRY.
-        lo_model->main_attri_db_save_srtti( ).
+        lo_draft->main_attri_db_save_srtti( ).
         result = xml_of_stored( container = lo_cont
-                                model     = lo_model ).
+                                draft     = lo_draft ).
         " the live instance gets its references BACK, not a parsed copy: the
         " same objects the save detached, one assignment each instead of one
         " S-RTTI parse per reference (which is what a fresh container from
         " the draft has to pay, and what this instance never has to)
-        lo_model->main_attri_reattach( ).
+        lo_draft->main_attri_reattach( ).
         RETURN.
       CATCH cx_root INTO lx_first.
         " main_attri_db_save_srtti detached the data references - put them
         " back before the retry below, otherwise the second save would
         " start from the half-cleared app state
-        lo_model->main_attri_reattach( ).
+        lo_draft->main_attri_reattach( ).
     ENDTRY.
 
     " the one retry that can turn out differently: rows rebuilt from the
@@ -138,10 +139,10 @@ CLASS z2ui5_cl_ui5_serializer IMPLEMENTATION.
     " same attempt refuses again
     TRY.
         lo_model->main_attri_refresh( ).
-        lo_model->main_attri_db_save_srtti( ).
+        lo_draft->main_attri_db_save_srtti( ).
         result = xml_of_stored( container = lo_cont
-                                model     = lo_model ).
-        lo_model->main_attri_reattach( ).
+                                draft     = lo_draft ).
+        lo_draft->main_attri_reattach( ).
         RETURN.
       CATCH cx_root.
         " the retry's save detached the references again - put them back
@@ -149,7 +150,7 @@ CLASS z2ui5_cl_ui5_serializer IMPLEMENTATION.
         " and in a sticky session the same instance serves the next one,
         " whose main( ) then ran on an app whose data references were
         " initial
-        lo_model->main_attri_reattach( ).
+        lo_draft->main_attri_reattach( ).
     ENDTRY.
 
     " chain the FIRST serialization failure - it names the attribute/type

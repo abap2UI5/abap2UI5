@@ -956,7 +956,7 @@ and points here, so a new trap is added here and nowhere else.
   nothing (`z2ui5_cl_ui5_http_handler=>_http_post`, found by a user's system
   2026-09-02). Not gated: whether the re-raise leaves the method depends on the
   enclosing TRY blocks, and the same statement inside an outer `CATCH cx_root`
-  is fine (`z2ui5_cl_ui5_srv_model=>main_json_to_attri`).
+  is fine (`z2ui5_cl_ui5_srv_model_in=>main_json_to_attri`).
 
 - **`SELECT` without a `WHERE` clause** wants `"#EC CI_NOWHERE`
   (`z2ui5_cl_ui5_srv_draft=>count_entries_total`, `43515c97`). Whether the
@@ -1060,7 +1060,7 @@ and points here, so a new trap is added here and nowhere else.
 
   **Two shapes the rule still misses, both from a user's pull
   (2026-11-24).** `DATA(lv_name) = CONV string( lr_config->n ).` in
-  `z2ui5_cl_ui5_http_handler->_bootstrap_attributes` (`1f85280c`): an inline
+  `z2ui5_cl_ui5_http_get->_bootstrap_attributes` (`1f85280c`): an inline
   declaration whose operand is a component reached through a reference or a
   field symbol, already `string`. And `->a( n = `growing` v = CONV #( xsdbool(
   … ) ) )` in layout-management's `xml_build_table` (`5b1c8b7`): a `CONV #( )`
@@ -1560,7 +1560,7 @@ break one of those four.
   An empty string assigned to a `d` (`t`) is the initial date (time) under
   `npm run unit`; on a system it is eight (six) blanks - not `IS INITIAL`,
   and ajson writes it back as `    -  -  ` (recorded in
-  `z2ui5_cl_ui5_srv_model=>delta_apply_scalar`, from a system). A text with
+  `z2ui5_cl_ui5_srv_model_in=>delta_apply_scalar`, from a system). A text with
   something other than digits assigned to an `n` keeps it in the runtime
   (`-5` into `n LENGTH 5` is `000-5`) and drops it on a system (`00005`).
   So a test that feeds such a text and expects it to come out initial or
@@ -1716,6 +1716,30 @@ break one of those four.
   backlog items `abaplint-downport-ref-optional` and
   `abaplint-downport-key-primary-key`; the downport's own lint catches (2),
   nothing catches (1).
+
+- **Two the split of `z2ui5_cl_ui5_srv_model` ran into (2026-11-28)**, when its
+  out, in and draft parts moved into classes of their own. (1) **A dynamic
+  name belongs to the class that executes it.** The draft restore assigns the
+  app's attributes with `ASSIGN (`MO_APP->` && path)`; moved to a class without
+  an attribute `MO_APP`, every ASSIGN failed, no reference was put back, and a
+  bound `REF TO data` string came out of the draft as `payl`. The bodies were
+  byte-identical to the originals, abaplint and `check_syntax` were green -
+  the name sits in a string. Before moving a method, grep it for `MO_APP->`,
+  `ME->` and every other attribute spelled inside a literal or template; the
+  new class needs that attribute under the same name. (2) **The transpiled
+  runtime resolves a dynamic attribute name against PUBLIC attributes only**:
+  it evaluates `this.<name>`, and a private attribute is a JS `#field`. So the
+  same ASSIGN against a PRIVATE `mo_app` works on a system and fails in `npm run
+  unit` - declare such an attribute `PUBLIC ... READ-ONLY`
+  (`z2ui5_cl_ui5_srv_model_db=>mo_app`). Gate: the unit suite caught both
+  (`ltcl_stored_rows->model_json_identical` of the serializer); a script could
+  not tell which literal is a dynamic name.
+
+- **`NEW a( NEW b( p = x ) )` breaks the 702 downport**: the downported
+  `CREATE OBJECT` hands the inner constructor's parameters to the outer one
+  (`constructor parameter "ATTRI" does not exist`, found 2026-11-28 in the
+  serializer's tests). Create the inner object into a variable first. The
+  downport's own lint reports it; `npm run check` does not.
 
 ## 5. Runtime — green here, wrong there
 
@@ -1917,7 +1941,7 @@ precisely because no gate will catch it.
   (`CX_SY_CONVERSION_NO_NUMBER`) is catchable, but the target is already
   initial when the handler runs - and `to_abap( )` clears its container before
   it fills it. The transpiled runtime leaves the target untouched, so "the cell
-  is skipped and the old value stands" (`z2ui5_cl_ui5_srv_model=>delta_apply_field`)
+  is skipped and the old value stands" (`z2ui5_cl_ui5_srv_model_in=>delta_apply_field`)
   held in `npm run unit` and three `z2ui5_cl_ui5_client` tests failed on a
   system with the refused cells at zero. The rule: whenever a write may be
   refused and the old value is promised, copy it aside first and put it back
@@ -1976,7 +2000,7 @@ leaves it out - silently for a scalar, loudly for a table on the fast path.
 UI5's `JSONModel` stops resolving at the empty segment too. Fixed at the
 name: `z2ui5_cl_ui5_srv_bind=>get_client_name` makes the namespace a segment
 of its own (`/MS_FIXVAL/CWM/XCWMAT`), and the fast path falls back to ajson
-for a path it cannot place (`z2ui5_cl_ui5_srv_model=>json_fast_set`,
+for a path it cannot place (`z2ui5_cl_ui5_srv_model_out=>json_fast_set`,
 `json_fast_check`).
 
 - **Why nothing caught it:** every fixture named its components like an

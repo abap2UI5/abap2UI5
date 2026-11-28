@@ -200,7 +200,7 @@ precisely because no gate will catch it.
   (`CX_SY_CONVERSION_NO_NUMBER`) is catchable, but the target is already
   initial when the handler runs - and `to_abap( )` clears its container before
   it fills it. The transpiled runtime leaves the target untouched, so "the cell
-  is skipped and the old value stands" (`z2ui5_cl_ui5_srv_model=>delta_apply_field`)
+  is skipped and the old value stands" (`z2ui5_cl_ui5_srv_model_in=>delta_apply_field`)
   held in `npm run unit` and three `z2ui5_cl_ui5_client` tests failed on a
   system with the refused cells at zero. The rule: whenever a write may be
   refused and the old value is promised, copy it aside first and put it back
@@ -259,7 +259,7 @@ leaves it out - silently for a scalar, loudly for a table on the fast path.
 UI5's `JSONModel` stops resolving at the empty segment too. Fixed at the
 name: `z2ui5_cl_ui5_srv_bind=>get_client_name` makes the namespace a segment
 of its own (`/MS_FIXVAL/CWM/XCWMAT`), and the fast path falls back to ajson
-for a path it cannot place (`z2ui5_cl_ui5_srv_model=>json_fast_set`,
+for a path it cannot place (`z2ui5_cl_ui5_srv_model_out=>json_fast_set`,
 `json_fast_check`).
 
 - **Why nothing caught it:** every fixture named its components like an

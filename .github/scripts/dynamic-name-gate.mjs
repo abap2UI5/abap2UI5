@@ -33,7 +33,7 @@ const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const EXTERNAL = new Map([
   [
     "Z2UI5_CL_CCI_BUNDLE",
-    "ships in abap2UI5-addons/custom-controls - the handler derives it from its own prefix (z2ui5_cl_ui5_http_handler=>_cci_class), only its unit test spells it out",
+    "ships in abap2UI5-addons/custom-controls - the handler derives it from its own prefix (z2ui5_cl_ui5_http_get=>_cci_class), only its unit test spells it out",
   ],
   [
     "Z2UI5_CL_CONFIG_APP",

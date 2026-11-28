@@ -61,7 +61,7 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
 
     " the three elementary kinds whose JSON form is not their ABAP form (ISO
     " date/time strings, ISO timestamps) - what a delta cell must convert
-    " before assigning (see z2ui5_cl_ui5_srv_model=>delta_apply_scalar)
+    " before assigning (see z2ui5_cl_ui5_srv_model_in=>delta_apply_scalar)
     CLASS-DATA cv_typedescr_typekind_date    TYPE c LENGTH 1 READ-ONLY.
 
     CLASS-DATA cv_typedescr_typekind_time    TYPE c LENGTH 1 READ-ONLY.
@@ -527,7 +527,7 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
     "! valid point in time. Statement for statement what
     "! z2ui5_cl_ui5_ajs's lcl_abap_to_json=>format_timestamp does, because a
     "! caller writes it into a document next to what ajson wrote
-    "! (z2ui5_cl_ui5_srv_model=>json_row): the two must not differ in a
+    "! (z2ui5_cl_ui5_srv_model_out=>json_row): the two must not differ in a
     "! single character, whatever the platform makes of an odd value
     CLASS-METHODS time_get_iso_by_stamp
       IMPORTING
@@ -2383,7 +2383,7 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     " parse with the same document on both sides - one copy of the
     " GET_RTTI / cast / CREATE DATA TYPE HANDLE sequence instead of two
     " that drift apart. Only a draft written before the split still comes
-    " here (z2ui5_cl_ui5_srv_model=>attri_srtti_parse)
+    " here (z2ui5_cl_ui5_srv_model_db=>attri_srtti_parse)
     result = xml_srtti_parse_pair( iv_type = rtti_data
                                    iv_data = rtti_data ).
 
@@ -4758,7 +4758,7 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     " problem was the crash: nothing between here and the app's own main( )
     " catches it, and the roundtrip ended as a 500.
     " Decided BEFORE anything is assigned, which is the same rule
-    " z2ui5_cl_ui5_srv_model=>delta_apply_field follows for the same reason
+    " z2ui5_cl_ui5_srv_model_in=>delta_apply_field follows for the same reason
     " - a runtime error cannot be caught after the fact. A skipped component
     " simply is not a message part: the entry ends up without a text,
     " z2ui5_cl_ui5_srv_message=>box_format_msg drops it, and the caller falls back to the DATA

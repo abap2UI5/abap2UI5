@@ -106,7 +106,7 @@ INTERFACE z2ui5_if_ui5_types
       " the bound string carries JSON - serialize it as a node, not as text
       check_json        TYPE abap_bool,
       " live only: the draft stores the row without it
-      " (z2ui5_cl_ui5_srv_model=>main_attri_db_rows), dissolve_run resolves
+      " (z2ui5_cl_ui5_srv_model_db=>main_attri_db_rows), dissolve_run resolves
       " it again from the attribute when it needs one
       o_typedescr       TYPE REF TO cl_abap_typedescr,
       " the absolute type name as a STRING, next to the descriptor it is
@@ -372,7 +372,7 @@ INTERFACE z2ui5_if_ui5_types
       " request without a MODEL node carries an empty tree and no path; a
       " tree that is the model itself (the shape the tests hand in) carries
       " no path either - the consumer prefixes what it reads with the path
-      " (z2ui5_cl_ui5_srv_model=>main_json_to_attri)
+      " (z2ui5_cl_ui5_srv_model_in=>main_json_to_attri)
       o_model    TYPE REF TO z2ui5_if_ui5_ajs,
       model_path TYPE string,
       BEGIN OF s_front,

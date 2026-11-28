@@ -186,7 +186,7 @@ sap.ui.define(
 
         // The path the service node has on the SYSTEM - /sap/bc/z2ui5 - as
         // the z2ui5/embed module of ?z2ui5-bundle reports it
-        // (z2ui5_cl_ui5_http_handler=>_http_get_bundle): the one thing that
+        // (z2ui5_cl_ui5_http_get=>_http_get_bundle): the one thing that
         // says how the endpoint above relates to the system's own paths,
         // see the resource roots below. Read like the endpoint, on the TOP
         // level only, and an empty one (a stack that reported no path) is

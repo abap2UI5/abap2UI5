@@ -196,7 +196,7 @@ CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC FINAL.
     " an app without bindings, and a snapshot is only comparable when it was
     " taken in the SAME dispatch iteration main_end responds for (a
     " nav_app_call/leave hop re-snapshots for the app that then answers).
-    DATA mt_model_before       TYPE z2ui5_cl_ui5_srv_model=>ty_t_snapshot.
+    DATA mt_model_before       TYPE z2ui5_cl_ui5_srv_model_out=>ty_t_snapshot.
     DATA mv_model_before_taken TYPE abap_bool.
 
     " The roundtrip monitor of THIS request (z2ui5_cl_ui5_srv_monitor), asked
@@ -1464,7 +1464,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " belongs to the app main_end responds for.
     "
     " The snapshot is a copy of the values, not a serialization of the
-    " model (z2ui5_cl_ui5_srv_model=>main_snapshot): table sharing makes
+    " model (z2ui5_cl_ui5_srv_model_out=>main_snapshot): table sharing makes
     " the copy free for every attribute main( ) does not write, and the
     " compare in main_end is a memory compare. It used to be a digest of
     " the serialized model, kept on the app across roundtrips to save the

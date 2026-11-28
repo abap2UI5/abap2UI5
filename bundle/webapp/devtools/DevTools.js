@@ -61,7 +61,7 @@
 // tabs, the picker, the live editor, the report - is the DEVTOOLS
 // BUNDLE: a second generated script the backend serves on
 // GET <node>?z2ui5-bundle=devtools (z2ui5_cl_ui5f_preload=>get_devtools,
-// z2ui5_cl_ui5_http_handler=>_http_get_devtools - the same
+// z2ui5_cl_ui5_http_get=>_http_get_devtools - the same
 // sap.ui.require.preload( ) shape as the embed bundle, with an ETag of
 // its own), which requireDialog( ) below loads with a <script> element
 // the first time the tools are opened. Which files are which is decided
@@ -104,7 +104,7 @@ sap.ui.define(
     const AUTO_OPEN_PARAM = "z2ui5-devtools";
 
     // The URL parameter of the backend's bundles, and the value that picks
-    // the devtools bundle (z2ui5_cl_ui5_http_handler=>c_bundle_param,
+    // the devtools bundle (z2ui5_cl_ui5_http_get=>c_bundle_param,
     // c_bundle_devtools). Not a parameter of its own: AUTO_OPEN_PARAM is
     // on the PAGE's URL, and the page URL is the endpoint of the page the
     // backend serves, so "?z2ui5-devtools" could not have meant both.

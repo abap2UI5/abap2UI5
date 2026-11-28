@@ -342,7 +342,7 @@ CLASS ltcl_01_xml IMPLEMENTATION.
     bind_all( ).
 
     DATA(lo_parsed) = z2ui5_cl_ui5_app_cont=>all_xml_parse( mo_cont->all_xml_stringify( ) ).
-    lo_parsed->create_model( )->main_attri_db_load( ).
+    NEW z2ui5_cl_ui5_srv_model_db( lo_parsed->create_model( ) )->main_attri_db_load( ).
 
     cl_abap_unit_assert=>assert_equals( exp = lv_exp
                                         act = app_of( lo_parsed )->mv_string ).
@@ -356,7 +356,7 @@ CLASS ltcl_01_xml IMPLEMENTATION.
     mo_cont->ms_draft-id_prev_app = `PREV_APP`.
 
     DATA(lo_parsed) = z2ui5_cl_ui5_app_cont=>all_xml_parse( mo_cont->all_xml_stringify( ) ).
-    lo_parsed->create_model( )->main_attri_db_load( ).
+    NEW z2ui5_cl_ui5_srv_model_db( lo_parsed->create_model( ) )->main_attri_db_load( ).
 
     cl_abap_unit_assert=>assert_false( xsdbool( lo_parsed = mo_cont ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( lo_parsed->mo_app = mo_user ) ).
@@ -390,7 +390,7 @@ CLASS ltcl_01_xml IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lv_payloads ).
 
-    lo_parsed->create_model( )->main_attri_db_load( ).
+    NEW z2ui5_cl_ui5_srv_model_db( lo_parsed->create_model( ) )->main_attri_db_load( ).
 
     check_restored( lo_app ).
     LOOP AT lo_parsed->mt_attri->* TRANSPORTING NO FIELDS WHERE srtti_data IS NOT INITIAL. "#EC CI_SORTSEQ
@@ -405,7 +405,7 @@ CLASS ltcl_01_xml IMPLEMENTATION.
     cl_abap_unit_assert=>assert_bound( mo_user->mo_dead ).
 
     DATA(lo_parsed) = z2ui5_cl_ui5_app_cont=>all_xml_parse( mo_cont->all_xml_stringify( ) ).
-    lo_parsed->create_model( )->main_attri_db_load( ).
+    NEW z2ui5_cl_ui5_srv_model_db( lo_parsed->create_model( ) )->main_attri_db_load( ).
 
     cl_abap_unit_assert=>assert_not_bound( app_of( lo_parsed )->mo_dead ).
     " the live one still has it
@@ -847,7 +847,7 @@ CLASS ltcl_03_errors IMPLEMENTATION.
   METHOD save_with_broken_payloads.
 
     DATA(lo_model) = mo_cont->create_model( ).
-    lo_model->main_attri_db_save_srtti( ).
+    NEW z2ui5_cl_ui5_srv_model_db( lo_model )->main_attri_db_save_srtti( ).
     LOOP AT mo_cont->mt_attri->* REFERENCE INTO DATA(lr_attri) "#EC CI_SORTSEQ
          WHERE srtti_data IS NOT INITIAL.
       " plain text, not malformed markup: a system answers either with a

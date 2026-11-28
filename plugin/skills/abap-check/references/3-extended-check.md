@@ -252,7 +252,7 @@ and points here, so a new trap is added here and nowhere else.
   nothing (`z2ui5_cl_ui5_http_handler=>_http_post`, found by a user's system
   2026-09-02). Not gated: whether the re-raise leaves the method depends on the
   enclosing TRY blocks, and the same statement inside an outer `CATCH cx_root`
-  is fine (`z2ui5_cl_ui5_srv_model=>main_json_to_attri`).
+  is fine (`z2ui5_cl_ui5_srv_model_in=>main_json_to_attri`).
 
 - **`SELECT` without a `WHERE` clause** wants `"#EC CI_NOWHERE`
   (`z2ui5_cl_ui5_srv_draft=>count_entries_total`, `43515c97`). Whether the
@@ -356,7 +356,7 @@ and points here, so a new trap is added here and nowhere else.
 
   **Two shapes the rule still misses, both from a user's pull
   (2026-11-24).** `DATA(lv_name) = CONV string( lr_config->n ).` in
-  `z2ui5_cl_ui5_http_handler->_bootstrap_attributes` (`1f85280c`): an inline
+  `z2ui5_cl_ui5_http_get->_bootstrap_attributes` (`1f85280c`): an inline
   declaration whose operand is a component reached through a reference or a
   field symbol, already `string`. And `->a( n = `growing` v = CONV #( xsdbool(
   … ) ) )` in layout-management's `xml_build_table` (`5b1c8b7`): a `CONV #( )`

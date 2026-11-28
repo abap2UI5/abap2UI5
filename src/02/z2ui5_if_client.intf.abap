@@ -113,7 +113,7 @@ INTERFACE z2ui5_if_client
     "!
     "! Reading the trace alone pushes no model, so the browser goes on
     "! showing the refused text until the app writes something.
-    "! See z2ui5_cl_ui5_srv_model=>delta_apply_field, which fills it.
+    "! See z2ui5_cl_ui5_srv_model_in=>delta_apply_field, which fills it.
     BEGIN OF ty_s_model_skip,
       " the bound attribute that holds the table, spelled as the app declared
       " it (`MT_PRODUCTS`). A cell of a NESTED table names the path to it,
@@ -243,7 +243,7 @@ INTERFACE z2ui5_if_client
       " instead of reporting a success the model does not carry. A scalar
       " that will not convert is traced the same way (name = the attribute,
       " row 0, no field) and keeps its old value; it no longer raises
-      " JSON_PARSING_ERROR (z2ui5_cl_ui5_srv_model=>whole_value_trace).
+      " JSON_PARSING_ERROR (z2ui5_cl_ui5_srv_model_in=>whole_value_trace).
       " It sits AFTER the internal _s_nav block rather than next to the other
       " t_* members because the API gate only accepts a component APPENDED at
       " the end of a public structure as compatible (api-snapshot.mjs,

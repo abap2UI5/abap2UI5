@@ -185,7 +185,7 @@ for (const directive of directives) {
     problems.push(
       "script-src carries 'unsafe-inline'\n"
       + "    the page's one inline script is allowed by its hash (added by\n"
-      + "    z2ui5_cl_ui5_http_handler=>_csp_add_script_hash) - the keyword would let\n"
+      + "    z2ui5_cl_ui5_http_get=>_csp_add_script_hash) - the keyword would let\n"
       + "    every OTHER inline script run too, which is what an HTML injection needs.\n"
       + "    An installation that wants it puts it back in its exit (SECURITY.md).",
     );
