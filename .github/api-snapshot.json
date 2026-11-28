@@ -1,4 +1,10 @@
 {
+  "z2ui5_cl_ui5_headless.clas.abap#types:ty_s_draft": "types begin of ty_s_draft . types app type string . types model type string . types end of ty_s_draft",
+  "z2ui5_cl_ui5_headless.clas.abap#methods:request": "methods request importing body type clike app type ref to z2ui5_if_app optional returning value(result) type string",
+  "z2ui5_cl_ui5_headless.clas.abap#methods:get_app": "methods get_app returning value(result) type ref to z2ui5_if_app",
+  "z2ui5_cl_ui5_headless.clas.abap#methods:check_sticky": "methods check_sticky returning value(result) type abap_bool",
+  "z2ui5_cl_ui5_headless.clas.abap#class-methods:draft_check": "class-methods draft_check importing id type clike returning value(result) type abap_bool",
+  "z2ui5_cl_ui5_headless.clas.abap#class-methods:draft_read": "class-methods draft_read importing id type clike returning value(result) type ty_s_draft",
   "z2ui5_cl_ui5_http_handler.clas.abap#types:ty_s_http_req": "types begin of ty_s_http_req . types method type string . types body type string . types path type string . types t_params type z2ui5_if_client=>ty_t_name_value . types end of ty_s_http_req",
   "z2ui5_cl_ui5_http_handler.clas.abap#class-methods:run": "class-methods run importing server type ref to object optional req type ref to object optional res type ref to object optional preferred parameter server",
   "z2ui5_cl_ui5_http_handler.clas.abap#class-methods:factory_cloud": "class-methods factory_cloud importing req type ref to object res type ref to object returning value(result) type ref to z2ui5_cl_ui5_http_handler",
