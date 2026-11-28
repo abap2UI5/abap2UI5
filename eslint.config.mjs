@@ -19,7 +19,7 @@ import globals from "globals";
  *
  * Three source shapes live side by side and each needs its own globals:
  *   - .mjs everywhere: ES modules on Node.
- *   - tools/app2abap/*.js and tools/app2bsp/*.js: CommonJS, `require`/`module`.
+ *   - tools/app2abap/*.js: CommonJS, `require`/`module`.
  *   - node/tests/*.spec.js: CommonJS too, and they run the REAL bundle/webapp
  *     modules through a stubbed sap.ui.define, so they touch browser globals.
  */

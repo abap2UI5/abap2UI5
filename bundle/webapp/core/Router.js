@@ -139,7 +139,7 @@ sap.ui.define(
     }
 
     // Parse a hash into the route it matches, or null when it is no app
-    // route at all (an app-owned hash from cs_event-hash_set, the legacy
+    // route at all (an app-owned hash from cs_event-hash_set, the
     // app-state hash, a bare FLP shell hash - all ignored by the router).
     function parse(sHash) {
       const parts = segmentsOf(sHash);

@@ -192,7 +192,7 @@ in untouched code as a possible upstream move only in that fallback case.
 
 ## Frontend Tooling (`bundle/`)
 
-The `bundle/` folder has its own `package.json` (name `z2ui5`) with UI5-specific dev dependencies (`@ui5/cli`, `@ui5/linter`, `eslint`, `prettier`). It is the tooling around the source of the bundle (`bundle/webapp`), not an app: nothing starts or builds it. Key scripts:
+The `bundle/` folder has its own `package.json` (name `z2ui5`) with UI5-specific dev dependencies (`@ui5/linter`, `eslint`, `prettier`). It is the tooling around the source of the bundle (`bundle/webapp`), not an app: nothing starts or builds it. Key scripts:
 
 | Script (`bundle/package.json` - from the root as `npm --prefix bundle run …`) | Purpose |
 |---|---|

@@ -1,7 +1,7 @@
 // @ts-check
 // Benchmark: what does a data-only roundtrip cost in the frontend?
 //
-// On every CHECK_UPDATE_MODEL response (client->view_model_update( ) - the
+// On every CHECK_UPDATE_MODEL response (the handler pushing a changed model - the
 // standard "refresh my data" call of every abap2UI5 app) the frontend
 // currently builds a NEW JSONModel from the response data and calls
 // view.setModel(), which destroys and recreates every binding of the view.

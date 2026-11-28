@@ -22,8 +22,8 @@ that would have concluded the migration had not started.
 
 **As of 2026-08-15 every blocker in sections 1 and 2 is at zero** across
 `samples`, `samples-controls`, `samples-stack` and `app-template` — 614 classes
-use `z2ui5_cl_ui5_view_builder` and none use its predecessor. What is left is
-**`docs`**, which is a separate repository and is not scanned here.
+use `z2ui5_cl_ui5_view_builder` and none use its predecessor. `docs`, a separate
+repository that is not scanned here, followed (§6).
 
 **Rule of thumb for the order:** documentation, then samples, then the code. A
 removal whose replacement is still undocumented turns every upgrader into a
@@ -556,13 +556,17 @@ controls a public contract, so these break hand-written view XML. Regenerate
       handler (`press=".destroyPopup"`) - close a popup from the backend
       (`popup_destroy( )`) or with the frontend action `cs_event-popup_close`.
 
-- [ ] **Legacy app-state hash handling in `core/Router.js`** (the note in
-      `parse( )`, and the two branches in `sync( )`) — only removable if the pre-routing app-state hash is dropped
-      entirely. The two names this entry used to say to check first are
-      settled: `cs_event-clipboard_app_state` is gone and
-      `set_app_state_active( )` is now only `app_state_set_active( )`. The
-      hash itself stays — `app_state_set_active( )` writes it, and
-      `app_state_get_href( )` composes the link that restores it.
+> **Not obsolete, do not remove:** the app-state hash handling in
+> `core/Router.js` (`appStateOf( )`, the last branch of `sync( )`). This
+> entry used to list it as legacy, to go "if the pre-routing app-state hash
+> is dropped entirely". It is the implementation of
+> `app_state_set_active( )` and `app_state_get_href( )`, released API with
+> callers (2026-11-28: `samples` apps 000 and 498, `rap-ext`,
+> `embed-webcomponent`, a cookbook page of `abap2UI5/docs`). Closed on
+> 2026-11-28: the feature stays. The two names the
+> entry said to check first were settled before:
+> `cs_event-clipboard_app_state` is gone and `set_app_state_active( )` is
+> only `app_state_set_active( )`.
 
 
 ---
@@ -663,7 +667,10 @@ rather than by guessing; each entry names the callers that exist today.
 - [x] ~~26 frozen classes in `src/99` carry no obsolescence marker~~ — not
       this repository's any more: the classes ship from abap2UI5-ext since
       2026-11-17, where a header is that repository's decision
-- [ ] Migrate the 51 docs pages off `z2ui5_cl_xml_view` (after the samples)
+- [x] Migrate the docs pages off `z2ui5_cl_xml_view` - done (checked
+      2026-11-28): the name is left on the Deprecations page, in the
+      changelog and in the renaming table of `abap2UI5/docs`, and its
+      `check:api-names` refuses it on any other page
 - [ ] Keep the docs
       [Deprecations](https://abap2ui5.github.io/docs/resources/deprecations)
       page in step with every box ticked here

@@ -117,7 +117,7 @@ const DEFAULT_NS_LEAF = "UI5";
 // BSP pages (the z2ui5.wapa.<page> files under src/02 of the generated
 // standard branches) are stored in the abapGit WAPA page format: every line
 // space-padded to exactly 255 characters, longer lines wrapped into 255-char
-// chunks, no trailing newline (see tools/app2bsp/run.js). A content edit
+// chunks, no trailing newline (see tools/bsp/lib/page.mjs). A content edit
 // changes line lengths, so edited page files must be re-padded afterwards.
 const BSP_LINE_WIDTH = 255;
 
@@ -414,7 +414,7 @@ function isBspPageFile(name) {
 
 // Re-pad a BSP page after a content edit. Only lines whose length deviates
 // from 255 are touched (those are exactly the edited ones); an over-long line
-// is re-wrapped into 255-char chunks like app2bsp/run.js does. Limitation:
+// is re-wrapped into 255-char chunks like tools/bsp/lib/page.mjs does. Limitation:
 // if the renamed token sits inside an already-wrapped logical line (>255
 // chars) the chunk layout cannot be reconstructed - irrelevant in practice,
 // since the only page edited without --with-namespace is the pretty-printed

@@ -371,6 +371,29 @@ decided nothing. What tests the frontend against UI5 2.x is unchanged:
 exported for the build (`deriveNames`, `toFileName`) stay - its spec uses
 them.
 
+### The former BSP generator `tools/app2bsp/` is gone
+
+Deleted on 2026-11-28: `run.js`, `preload.js`, `frontend-bsp.mjs` and
+`ui5-build.yaml`, and with them the devDependency `@ui5/cli` of the root and
+of `bundle/`. They built the classic webapp as a BSP with a minified
+component preload for the branches of abap2UI5/frontend; nothing had called
+them since that delivery ended (2026-11-17), and their paths
+(`./frontend/app/webapp`, `./.github/app2bsp`) no longer existed. `run.js`
+had stayed for abap2UI5-addons/embed-ui5-control, whose `build-bsp.mjs`
+copied the folder - it calls `@abap2ui5/bsp` (`tools/bsp/`) since 2026-11.
+The three reference files the tests of `tools/bsp/` read (the shipped path
+mapping, the two ICF node file names) moved to `tools/bsp/test/reference/`.
+
+`@ui5/cli` had no other caller: `preload.js` ran `ui5 build`, and `bundle/`
+is linted by `@ui5/linter`, never built. Without it the root lockfile holds
+210 packages instead of 602 and its `npm ci` prints no deprecation warning
+any more (`glob@10`, `whatwg-encoding`). In `bundle/`, `@ui5/linter` went to
+1.23.10 the same day (394 packages instead of 594, `@ui5/builder` and
+`whatwg-encoding` gone with it); what stays there under `@ui5/linter` ->
+`@ui5/project` 4.1.0 is the `glob@10` warning and the two accepted high
+advisories (`pacote`, `sigstore`), until a release of `@ui5/project` moves
+them.
+
 ### `z2ui5_t_02` and the dictionary objects
 
 `z2ui5_t_02` used to be the third: a released `name`/`value` structure added
