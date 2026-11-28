@@ -4,26 +4,16 @@ Working checklist for the day the compatibility layer gets cut. Every entry says
 what it is, what replaces it, what breaks, and what has to be true before it can
 go. Nothing here is urgent; the point is that none of it gets forgotten.
 
-Counts are as of **2026-08-15**, and re-measuring is one command:
-
-```
-npm run blockers -- ../samples ../samples-controls ../samples-stack ../app-template
-```
-
-`.github/scripts/removal-blockers.mjs` counts the files naming each deprecated
-symbol under every checkout you point it at. It is not a CI gate — the sibling
-repositories are not checked out here, and making this repository's checks
-depend on four others would be worse than a stale number. It exists because the
-numbers below were measured by hand, and a hand-measured count is right on the
-day it is written: the previous revision of this file said *"samples: 336 of
-343 classes use `z2ui5_cl_xml_view`, 0 use the successor"* while `samples` had
-already been migrated in full and the true number was 0. A maintainer reading
-that would have concluded the migration had not started.
-
-**As of 2026-08-15 every blocker in sections 1 and 2 is at zero** across
-`samples`, `samples-controls`, `samples-stack` and `app-template` — 614 classes
-use `z2ui5_cl_ui5_view_builder` and none use its predecessor. `docs`, a separate
-repository that is not scanned here, followed (§6).
+**Every blocker is at zero and has been since 2026-08-15**: `samples`,
+`samples-controls`, `samples-stack` and `app-template` use
+`z2ui5_cl_ui5_view_builder` and none its predecessor, and `abap2UI5/docs`
+followed (§6). The script that re-measured the counts over sibling checkouts
+(`npm run blockers`) and its monthly workflow went on 2026-11-28 - every name
+it counted is removed. **Before removing anything else, count its callers
+with a code search over both organisations** (`gh api -X GET search/code -f
+q='<name> org:abap2UI5'`, the same for `abap2UI5-addons`): a hand count is
+right on the day it is written, and this file once said *"samples: 336 of 343
+classes use `z2ui5_cl_xml_view`"* while the true number was 0.
 
 **Rule of thumb for the order:** documentation, then samples, then the code. A
 removal whose replacement is still undocumented turns every upgrader into a
@@ -155,8 +145,8 @@ later one, the deprecation issue linked from the `BREAKING:` line - is
       Ecosystem count at
       removal: **0** across `samples`, `samples-controls` and `samples-stack`
       (every `->follow_up_action(` whose `val` is not a `cs_event-*`
-      constant, a legacy `_event( )` snippet included — `removal-blockers.mjs`
-      counts the shape). Gone with it: `queue_app_js`, the `js` field of
+      constant, a legacy `_event( )` snippet included — the former `removal-blockers.mjs`
+      counted the shape). Gone with it: `queue_app_js`, the `js` field of
       `ty_s_queued_action`, the `.eB(['` snippet parsing in
       `z2ui5_cl_ui5_action` that derived a nav hop's next event from such a
       snippet, `core/actions/LegacyCustomJs.js` and its generated
@@ -630,10 +620,9 @@ rather than by guessing; each entry names the callers that exist today.
         `samples-controls` went red the same day (`abaplint`: *Class
         z2ui5_cl_ui5_json not found*) because its `abaplint.jsonc` resolves the
         framework against branch `main`. **Removing anything from `src/02` means
-        running the count over every sibling first** — that is what
-        `npm run blockers -- ../samples ../samples-controls ../samples-stack ../app-template`
-        is for, and a class too young to be in the deprecated list is exactly
-        the case a hand-count misses.
+        counting its callers over every sibling first** (a code search over
+        both organisations, see the top of this file) - a class too young to
+        be on anybody's list is exactly the case a hand-count misses.
 - [x] **A DDIC object to point a dynamic type at.** `src/02` releases no table
       or structure, so a sample demonstrating
       `CREATE DATA … TYPE STANDARD TABLE OF (name)` has to name the framework's
