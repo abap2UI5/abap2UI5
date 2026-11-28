@@ -1,6 +1,5 @@
 CLASS z2ui5_cl_ui5_icf_handler DEFINITION
   PUBLIC
-  FINAL
   CREATE PUBLIC.
 
   PUBLIC SECTION.

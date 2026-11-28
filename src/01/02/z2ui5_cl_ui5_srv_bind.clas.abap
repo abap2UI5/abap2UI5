@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_ui5_srv_bind DEFINITION PUBLIC FINAL.
+CLASS z2ui5_cl_ui5_srv_bind DEFINITION PUBLIC.
 
   PUBLIC SECTION.
     DATA mo_app    TYPE REF TO z2ui5_cl_ui5_app_cont.
@@ -15,7 +15,6 @@ CLASS z2ui5_cl_ui5_srv_bind DEFINITION PUBLIC FINAL.
         VALUE(result) TYPE string.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
     METHODS get_client_name
       RETURNING
         VALUE(result) TYPE string.
@@ -142,6 +141,7 @@ CLASS z2ui5_cl_ui5_srv_bind DEFINITION PUBLIC FINAL.
         val           TYPE string
       RETURNING
         VALUE(result) TYPE string.
+  PRIVATE SECTION.
 ENDCLASS.
 
 

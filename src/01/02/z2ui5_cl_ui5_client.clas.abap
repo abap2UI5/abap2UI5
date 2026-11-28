@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_ui5_client DEFINITION PUBLIC FINAL.
+CLASS z2ui5_cl_ui5_client DEFINITION PUBLIC.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_client.
@@ -10,8 +10,6 @@ CLASS z2ui5_cl_ui5_client DEFINITION PUBLIC FINAL.
         action TYPE REF TO z2ui5_cl_ui5_action.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
-
     DATA mo_srv_bind  TYPE REF TO z2ui5_cl_ui5_srv_bind.
     DATA mo_srv_event TYPE REF TO z2ui5_cl_ui5_srv_event.
     DATA mo_frontend  TYPE REF TO z2ui5_cl_ui5_frontend.
@@ -48,7 +46,7 @@ CLASS z2ui5_cl_ui5_client DEFINITION PUBLIC FINAL.
         val           TYPE data
       RETURNING
         VALUE(result) TYPE REF TO data.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 

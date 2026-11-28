@@ -27,7 +27,7 @@
 " the class metadata and would detach a leading "! block from it (see
 " z2ui5_cl_ui5_frontend).
 CLASS z2ui5_cl_ui5_util_json_fl DEFINITION
-  PUBLIC FINAL
+  PUBLIC
   CREATE PUBLIC.
 
   PUBLIC SECTION.
@@ -72,13 +72,13 @@ CLASS z2ui5_cl_ui5_util_json_fl DEFINITION
         VALUE(result) TYPE string.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
     " the bytes of the set, in the order gv_controls holds the characters
     CONSTANTS c_controls_hex TYPE string VALUE `0001020304050607080B0C0E0F101112131415161718191A1B1C1D1E1F`.
 
     CLASS-DATA gi_mapper_upper    TYPE REF TO z2ui5_if_ui5_ajs_map.
     CLASS-DATA gv_controls        TYPE string.
     CLASS-DATA gv_controls_built  TYPE abap_bool.
+  PRIVATE SECTION.
 ENDCLASS.
 
 

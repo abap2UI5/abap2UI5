@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_ui5_app_start DEFINITION PUBLIC FINAL.
+CLASS z2ui5_cl_ui5_app_start DEFINITION PUBLIC.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -62,7 +62,6 @@ CLASS z2ui5_cl_ui5_app_start DEFINITION PUBLIC FINAL.
         VALUE(result) TYPE string.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
     " the Check of step 4 behind on_event_check. hide_details is the exit's
     " switch, handed in rather than asked for here, so a test can run the
     " hidden case without an exit installed on the system
@@ -211,7 +210,7 @@ CLASS z2ui5_cl_ui5_app_start DEFINITION PUBLIC FINAL.
         href      TYPE string
         class     TYPE string
         class_old TYPE string OPTIONAL.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 

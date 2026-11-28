@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC FINAL.
+CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC.
 
   PUBLIC SECTION.
 
@@ -215,8 +215,6 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC FINAL.
         !id TYPE clike.
 
   PROTECTED SECTION.
-
-  PRIVATE SECTION.
     " Unbound unless a host installed one. Deliberately NOT pre-filled: the
     " shipped serializer holds no state, so answering a fresh one behaves
     " exactly like sharing one.
@@ -233,6 +231,7 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC FINAL.
         iv_id         TYPE clike
       RETURNING
         VALUE(result) TYPE REF TO z2ui5_cl_ui5_app_cont.
+  PRIVATE SECTION.
 ENDCLASS.
 
 

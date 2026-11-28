@@ -377,7 +377,6 @@ ${header.map((line) => `* ${line}`.trimEnd()).join("\n")}
 * =====================================================================
 CLASS ${className} DEFINITION
   PUBLIC
-  FINAL
   CREATE PUBLIC .
 
   PUBLIC SECTION.
@@ -387,7 +386,6 @@ CLASS ${className} DEFINITION
         VALUE(result) TYPE string.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
 
 ${parts
   .map(
@@ -397,6 +395,7 @@ ${parts
 `,
   )
   .join("\n")}
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -727,7 +726,6 @@ function buildPreloadClass(buildHash, scriptHash, devtoolsHash, ccHash) {
 * =====================================================================
 CLASS ${CLASSES.preload} DEFINITION
   PUBLIC
-  FINAL
   CREATE PUBLIC .
 
   PUBLIC SECTION.

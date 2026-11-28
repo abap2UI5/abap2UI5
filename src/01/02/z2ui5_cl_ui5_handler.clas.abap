@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC FINAL.
+CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC.
 
   PUBLIC SECTION.
     DATA mo_action       TYPE REF TO z2ui5_cl_ui5_action.
@@ -161,7 +161,6 @@ CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC FINAL.
       RETURNING
         VALUE(result) TYPE string.
 
-  PRIVATE SECTION.
     " upper bound for nav_app_call/nav_app_leave hops within a single
     " request - an app that navigates unconditionally in main( ) would
     " otherwise loop the work process forever. Writable instance DATA, not a
@@ -334,7 +333,7 @@ CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC FINAL.
         VALUE(result) TYPE string
       RAISING
         z2ui5_cx_ui5_ajs_error.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 

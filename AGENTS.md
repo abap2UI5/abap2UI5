@@ -247,13 +247,16 @@ does not say, or says in a way worth knowing in advance.
 Hungarian prefixes (`mv_`, `mo_`, `ms_`, `lo_`, `lv_`, `ls_`, `li_`, `lx_`), public `DATA` where the architecture
 needs it, inline declarations used selectively (`prefer_inline: false`), no abapdoc (`abapdoc: false`).
 
-- **Class definition:** `FINAL` unless inheritance is needed, and **always all three sections** — keep an empty
-  `PROTECTED SECTION.` / `PRIVATE SECTION.`:
+- **Class definition: open, never private.** A global class is not `FINAL`, and what is internal goes into the
+  `PROTECTED SECTION` - the `PRIVATE SECTION` stays empty, so an installation can subclass any class and reach
+  every member (maintainer's decision; `npm run check:naming` gates it, the vendored `src/00/01` / `src/00/02` and
+  local test classes excepted). **Always all three sections:**
   ```abap
-  CLASS z2ui5_cl_my_class DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  CLASS z2ui5_cl_my_class DEFINITION PUBLIC CREATE PUBLIC.
     PUBLIC SECTION.
       METHODS do_something.
     PROTECTED SECTION.
+      METHODS helper.
     PRIVATE SECTION.
   ENDCLASS.
   ```
@@ -445,8 +448,7 @@ again:
 - **The core ships no language model client and no copy of the app guide as a class** - an app that calls a
   model uses [abap2UI5-addons/abap-agent-runtime](https://github.com/abap2UI5-addons/abap-agent-runtime).
 - **The model parts depend on the model, never the reverse** - no facade on `z2ui5_cl_ui5_srv_model` (`cyclic_oo`),
-  and the parts are not merged again. **The handler, `z2ui5_cl_ui5_http_get` and the model classes keep nothing
-  private** (maintainer's decision): what is internal is PROTECTED.
+  and the parts are not merged again.
 - **No app base class and no lifecycle hooks on `z2ui5_if_app`**; the repeated dispatcher is not duplication.
 - **No named frontend-action wrappers on `z2ui5_if_client`** — `follow_up_action` stays the only API.
 - **Embedding as a reuse component goes as far as demand asked** — do not re-propose the rest as cleanup.

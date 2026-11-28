@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_ui5_srv_draft DEFINITION PUBLIC FINAL.
+CLASS z2ui5_cl_ui5_srv_draft DEFINITION PUBLIC.
 
   PUBLIC SECTION.
 
@@ -59,7 +59,6 @@ CLASS z2ui5_cl_ui5_srv_draft DEFINITION PUBLIC FINAL.
     " fresh one gives every call site its own NEW instance.
     CLASS-DATA gi_me TYPE REF TO z2ui5_if_ui5_draft_store.
 
-  PRIVATE SECTION.
     CONSTANTS c_seconds_per_hour TYPE i VALUE 3600.
 
     METHODS read
@@ -77,6 +76,7 @@ CLASS z2ui5_cl_ui5_srv_draft DEFINITION PUBLIC FINAL.
         t_seen        TYPE string_table
       RETURNING
         VALUE(result) TYPE abap_bool.
+  PRIVATE SECTION.
 ENDCLASS.
 
 

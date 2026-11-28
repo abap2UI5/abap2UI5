@@ -1,5 +1,5 @@
 CLASS z2ui5_cl_ui5_util_context DEFINITION
-  PUBLIC FINAL
+  PUBLIC
   CREATE PUBLIC.
 
   PUBLIC SECTION.
@@ -778,9 +778,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         VALUE(result) TYPE ty_t_name_value.
 
   PROTECTED SECTION.
-
-  PRIVATE SECTION.
-
     CLASS-METHODS rtti_get_class_descr_on_cloud
       IMPORTING
         classname     TYPE clike
@@ -1158,7 +1155,7 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
       EXPORTING
         result   TYPE string
         invalid  TYPE abap_bool.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 

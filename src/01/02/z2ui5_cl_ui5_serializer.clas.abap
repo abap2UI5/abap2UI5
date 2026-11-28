@@ -20,8 +20,6 @@ CLASS z2ui5_cl_ui5_serializer DEFINITION PUBLIC CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE string.
 
-  PRIVATE SECTION.
-
     "! The model over a container, built from its public attributes rather
     "! than through z2ui5_cl_ui5_app_cont=>create_model( ), which is private.
     "! Same two arguments; no friendship needed for them.
@@ -49,7 +47,7 @@ CLASS z2ui5_cl_ui5_serializer DEFINITION PUBLIC CREATE PUBLIC.
         container     TYPE REF TO object
       RETURNING
         VALUE(result) TYPE REF TO z2ui5_cl_ui5_app_cont.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 

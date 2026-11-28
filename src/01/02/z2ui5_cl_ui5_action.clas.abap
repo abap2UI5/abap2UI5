@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_ui5_action DEFINITION PUBLIC FINAL.
+CLASS z2ui5_cl_ui5_action DEFINITION PUBLIC.
 
   PUBLIC SECTION.
     DATA mo_handler TYPE REF TO z2ui5_cl_ui5_handler.
@@ -60,8 +60,6 @@ CLASS z2ui5_cl_ui5_action DEFINITION PUBLIC FINAL.
       RETURNING
         VALUE(result) TYPE REF TO z2ui5_cl_ui5_action.
 
-  PRIVATE SECTION.
-
     " whether a draft id is this app's own or one below it on the app stack
     " (see factory_stack_call)
     METHODS check_draft_on_stack
@@ -88,6 +86,7 @@ CLASS z2ui5_cl_ui5_action DEFINITION PUBLIC FINAL.
     " came out of a persisted draft. Read by factory_stack_leave right
     " after, so it does not ask the database a third time for the same fact
     DATA mv_stack_loaded TYPE abap_bool.
+  PRIVATE SECTION.
 ENDCLASS.
 
 

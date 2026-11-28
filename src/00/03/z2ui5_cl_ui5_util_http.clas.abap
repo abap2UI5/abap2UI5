@@ -143,9 +143,6 @@ CLASS z2ui5_cl_ui5_util_http DEFINITION PUBLIC.
     DATA mo_response_cloud TYPE REF TO object.
 
   PROTECTED SECTION.
-
-  PRIVATE SECTION.
-
     " the shape of IF_WEB_HTTP_RESPONSE=>HTTP_STATUS, declared here because
     " the interface is not on every release - a dynamic RECEIVING needs a
     " structurally identical target
@@ -214,7 +211,7 @@ CLASS z2ui5_cl_ui5_util_http DEFINITION PUBLIC.
     METHODS get_response_onprem
       RETURNING
         VALUE(result) TYPE REF TO object.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 

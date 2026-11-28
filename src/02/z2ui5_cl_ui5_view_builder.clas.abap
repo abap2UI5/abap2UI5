@@ -37,7 +37,7 @@
 "! v stays the form for everything with binding vocabulary - a _bind( ), an
 "! _event( ), a `{/path}` template, an expression - and for constant text,
 "! which needs no escaping.
-CLASS z2ui5_cl_ui5_view_builder DEFINITION PUBLIC FINAL CREATE PRIVATE.
+CLASS z2ui5_cl_ui5_view_builder DEFINITION PUBLIC CREATE PRIVATE.
 
   PUBLIC SECTION.
 
@@ -161,7 +161,6 @@ CLASS z2ui5_cl_ui5_view_builder DEFINITION PUBLIC FINAL CREATE PRIVATE.
       CHANGING
         ct_out TYPE string_table.
 
-  PRIVATE SECTION.
     " the characters an element or attribute NAME may carry - a list of
     " what is allowed, not of what is not: a list of markup characters lets
     " `te(xt`, `te,xt`, `te{xt` or `1st` through, and the view dies in the
@@ -197,6 +196,7 @@ CLASS z2ui5_cl_ui5_view_builder DEFINITION PUBLIC FINAL CREATE PRIVATE.
         check_t       TYPE abap_bool
       RETURNING
         VALUE(result) TYPE string.
+  PRIVATE SECTION.
 ENDCLASS.
 
 

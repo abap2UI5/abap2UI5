@@ -12,7 +12,7 @@
 " Plain comments, not ABAP Doc: SE24 regenerates the CLASS statement from
 " the class metadata, which detaches a leading "! block from it and turns
 " it into an "ABAP Doc comment is in the wrong position" warning.
-CLASS z2ui5_cl_ui5_frontend DEFINITION PUBLIC FINAL CREATE PUBLIC.
+CLASS z2ui5_cl_ui5_frontend DEFINITION PUBLIC CREATE PUBLIC.
 
   PUBLIC SECTION.
 
@@ -102,8 +102,6 @@ CLASS z2ui5_cl_ui5_frontend DEFINITION PUBLIC FINAL CREATE PUBLIC.
         icon             TYPE clike        OPTIONAL.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
-
     DATA mo_action    TYPE REF TO z2ui5_cl_ui5_action.
     DATA mo_srv_event TYPE REF TO z2ui5_cl_ui5_srv_event.
 
@@ -184,7 +182,7 @@ CLASS z2ui5_cl_ui5_frontend DEFINITION PUBLIC FINAL CREATE PUBLIC.
         val  TYPE abap_bool
       RAISING
         z2ui5_cx_ui5_ajs_error.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 

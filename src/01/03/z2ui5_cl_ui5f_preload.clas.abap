@@ -7,7 +7,6 @@
 * =====================================================================
 CLASS z2ui5_cl_ui5f_preload DEFINITION
   PUBLIC
-  FINAL
   CREATE PUBLIC .
 
   PUBLIC SECTION.

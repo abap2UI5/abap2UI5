@@ -96,7 +96,6 @@ CLASS z2ui5_cl_ui5_user_exit DEFINITION PUBLIC.
       RETURNING
         VALUE(result) TYPE string.
 
-  PRIVATE SECTION.
     " the default CSP meta tag, assembled once per roll area. With a
     " customer exit installed set_config_http_get runs on EVERY request -
     " z2ui5_cl_ui5_http_handler=>set_response reads the exit's security
@@ -133,6 +132,7 @@ CLASS z2ui5_cl_ui5_user_exit DEFINITION PUBLIC.
     CLASS-METHODS exit_instantiate
       IMPORTING
         iv_class_name TYPE string.
+  PRIVATE SECTION.
 ENDCLASS.
 
 

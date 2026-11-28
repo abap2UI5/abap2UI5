@@ -8,7 +8,7 @@
 "! generic and shared with abap-util. This class is the framework's
 "! policy on top of them, and z2ui5_cl_ui5_frontend only queues what it
 "! answers.
-CLASS z2ui5_cl_ui5_srv_message DEFINITION PUBLIC FINAL CREATE PUBLIC.
+CLASS z2ui5_cl_ui5_srv_message DEFINITION PUBLIC CREATE PUBLIC.
 
   PUBLIC SECTION.
 
@@ -57,14 +57,12 @@ CLASS z2ui5_cl_ui5_srv_message DEFINITION PUBLIC FINAL CREATE PUBLIC.
         VALUE(result) TYPE string.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
-
     "! The sap.m.MessageBox display methods, i.e. the box types the
     "! whitelisted global call accepts. Filled lazily in box_resolve - a
     "! class_constructor would have to be PUBLIC, widening the API for an
     "! internal list.
     CLASS-DATA ct_box_type TYPE string_table.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 

@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_ui5_srv_monitor DEFINITION PUBLIC FINAL CREATE PRIVATE.
+CLASS z2ui5_cl_ui5_srv_monitor DEFINITION PUBLIC CREATE PRIVATE.
 
   PUBLIC SECTION.
 
@@ -23,7 +23,6 @@ CLASS z2ui5_cl_ui5_srv_monitor DEFINITION PUBLIC FINAL CREATE PRIVATE.
         monitor TYPE REF TO z2ui5_if_ui5_monitor.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
     " the instance and whether the lookup has ANSWERED in this roll area -
     " the answer may be "no monitor installed", which is why the reference
     " alone cannot say it. Latched exactly like z2ui5_cl_ui5_user_exit
@@ -44,6 +43,7 @@ CLASS z2ui5_cl_ui5_srv_monitor DEFINITION PUBLIC FINAL CREATE PRIVATE.
     CLASS-METHODS monitor_class_lookup
       RETURNING
         VALUE(result) TYPE string.
+  PRIVATE SECTION.
 ENDCLASS.
 
 
