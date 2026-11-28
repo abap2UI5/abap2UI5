@@ -1,0 +1,659 @@
+"! The model in the DRAFT: the S-RTTI payloads of generic references
+"! written before the app is serialized (main_attri_db_save_srtti), the
+"! rows the draft stores (main_attri_db_rows), and the restore of those
+"! references after a load (main_attri_db_load). Part of
+"! z2ui5_cl_ui5_srv_model, which creates it and owns the attribute table.
+CLASS z2ui5_cl_ui5_srv_model_db DEFINITION PUBLIC CREATE PUBLIC.
+
+  PUBLIC SECTION.
+
+    METHODS constructor
+      IMPORTING
+        model TYPE REF TO z2ui5_cl_ui5_srv_model.
+
+    " the owning model's app - the same reference. Not a shortcut: the
+    " restore and the reattach address the app's attributes by dynamic name,
+    " ASSIGN (`MO_APP->` && path), and a dynamic name is resolved in the
+    " class that executes the ASSIGN - without an attribute MO_APP here,
+    " every one of them fails and the references stay detached. PUBLIC
+    " because the transpiled runtime resolves a dynamic name against the
+    " public attributes only (a private one is a JS #field) - abap-check,
+    " section 4
+    DATA mo_app TYPE REF TO object READ-ONLY.
+
+    METHODS main_attri_db_save_srtti.
+
+    "! The rows the draft stores - a COPY of the attribute table without
+    "! what the table holds only as a cache of the binding search, and
+    "! without the type descriptors. Called after main_attri_db_save_srtti,
+    "! so the payloads travel with it; the live table is not touched, a
+    "! sticky session goes on with every row it had. See the method body
+    "! for which rows stay
+    METHODS main_attri_db_rows
+      RETURNING
+        VALUE(result) TYPE z2ui5_if_ui5_types=>ty_t_attri.
+
+    METHODS main_attri_db_load.
+
+    "! Put the data references main_attri_db_save_srtti detached back onto
+    "! the live instance - the SAME references, no parse. The counterpart of
+    "! main_attri_db_load for the instance that goes on rendering after its
+    "! draft was written: identity is kept by construction (the objects never
+    "! changed hands), and the S-RTTI payloads on the rows are cleared as a
+    "! load clears them. Only valid on the instance the save ran on.
+    METHODS main_attri_reattach.
+
+  PROTECTED SECTION.
+    DATA mo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
+    " the owning model's attribute table - the same reference, never reassigned there
+    DATA mt_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
+
+
+    METHODS main_attri_db_load_resolve.
+
+    " Is anything the VIEW reads stored under this attribute - the attribute
+    " itself, or one of its dissolved descendants at ANY depth (the bound row
+    " below a struct alias sits two levels down)? Decides how loud a failed
+    " restore is (main_attri_db_load_resolve).
+    "! whether main_attri_db_rows stores the row - see there
+    METHODS check_attri_stored
+      IMPORTING
+        ir_attri      TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri
+        it_total      TYPE string_table
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    METHODS check_attri_bound
+      IMPORTING
+        iv_name       TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    " Re-create the cleared outer reference of a dref-to-dref chain so the
+    " child row's payload has somewhere to go (main_attri_db_load_resolve).
+    " Raises when the parent cannot be reached or cannot take a generic
+    " data object.
+    METHODS dref_parent_recreate
+      IMPORTING
+        iv_name TYPE string.
+
+    "! the S-RTTI payload of a row: type and data as two documents, so the
+    "! restore parses each once (see z2ui5_cl_ui5_util_context)
+    METHODS attri_srtti_store
+      IMPORTING
+        ir_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri
+        iv_val   TYPE any.
+
+    "! the payload back into a data object - from the two documents, or from
+    "! the one combined document a draft without srtti_type carries
+    METHODS attri_srtti_parse
+      IMPORTING
+        is_attri      TYPE z2ui5_if_ui5_types=>ty_s_attri
+      RETURNING
+        VALUE(result) TYPE REF TO data.
+
+    METHODS main_attri_db_load_table
+      IMPORTING
+        ir_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
+
+    METHODS main_attri_db_load_dref
+      IMPORTING
+        ir_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
+
+    " does the `<iv_name>->*` row of a reference at a table alias the
+    " table of another owner (name_ref) - see main_attri_db_save_srtti
+    METHODS dref_check_table_alias
+      IMPORTING
+        iv_name       TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    " abap_true when a reference row takes a payload of its own on the save
+    " (it is bound and owns its target); drops the alias of the children of
+    " a CLEARed reference on the way - see main_attri_db_save_srtti
+    METHODS dref_check_payload
+      IMPORTING
+        ir_attri      TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri
+        iv_dref       TYPE any
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
+
+  METHOD constructor.
+
+    mo_model = model.
+    mt_attri = model->mt_attri.
+    mo_app   = model->mo_app.
+
+  ENDMETHOD.
+
+  METHOD main_attri_db_load.
+
+    main_attri_db_load_resolve( ).
+
+    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri)   "#EC CI_SORTSEQ
+         WHERE name_ref IS NOT INITIAL.
+      CASE lr_attri->type_kind.
+        WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
+          main_attri_db_load_table( lr_attri ).
+        WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref.
+          main_attri_db_load_dref( lr_attri ).
+      ENDCASE.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD main_attri_db_load_resolve.
+
+    " Only the rows that CARRY a payload are touched: everything the search
+    " needs from the other rows travels with them (type_name, type_kind,
+    " kind), and a row is resolved fresh whenever it is read or written
+    " (attri_get_val_ref). Visiting every row without an owner would cost
+    " a dynamic ASSIGN and an RTTI call each, only to rebuild a descriptor
+    " the prefilter does not read.
+    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri)   "#EC CI_SORTSEQ
+         WHERE name_ref IS INITIAL
+               AND srtti_data IS NOT INITIAL.
+
+      " Resolving the attribute is allowed to fail quietly: a draft outlives
+      " the class it was taken from, so an attribute renamed or deleted in
+      " the class meanwhile simply has no address.
+      TRY.
+          DATA(lr_ref) = mo_model->attri_get_val_ref( lr_attri->name ).
+        CATCH cx_root.
+          " ...with one exception: a row that sits behind a reference the
+          " save cleared - a dref whose target is itself a dref (`MR_REF->*`
+          " holds the payload, `MR_REF` was cleared, so `MO_APP->MR_REF->*`
+          " has no address). The outer reference is re-created here so the
+          " inner one can be put back below; only a generic REF TO data
+          " parent can take the new object, a typed one fails the
+          " assignment and keeps the lenient treatment
+          IF lr_attri->name_parent IS INITIAL.
+            CONTINUE.
+          ENDIF.
+          TRY.
+              dref_parent_recreate( lr_attri->name_parent ).
+              lr_ref = mo_model->attri_get_val_ref( lr_attri->name ).
+            CATCH cx_root.
+              CONTINUE.
+          ENDTRY.
+      ENDTRY.
+      TRY.
+          lr_attri->o_typedescr = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( lr_ref ).
+        CATCH cx_root.
+          CONTINUE.
+      ENDTRY.
+      " a row from a draft written before the name travelled with it gets
+      " the name here, since the descriptor is at hand anyway; every other
+      " legacy row keeps none until a refresh creates the rows again, and
+      " the search works without it (attri_search)
+      IF lr_attri->type_name IS INITIAL.
+        lr_attri->type_name = lr_attri->o_typedescr->absolute_name.
+      ENDIF.
+
+      " A reference that is BOUND on the instance the draft is restored
+      " against is newer than the payload, and keeps its object: the draft
+      " was written when this app went onto the stack, the live instance
+      " came back through the callee's draft after the callee ran - and
+      " whatever the callee wrote through that reference is in the object,
+      " not in the payload (db_load_by_app). A fresh instance from the
+      " draft has every reference detached, so it always takes the payload;
+      " and skipping here keeps the way back through get_app( id ) from
+      " parsing the same payload a second time into the object the first
+      " parse built
+      ASSIGN lr_ref->* TO FIELD-SYMBOL(<live>).
+      IF <live> IS NOT INITIAL.
+        CLEAR: lr_attri->srtti_data, lr_attri->srtti_type.
+        CONTINUE.
+      ENDIF.
+
+      " Bringing the data BACK is a different matter, and it must not fail
+      " quietly. main_attri_db_save_srtti has just CLEARED the live reference
+      " (the data lives in srtti_data until this line puts it back), so a
+      " swallowed failure here leaves the running app holding an unbound
+      " reference and an empty table - with nothing raised, nothing logged
+      " and nothing to search for. The app renders the round-trip it is in
+      " correctly (main_end serializes the model BEFORE db_save) and comes
+      " back EMPTY on the next one, which reads as "the view lost its
+      " binding" rather than as the state failure it is.
+      "
+      " Where it surfaces: db_load restores a draft with no TRY of its own, so
+      " the round-trip that reads a draft it cannot bring back now answers with
+      " the framework's own 500 and the full exception chain - naming the
+      " attribute instead of rendering an empty view. (all_xml_stringify never
+      " comes through here: the live instance gets its objects back by
+      " main_attri_reattach, which has nothing to parse and nothing to raise.)
+      "
+      " Scoped to attributes the VIEW is bound to - the attribute itself or
+      " one of its dissolved children (the data of a dref that dereferences
+      " to a table is stored on the PARENT, while the bind flag sits on the
+      " `<name>->*` child). Data no view reads keeps the lenient treatment:
+      " a scratch reference of an exotic type is no reason to end a session.
+      TRY.
+          <live> = attri_srtti_parse( lr_attri->* ).
+          CLEAR: lr_attri->srtti_data, lr_attri->srtti_type.
+        CATCH cx_root INTO DATA(x).
+          IF check_attri_bound( lr_attri->name ) = abap_false.
+            CONTINUE.
+          ENDIF.
+          RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+            EXPORTING
+              val      = |APP_STATE_RESTORE_ERROR - the data of attribute '{ lr_attri->name }' | &&
+                         |could not be restored from the draft|
+              previous = x.
+      ENDTRY.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD attri_srtti_store.
+
+    z2ui5_cl_ui5_util_context=>xml_srtti_stringify_pair( EXPORTING data    = iv_val
+                                                         IMPORTING ev_type = ir_attri->srtti_type
+                                                                   ev_data = ir_attri->srtti_data ).
+
+  ENDMETHOD.
+
+  METHOD attri_srtti_parse.
+
+    IF is_attri-srtti_type IS NOT INITIAL.
+      result = z2ui5_cl_ui5_util_context=>xml_srtti_parse_pair( iv_type = is_attri-srtti_type
+                                                                iv_data = is_attri-srtti_data ).
+    ELSE.
+      " a draft without srtti_type: one combined document, lexed twice
+      result = z2ui5_cl_ui5_util_context=>xml_srtti_parse( is_attri-srtti_data ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD dref_parent_recreate.
+
+    FIELD-SYMBOLS <parent> TYPE any.
+    DATA lr_new TYPE REF TO data.
+
+    DATA(lr_parent) = mo_model->attri_get_val_ref( iv_name ).
+    ASSIGN lr_parent->* TO <parent>.
+    IF <parent> IS NOT INITIAL.
+      RETURN.
+    ENDIF.
+    " a data object of type REF TO data - the outer reference points at it,
+    " the restore of the child row fills it
+    CREATE DATA lr_new TYPE REF TO data.
+    <parent> = lr_new.
+
+  ENDMETHOD.
+
+  METHOD check_attri_bound.
+
+    " every bound row, and the chain of parents above it: the method used
+    " to look one level down only, while its promise (and the restore that
+    " decides on it) is about every dissolved child
+    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri)   "#EC CI_SORTSEQ
+         WHERE bind = abap_true.
+      DATA(lv_name) = lr_attri->name.
+      WHILE lv_name IS NOT INITIAL.
+        IF lv_name = iv_name.
+          result = abap_true.
+          RETURN.
+        ENDIF.
+        READ TABLE mt_attri->* REFERENCE INTO DATA(lr_up)
+             WITH TABLE KEY name = lv_name.
+        IF sy-subrc <> 0.
+          EXIT.
+        ENDIF.
+        lv_name = lr_up->name_parent.
+      ENDWHILE.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD main_attri_db_load_table.
+
+    " only the `<name>->*` row is the alias of a table. The row BELOW a
+    " struct alias - `<alias>->comp`, carrying `<owner>-comp` as name_ref
+    " for the binding search - is not one: the struct alias itself is
+    " re-pointed by main_attri_db_load_dref, and following its table
+    " component here would re-point the reference at that component on
+    " every restore (the parent-is-dref guard below holds for both rows and
+    " cannot tell them apart) - a REF TO data at `{ id, t_items }` would
+    " come back dereferencing to the table
+    IF mo_model->check_alias_capable( ir_attri->name ) = abap_false.
+      RETURN.
+    ENDIF.
+
+    " a row whose owner cannot be reached is skipped, like an unreachable
+    " row in main_attri_db_load_resolve: the draft outlives the class it was
+    " taken from, and a host that holds its sub-app in a REF TO object can
+    " have swapped it for an instance of another class (sample 338) - the
+    " rows of the old class name attributes the new one does not have
+    DATA lr_ref_source TYPE REF TO data.
+    TRY.
+        lr_ref_source = mo_model->attri_get_val_ref( ir_attri->name_ref ).
+      CATCH cx_root.
+        RETURN.
+    ENDTRY.
+
+    READ TABLE mt_attri->* REFERENCE INTO DATA(lr_attri_parent)
+         WITH TABLE KEY name = ir_attri->name_parent.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+    " only a data reference can be pointed at the owner's object - the
+    " alias pass pairs no other row as an alias (check_alias_capable), and
+    " a draft that says otherwise is not followed into a typed attribute
+    IF lr_attri_parent->type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref.
+      RETURN.
+    ENDIF.
+
+    " IS ASSIGNED, not sy-subrc, after a dynamic ASSIGN (#1937); the symbols
+    " are declared in this method, so a failed ASSIGN leaves them unassigned
+    DATA(lv_parent_path) = |MO_APP->{ lr_attri_parent->name }|.
+    ASSIGN (lv_parent_path) TO FIELD-SYMBOL(<parent_ref>).
+    IF <parent_ref> IS NOT ASSIGNED.
+      RETURN.
+    ENDIF.
+
+    " the owner's data object itself - the reference attri_get_val_ref
+    " answered points at it already
+    <parent_ref> = lr_ref_source.
+
+  ENDMETHOD.
+
+  METHOD main_attri_db_load_dref.
+
+    " only a reference the alias pass paired ITSELF is followed. A reference
+    " row BELOW an alias - `<alias>->r_val` - carries `<owner>-r_val` as
+    " name_ref only because refs_below_set rewrites every row under the
+    " alias for the binding search; once the alias is re-pointed at its
+    " owner both paths name the SAME variable, and following the row made
+    " it point at itself, the payload lost on restore. The owner's own row
+    " restores that component whenever it is an alias of its own
+    READ TABLE mt_attri->* REFERENCE INTO DATA(lr_attri_parent)
+         WITH TABLE KEY name = ir_attri->name_parent.
+    IF sy-subrc = 0 AND lr_attri_parent->name_ref IS NOT INITIAL.
+      RETURN.
+    ENDIF.
+
+    " IS ASSIGNED, not sy-subrc - see main_attri_db_load_table
+    DATA(lv_source_path) = |MO_APP->{ ir_attri->name_ref }|.
+    ASSIGN (lv_source_path) TO FIELD-SYMBOL(<source_ref>).
+    IF <source_ref> IS NOT ASSIGNED.
+      RETURN.
+    ENDIF.
+
+    DATA(lv_target_path) = |MO_APP->{ ir_attri->name }|.
+    ASSIGN (lv_target_path) TO FIELD-SYMBOL(<parent_ref>).
+    IF <parent_ref> IS NOT ASSIGNED.
+      RETURN.
+    ENDIF.
+    " REF data( ), not REF #( ): the target is a field symbol TYPE any (the
+    " dynamic ASSIGN above), so # has no type to infer the reference from -
+    " a system refuses that with "Unexpected operator REF", abaplint does not
+    <parent_ref> = REF data( <source_ref> ).
+
+  ENDMETHOD.
+
+  METHOD main_attri_db_save_srtti.
+
+    " what an earlier save on this instance detached is gone: put back by
+    " main_attri_reattach, or replaced by the parse of main_attri_db_load.
+    " Kept, it would be what a later reattach hands out - the objects of
+    " a previous roundtrip, silently, because the INSERT below cannot
+    " replace an entry of the same name (found by live_recreated_same_type)
+    CLEAR mo_model->mt_detached.
+
+    mo_model->dissolve( ).
+
+    " every data reference of the instance, resolved ONCE: the address of
+    " the reference variable is kept for the detach below, the target it
+    " points at is described and stored here. Two passes on purpose: a
+    " reference whose target is itself a reference (`MR_REF->*` holds the
+    " payload) is reached through its parent, which has to stay bound
+    " until every payload is taken
+    DATA lt_dref TYPE z2ui5_cl_ui5_srv_model=>ty_t_ref_idx.
+    FIELD-SYMBOLS <dref>      TYPE any.
+    FIELD-SYMBOLS <val_deref> TYPE any.
+
+    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri)   "#EC CI_SORTSEQ
+         WHERE type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref.
+
+      DATA(lv_path_dref) = |MO_APP->{ lr_attri->name }|.
+      " UNASSIGN + IS ASSIGNED, not sy-subrc - see main_attri_reattach
+      UNASSIGN <dref>.
+      ASSIGN (lv_path_dref) TO <dref>.
+      IF <dref> IS NOT ASSIGNED.
+        CONTINUE.
+      ENDIF.
+      " never this row table itself: a public object attribute of the app
+      " can lead the dissolve walk back to the container (diss_oref skips
+      " the client for that reason), and detaching THIS reference writes an
+      " empty MT_ATTRI into the draft - a second guard, so no other route
+      " into the framework graph can do it either
+      IF <dref> = mt_attri.
+        CONTINUE.
+      ENDIF.
+      INSERT VALUE #( name = lr_attri->name
+                      ref  = REF #( <dref> ) ) INTO TABLE lt_dref.
+
+      IF dref_check_payload( ir_attri = lr_attri
+                             iv_dref  = <dref> ) = abap_false.
+        CONTINUE.
+      ENDIF.
+      UNASSIGN <val_deref>.
+      ASSIGN <dref>->* TO <val_deref>.
+      IF <val_deref> IS NOT ASSIGNED.
+        CONTINUE.
+      ENDIF.
+      DATA(lo_descr) = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data( <val_deref> ).
+
+      CASE lo_descr->type_kind.
+
+        WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
+
+          " a dref whose deref is a TABLE has at most ONE dissolved child:
+          " diss_dref's non-struct branch creates the single `<name>->*` row
+          " (only a struct deref fans out into several children, and that
+          " case is the struct branch below). When that child aliases a
+          " table of another owner (name_ref), the load points the reference
+          " at that owner again and there is no payload. Every other table
+          " is stored - also one WITHOUT a child: a reference that was still
+          " INITIAL when the rows were dissolved and got its table later,
+          " never bound, is never dissolved again (dissolve has nothing
+          " pending), and storing only when the child exists would lose
+          " that table from the draft. Only the REFERENCE is detached (below) -
+          " the table itself stays as it is, and main_attri_reattach hands
+          " it back to the live instance untouched
+          IF dref_check_table_alias( lr_attri->name ) = abap_false.
+            attri_srtti_store( ir_attri = lr_attri
+                               iv_val   = <val_deref> ).
+          ENDIF.
+
+        WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1 OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
+          attri_srtti_store( ir_attri = lr_attri
+                             iv_val   = <val_deref> ).
+
+        WHEN OTHERS.
+          " an ELEMENTARY deref (CREATE DATA mr TYPE string / i / ...) is
+          " neither a table (one dissolved child, above) nor a structure.
+          " Falling through this CASE would let the detach below clear the
+          " reference with nothing to restore it, so a bound `mr->*` would be
+          " gone after the first roundtrip - in memory and in the draft.
+          " Same stringify as the struct branch, restored the same way by
+          " main_attri_db_load_resolve. A deref that is itself a reference
+          " is left alone: S-RTTI cannot serialize it, so it is cleared
+          IF lo_descr->kind = z2ui5_cl_ui5_util_context=>cv_typedescr_kind_elem.
+            attri_srtti_store( ir_attri = lr_attri
+                               iv_val   = <val_deref> ).
+          ENDIF.
+
+      ENDCASE.
+
+    ENDLOOP.
+
+    " the detach, over the addresses resolved above. Clearing the ref
+    " detaches the target data object from serialization; dereferencing
+    " and clearing the target itself is unnecessary. The reference is kept
+    " aside for main_attri_reattach - the live instance gets the same
+    " object back instead of a parsed copy
+    LOOP AT lt_dref REFERENCE INTO DATA(lr_dref).
+      ASSIGN lr_dref->ref->* TO <dref>.
+      IF <dref> IS BOUND.
+        INSERT VALUE #( name = lr_dref->name
+                        ref  = <dref> ) INTO TABLE mo_model->mt_detached.
+      ENDIF.
+      CLEAR <dref>.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD main_attri_db_rows.
+
+    " Most rows of the table are no state: dissolving an app writes one row
+    " per component of every public structure, of every object it holds -
+    " an app shaped like a large warehouse app has 436 rows, 21 of them
+    " bound, and those are a tenth of its draft. The bound rows are what
+    " the model reads and writes (main_json_stringify, main_json_to_attri,
+    " the snapshot - each loops `bind = abap_true`); the others are a cache
+    " of the binding search. A row the draft leaves out costs, when a later
+    " _bind( ) asks for it, one miss and one main_attri_refresh - which
+    " writes the whole table again (main_attri_search).
+    "
+    " So only LEAVES are left out: elementary rows (no child can hang below
+    " them) that are not bound, carry no alias, are not the total of a
+    " window and do not sit below a data reference. Every other row stays,
+    " and why it must:
+    " - tables, structures and references own or alias a data object: the
+    "   alias pass (attri_update_entry_refs) clears the name_ref of a row
+    "   whose owner row is missing, and the alias comes back from the next
+    "   draft as a COPY - the draft grows, the app writes into a twin
+    " - the chain of parents of a kept row: check_attri_bound walks it, and
+    "   main_attri_db_load_dref asks the parent of an alias - a chain is
+    "   kept whole, since every parent is a structure or a reference
+    " - every row below a data reference: the payload and its restore are
+    "   decided on that chain (main_attri_db_load_resolve, the alias guard)
+    " - the total of a window (window_total_name): window_adopt asks for it
+    "   with main_attri_find, which never rebuilds - a missing row would
+    "   turn a total the app keeps current into the value of one render
+    " An unbound row an INTERFACE declares (`LIF~ATTR`) is an ordinary leaf:
+    " a binding that misses it rebuilds the table like any other, and
+    " main_attri_refresh turns the interface rows on again for a table that
+    " carries a bound `~` row; with none, the fourth attempt of
+    " main_attri_search does.
+    "
+    " The type descriptor is never stored: an object reference that the
+    " load cannot use - dissolve_run resolves the descriptor of a row
+    " afresh from the live attribute when it needs one, and everything the
+    " search compares travels as text (type_name, type_kind, kind)
+    DATA lt_total TYPE string_table.
+
+    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri)   "#EC CI_SORTSEQ
+         WHERE window_total_name IS NOT INITIAL.
+      INSERT lr_attri->window_total_name INTO TABLE lt_total.
+    ENDLOOP.
+
+    LOOP AT mt_attri->* REFERENCE INTO lr_attri.
+      IF check_attri_stored( ir_attri = lr_attri
+                             it_total = lt_total ) = abap_false.
+        CONTINUE.
+      ENDIF.
+      DATA(ls_row) = lr_attri->*.
+      CLEAR ls_row-o_typedescr.
+      INSERT ls_row INTO TABLE result.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD check_attri_stored.
+
+    " a row without a kind (written by a draft older than the component)
+    " is kept: nothing says it is a leaf
+    IF ir_attri->bind = abap_true
+        OR ir_attri->kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_kind_elem
+        OR ir_attri->name_ref IS NOT INITIAL
+        OR line_exists( it_total[ table_line = ir_attri->name ] ). "#EC CI_SORTSEQ
+      result = abap_true.
+      RETURN.
+    ENDIF.
+
+    DATA(lv_parent) = ir_attri->name_parent.
+    WHILE lv_parent IS NOT INITIAL.
+      READ TABLE mt_attri->* REFERENCE INTO DATA(lr_up)
+           WITH TABLE KEY name = lv_parent.
+      IF sy-subrc <> 0.
+        RETURN.
+      ENDIF.
+      IF lr_up->type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref.
+        result = abap_true.
+        RETURN.
+      ENDIF.
+      lv_parent = lr_up->name_parent.
+    ENDWHILE.
+
+  ENDMETHOD.
+
+  METHOD main_attri_reattach.
+
+    FIELD-SYMBOLS <dref> TYPE any.
+
+    LOOP AT mo_model->mt_detached REFERENCE INTO DATA(lr_detached).
+      DATA(lv_path) = |MO_APP->{ lr_detached->name }|.
+      " IS ASSIGNED after an UNASSIGN, not sy-subrc: a successful dynamic
+      " ASSIGN does not reset sy-subrc on every release (#1937), and inside
+      " this loop the symbol still points at the previous row's reference
+      " when the ASSIGN fails - see attri_get_val_ref
+      UNASSIGN <dref>.
+      ASSIGN (lv_path) TO <dref>.
+      IF <dref> IS NOT ASSIGNED.
+        CONTINUE.
+      ENDIF.
+      <dref> = lr_detached->ref.
+    ENDLOOP.
+    CLEAR mo_model->mt_detached.
+
+    " the payloads served their purpose in the draft; on the live rows they
+    " would only be stale by the next save, which writes them again
+    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri) "#EC CI_SORTSEQ
+         WHERE srtti_data IS NOT INITIAL.
+      CLEAR: lr_attri->srtti_data, lr_attri->srtti_type.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD dref_check_table_alias.
+
+    LOOP AT mt_attri->* TRANSPORTING NO FIELDS USING KEY parent
+         WHERE name_parent = iv_name
+               AND name_ref IS NOT INITIAL
+               AND type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
+      result = abap_true.
+      RETURN.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD dref_check_payload.
+
+    " a reference the app CLEARed points at nothing - and its dissolved
+    " children still carry the alias of the target it pointed at
+    " (name_ref on the `->*` row). The load re-points the reference at that
+    " owner unconditionally, so the CLEAR would be undone by the next restore:
+    " the alias only gets re-checked for rows a live reference resolves,
+    " which an unbound one cannot be. Drop it here instead
+    IF iv_dref IS INITIAL.
+      mo_model->refs_below_set( iv_parent = ir_attri->name
+                      iv_from             = |{ ir_attri->name }->|
+                      iv_to               = `` ).
+      RETURN.
+    ENDIF.
+
+    " a payload only for a reference that OWNS its target - an alias
+    " (name_ref) is pointed at its owner again on the load
+    result = xsdbool( ir_attri->name_ref IS INITIAL ).
+
+  ENDMETHOD.
+ENDCLASS.

@@ -7,7 +7,6 @@
 * =====================================================================
 CLASS z2ui5_cl_ui5f_preload DEFINITION
   PUBLIC
-  FINAL
   CREATE PUBLIC .
 
   PUBLIC SECTION.
@@ -16,7 +15,7 @@ CLASS z2ui5_cl_ui5f_preload DEFINITION
     " get( ) returns and the frontend bundle get_bundle( ) returns, which
     " names the custom controls bundle by its own digest - fixed
     " at generation time. Part of the ETag of
-    " the page and of the bundle (z2ui5_cl_ui5_http_handler=>_get_etag)
+    " the page and of the bundle (z2ui5_cl_ui5_http_get=>_get_etag)
     CONSTANTS build_hash TYPE string VALUE '2963385f578c74ce'.
 
     " the digest of the script get( ) returns as a CSP hash source, without
@@ -29,14 +28,14 @@ CLASS z2ui5_cl_ui5f_preload DEFINITION
 
     " a digest of the devtools bundle get_devtools( ) returns - the files
     " of the developer tools the frontend bundle does not carry. The ETag of
-    " that bundle carries it (z2ui5_cl_ui5_http_handler=>_http_get_devtools)
+    " that bundle carries it (z2ui5_cl_ui5_http_get=>_http_get_devtools)
     CONSTANTS devtools_hash TYPE string VALUE '29e3d6a45f0528eb'.
 
     " a digest of the custom controls bundle get_cc( ) returns. The
     " frontend bundle carries it too (the ccBundle of its z2ui5/embed
     " module) and asks for the controls by it - as ?z2ui5-bundle=cc with
     " this value as z2ui5-version, which lets a browser keep the answer
-    " (z2ui5_cl_ui5_http_handler=>_is_bundle_versioned). The ETag of that
+    " (z2ui5_cl_ui5_http_get=>_is_bundle_versioned). The ETag of that
     " bundle carries it as well
     CONSTANTS cc_hash TYPE string VALUE '463a916e8fb00e7f'.
 
@@ -52,7 +51,7 @@ CLASS z2ui5_cl_ui5f_preload DEFINITION
     " the frontend as a script of its own, for a page that embeds the
     " component - the GET page of this node included:
     " sap.ui.require.preload( ) and nothing else - no function
-    " around it, no start (z2ui5_cl_ui5_http_handler=>_http_get_bundle)
+    " around it, no start (z2ui5_cl_ui5_http_get=>_http_get_bundle)
     CLASS-METHODS get_bundle
       RETURNING
         VALUE(result) TYPE string.
@@ -61,7 +60,7 @@ CLASS z2ui5_cl_ui5f_preload DEFINITION
     " fragment, the inspectors - everything under devtools/ the frontend
     " bundle does not carry (tools/app2abap/trans2abap.js, DEVTOOLS_EAGER).
     " Served on ?z2ui5-bundle=devtools
-    " (z2ui5_cl_ui5_http_handler=>_http_get_devtools) and loaded by
+    " (z2ui5_cl_ui5_http_get=>_http_get_devtools) and loaded by
     " z2ui5/devtools/DevTools.js when the tools are opened
     CLASS-METHODS get_devtools
       RETURNING
@@ -70,7 +69,7 @@ CLASS z2ui5_cl_ui5f_preload DEFINITION
     " the custom controls as a script of the same shape: every file of
     " bundle/webapp/cc/, which the frontend bundle does not carry.
     " Served on ?z2ui5-bundle=cc
-    " (z2ui5_cl_ui5_http_handler=>_http_get_cc) and loaded by
+    " (z2ui5_cl_ui5_http_get=>_http_get_cc) and loaded by
     " z2ui5/core/CustomControls before the first view that names a
     " control is built
     CLASS-METHODS get_cc

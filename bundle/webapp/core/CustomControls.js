@@ -6,7 +6,7 @@
 // for controls about one app in forty uses. The frontend bundle
 // (?z2ui5-bundle) carries none of them; the backend serves them as a script
 // of their own on GET <node>?z2ui5-bundle=cc
-// (z2ui5_cl_ui5_http_handler=>_http_get_cc) - sap.ui.require.preload( ) over
+// (z2ui5_cl_ui5_http_get=>_http_get_cc) - sap.ui.require.preload( ) over
 // every file of cc/, the same shape as the devtools bundle - and this
 // module loads that script with a <script> element before the first view
 // that needs it is built. actions/Slots awaits ensure( ) next to
@@ -45,7 +45,7 @@
 //     its core/Lib and core/Env - so on a page that holds apps of several
 //     backends they come from the backend the frontend came from, not from
 //     the one the view came from, and the backend lets the browser keep
-//     them for good (z2ui5_cl_ui5_http_handler=>_is_bundle_versioned). Only
+//     them for good (z2ui5_cl_ui5_http_get=>_is_bundle_versioned). Only
 //     where the bundle's own URL is not known (it was not loaded by a
 //     <script> element of its own) the endpoint the roundtrips go to
 //     (state.url) is asked, as devtools/DevTools.js asks for its bundle;
@@ -68,7 +68,7 @@
 // z2ui5_cci) come the same way, with two differences. They are not a text
 // of this repository: the addon generates its modules into classes of its
 // own, and the backend serves them on GET <node>?z2ui5-bundle=cci
-// (z2ui5_cl_ui5_http_handler=>_http_get_cci), so the addon needs no BSP -
+// (z2ui5_cl_ui5_http_get=>_http_get_cci), so the addon needs no BSP -
 // a system without BSPs can have the controls, and a page behind one
 // destination reaches them where it reaches everything else. And they are
 // loaded BY CONTROL, not as one bundle: two dozen controls of which a view
@@ -94,7 +94,7 @@ sap.ui.define([], () => {
 
   // The URL parameter of the backend's bundles, the value that picks the
   // custom controls, and the parameter their version travels in
-  // (z2ui5_cl_ui5_http_handler=>c_bundle_param, c_bundle_cc,
+  // (z2ui5_cl_ui5_http_get=>c_bundle_param, c_bundle_cc,
   // c_bundle_version).
   const BUNDLE_PARAM = "z2ui5-bundle";
   const BUNDLE_CC = "cc";

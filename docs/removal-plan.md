@@ -36,6 +36,15 @@ later one, the deprecation issue linked from the `BREAKING:` line - is
 
 ## 0. Already done (do not re-litigate)
 
+- [x] **`z2ui5_cl_ui5_http_handler` closed** on 2026-11-28 (maintainer
+      decision, no deprecation release): `CREATE PROTECTED`, the
+      underscore methods `_http_post`, `_http_get`, `_main`,
+      `_check_csrf_rejected` and the type `ty_s_http_res` protected,
+      `get_request` deleted (no caller). What breaks: code outside a
+      subclass that called one of them, and every caller of `get_request`. Migration: an ICF handler calls `run( server )` or
+      `factory( server )->main( )`, as `z2ui5_cl_ui5_icf_handler` does;
+      what an app knows of its URL is `client->get( )-s_config`. API snapshot
+      regenerated, exception 17 in `docs/agents/api-snapshot-exceptions.md`.
 - [x] **The language model seam and the guide class** removed on 2026-11-28
       (maintainer decision, no deprecation release): `z2ui5_if_ui5_llm`,
       `z2ui5_cx_ui5_llm`, `z2ui5_cl_ui5_llm` from `src/02`, and `src/01/05`

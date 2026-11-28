@@ -2,8 +2,8 @@
 *"* local helper classes, interface definitions and type
 *"* declarations
 
-" One answer to "is this ajson VALUE node initial?", for the two filters
-" below - each used to carry the same line and the same explanation.
+" One answer to "is this ajson VALUE node initial?", shared by the two
+" filters below so the line and its explanation live in one place.
 CLASS lcl_node_value DEFINITION FINAL.
 
   PUBLIC SECTION.
@@ -53,7 +53,7 @@ ENDCLASS.
 " backend table, and every row behind the gap is shifted: a whole-table
 " write-back deletes the omitted row from backend state, and a `__delta` row
 " index (0-based client position, applied against the FULL backend table in
-" z2ui5_cl_ui5_srv_model=>delta_apply_nodes) lands the edit in the wrong
+" z2ui5_cl_ui5_srv_model_in=>delta_apply_nodes) lands the edit in the wrong
 " row. src/00/01 is mirrored and must not change, so the correction lives
 " here: identical to the empty filter EXCEPT that a direct element of an
 " array always survives - initial FIELDS still vanish, but the row itself
@@ -138,7 +138,7 @@ CLASS lcl_initial_paths_filter IMPLEMENTATION.
     LOOP AT it_paths INTO DATA(lv_path).
       DATA(lv_name) = to_upper( lv_path ).
       " a caller may write the field with or without a leading slash - and
-      " with a trailing one (`/ROWS/MAX/`), which used to make the last
+      " with a trailing one (`/ROWS/MAX/`), which would make the last
       " segment empty and drop the path without a word: the empty segments
       " go, the last one left is the name
       IF lv_name CS `/`.

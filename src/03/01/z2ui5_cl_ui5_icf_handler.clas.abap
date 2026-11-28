@@ -1,6 +1,5 @@
 CLASS z2ui5_cl_ui5_icf_handler DEFINITION
   PUBLIC
-  FINAL
   CREATE PUBLIC.
 
   PUBLIC SECTION.
@@ -11,8 +10,7 @@ CLASS z2ui5_cl_ui5_icf_handler DEFINITION
     " carries a class of the same name on if_http_service_extension instead,
     " behind an HTTP service (cloud/src/03/01).
     " Everything it does is hand the request to the public entry point.
-    " Until 2026-11-17 it was z2ui5_cl_lp_handler, delivered from
-    " abap2UI5/frontend; the node of this package names it by this name.
+    " The ICF node of this package names the handler by this class name.
     INTERFACES if_http_extension.
 
   PROTECTED SECTION.

@@ -46,7 +46,7 @@
 "! production call path. Not covered: what only the browser does - a
 "! frontend event (_event_client), a popup closed in the browser alone,
 "! rendering. Those need the browser, or the abap2UI5 linter's render check.
-CLASS z2ui5_cl_ui5_test DEFINITION PUBLIC FINAL CREATE PRIVATE FOR TESTING.
+CLASS z2ui5_cl_ui5_test DEFINITION PUBLIC CREATE PRIVATE FOR TESTING.
 
   PUBLIC SECTION.
 
@@ -214,8 +214,6 @@ CLASS z2ui5_cl_ui5_test DEFINITION PUBLIC FINAL CREATE PRIVATE FOR TESTING.
         VALUE(result) TYPE string.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
-
     TYPES:
       BEGIN OF ty_s_slot,
         slot TYPE string,
@@ -318,7 +316,7 @@ CLASS z2ui5_cl_ui5_test DEFINITION PUBLIC FINAL CREATE PRIVATE FOR TESTING.
         VALUE(result) TYPE string
       RAISING
         z2ui5_cx_ui5_ajs_error.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 

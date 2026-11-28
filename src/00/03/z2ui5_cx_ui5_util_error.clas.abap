@@ -1,6 +1,6 @@
 CLASS z2ui5_cx_ui5_util_error DEFINITION
   PUBLIC
-  INHERITING FROM cx_no_check FINAL
+  INHERITING FROM cx_no_check
   CREATE PUBLIC.
 
   PUBLIC SECTION.
@@ -53,9 +53,6 @@ CLASS z2ui5_cx_ui5_util_error DEFINITION
         VALUE(result) TYPE string.
 
   PROTECTED SECTION.
-
-  PRIVATE SECTION.
-
     " Chain walks are bounded: a `previous` chain that points back into
     " itself (an exception passed as its own cause) would otherwise loop
     " forever inside the error renderer - the one place that must never hang.
@@ -71,7 +68,7 @@ CLASS z2ui5_cx_ui5_util_error DEFINITION
     CLASS-METHODS get_text_full_context
       RETURNING
         VALUE(result) TYPE string.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 

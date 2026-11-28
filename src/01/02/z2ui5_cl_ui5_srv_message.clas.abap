@@ -8,7 +8,7 @@
 "! generic and shared with abap-util. This class is the framework's
 "! policy on top of them, and z2ui5_cl_ui5_frontend only queues what it
 "! answers.
-CLASS z2ui5_cl_ui5_srv_message DEFINITION PUBLIC FINAL CREATE PUBLIC.
+CLASS z2ui5_cl_ui5_srv_message DEFINITION PUBLIC CREATE PUBLIC.
 
   PUBLIC SECTION.
 
@@ -57,14 +57,12 @@ CLASS z2ui5_cl_ui5_srv_message DEFINITION PUBLIC FINAL CREATE PUBLIC.
         VALUE(result) TYPE string.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
-
     "! The sap.m.MessageBox display methods, i.e. the box types the
     "! whitelisted global call accepts. Filled lazily in box_resolve - a
     "! class_constructor would have to be PUBLIC, widening the API for an
     "! internal list.
     CLASS-DATA ct_box_type TYPE string_table.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -86,8 +84,8 @@ CLASS z2ui5_cl_ui5_srv_message IMPLEMENTATION.
     " exception, a plain message structure - that is what most apps hand
     " over, and the formatter is the one place that knows all of their
     " shapes, their severity and their titles. Only when NOTHING in there is
-    " a message does the generic renderer below get a turn, so nothing about
-    " the message path changes for an app that was already using it
+    " a message does the generic renderer below get a turn, so whatever
+    " holds a message always takes the message path
     DATA(lv_is_msg) = abap_false.
     IF z2ui5_cl_ui5_util_context=>rtti_check_clike( text ) = abap_false.
       result = box_format_msg( text ).
@@ -146,7 +144,7 @@ CLASS z2ui5_cl_ui5_srv_message IMPLEMENTATION.
     " the type travels as the method of the whitelisted global call, so a type
     " that is no MessageBox display method would be rejected there and the box
     " would not appear at all - a requested box is never dropped silently, it
-    " falls back to a plain show( ) like the frontend used to do
+    " falls back to a plain show( )
     IF NOT line_exists( ct_box_type[ table_line = result-type ] ). "#EC CI_SORTSEQ
       result-type = `show`.
     ENDIF.
@@ -165,7 +163,7 @@ CLASS z2ui5_cl_ui5_srv_message IMPLEMENTATION.
 
     " a structure that carries none of the message components maps to an
     " entry with no text at all - that is not a message, it is data, and it
-    " used to reach the box as a popup with a blank line in it. Dropping it
+    " would reach the box as a popup with a blank line in it. Dropping it
     " here is what lets `skip` mean "nothing in here is a message" and lets
     " the caller fall back to ui5_data_box_format( )
     DELETE lt_msg WHERE text IS INITIAL.
@@ -179,8 +177,8 @@ CLASS z2ui5_cl_ui5_srv_message IMPLEMENTATION.
 
     " the box takes its type/title from the MOST SEVERE message, also when
     " several are collapsed into one box below: a warning followed by an
-    " error is an error box (it took the first message's type until
-    " 2026-10, which opened [W, E] as a warning). Error over warning over
+    " error is an error box (the first message's type would open [W, E] as
+    " a warning). Error over warning over
     " success and information, which rank the same - the first of them wins
     DATA(lv_type) = ``.
     DATA(lv_rank) = -1.
@@ -203,12 +201,11 @@ CLASS z2ui5_cl_ui5_srv_message IMPLEMENTATION.
     ENDIF.
 
     " several messages: a counting headline plus every text as a bullet. No
-    " blank around it - the box shows the text as written, and the template
-    " used to carry one on either side
+    " blank around it - the box shows the text as written
     result-text = |{ lv_lines } Messages found:|.
     DATA lt_detail_items TYPE string_table.
     " the texts are data inside markup, escaped like every sibling renderer
-    " escapes its values: unescaped, `Enter a value for <MATNR>` lost its
+    " escapes its values: unescaped, `Enter a value for <MATNR>` would lose its
     " token to the frontend sanitizer, which drops an unknown element
     LOOP AT lt_msg REFERENCE INTO DATA(lr_msg).
       INSERT |<li>{ z2ui5_cl_ui5_util_context=>c_escape_html( lr_msg->text ) }</li>| INTO TABLE lt_detail_items.

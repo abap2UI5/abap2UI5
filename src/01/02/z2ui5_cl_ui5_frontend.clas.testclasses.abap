@@ -214,7 +214,7 @@ CLASS ltcl_test_frontend IMPLEMENTATION.
     " mapper. The assignment into the string field of ty_s_msg is no
     " class-based exception for that - it is a MOVE type conflict, the same
     " runtime error delta_apply_field decides before it writes - so the box
-    " that was supposed to REPORT a problem became the 500. Such a component
+    " that is supposed to REPORT a problem would become the 500. Such a component
     " is no message part: it is skipped, nothing in the structure reads as a
     " message, and the DATA renderer shows the structure instead
     TYPES: BEGIN OF ty_s_odd,
@@ -248,7 +248,7 @@ CLASS ltcl_test_frontend IMPLEMENTATION.
 
     " a teardown next to a MAIN display travels as it was asked for: what a
     " new MAIN view takes down with it is the frontend's knowledge
-    " (actions/Slots), and the backend no longer drops a call on that
+    " (actions/Slots), and the backend does not drop a call on that
     " assumption - a teardown of a slot that is closed already does nothing
     mo_cut->slot_destroy( z2ui5_if_client=>cs_view-popup ).
     mo_cut->slot_destroy( z2ui5_if_client=>cs_view-popover ).

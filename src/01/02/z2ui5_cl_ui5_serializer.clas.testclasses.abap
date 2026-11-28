@@ -389,8 +389,9 @@ CLASS ltcl_test IMPLEMENTATION.
     " what z2ui5_cl_ui5_app_cont=>db_load does with the string: parse it,
     " then restore the attributes against the app the parse produced
     result ?= NEW z2ui5_cl_ui5_serializer( )->z2ui5_if_ui5_serializer~parse( iv_xml ).
-    NEW z2ui5_cl_ui5_srv_model( attri = result->mt_attri
-                                app   = result->mo_app )->main_attri_db_load( ).
+    DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = result->mt_attri
+                                                 app   = result->mo_app ).
+    NEW z2ui5_cl_ui5_srv_model_db( lo_model )->main_attri_db_load( ).
 
   ENDMETHOD.
 
@@ -598,7 +599,7 @@ INTERFACE lif_ser_state.
 ENDINTERFACE.
 
 
-" an app shaped like the ones whose drafts the attribute table used to
+" an app shaped like the ones whose drafts the attribute table can
 " swell: a big public structure nothing binds, a few bound values, a
 " windowed table whose total is an attribute, an alias onto that table,
 " a generic reference with a payload and an interface attribute
@@ -785,8 +786,9 @@ CLASS ltcl_stored_rows IMPLEMENTATION.
     DATA(lo_serializer) = NEW z2ui5_cl_ui5_serializer( ).
     DATA(lv_xml) = lo_serializer->z2ui5_if_ui5_serializer~stringify( io_cont ).
     result ?= lo_serializer->z2ui5_if_ui5_serializer~parse( lv_xml ).
-    NEW z2ui5_cl_ui5_srv_model( attri = result->mt_attri
-                                app   = result->mo_app )->main_attri_db_load( ).
+    DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = result->mt_attri
+                                                 app   = result->mo_app ).
+    NEW z2ui5_cl_ui5_srv_model_db( lo_model )->main_attri_db_load( ).
 
   ENDMETHOD.
 

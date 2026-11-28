@@ -1,0 +1,1472 @@
+"! The model IN: the MODEL of a request written back into the bound
+"! attributes of the app (main_json_to_attri) - whole values and the row
+"! and cell deltas of tables (delta_*). What could not be applied is
+"! recorded on the owning model's mt_skipped. Part of
+"! z2ui5_cl_ui5_srv_model, which creates it and owns the attribute table.
+CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
+
+  PUBLIC SECTION.
+
+    METHODS constructor
+      IMPORTING
+        model TYPE REF TO z2ui5_cl_ui5_srv_model.
+
+
+    "! iv_prefix is the node the bound attributes sit below - the MODEL
+    "! path of the request tree (z2ui5_if_ui5_types=>ty_s_request-model_path),
+    "! so the request is read in place instead of its model being sliced
+    "! out; initial when `model` is the model itself
+    METHODS main_json_to_attri
+      IMPORTING
+        model     TYPE REF TO z2ui5_if_ui5_ajs
+        iv_prefix TYPE string OPTIONAL.
+
+    "! Apply the row delta under iv_path/__delta of io_val_front to the
+    "! table attribute iv_name. iv_path is the attribute's node in the
+    "! request model (name_client); left initial when io_val_front IS that
+    "! node - the shape the tests hand in
+    METHODS delta_apply_to_table
+      IMPORTING
+        io_val_front TYPE REF TO z2ui5_if_ui5_ajs
+        iv_name      TYPE string
+        iv_path      TYPE string OPTIONAL
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+  PROTECTED SECTION.
+    DATA mo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
+    " the owning model's attribute table - the same reference, never reassigned there
+    DATA mt_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
+
+
+    "! iv_row_parent carries the 1-based row index of the IMMEDIATE parent
+    "! into a nested-table recursion, so a skipped inner cell can name the
+    "! record that owns it (ty_s_model_skip-row_parent); 0 at the top level.
+    "! iv_base is the __delta node inside io_delta - the rows are its
+    "! members, addressed by their full path. No sub-tree is sliced off
+    METHODS delta_apply_nodes
+      IMPORTING
+        io_delta      TYPE REF TO z2ui5_if_ui5_ajs
+        iv_base       TYPE string
+        iv_table      TYPE string
+        iv_row_parent TYPE i OPTIONAL
+      CHANGING
+        ct_tab        TYPE STANDARD TABLE
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    " what delta_apply_field learnt about a COLUMN of the table it is
+    " writing: whether a nested table there is a standard one, and the type
+    " kind of a scalar there. Both are decided by the component's type, so
+    " once per column per delta, not per cell. Neither is a key component,
+    " so a write through the row reference is legal
+    TYPES:
+      BEGIN OF ty_s_col_kind,
+        field     TYPE string,
+        standard  TYPE abap_bool,
+        type_kind TYPE string,
+      END OF ty_s_col_kind.
+    TYPES ty_t_col_kind TYPE SORTED TABLE OF ty_s_col_kind WITH UNIQUE KEY field.
+
+    "! Apply one delta field value into the referenced row component. A
+    "! single malformed cell (e.g. text into a numeric target) is skipped
+    "! here so it cannot abort the whole model batch - and the skip is
+    "! recorded in mt_skipped, because a cell that vanishes without a word is
+    "! what made a typed price disappear while the browser kept showing it.
+    "! is_cell IS the trace entry: it names the cell the caller resolved
+    "! (table path, 1-based row, component), so nothing has to be derived
+    "! again in the handler. Only a value that ARRIVED can be recorded here -
+    "! the caller reaches this method per member of the delta row, so an
+    "! absent field never becomes an entry.
+    "! ir_before is a scratch component of the SAME type as ir_comp, owned
+    "! by the caller's work row - the old value is kept there while the
+    "! write may still be refused. ct_col_kind is the caller's memory of
+    "! the table kinds per column (see ty_t_col_kind)
+    METHODS delta_apply_field
+      IMPORTING
+        io_delta    TYPE REF TO z2ui5_if_ui5_ajs
+        iv_path     TYPE string
+        is_cell     TYPE z2ui5_if_client=>ty_s_model_skip
+        ir_comp     TYPE REF TO data
+        ir_before   TYPE REF TO data
+      CHANGING
+        ct_col_kind TYPE ty_t_col_kind
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    "! The cells of ONE delta row (iv_row_path) into the row ir_row, the
+    "! old values kept aside in ir_work_row - see delta_apply_nodes
+    METHODS delta_apply_row
+      IMPORTING
+        io_delta      TYPE REF TO z2ui5_if_ui5_ajs
+        iv_row_path   TYPE string
+        iv_table      TYPE string
+        iv_row        TYPE i
+        iv_row_parent TYPE i
+        ir_row        TYPE REF TO data
+        ir_work_row   TYPE REF TO data
+      CHANGING
+        ct_col_kind   TYPE ty_t_col_kind
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    "! The data object the cells of one delta row go into: the row itself,
+    "! or - iv_ref_rows, a table of references - the row its reference
+    "! points to. Nothing for a row no cell can go into: an unbound
+    "! reference, a line that is no structure
+    METHODS delta_row_target
+      IMPORTING
+        ir_row        TYPE REF TO data
+        iv_ref_rows   TYPE abap_bool
+      RETURNING
+        VALUE(result) TYPE REF TO data.
+
+    "! A delta member that names no component of the row but a NAMESPACE
+    "! of some (`CWM` for `/CWM/XCWMAT`, json_ns_text): every member of its
+    "! object is applied to the component `/CWM/&lt;member&gt;` as a cell of
+    "! its own. ev_taken abap_false when the member is no such object - the
+    "! caller goes on as before
+    METHODS delta_apply_ns
+      IMPORTING
+        io_delta      TYPE REF TO z2ui5_if_ui5_ajs
+        iv_row_path   TYPE string
+        iv_fld        TYPE string
+        iv_table      TYPE string
+        iv_row        TYPE i
+        iv_row_parent TYPE i
+        ir_row        TYPE REF TO data
+        ir_work_row   TYPE REF TO data
+      EXPORTING
+        ev_taken      TYPE abap_bool
+      CHANGING
+        ct_col_kind   TYPE ty_t_col_kind
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    "! A whole object or array value into its target: to_abap( ), and for
+    "! a type with namespaced components json_ns_to_abap after it - to_abap
+    "! knows no member `ABC` and leaves `/ABC/FIELD` initial
+    METHODS json_to_abap
+      IMPORTING
+        io_json TYPE REF TO z2ui5_if_ui5_ajs
+        ir_ref  TYPE REF TO data
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    " a reference component of a structure a whole value is written into:
+    " where it is, and the reference it held (json_to_abap_member)
+    TYPES:
+      BEGIN OF ty_s_keep,
+        comp  TYPE REF TO data,
+        value TYPE REF TO data,
+      END OF ty_s_keep.
+    TYPES ty_t_keep TYPE STANDARD TABLE OF ty_s_keep WITH EMPTY KEY.
+
+    "! The members of a whole value made into what to_abap( ) reads, before
+    "! it reads them - see json_to_abap_member. iv_path is a node of io_json
+    "! (empty: its root), ir_ref the data object it is written into (for a
+    "! table line, any line: only its type is asked). iv_keep is abap_true
+    "! while the path runs through structures only - the components there
+    "! are the target's own, and their references are put back after
+    "! to_abap( ) (json_to_abap_keep). ct_col_kind remembers the kinds of the
+    "! columns of a table, so its rows do not ask RTTI per cell
+    METHODS json_to_abap_prepare
+      IMPORTING
+        io_json     TYPE REF TO z2ui5_if_ui5_ajs
+        iv_path     TYPE string
+        ir_ref      TYPE REF TO data
+        iv_keep     TYPE abap_bool
+      CHANGING
+        ct_col_kind TYPE ty_t_col_kind
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    "! one member of a structure node, see json_to_abap_prepare
+    METHODS json_to_abap_member
+      IMPORTING
+        io_json      TYPE REF TO z2ui5_if_ui5_ajs
+        iv_path      TYPE string
+        ir_comp      TYPE REF TO data
+        iv_type_kind TYPE string
+        iv_keep      TYPE abap_bool
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    "! The references of the structure behind ir_ref and of the structures
+    "! below it - not of table rows, which to_abap( ) builds anew - each
+    "! with the reference it holds now: to_abap( ) clears the whole target,
+    "! and a reference takes no value from the wire (json_to_abap_member)
+    METHODS json_to_abap_keep
+      IMPORTING
+        ir_ref  TYPE REF TO data
+      CHANGING
+        ct_keep TYPE ty_t_keep.
+
+    "! A date or a time as the wire carries it, as the digits the ABAP type
+    "! holds: the ISO form (`2024-01-15`, `12:30:00`) unpacked, plain digits
+    "! as they are, and EMPTY for a cleared one - the empty text of a cleared
+    "! DatePicker / TimePicker, and the blanks of a date or time that was once
+    "! stored as text and shipped back as `    -  -  ` / `  :  :  `. Anything
+    "! else is refused (delta_check_digits). iv_type_kind is the target's,
+    "! date or time
+    METHODS date_time_digits
+      IMPORTING
+        iv_value      TYPE string
+        iv_type_kind  TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! A numeric text (NUMC) takes digits only, and no more of them than it
+    "! has places - the assignment does not check: on a system it drops
+    "! what is no digit (`12a3` became 00123), the transpiled runtime keeps
+    "! it (`-5` became 000-5), and a value too long loses its leading
+    "! digits. Refused like a date that is no date (delta_check_digits).
+    "! Called after the assignment, with the text that was assigned
+    METHODS delta_check_numc
+      IMPORTING
+        iv_value TYPE string
+        iv_comp  TYPE any.
+
+    "! the namespaced components below ir_ref filled from the node iv_path
+    "! of io_json (`/ABC/FIELD` from `&lt;iv_path&gt;/ABC/FIELD`) - the rows
+    "! of a standard table and the components of a structure, at every depth
+    METHODS json_ns_to_abap
+      IMPORTING
+        io_json TYPE REF TO z2ui5_if_ui5_ajs
+        iv_path TYPE string
+        ir_ref  TYPE REF TO data
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    "! the structure half of json_ns_to_abap
+    METHODS json_ns_to_abap_struc
+      IMPORTING
+        io_json TYPE REF TO z2ui5_if_ui5_ajs
+        iv_path TYPE string
+        ir_ref  TYPE REF TO data
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    "! Every cell of a delta the table shape refuses lands in mt_skipped -
+    "! the counterpart of delta_apply_nodes for a table that cannot be
+    "! addressed by index (see delta_apply_to_table)
+    METHODS delta_skip_nodes
+      IMPORTING
+        io_delta      TYPE REF TO z2ui5_if_ui5_ajs
+        iv_base       TYPE string
+        iv_table      TYPE string
+        iv_row_parent TYPE i DEFAULT 0.
+
+    "! Every cell of ONE delta row lands in mt_skipped - for a row the table
+    "! cannot take (delta_skip_nodes) and for an index past the table's end
+    "! (delta_apply_nodes)
+    METHODS delta_skip_row
+      IMPORTING
+        io_delta      TYPE REF TO z2ui5_if_ui5_ajs
+        iv_row_path   TYPE string
+        iv_row        TYPE i
+        iv_table      TYPE string
+        iv_row_parent TYPE i DEFAULT 0.
+
+    "! The 1-based row index a delta key names, 0 for a key that names no
+    "! row: the key is client-supplied, so a garbled (non-numeric) one must
+    "! skip that row rather than dump the request, and a negative one
+    "! converts fine but READ TABLE INDEX -1 is an uncatchable runtime
+    "! error - the same skip
+    METHODS delta_row_index
+      IMPORTING
+        iv_key        TYPE string
+      RETURNING
+        VALUE(result) TYPE i.
+
+    "! iv_type_kind is the component's type kind, resolved by the caller
+    "! once per column (ty_t_col_kind), not per cell
+    METHODS delta_apply_scalar
+      IMPORTING
+        io_delta     TYPE REF TO z2ui5_if_ui5_ajs
+        iv_path      TYPE string
+        ir_comp      TYPE REF TO data
+        iv_type_kind TYPE string
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    "! A date (8) or a time (6) as it is about to be assigned - after the
+    "! ISO unpack - must be exactly that many digits, or it is refused like
+    "! any other conversion failure. The c->d and c->t assignments do not
+    "! check: they copy the first characters of whatever text arrives, so a
+    "! DatePicker without valueFormat (`Jan 15, 2024`, `15.01.2024`) stored
+    "! `Jan 15, ` / `15.01.20` without a trace, and the next serialization
+    "! shipped that back. The whole-object path (ajson's to_abap) refuses
+    "! such a value already
+    METHODS delta_check_digits
+      IMPORTING
+        iv_value  TYPE string
+        iv_length TYPE i
+        iv_kind   TYPE string.
+
+    "! the column's kinds, resolved once per column into the caller's
+    "! memory (ty_t_col_kind) and answered from it after that
+    METHODS delta_col_kind
+      IMPORTING
+        is_cell     TYPE z2ui5_if_client=>ty_s_model_skip
+        ir_comp     TYPE REF TO data
+      EXPORTING
+        er_col_kind TYPE REF TO ty_s_col_kind
+      CHANGING
+        ct_col_kind TYPE ty_t_col_kind.
+
+    "! true when a cell of this column kind takes no value of this node
+    "! type at all - decided before anything is assigned, because the
+    "! assignment would not raise, it would dump (see delta_apply_field)
+    METHODS delta_check_refused
+      IMPORTING
+        iv_type_kind  TYPE string
+        iv_node_type  TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! one refused cell into mt_skipped, with the raw value when the node
+    "! carries one
+    METHODS delta_trace_skipped
+      IMPORTING
+        io_delta TYPE REF TO z2ui5_if_ui5_ajs
+        iv_path  TYPE string
+        is_cell  TYPE z2ui5_if_client=>ty_s_model_skip.
+
+    "! A SCALAR whole value of the request model into the bound attribute -
+    "! one keyed read on the request tree, no tree of its own
+    "! (main_json_to_attri). The conversions are the row delta's
+    "! (delta_apply_scalar), and a target the node cannot fill at all is
+    "! refused with an exception the way to_abap( ) refused it, so the
+    "! caller traces it and the old value stands
+    METHODS scalar_apply
+      IMPORTING
+        io_model     TYPE REF TO z2ui5_if_ui5_ajs
+        iv_path      TYPE string
+        iv_node_type TYPE string
+        ir_ref       TYPE REF TO data
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    "! One carried whole value into its attribute (main_json_to_attri): an
+    "! OBJECT or ARRAY through a tree of its own and to_abap( ), a SCALAR
+    "! through one keyed read (scalar_apply). Answers the exception a
+    "! refused value raised - the old value is put back here, the trace is
+    "! the caller's - and nothing for a value that was written or an
+    "! attribute that cannot be reached (a draft that outlived its class)
+    METHODS whole_value_apply
+      IMPORTING
+        io_model      TYPE REF TO z2ui5_if_ui5_ajs
+        iv_path       TYPE string
+        ir_attri      TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri
+      RETURNING
+        VALUE(result) TYPE REF TO cx_root.
+
+    "! the attribute a refused whole value belongs to, into mt_skipped -
+    "! with the raw value when its node carries one
+    METHODS whole_value_trace
+      IMPORTING
+        io_model TYPE REF TO z2ui5_if_ui5_ajs
+        iv_path  TYPE string
+        iv_name  TYPE string.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
+
+  METHOD constructor.
+
+    mo_model = model.
+    mt_attri = model->mt_attri.
+
+  ENDMETHOD.
+
+  METHOD main_json_to_attri.
+
+    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri)
+         WHERE bind = abap_true.                        "#EC CI_SORTSEQ
+
+      " _bind( json = abap_true ) is outbound only: the attribute holds
+      " configuration the client renders but never edits, and reading the
+      " node back would mean writing an object into a string field. Skip it
+      " rather than mangle it - the ABAP side stays the single author
+      IF lr_attri->check_json = abap_true.
+        CONTINUE.
+      ENDIF.
+
+      " the frontend sends only the DELTA, so most bound attributes have
+      " no node in the request model at all. Every read below is a keyed
+      " lookup on the request tree: the row delta is applied in place, a
+      " scalar is one read, and only an object or array value takes a
+      " tree of its own (whole_value_apply) - slice( ) walks and copies
+      " the whole node tree per call (a CP compare on every node), so it
+      " runs for exactly those. The same reasoning as the /value unwrap in
+      " z2ui5_cl_ui5_handler=>request_parse_body
+      DATA(lv_node) = iv_prefix && lr_attri->name_client.
+      IF model->exists( lv_node ) = abap_false.
+        CONTINUE.
+      ENDIF.
+
+      TRY.
+          IF model->exists( |{ lv_node }/__delta| ) = abap_true.
+            delta_apply_to_table( io_val_front = model
+                                  iv_path      = lv_node
+                                  iv_name      = lr_attri->name ).
+            CONTINUE.
+          ENDIF.
+          DATA(lx_refused) = whole_value_apply( io_model = model
+                                                iv_path  = lv_node
+                                                ir_attri = lr_attri ).
+          IF lx_refused IS BOUND.
+            whole_value_trace( io_model = model
+                               iv_path  = lv_node
+                               iv_name  = lr_attri->name ).
+          ENDIF.
+        CATCH cx_root.
+          " a delta the request tree refused to hand over as a whole - the
+          " attribute is traced like a refused whole value, see there
+          whole_value_trace( io_model = model
+                             iv_path  = lv_node
+                             iv_name  = lr_attri->name ).
+      ENDTRY.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD delta_apply_to_table.
+
+    TRY.
+        DATA(lr_ref_d) = mo_model->attri_get_val_ref( iv_name ).
+      CATCH cx_root.
+        RETURN.
+    ENDTRY.
+
+    " a SORTED or HASHED table: the frontend has no notion of the table
+    " kind and ships the same 0-based row delta, but a row edit through an
+    " index is not a write this shape allows (a key write on a sorted
+    " table is a runtime error, a hashed table has no index at all). A
+    " bare RETURN here would make the edit vanish - the browser keeps
+    " showing what the user typed and nothing records that the backend
+    " refused it. So every cell lands in t_model_skipped, and the app can
+    " react (or bind a standard table, which the whole-table path writes
+    " back).
+    " Decided by RTTI, not by the ASSIGN below: on a system an ASSIGN of a
+    " sorted table to a TYPE STANDARD TABLE field symbol is the runtime
+    " error ASSIGN_TYPE_CONFLICT, not sy-subrc 4 - the transpiler answers
+    " with the subrc, so the suite alone does not catch it (found on a
+    " user's system)
+    " no slice( ) of the __delta node: slicing walks and copies every node
+    " of the tree it is called on (a CP compare per node), and the rows are
+    " reachable by path just as well - members( ) and the typed get_* calls
+    " are keyed reads on the sorted node table
+    DATA(lv_delta) = |{ iv_path }/__delta|.
+
+    IF z2ui5_cl_ui5_util_context=>rtti_check_table_standard( lr_ref_d ) = abap_false.
+      delta_skip_nodes( io_delta = io_val_front
+                        iv_base  = lv_delta
+                        iv_table = iv_name ).
+      RETURN.
+    ENDIF.
+
+    FIELD-SYMBOLS <delta_tab> TYPE STANDARD TABLE.
+    " IS ASSIGNED, not sy-subrc, like every other ASSIGN of this class: a
+    " successful one does not reset sy-subrc on every release (#1937), and
+    " a stale 0 here would hand an UNASSIGNED symbol to delta_apply_nodes -
+    " a GETWA_NOT_ASSIGNED dump instead of the trace below. The symbol is
+    " declared in this method and assigned once, so no UNASSIGN is needed
+    ASSIGN lr_ref_d->* TO <delta_tab>.
+    IF <delta_tab> IS NOT ASSIGNED.
+      " unreachable after the RTTI decision above on a system; the transpiler
+      " answers a type conflict with the subrc. Either way the rows are
+      " traced like the sorted-table case - a bare RETURN dropped the whole
+      " delta with nothing in t_model_skipped
+      delta_skip_nodes( io_delta = io_val_front
+                        iv_base  = lv_delta
+                        iv_table = iv_name ).
+      RETURN.
+    ENDIF.
+
+    delta_apply_nodes( EXPORTING io_delta = io_val_front
+                                 iv_base  = lv_delta
+                                 iv_table = iv_name
+                       CHANGING  ct_tab   = <delta_tab> ).
+
+  ENDMETHOD.
+
+  METHOD delta_apply_nodes.
+
+    FIELD-SYMBOLS <work_row> TYPE any.
+    DATA lr_work_row TYPE REF TO data.
+    DATA lr_target   TYPE REF TO data.
+    DATA lt_col_kind TYPE ty_t_col_kind.
+
+    " ONE work row per table for the old values delta_apply_field keeps
+    " aside - a select-all toggle over a thousand rows would otherwise
+    " allocate a data object per cell for that copy
+    CREATE DATA lr_work_row LIKE LINE OF ct_tab.
+    ASSIGN lr_work_row->* TO <work_row>.
+    " a table of REFERENCES to rows (STANDARD TABLE OF REF TO struc): ajson
+    " writes the row each one points to, so that is what the client shows
+    " and edits - the cells go into the target (delta_row_target)
+    DATA(lv_ref_rows) = xsdbool( z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <work_row> )
+                                 = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref ).
+
+    DATA(lt_idx) = io_delta->members( iv_base ).
+    LOOP AT lt_idx INTO DATA(lv_idx_str).
+      DATA(lv_tabix) = delta_row_index( lv_idx_str ).
+      IF lv_tabix = 0.
+        CONTINUE.
+      ENDIF.
+      FIELD-SYMBOLS <delta_row> TYPE any.
+      " no slice( ) per row: slicing walks and copies the WHOLE delta tree
+      " for every changed row (O(rows^2) on a mass edit such as a
+      " select-all toggle). members( ) and the typed get_* calls below are
+      " keyed reads on the sorted node table, so the row is addressed by
+      " its full path instead
+      DATA(lv_row_path) = |{ iv_base }/{ lv_idx_str }|.
+      UNASSIGN <delta_row>.
+      CLEAR lr_target.
+      ASSIGN ct_tab[ lv_tabix ] TO <delta_row>.
+      IF <delta_row> IS ASSIGNED.
+        lr_target = delta_row_target( ir_row      = REF #( <delta_row> )
+                                      iv_ref_rows = lv_ref_rows ).
+      ENDIF.
+      IF lr_target IS NOT BOUND.
+        " an index past the table's end - the client edited a row the
+        " backend no longer has (the app shrank the table without the model
+        " going out again) - or a row no cell can go into (an unbound row
+        " reference, a line that is no structure). Traced like a sorted-table
+        " row: a bare CONTINUE would drop the edit with nothing in
+        " t_model_skipped, while the browser goes on showing what the user
+        " typed
+        delta_skip_row( io_delta      = io_delta
+                        iv_row_path   = lv_row_path
+                        iv_row        = lv_tabix
+                        iv_table      = iv_table
+                        iv_row_parent = iv_row_parent ).
+        CONTINUE.
+      ENDIF.
+      IF lv_ref_rows = abap_true.
+        " the target, and a work row of ITS type for the old values - a
+        " typed reference points every row at the same type, so the column
+        " kinds remembered in lt_col_kind still hold
+        ASSIGN lr_target->* TO <delta_row>.
+        CREATE DATA lr_work_row LIKE <delta_row>.
+      ENDIF.
+      delta_apply_row( EXPORTING io_delta      = io_delta
+                                 iv_row_path   = lv_row_path
+                                 iv_table      = iv_table
+                                 iv_row        = lv_tabix
+                                 iv_row_parent = iv_row_parent
+                                 ir_row        = REF #( <delta_row> )
+                                 ir_work_row   = lr_work_row
+                       CHANGING  ct_col_kind   = lt_col_kind ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD delta_apply_row.
+
+    FIELD-SYMBOLS <row>    TYPE any.
+    FIELD-SYMBOLS <work>   TYPE any.
+    FIELD-SYMBOLS <before> TYPE any.
+    ASSIGN ir_row->* TO <row>.
+    ASSIGN ir_work_row->* TO <work>.
+
+    DATA(lt_fld) = io_delta->members( iv_row_path ).
+    LOOP AT lt_fld INTO DATA(lv_fld).
+      FIELD-SYMBOLS <comp> TYPE any.
+      " a component is addressed by NAME: a digit-only key addresses it
+      " by position on a system (and `0` the whole row), which is nothing
+      " the frontend ever sends - skipped like an unknown name
+      IF lv_fld CO `0123456789`.
+        CONTINUE.
+      ENDIF.
+      " a namespace of the row's columns (`CWM` for `/CWM/XCWMAT`) - the
+      " level the model writes them below (json_ns_text), and the one
+      " a relative binding `{CWM/XCWMAT}` edits. Asked first: a column
+      " named `CWM` next to them is not in the model (it gave way to the
+      " namespace object), so the object is never its value
+      delta_apply_ns( EXPORTING io_delta      = io_delta
+                                iv_row_path   = iv_row_path
+                                iv_fld        = lv_fld
+                                iv_table      = iv_table
+                                iv_row        = iv_row
+                                iv_row_parent = iv_row_parent
+                                ir_row        = ir_row
+                                ir_work_row   = ir_work_row
+                      IMPORTING ev_taken      = DATA(lv_ns_taken)
+                      CHANGING  ct_col_kind   = ct_col_kind ).
+      IF lv_ns_taken = abap_true.
+        CONTINUE.
+      ENDIF.
+      " a member that names no column is passed over: no edit of a bound
+      " value writes one, so it is nothing the user typed
+      ASSIGN COMPONENT lv_fld OF STRUCTURE <row> TO <comp>.
+      IF sy-subrc <> 0.
+        CONTINUE.
+      ENDIF.
+      ASSIGN COMPONENT lv_fld OF STRUCTURE <work> TO <before>.
+      IF sy-subrc <> 0.
+        CONTINUE.
+      ENDIF.
+      delta_apply_field( EXPORTING io_delta    = io_delta
+                                   iv_path     = |{ iv_row_path }/{ lv_fld }|
+                                   is_cell     = VALUE #( name       = iv_table
+                                                          row        = iv_row
+                                                          field      = lv_fld
+                                                          row_parent = iv_row_parent )
+                                   ir_comp     = REF #( <comp> )
+                                   ir_before   = REF #( <before> )
+                         CHANGING  ct_col_kind = ct_col_kind ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD delta_row_target.
+
+    FIELD-SYMBOLS <row>    TYPE any.
+    FIELD-SYMBOLS <target> TYPE any.
+    DATA lr_target TYPE REF TO data.
+
+    result = ir_row.
+    IF iv_ref_rows = abap_true.
+      ASSIGN ir_row->* TO <row>.
+      lr_target = <row>.
+      IF lr_target IS NOT BOUND.
+        CLEAR result.
+        RETURN.
+      ENDIF.
+      result = lr_target.
+    ENDIF.
+    ASSIGN result->* TO <target>.
+    DATA(lv_kind) = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <target> ).
+    IF lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
+        AND lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
+      CLEAR result.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD delta_apply_ns.
+
+    FIELD-SYMBOLS <row>    TYPE any.
+    FIELD-SYMBOLS <work>   TYPE any.
+    FIELD-SYMBOLS <comp>   TYPE any.
+    FIELD-SYMBOLS <before> TYPE any.
+
+    ev_taken = abap_false.
+    DATA(lv_path) = |{ iv_row_path }/{ iv_fld }|.
+    IF io_delta->get_node_type( lv_path ) <> z2ui5_if_ui5_ajs_types=>node_type-object.
+      RETURN.
+    ENDIF.
+    ASSIGN ir_row->* TO <row>.
+    ASSIGN ir_work_row->* TO <work>.
+
+    " the member is a namespace when at least one of its members names a
+    " component `/<member>/<name>` - only then is the object taken here
+    DATA(lt_sub) = io_delta->members( lv_path ).
+    LOOP AT lt_sub INTO DATA(lv_sub).
+      DATA(lv_name) = |/{ iv_fld }/{ lv_sub }|.
+      ASSIGN COMPONENT lv_name OF STRUCTURE <row> TO <comp>.
+      IF sy-subrc <> 0.
+        CONTINUE.
+      ENDIF.
+      ASSIGN COMPONENT lv_name OF STRUCTURE <work> TO <before>.
+      IF sy-subrc <> 0.
+        CONTINUE.
+      ENDIF.
+      ev_taken = abap_true.
+      " the cell under the component's own name - in t_model_skipped too
+      delta_apply_field( EXPORTING io_delta    = io_delta
+                                   iv_path     = |{ lv_path }/{ lv_sub }|
+                                   is_cell     = VALUE #( name       = iv_table
+                                                          row        = iv_row
+                                                          field      = lv_name
+                                                          row_parent = iv_row_parent )
+                                   ir_comp     = REF #( <comp> )
+                                   ir_before   = REF #( <before> )
+                         CHANGING  ct_col_kind = ct_col_kind ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD delta_skip_nodes.
+
+    DATA(lt_idx) = io_delta->members( iv_base ).
+    LOOP AT lt_idx INTO DATA(lv_idx_str).
+      DATA(lv_tabix) = delta_row_index( lv_idx_str ).
+      IF lv_tabix = 0.
+        CONTINUE.
+      ENDIF.
+      delta_skip_row( io_delta      = io_delta
+                      iv_row_path   = |{ iv_base }/{ lv_idx_str }|
+                      iv_row        = lv_tabix
+                      iv_table      = iv_table
+                      iv_row_parent = iv_row_parent ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD delta_skip_row.
+
+    DATA(lt_fld) = io_delta->members( iv_row_path ).
+    LOOP AT lt_fld INTO DATA(lv_fld).
+      delta_trace_skipped( io_delta = io_delta
+                           iv_path  = |{ iv_row_path }/{ lv_fld }|
+                           is_cell  = VALUE #( name       = iv_table
+                                               row        = iv_row
+                                               field      = lv_fld
+                                               row_parent = iv_row_parent ) ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD delta_row_index.
+
+    " digits only, and at least one: CONV i( `1.5` ) rounds to 2, `+1`
+    " and `1e3` convert too, so a key the client never wrote that way
+    " would have landed the cells in a row it never named. An empty key
+    " is no row either - CONV i( `` ) is 0, which would be row 1.
+    " Surrounding blanks are not a spelling, ` 1 ` names row index 1 like
+    " every other ABAP numeric text (delta_malformed_survives pins it)
+    DATA lv_key TYPE string.
+    lv_key = condense( iv_key ).
+    IF lv_key IS INITIAL OR lv_key CN `0123456789`.
+      RETURN.
+    ENDIF.
+    TRY.
+        result = CONV i( iv_key ) + 1.
+      CATCH cx_root.
+        " more digits than an integer holds
+        result = 0.
+    ENDTRY.
+    IF result < 1.
+      result = 0.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD delta_apply_scalar.
+
+    FIELD-SYMBOLS <comp> TYPE any.
+    ASSIGN ir_comp->* TO <comp>.
+
+    " numbers intentionally go through get_string: the raw JSON text
+    " converts losslessly into any numeric target type, while get_number
+    " would round through a binary float first
+    DATA(lv_value) = io_delta->get_string( iv_path ).
+
+    " Outbound, ajson writes a d as `2024-01-15`, a t as `12:30:00` and a
+    " timestamp as `2024-01-15T12:30:00Z` (its own format_date/_time/
+    " _timestamp), and the whole-attribute path (to_abap) parses those
+    " forms back. A delta cell assigned the raw text instead: the c->d
+    " conversion copies the first eight characters WITHOUT validation, so
+    " `2024-01-15` silently became `2024-01-` - no exception, no
+    " t_model_skipped entry, and the next serialization shipped garbage.
+    " Only the ISO spelling is unpacked here; any other text (a plain
+    " `20240115`) keeps the direct assignment, so a cell that never went
+    " through ajson's formatting stays as it was. An EMPTY value - a cleared
+    " DatePicker / TimePicker - is the initial date or time: assigned as
+    " text it became eight (six) blanks, which is not IS INITIAL for the
+    " app and which ajson then shipped back as `    -  -  `.
+    CASE iv_type_kind.
+
+      WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_date
+          OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_time.
+        lv_value = date_time_digits( iv_value     = lv_value
+                                     iv_type_kind = iv_type_kind ).
+        IF lv_value IS INITIAL.
+          CLEAR <comp>.
+          RETURN.
+        ENDIF.
+
+      WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_num.
+        <comp> = lv_value.
+        delta_check_numc( iv_value = lv_value
+                          iv_comp  = <comp> ).
+        RETURN.
+
+      WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_packed.
+        " a TIMESTAMP/TIMESTAMPL is a packed number on the ABAP side and an
+        " ISO instant on the wire; the `T` at offset 10 is what tells it
+        " from a price. get_timestampl parses the spellings Z and +hh:mm.
+        " A short TIMESTAMP carries no fraction, and the p-to-p assignment
+        " ROUNDS it away - 12:30:59.6 became second 60, a value no timestamp
+        " has; truncated instead, as the instant's second it is. What it
+        " cannot read (a negative offset, -05:00,
+        " which a western-hemisphere browser writes) it answers as an
+        " initial value WITHOUT raising - assigned unchecked, that zeroed
+        " the target with no trace. A non-empty instant that parses to
+        " nothing is a refusal like any other conversion failure: the old
+        " value stands and t_model_skipped says so
+        IF strlen( lv_value ) >= 19 AND lv_value+10(1) = `T`.
+          " the INITIAL timestamp, as ajson writes it - 0000-00-00T00:00:00Z.
+          " It comes back with every edit of a sibling field (an edit below
+          " an attribute sends the attribute whole), and read as an instant
+          " it is nothing: refused, an untouched empty timestamp put a
+          " refusal into t_model_skipped on every roundtrip
+          IF lv_value(10) = `0000-00-00`.
+            CLEAR <comp>.
+            RETURN.
+          ENDIF.
+          DATA(lv_ts) = io_delta->get_timestampl( iv_path ).
+          IF lv_ts IS INITIAL.
+            RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+              EXPORTING
+                val = |MODEL_VALUE_REFUSED - '{ lv_value }' is no timestamp the model can read (only Z and +hh:mm offsets)|.
+          ENDIF.
+          <comp> = lv_ts.
+          " rounded up: the target has no decimals - take the whole second
+          IF <comp> > lv_ts.
+            <comp> = trunc( lv_ts ).
+          ENDIF.
+          RETURN.
+        ENDIF.
+
+    ENDCASE.
+
+    <comp> = lv_value.
+
+  ENDMETHOD.
+
+  METHOD date_time_digits.
+
+    " blanks and the separators of the ISO form, and nothing else - which
+    " the empty text is too
+    IF iv_value CO ` -:`.
+      RETURN.
+    ENDIF.
+    result = iv_value.
+    IF iv_type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_date.
+      IF strlen( result ) >= 10 AND result+4(1) = `-` AND result+7(1) = `-`.
+        result = result(4) && result+5(2) && result+8(2).
+      ENDIF.
+      delta_check_digits( iv_value  = result
+                          iv_length = 8
+                          iv_kind   = `date` ).
+      RETURN.
+    ENDIF.
+    IF strlen( result ) >= 8 AND result+2(1) = `:` AND result+5(1) = `:`.
+      result = result(2) && result+3(2) && result+6(2).
+    ENDIF.
+    delta_check_digits( iv_value  = result
+                        iv_length = 6
+                        iv_kind   = `time` ).
+
+  ENDMETHOD.
+
+  METHOD delta_check_numc.
+
+    " what the field holds, read back - the leading zeros the type pads
+    " with and the ones the client sent are no digits of the value
+    DATA lv_held TYPE string.
+    lv_held = iv_comp.
+    IF iv_value CO `0123456789`
+        AND shift_left( val = lv_held
+                        sub = `0` ) = shift_left( val = iv_value
+                                                  sub = `0` ).
+      RETURN.
+    ENDIF.
+    RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+      EXPORTING
+        val = |MODEL_VALUE_REFUSED - '{ iv_value }' is no number this numeric text can hold (digits only, as many as it has places)|.
+
+  ENDMETHOD.
+
+  METHOD delta_check_digits.
+
+    IF strlen( iv_value ) = iv_length AND iv_value CO `0123456789`.
+      RETURN.
+    ENDIF.
+    RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+      EXPORTING
+        val = |MODEL_VALUE_REFUSED - '{ iv_value }' is no { iv_kind } the model can read ({ iv_length } digits or the ISO form)|.
+
+  ENDMETHOD.
+
+  METHOD delta_apply_field.
+
+    FIELD-SYMBOLS <comp>   TYPE any.
+    FIELD-SYMBOLS <before> TYPE any.
+    DATA lr_col_kind TYPE REF TO ty_s_col_kind.
+    ASSIGN ir_comp->* TO <comp>.
+
+    " the column's kind first, asked once per COLUMN (a property of the
+    " component's type, the same in every row) and BEFORE anything is
+    " assigned: a reference column takes no value from the wire at all, and
+    " a table or a structure column takes no scalar. Either would otherwise
+    " reach the assignments below, where a string into a REF TO data or an
+    " internal table is no class-based exception but a runtime error
+    " (OBJECTS_MOVE_NOT_SUPPORTED, a MOVE type conflict) - the CATCH that
+    " promises to skip just the cell never runs and the roundtrip dumps.
+    " Reachable without a crafted request: ajson ships a REF TO string cell
+    " as its plain value, so an Input bound to it sends a string back
+    delta_col_kind( EXPORTING is_cell     = is_cell
+                              ir_comp     = ir_comp
+                    IMPORTING er_col_kind = lr_col_kind
+                    CHANGING  ct_col_kind = ct_col_kind ).
+    DATA(lv_node_type) = io_delta->get_node_type( iv_path ).
+    IF delta_check_refused( iv_type_kind = lr_col_kind->type_kind
+                            iv_node_type = lv_node_type ) = abap_true.
+      delta_trace_skipped( io_delta = io_delta
+                           iv_path  = iv_path
+                           is_cell  = is_cell ).
+      RETURN.
+    ENDIF.
+
+    " the OLD value, kept aside: on a system a conversion that fails (`abc`
+    " into a packed field, `seven` into an integer) clears the target before
+    " it raises, and to_abap clears it before it fills - so without a copy
+    " "the cell is skipped and the old value stands" holds only in the
+    " transpiled suite, where the target survives a failed conversion, and
+    " a real system shows the refused cells at zero. The copy below is what
+    " the trace entry promises. It lands in the caller's work row (one per
+    " table), not in a data object allocated per cell
+    ASSIGN ir_before->* TO <before>.
+    <before> = <comp>.
+
+    " iv_path addresses the cell in the caller's delta tree directly - the
+    " scalar branches below are keyed reads, so no per-row sub-tree has to
+    " be sliced off first. Only the two rare whole-value branches still
+    " slice, and only the one component they need
+    TRY.
+        CASE lv_node_type.
+
+          WHEN z2ui5_if_ui5_ajs_types=>node_type-boolean.
+            <comp> = io_delta->get_boolean( iv_path ).
+
+          WHEN z2ui5_if_ui5_ajs_types=>node_type-object.
+            " either a nested table delta (marked by __delta) or a
+            " structure component shipped as a whole value
+            DATA(lv_sub_delta) = |{ iv_path }/__delta|.
+            IF io_delta->exists( lv_sub_delta ) = abap_true.
+              FIELD-SYMBOLS <sub_tab> TYPE STANDARD TABLE.
+              " the table kind first, the ASSIGN second - see
+              " delta_apply_to_table; decided per column in delta_col_kind.
+              " A REF TO data column never gets here: its kind is the
+              " reference, not a table, and it was refused above
+              IF lr_col_kind->standard = abap_true.
+                ASSIGN ir_comp->* TO <sub_tab>.
+              ENDIF.
+              IF <sub_tab> IS ASSIGNED.
+                " a nested row cell traces under the path to its own table,
+                " parent first - MT_TREE-NODES, not MT_TREE - and carries
+                " this row's index as its row_parent, so the skipped entry
+                " can name the record the inner table belongs to
+                delta_apply_nodes( EXPORTING io_delta      = io_delta
+                                             iv_base       = lv_sub_delta
+                                             iv_table      = |{ is_cell-name }-{ is_cell-field }|
+                                             iv_row_parent = is_cell-row
+                                   CHANGING  ct_tab        = <sub_tab> ).
+              ELSE.
+                " a nested SORTED/HASHED table - same refusal, same trace
+                " (see delta_apply_to_table)
+                delta_skip_nodes( io_delta      = io_delta
+                                  iv_base       = lv_sub_delta
+                                  iv_table      = |{ is_cell-name }-{ is_cell-field }|
+                                  iv_row_parent = is_cell-row ).
+              ENDIF.
+            ELSE.
+              " a REPLACE, not a merge: to_abap clears <comp> before it
+              " fills it, so a component the object leaves out ends up
+              " initial. Correct for every request the framework's client
+              " writes - an edit below a structure cell is shipped as the
+              " WHOLE structure, read from the client's current model
+              " (Lib.buildDeltaFromPaths: the first non-numeric segment after
+              " the field is the leaf), and a component that model lacks was
+              " left out because it is initial (omit_initial), so clearing it
+              " changes nothing. Deliberately kept a replace: a top-level
+              " structure attribute is written the same way
+              " (whole_value_apply), and the two have to agree. A genuinely
+              " PARTIAL object - one that lacks a non-initial field - has
+              " that field cleared here, exactly as on the attribute level
+              json_to_abap( io_json = io_delta->slice( iv_path )
+                            ir_ref  = ir_comp ).
+            ENDIF.
+
+          WHEN z2ui5_if_ui5_ajs_types=>node_type-array.
+            " a whole sub-table value replaced a nested delta on the client
+            json_to_abap( io_json = io_delta->slice( iv_path )
+                          ir_ref  = ir_comp ).
+
+          WHEN OTHERS.
+            delta_apply_scalar( io_delta     = io_delta
+                                iv_path      = iv_path
+                                ir_comp      = ir_comp
+                                iv_type_kind = lr_col_kind->type_kind ).
+        ENDCASE.
+
+      CATCH cx_root.
+        " Skip just this cell - see the method comment - but never silently:
+        " the value arrived and did not fit, and without this entry the old
+        " value stays in the model while the browser goes on showing what the
+        " user typed. Recording it is deliberately ALL that happens here;
+        " raising would let one bad cell kill a delta full of good ones,
+        " which is the whole reason the skip exists
+        <comp> = <before>.
+        delta_trace_skipped( io_delta = io_delta
+                             iv_path  = iv_path
+                             is_cell  = is_cell ).
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD delta_col_kind.
+
+    FIELD-SYMBOLS <comp> TYPE any.
+
+    READ TABLE ct_col_kind REFERENCE INTO er_col_kind
+         WITH TABLE KEY field = is_cell-field.
+    IF sy-subrc = 0.
+      RETURN.
+    ENDIF.
+
+    ASSIGN ir_comp->* TO <comp>.
+    DATA(ls_col_kind) = VALUE ty_s_col_kind(
+        field     = is_cell-field
+        type_kind = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <comp> ) ).
+    " the table kind only where there is a table: rtti_check_table_standard on
+    " a REF TO data sees the reference itself and answers no - which is
+    " what keeps a delta from being followed through such a column
+    IF ls_col_kind-type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
+      ls_col_kind-standard = z2ui5_cl_ui5_util_context=>rtti_check_table_standard( ir_comp ).
+    ENDIF.
+    INSERT ls_col_kind INTO TABLE ct_col_kind REFERENCE INTO er_col_kind.
+
+  ENDMETHOD.
+
+  METHOD delta_check_refused.
+
+    " a reference column never takes a value from the wire; a table or a
+    " structure takes an object or an array - a nested delta, a whole
+    " value - and nothing else. Whatever the wire carries into an
+    " elementary column is left to the typed conversion behind the CATCH
+    IF iv_type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
+       OR iv_type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
+      result = abap_true.
+      RETURN.
+    ENDIF.
+    IF iv_type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table
+       AND iv_type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
+       AND iv_type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
+      RETURN.
+    ENDIF.
+    result = xsdbool( iv_node_type <> z2ui5_if_ui5_ajs_types=>node_type-object
+                      AND iv_node_type <> z2ui5_if_ui5_ajs_types=>node_type-array ).
+
+  ENDMETHOD.
+
+  METHOD delta_trace_skipped.
+
+    " quote the refused raw value in the entry - it is one keyed read
+    " away, and it is the half a user message actually needs (`'1,250.00'
+    " is not a valid price`). Guarded: this also RUNS INSIDE A CATCH, and a
+    " node get_string cannot read (a structured value) must degrade to an
+    " empty value, never replace the trace with a dump
+    DATA(ls_skip) = is_cell.
+    TRY.
+        ls_skip-value = io_delta->get_string( iv_path ).
+      CATCH cx_root ##NO_HANDLER.
+    ENDTRY.
+    INSERT ls_skip INTO TABLE mo_model->mt_skipped.
+
+  ENDMETHOD.
+
+  METHOD scalar_apply.
+
+    FIELD-SYMBOLS <val> TYPE any.
+    ASSIGN ir_ref->* TO <val>.
+
+    " a table, a structure or a reference takes no scalar - decided BEFORE
+    " anything is assigned, because the assignment would not raise, it
+    " would dump (the guard delta_apply_field carries). to_abap( ) refused
+    " the shape with an exception, and the refusal stays one: the caller
+    " restores the old value and traces the attribute
+    DATA(lv_type_kind) = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> ).
+    IF delta_check_refused( iv_type_kind = lv_type_kind
+                            iv_node_type = iv_node_type ) = abap_true.
+      RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+        EXPORTING
+          val = |MODEL_VALUE_REFUSED - a { iv_node_type } value cannot be written into a target of kind { lv_type_kind }|.
+    ENDIF.
+
+    CASE iv_node_type.
+      WHEN z2ui5_if_ui5_ajs_types=>node_type-null.
+        " what to_abap( ) left behind for a null: the cleared target
+        CLEAR <val>.
+      WHEN z2ui5_if_ui5_ajs_types=>node_type-boolean.
+        <val> = io_model->get_boolean( iv_path ).
+      WHEN OTHERS.
+        delta_apply_scalar( io_delta     = io_model
+                            iv_path      = iv_path
+                            ir_comp      = ir_ref
+                            iv_type_kind = lv_type_kind ).
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD whole_value_apply.
+
+    DATA lo_val_front TYPE REF TO z2ui5_if_ui5_ajs.
+
+    " a whole value that is an OBJECT or an ARRAY takes a tree of its own
+    " - to_abap( ) converts an instance. A SCALAR does not: it is one keyed
+    " read (scalar_apply). A slice for every carried attribute would make
+    " a request carrying a mass delta next to one edited input pay a walk
+    " over the whole delta for that input
+    DATA(lv_node_type) = io_model->get_node_type( iv_path ).
+    IF lv_node_type = z2ui5_if_ui5_ajs_types=>node_type-object
+        OR lv_node_type = z2ui5_if_ui5_ajs_types=>node_type-array.
+      lo_val_front = io_model->slice( iv_path ).
+      IF lo_val_front IS NOT BOUND.
+        RETURN.
+      ENDIF.
+    ENDIF.
+
+    " an attribute that cannot be reached is passed over quietly: a draft
+    " outlives the class it was taken from
+    TRY.
+        DATA(lr_ref) = mo_model->attri_get_val_ref( ir_attri->name ).
+      CATCH cx_root.
+        RETURN.
+    ENDTRY.
+    ASSIGN lr_ref->* TO FIELD-SYMBOL(<val>).
+
+    " to_abap clears the target before it fills it, and on a system a
+    " conversion that fails clears it before it raises - so a refused value
+    " would leave the attribute initial, while the trace promises the OLD
+    " value stays. Kept aside; only attributes the request carries get
+    " this far
+    DATA lr_before TYPE REF TO data.
+    CREATE DATA lr_before LIKE <val>.
+    FIELD-SYMBOLS <before> TYPE any.
+    ASSIGN lr_before->* TO <before>.
+    <before> = <val>.
+
+    " a CATCH that answers the exception, not a CLEANUP block: the exception
+    " does not travel on - it IS the answer, and the caller traces the
+    " attribute - so there is no way out for a CLEANUP to run on. The restore
+    " below is what scalar_refused_traced pins
+    TRY.
+        IF lo_val_front IS BOUND.
+          json_to_abap( io_json = lo_val_front
+                        ir_ref  = lr_ref ).
+        ELSE.
+          scalar_apply( io_model     = io_model
+                        iv_path      = iv_path
+                        iv_node_type = lv_node_type
+                        ir_ref       = lr_ref ).
+        ENDIF.
+      CATCH cx_root INTO result.
+        <val> = <before>.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD json_to_abap.
+
+    FIELD-SYMBOLS <val>  TYPE any.
+    FIELD-SYMBOLS <comp> TYPE any.
+    FIELD-SYMBOLS <kept> TYPE any.
+    DATA lt_keep     TYPE ty_t_keep.
+    DATA lt_col_kind TYPE ty_t_col_kind.
+    ASSIGN ir_ref->* TO <val>.
+    json_to_abap_keep( EXPORTING ir_ref  = ir_ref
+                       CHANGING  ct_keep = lt_keep ).
+    json_to_abap_prepare( EXPORTING io_json     = io_json
+                                    iv_path     = ``
+                                    ir_ref      = ir_ref
+                                    iv_keep     = abap_true
+                          CHANGING  ct_col_kind = lt_col_kind ).
+    io_json->to_abap( EXPORTING iv_corresponding = abap_true
+                      IMPORTING ev_container     = <val> ).
+    " the references to_abap( ) cleared with the rest of the target
+    LOOP AT lt_keep REFERENCE INTO DATA(lr_keep).
+      ASSIGN lr_keep->comp->* TO <comp>.
+      ASSIGN lr_keep->value->* TO <kept>.
+      <comp> = <kept>.
+    ENDLOOP.
+    " to_abap matches a member to a component by name, and the model
+    " writes `/ABC/FIELD` as member FIELD of an object ABC (json_ns_text):
+    " to_abap skips that object and leaves the component initial. Filled
+    " here - only for a type that has such a component at all
+    IF z2ui5_cl_ui5_util_context=>rtti_check_namespaced( ir_ref ) = abap_true.
+      json_ns_to_abap( io_json = io_json
+                       iv_path = ``
+                       ir_ref  = ir_ref ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD json_to_abap_prepare.
+
+    FIELD-SYMBOLS <val>  TYPE any.
+    FIELD-SYMBOLS <comp> TYPE any.
+    FIELD-SYMBOLS <tab>  TYPE ANY TABLE.
+    DATA lr_line     TYPE REF TO data.
+    DATA lt_col_kind TYPE ty_t_col_kind.
+    DATA lv_name     TYPE string.
+    ASSIGN ir_ref->* TO <val>.
+
+    CASE io_json->get_node_type( iv_path ).
+
+      WHEN z2ui5_if_ui5_ajs_types=>node_type-array.
+        IF z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> )
+            <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
+          RETURN.
+        ENDIF.
+        " to_abap( ) builds the rows anew - nothing of an old row is left
+        " for a reference to be put back into: iv_keep ends here
+        ASSIGN ir_ref->* TO <tab>.
+        CREATE DATA lr_line LIKE LINE OF <tab>.
+        DATA(lt_item) = io_json->members( iv_path ).
+        LOOP AT lt_item INTO DATA(lv_item).
+          json_to_abap_prepare( EXPORTING io_json     = io_json
+                                          iv_path     = |{ iv_path }/{ lv_item }|
+                                          ir_ref      = lr_line
+                                          iv_keep     = abap_false
+                                CHANGING  ct_col_kind = lt_col_kind ).
+        ENDLOOP.
+
+      WHEN z2ui5_if_ui5_ajs_types=>node_type-object.
+        DATA(lv_kind) = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> ).
+        IF lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
+            AND lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
+          RETURN.
+        ENDIF.
+        DATA(lt_member) = io_json->members( iv_path ).
+        LOOP AT lt_member INTO DATA(lv_member).
+          " matched the way to_abap( ) matches it - by the upper-case name
+          lv_name = to_upper( lv_member ).
+          ASSIGN COMPONENT lv_name OF STRUCTURE <val> TO <comp>.
+          IF sy-subrc <> 0.
+            CONTINUE.
+          ENDIF.
+          delta_col_kind( EXPORTING is_cell     = VALUE #( field = lv_name )
+                                    ir_comp     = REF #( <comp> )
+                          IMPORTING er_col_kind = DATA(lr_col_kind)
+                          CHANGING  ct_col_kind = ct_col_kind ).
+          json_to_abap_member( io_json      = io_json
+                               iv_path      = |{ iv_path }/{ lv_member }|
+                               ir_comp      = REF #( <comp> )
+                               iv_type_kind = lr_col_kind->type_kind
+                               iv_keep      = iv_keep ).
+        ENDLOOP.
+
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD json_to_abap_member.
+
+    " What to_abap( ) cannot take as it comes, made into what it can:
+    "  - a REFERENCE component takes no value from the wire, exactly like a
+    "    cell of one (delta_check_refused): its member is dropped, and the
+    "    reference it held is put back after to_abap( ) (json_to_abap_keep).
+    "    to_abap( ) refuses such a member - a bound data
+    "    reference with 'Missing ref initiator', any object reference with
+    "    'Cannot assign to ref', even a null one - and with it the WHOLE
+    "    value: ajson ships a bound REF TO string as its value, so the edit
+    "    of any sibling field would be refused, every time. In the rows of a
+    "    table the member stays and the value is refused - the rows are
+    "    built anew, and a reference put back by row index would be the
+    "    wrong one after a row is added or removed on the client
+    "  - a DATE or a TIME is read the way a cell is (date_time_digits):
+    "    empty - ajson writes an initial date as "" - stays initial, plain
+    "    digits (a DatePicker with valueFormat yyyyMMdd) are read like the
+    "    ISO form. to_abap( ) assigns the empty text as it comes, which on a
+    "    system is a date of eight blanks - not initial, and shipped back as
+    "    `    -  -  `, which it then refuses, and every later edit of the
+    "    structure with it (the transpiled runtime gives an initial date
+    "    there, which is why the suite does not show it). What is neither is
+    "    left as it came: to_abap( ) refuses it
+    "  - a STRUCTURE or a TABLE is walked into
+    CASE iv_type_kind.
+
+      WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
+          OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
+        IF iv_keep = abap_true.
+          io_json->delete( iv_path ).
+        ENDIF.
+
+      WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_date
+          OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_time.
+        IF io_json->get_node_type( iv_path ) <> z2ui5_if_ui5_ajs_types=>node_type-string.
+          RETURN.
+        ENDIF.
+        TRY.
+            DATA(lv_digits) = date_time_digits( iv_value     = io_json->get_string( iv_path )
+                                                iv_type_kind = iv_type_kind ).
+          CATCH z2ui5_cx_ui5_util_error.
+            RETURN.
+        ENDTRY.
+        IF lv_digits IS INITIAL.
+          " to_abap( ) cleared the target first - a member that is not
+          " there leaves the component initial
+          io_json->delete( iv_path ).
+        ELSEIF iv_type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_date.
+          io_json->set_string( iv_path = iv_path
+                               iv_val  = |{ lv_digits(4) }-{ lv_digits+4(2) }-{ lv_digits+6(2) }| ).
+        ELSE.
+          io_json->set_string( iv_path = iv_path
+                               iv_val  = |{ lv_digits(2) }:{ lv_digits+2(2) }:{ lv_digits+4(2) }| ).
+        ENDIF.
+
+      WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
+          OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2
+          OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
+        DATA lt_col_kind TYPE ty_t_col_kind.
+        json_to_abap_prepare( EXPORTING io_json     = io_json
+                                        iv_path     = iv_path
+                                        ir_ref      = ir_comp
+                                        iv_keep     = iv_keep
+                              CHANGING  ct_col_kind = lt_col_kind ).
+
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD json_to_abap_keep.
+
+    FIELD-SYMBOLS <val>   TYPE any.
+    FIELD-SYMBOLS <comp>  TYPE any.
+    FIELD-SYMBOLS <value> TYPE any.
+    DATA lr_comp  TYPE REF TO data.
+    DATA lr_value TYPE REF TO data.
+    ASSIGN ir_ref->* TO <val>.
+
+    DATA(lv_kind) = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> ).
+    IF lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
+        AND lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
+      RETURN.
+    ENDIF.
+    DATA(lt_comp) = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_any( <val> ).
+    LOOP AT lt_comp REFERENCE INTO DATA(lr_attri).
+      ASSIGN COMPONENT lr_attri->name OF STRUCTURE <val> TO <comp>.
+      IF sy-subrc <> 0.
+        CONTINUE.
+      ENDIF.
+      " a typed variable, not REF #( ) in the operand: see abap-check,
+      " section 4 - the downport of a generic one
+      lr_comp = REF #( <comp> ).
+      CASE z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <comp> ).
+        WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
+            OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
+          CREATE DATA lr_value LIKE <comp>.
+          ASSIGN lr_value->* TO <value>.
+          <value> = <comp>.
+          INSERT VALUE #( comp  = lr_comp
+                          value = lr_value ) INTO TABLE ct_keep.
+        WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
+            OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
+          json_to_abap_keep( EXPORTING ir_ref  = lr_comp
+                             CHANGING  ct_keep = ct_keep ).
+      ENDCASE.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD json_ns_to_abap.
+
+    FIELD-SYMBOLS <val> TYPE any.
+    FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
+    ASSIGN ir_ref->* TO <val>.
+
+    DATA(lv_kind) = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> ).
+    IF lv_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
+        OR lv_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
+      json_ns_to_abap_struc( io_json = io_json
+                             iv_path = iv_path
+                             ir_ref  = ir_ref ).
+      RETURN.
+    ENDIF.
+    " a sorted or hashed table is not in the order of the array - only a
+    " standard table is matched row by row (and decided by RTTI before the
+    " typed ASSIGN, abap-check section 5)
+    IF lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table
+        OR z2ui5_cl_ui5_util_context=>rtti_check_table_standard( ir_ref ) = abap_false.
+      RETURN.
+    ENDIF.
+    ASSIGN ir_ref->* TO <tab>.
+    LOOP AT <tab> ASSIGNING FIELD-SYMBOL(<row>).
+      " ajson numbers the items of an array from 1
+      json_ns_to_abap( io_json = io_json
+                       iv_path = |{ iv_path }/{ sy-tabix }|
+                       ir_ref  = REF #( <row> ) ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD json_ns_to_abap_struc.
+
+    FIELD-SYMBOLS <val>  TYPE any.
+    FIELD-SYMBOLS <comp> TYPE any.
+    ASSIGN ir_ref->* TO <val>.
+
+    DATA(lt_comp) = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_any( <val> ).
+    LOOP AT lt_comp REFERENCE INTO DATA(lr_comp).
+      ASSIGN COMPONENT lr_comp->name OF STRUCTURE <val> TO <comp>.
+      IF sy-subrc <> 0.
+        CONTINUE.
+      ENDIF.
+      z2ui5_cl_ui5_srv_model=>ns_split( EXPORTING iv_name = lr_comp->name
+                IMPORTING ev_ns                           = DATA(lv_ns)
+                          ev_field                        = DATA(lv_field) ).
+      IF lv_ns IS INITIAL.
+        " a plain component: only a structure or a table can hold a
+        " namespaced one further down
+        DATA(lv_sub) = |{ iv_path }/{ lr_comp->name }|.
+        IF lr_comp->type->kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_kind_elem
+            AND lr_comp->type->kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_kind_ref
+            AND io_json->exists( lv_sub ) = abap_true
+            AND z2ui5_cl_ui5_util_context=>rtti_check_namespaced( REF #( <comp> ) ) = abap_true.
+          json_ns_to_abap( io_json = io_json
+                           iv_path = lv_sub
+                           ir_ref  = REF #( <comp> ) ).
+        ENDIF.
+        CONTINUE.
+      ENDIF.
+
+      lv_sub = |{ iv_path }/{ lv_ns }/{ lv_field }|.
+      DATA(lv_node_type) = io_json->get_node_type( lv_sub ).
+      " a member that is not there stays initial, as to_abap leaves a
+      " component the object does not carry
+      IF lv_node_type = z2ui5_if_ui5_ajs_types=>node_type-object
+          OR lv_node_type = z2ui5_if_ui5_ajs_types=>node_type-array.
+        json_to_abap( io_json = io_json->slice( lv_sub )
+                      ir_ref  = REF #( <comp> ) ).
+      ELSEIF lv_node_type IS NOT INITIAL.
+        scalar_apply( io_model     = io_json
+                      iv_path      = lv_sub
+                      iv_node_type = lv_node_type
+                      ir_ref       = REF #( <comp> ) ).
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD whole_value_trace.
+
+    " A bound SCALAR (or a whole structure/table shipped as one value) the
+    " client sent in a form the ABAP type refuses - `1,250.00` typed into
+    " an Input bound to a packed field. Untraced, it raises
+    " JSON_PARSING_ERROR and fails the whole roundtrip with the fatal
+    " overlay, while the same value in a table CELL is traced in
+    " t_model_skipped and the roundtrip goes on. Same treatment: the
+    " attribute is recorded (name = the attribute, row 0, no field), its
+    " old value stays (whole_value_apply puts it back), and the app decides
+    " what to tell the user - the reason the trace exists (see
+    " delta_apply_field). The refused value is quoted when the node carries
+    " one - a scalar does; an object, an array and the table node of a
+    " delta path do not, so the entry names the attribute alone there
+    DATA(ls_skip) = VALUE z2ui5_if_client=>ty_s_model_skip( name = iv_name ).
+    TRY.
+        ls_skip-value = io_model->get_string( iv_path ).
+      CATCH cx_root ##NO_HANDLER.
+    ENDTRY.
+    INSERT ls_skip INTO TABLE mo_model->mt_skipped.
+
+  ENDMETHOD.
+ENDCLASS.

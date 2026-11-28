@@ -4,21 +4,17 @@
 " instead of an object per serialization: response_abap_to_json built one
 " on every single response, main_json_stringify one per model.
 "
-" The class used to implement a second thing, the no-empty-values filter
-" (create_no_empty_values, z2ui5_if_ui5_ajs_filter~keep_node), for the
-" generic conversion of the response structure. Since protocol 3 the
-" response is written field by field (z2ui5_cl_ui5_handler
-" =>response_abap_to_json) and nothing asked for the filter any more; it
-" went on 2026-11-23. What _bind( omit_initial ) filters by are the
-" row-preserving filters local to z2ui5_cl_ui5_client, which share
-" check_number_initial below.
+" The class holds no no-empty-values filter: the response is written
+" field by field (z2ui5_cl_ui5_handler=>response_abap_to_json), and what
+" _bind( omit_initial ) filters by are the row-preserving filters local to
+" z2ui5_cl_ui5_client, which share check_number_initial below.
 "
-" The mapping used to be ajson's own create_upper_case( ): its to_json
+" The mapping is not ajson's own create_upper_case( ): its to_json
 " delegates to a field mapping (to_upper plus a READ on a field table that
 " is always empty here) and upper-cases the name a second time - three
 " calls and a table read per node name, on every cell of every bound
 " table. The implementation below is the one line the model needs; what
-" it answers is byte for byte what ajson's answered (the test class holds
+" it answers is byte for byte what ajson's answers (the test class holds
 " both side by side).
 "
 " Filled lazily on first use, never in a class_constructor: a
@@ -31,7 +27,7 @@
 " the class metadata and would detach a leading "! block from it (see
 " z2ui5_cl_ui5_frontend).
 CLASS z2ui5_cl_ui5_util_json_fl DEFINITION
-  PUBLIC FINAL
+  PUBLIC
   CREATE PUBLIC.
 
   PUBLIC SECTION.
@@ -40,7 +36,7 @@ CLASS z2ui5_cl_ui5_util_json_fl DEFINITION
     "! The upper-case field mapping every model and response serialization
     "! attaches - the shared, unconfigurable instance. It is attached to an
     "! ajson instance, never stored on mt_attri (the attribute row carries
-    "! no mapper since 2026-11-28), so no draft carries a reference every
+    "! no mapper), so no draft carries a reference every
     "! session shares.
     CLASS-METHODS mapper_upper
       RETURNING
@@ -52,8 +48,8 @@ CLASS z2ui5_cl_ui5_util_json_fl DEFINITION
     "! against `0` kept exactly the "price" column omit_initial is
     "! documented for. CO: every character is one of the set, i.e. there
     "! is no non-zero digit. The one predicate of the row-preserving
-    "! filters local to z2ui5_cl_ui5_client, which used to carry a copy of
-    "! the line each
+    "! filters local to z2ui5_cl_ui5_client, so they share one copy of the
+    "! line
     CLASS-METHODS check_number_initial
       IMPORTING
         val           TYPE string
@@ -76,13 +72,13 @@ CLASS z2ui5_cl_ui5_util_json_fl DEFINITION
         VALUE(result) TYPE string.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
     " the bytes of the set, in the order gv_controls holds the characters
     CONSTANTS c_controls_hex TYPE string VALUE `0001020304050607080B0C0E0F101112131415161718191A1B1C1D1E1F`.
 
     CLASS-DATA gi_mapper_upper    TYPE REF TO z2ui5_if_ui5_ajs_map.
     CLASS-DATA gv_controls        TYPE string.
     CLASS-DATA gv_controls_built  TYPE abap_bool.
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -136,7 +132,7 @@ CLASS z2ui5_cl_ui5_util_json_fl IMPLEMENTATION.
         CATCH z2ui5_cx_ui5_util_error.
           " no codepage API (UNSUPPORTED_CODEPAGE_API): degrade like
           " z2ui5_cl_ui5_util_context=>c_escape_xml - the set stays empty and the
-          " text leaves as before, rather than every response failing here
+          " text leaves unfiltered, rather than every response failing here
           CLEAR gv_controls.
       ENDTRY.
     ENDIF.

@@ -53,8 +53,7 @@ CLASS z2ui5_cl_ui5_util_http DEFINITION PUBLIC.
     " (SCENARIO/SERVICE_ID[/COMM_SYSTEM]) or a destination of the BTP
     " destination service (any other name). Both named dynamically, so the
     " class activates on every release. The one caller in this repository is
-    " client_call (the language model providers that called it directly left
-    " the core on 2026-11-28)
+    " client_call
     TYPES:
       BEGIN OF ty_s_client_req,
         method      TYPE string,
@@ -144,9 +143,6 @@ CLASS z2ui5_cl_ui5_util_http DEFINITION PUBLIC.
     DATA mo_response_cloud TYPE REF TO object.
 
   PROTECTED SECTION.
-
-  PRIVATE SECTION.
-
     " the shape of IF_WEB_HTTP_RESPONSE=>HTTP_STATUS, declared here because
     " the interface is not on every release - a dynamic RECEIVING needs a
     " structurally identical target
@@ -215,7 +211,7 @@ CLASS z2ui5_cl_ui5_util_http DEFINITION PUBLIC.
     METHODS get_response_onprem
       RETURNING
         VALUE(result) TYPE REF TO object.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -306,8 +302,9 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     ls_req-body        = body.
     ls_req-destination = destination.
     ls_req-query       = query.
-    " client_call has always ignored the url next to a destination, where
-    " client_request reads it as the path below it - kept as it was
+    " client_call ignores the url next to a destination, where
+    " client_request reads it as the path below it - client_call's
+    " established contract, left unchanged for its callers
     IF ls_req-destination IS INITIAL OR ls_req-destination = `NONE`.
       ls_req-url = url.
     ENDIF.
@@ -395,8 +392,8 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
       CATCH cx_root INTO DATA(x).
         " CLOSE on the failure path too: every throw between client_create
         " and the success-path CLOSE above (a failing dynamic GET_CDATA /
-        " GET_STATUS, the RESPONSE assign, a failed SEND) used to leave the
-        " ICM connection open for the lifetime of the work process
+        " GET_STATUS, the RESPONSE assign, a failed SEND) would otherwise leave
+        " the ICM connection open for the lifetime of the work process
         IF lo_client IS BOUND.
           TRY.
               CALL METHOD lo_client->(`CLOSE`)
@@ -418,9 +415,9 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     FIELD-SYMBOLS <any> TYPE any.
 
     " IS ASSIGNED, not sy-subrc, and a RAISE rather than an ASSERT - see
-    " get_response_onprem for both halves. An HTTP client whose REQUEST
-    " could not be reached leaked its connection before the caller's CATCH
-    " closed it
+    " get_response_onprem for both halves. The RAISE lets the caller's
+    " CATCH close an HTTP client whose REQUEST cannot be reached - a dump
+    " would leak its connection
     UNASSIGN <any>.
     ASSIGN io_client->(`REQUEST`) TO <any>.
     IF <any> IS NOT ASSIGNED.
@@ -893,9 +890,9 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     " a string, whatever clike the caller passed: IF_HTTP_RESPONSE~SET_CDATA
     " and IF_WEB_HTTP_RESPONSE~SET_TEXT both take a STRING, and a dynamic
     " call with a C actual for it is CX_SY_DYN_CALL_ILLEGAL_TYPE - the typed
-    " call would have converted. Converted ONCE, above the branch: the cloud
-    " half used to pass the generic value through, so a CHAR caller worked
-    " on-prem and failed on cloud only
+    " call would have converted. Converted ONCE, above the branch, so both
+    " halves get a string - passing the generic value through makes a CHAR
+    " caller work on-prem and fail on cloud only
     DATA(lv_data) = CONV string( val ).
 
     IF mo_server_onprem IS BOUND.
@@ -988,9 +985,9 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
       " ...and a RAISE rather than an ASSERT, because of what the failure
       " then costs: ASSERTION_FAILED is a short dump no TRY can take (the
       " reasoning is written out at z2ui5_cl_ui5_view_builder=>a), so it
-      " bypassed the outer TRY of z2ui5_cl_ui5_http_handler=>main and the
-      " request was answered with no body, no status code and none of the
-      " security headers - the exact state that TRY was added to prevent.
+      " bypasses the outer TRY of z2ui5_cl_ui5_http_handler=>main and the
+      " request is answered with no body, no status code and none of the
+      " security headers - the exact state that TRY exists to prevent.
       " The framework exception travels into it and comes back as a 500
       " naming the cause
       ASSIGN mo_server_onprem->(`RESPONSE`) TO <any>.

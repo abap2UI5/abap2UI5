@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC FINAL.
+CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC.
 
   PUBLIC SECTION.
     DATA mo_action       TYPE REF TO z2ui5_cl_ui5_action.
@@ -46,7 +46,7 @@ CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC FINAL.
 
     " The launchpad's part of a browser hash - public because
     " z2ui5_cl_ui5_client->app_state_get_href needs it. What a hash asks an
-    " app START to restore is not read here any more: the frontend sends it
+    " app START to restore is not read here: the frontend sends it
     " parsed, as S_FRONT.ROUTE (core/Router.js startRoute).
     " check_bare_is_shell decides the one ambiguous shape: a hash with
     " neither a leading '/' nor a '&/' separator. Coming from the FLP's
@@ -90,8 +90,7 @@ CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC FINAL.
     " normalisation - request_app_start reads every source through it and
     " z2ui5_cl_ui5_user_exit=>init_context hands the exit the same name,
     " so an exit keyed on the app sees exactly the class the handler
-    " starts. The two used to be separate copies, and the exit's did not
-    " know the launchpad spelling
+    " starts
     CLASS-METHODS app_start_normalize
       IMPORTING
         val           TYPE clike
@@ -136,8 +135,7 @@ CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC FINAL.
 
     METHODS main_end.
     " the URL intent of this response - routing mode and app-state hash -
-    " re-asserted from what the app remembers; the state machine main_end
-    " used to carry inline
+    " re-asserted from what the app remembers
     METHODS main_end_nav.
     " the declarative timer of the app answering (client->timer_set): armed
     " when the browser may not run it, stopped when it was taken back
@@ -163,7 +161,6 @@ CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC FINAL.
       RETURNING
         VALUE(result) TYPE string.
 
-  PRIVATE SECTION.
     " upper bound for nav_app_call/nav_app_leave hops within a single
     " request - an app that navigates unconditionally in main( ) would
     " otherwise loop the work process forever. Writable instance DATA, not a
@@ -196,7 +193,7 @@ CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC FINAL.
     " an app without bindings, and a snapshot is only comparable when it was
     " taken in the SAME dispatch iteration main_end responds for (a
     " nav_app_call/leave hop re-snapshots for the app that then answers).
-    DATA mt_model_before       TYPE z2ui5_cl_ui5_srv_model=>ty_t_snapshot.
+    DATA mt_model_before       TYPE z2ui5_cl_ui5_srv_model_out=>ty_t_snapshot.
     DATA mv_model_before_taken TYPE abap_bool.
 
     " The roundtrip monitor of THIS request (z2ui5_cl_ui5_srv_monitor), asked
@@ -336,7 +333,7 @@ CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC FINAL.
         VALUE(result) TYPE string
       RAISING
         z2ui5_cx_ui5_ajs_error.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -385,10 +382,10 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " A POST with NO body at all is the same request as a POST carrying
     " `{}` - one that names no S_FRONT - and has to be answered the same
     " way: with the empty result, so main_begin takes its system-startup
-    " branch. It used to reach the parse below, which refuses an empty
-    " string, and the availability probe every monitor and load balancer
-    " sends was answered with the framework's own 500 while `{}`, `null`
-    " and even `42` all rendered the start page. The server stack produces
+    " branch. The parse below refuses an empty string, so without this
+    " branch the availability probe every monitor and load balancer sends
+    " would get the framework's own 500 while `{}`, `null` and even `42`
+    " render the start page. The server stack produces
     " exactly this shape - node/srv/express.mjs substitutes an empty buffer
     " for a missing body, and a gateway that strips the envelope can leave
     " nothing behind. A body that is NOT empty and not JSON stays a 500:
@@ -424,7 +421,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " The container is not sliced off: slice( ) walks every node of the
     " parsed request (a CP compare per node - the sorted key is no help)
     " and copies the whole subtree, and on a mass edit the model IS most of
-    " the request, so the delta was materialized twice. The root tree
+    " the request, so the delta would be materialized twice. The root tree
     " travels with the path of its MODEL node instead, and the model service
     " reads the attributes below that path (z2ui5_if_ui5_types names the
     " contract). The one slice left is the launchpad ComponentData, taken
@@ -438,15 +435,14 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     ENDIF.
 
     " S_FRONT is read IN PLACE too, by keyed lookups on the request tree,
-    " the way the model is. It used to be sliced off and converted with
-    " to_abap( ), and the CONFIG block below it sliced once more: slice( )
-    " walks every node of the tree it is called on with a CP compare - the
-    " MODEL nodes included, which on a mass edit are nearly all of them -
-    " so a container of a few dozen fixed fields cost a walk over the whole
-    " delta on every such request. Each field is one keyed read now (a
-    " binary search on the sorted node table), whatever the model carries
-    " next to it; a missing node leaves its field initial, as to_abap( )
-    " with iv_corresponding did
+    " the way the model is, not sliced off and converted with to_abap( ):
+    " slice( ) walks every node of the tree it is called on with a CP
+    " compare - the MODEL nodes included, which on a mass edit are nearly
+    " all of them - so a container of a few dozen fixed fields would cost a
+    " walk over the whole delta on every such request. Each field is one
+    " keyed read (a binary search on the sorted node table), whatever the
+    " model carries next to it; a missing node leaves its field initial, as
+    " to_abap( ) with iv_corresponding would
     DATA(lv_front) = lv_root && `/S_FRONT`.
 
     " valid JSON without an S_FRONT container (health-check POST, rewrapping
@@ -550,8 +546,8 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
 
     " sap.ui.Device.os.name reports `iOS` and `Android` - mixed case, the
     " values of sap.ui.Device.os.OS from 1.71 to today - while the constants
-    " z2ui5_if_client=>cs_device-os are lower case, so a comparison against
-    " cs_device-os-ios or -android never matched. The constants are the
+    " z2ui5_if_client=>cs_device-os are lower case, so a comparison of the raw
+    " value against cs_device-os-ios or -android never matches. The constants are the
     " contract an app compares with and a released value, so the wire is
     " mapped onto them: a name equal to one of them but for case becomes the
     " constant (win, mac and linux arrive like that already), and anything
@@ -886,7 +882,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " what only this roundtrip needed - the request body with its deltas
     " and the tree it was parsed into (on a mass edit the larger of the
     " two), the response text and structure (view XML and model JSON) and
-    " the snapshot of every bound value - stayed in the roll area until the
+    " the snapshot of every bound value - would stay in the roll area until the
     " next request or the session timeout. The monitor has read them by
     " now, and the next roundtrip sets every one of them anew (the rest of
     " ms_request is small and replaced whole by the next parse, main_begin)
@@ -1025,8 +1021,8 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " an app-state bookmark is a first start too when the URL names no
     " app: app_state_get_href keeps the page's own query, and a session
     " that reached its app by navigation (the start page, nav_app_call)
-    " has no ?app_start= in it - such a link used to open the start page
-    " and drop the saved state without a word
+    " has no ?app_start= in it - without this branch such a link would open
+    " the start page and drop the saved state without a word
     ELSEIF ms_request-s_control-app_start IS NOT INITIAL
         OR ms_request-s_control-app_start_draft IS NOT INITIAL
         OR mo_app_start IS BOUND.
@@ -1156,8 +1152,9 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " the stored launchpad ComponentData is NOT parsed back into
     " o_comp_data here: its only reader after the merge is
     " z2ui5_cl_ui5_client=>get( ), which parses the session string itself
-    " when it needs it - every event roundtrip of an FLP session used to
-    " parse a tree nobody looked at (z2ui5_if_ui5_types names the contract)
+    " when it needs it - parsing it here would cost every event roundtrip
+    " of an FLP session a tree nobody looks at (z2ui5_if_ui5_types names
+    " the contract)
 
   ENDMETHOD.
 
@@ -1198,8 +1195,8 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
 
     " An app WITHOUT a mode of its own must still turn routing OFF after a
     " navigation hop: its initial mv_nav_mode travels as empty = "no change",
-    " so the PREVIOUS app's KEEP/FRESH stayed live and every response here
-    " kept writing '#/app/<CLASS>/<DRAFT>' for an app that never opted in
+    " so the PREVIOUS app's KEEP/FRESH would stay live and every response
+    " here keep writing '#/app/<CLASS>/<DRAFT>' for an app that never opted in
     " (seen live: the samples overview kept its draft route after
     " nav_app_leave from a routed sample). The mode follows the app - like a
     " manifest - so the hop says DEFAULT explicitly; a called app that
@@ -1209,9 +1206,9 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " Only a HOP says so - a request that carries a draft id. A fresh start
     " (no id: a reload, or Back/Forward under FRESH routing re-creating an
     " app that only INHERITED its mode) sets check_on_navigated as well, and
-    " an explicit DEFAULT there switched routing off for the rest of the
-    " session: the next event wiped '#/app/<CLASS>' and Back/Forward stopped
-    " navigating between the apps. The frontend already is in the mode that
+    " an explicit DEFAULT there would switch routing off for the rest of the
+    " session: the next event would wipe '#/app/<CLASS>' and Back/Forward
+    " stop navigating between the apps. The frontend already is in the mode that
     " produced the route, so a fresh start leaves it alone.
     IF mo_action->ms_next-s_nav-set_nav_routing IS INITIAL
         AND mo_action->mo_app->mv_nav_mode IS INITIAL
@@ -1228,9 +1225,9 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " needs the same treatment: the frontend syncs the URL on EVERY response
     " (View1 -> Router.sync), and Router reads a missing setAppStateActive as
     " "clear the hash". So a flag that lives only on ms_next - which is
-    " per-request - held for exactly one response: opening a bookmarked
-    " z2ui5-xapp-state URL restored the draft, and the next event dropped the
-    " hash again. Re-assert what the app asked for unless this roundtrip
+    " per-request - holds for exactly one response: opening a bookmarked
+    " z2ui5-xapp-state URL would restore the draft, and the next event drop
+    " the hash again. Re-assert what the app asked for unless this roundtrip
     " already said something itself.
     IF mo_action->ms_next-s_nav-set_app_state_active = abap_false
         AND mo_action->mo_app->mv_app_state_active = abap_true.
@@ -1259,7 +1256,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     DATA(lo_front) = NEW z2ui5_cl_ui5_frontend( mo_action ).
 
     IF lo_app->ms_timer IS INITIAL.
-      " no timer (any more): stop the one this app had running, and the one
+      " no timer: stop the one this app had running, and the one
       " of an app a hop of this request left (check_timer_end - another
       " instance of the same class keeps it running in the browser). At the
       " FRONT of the actions, so a START_TIMER this app queued itself in the
@@ -1369,7 +1366,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
 
     " A START_TIMER tick (S_FRONT.TIMER) whose main( ) left the app exactly
     " as the draft it continued answers with THAT draft's id and writes
-    " nothing: a poll every two seconds no longer writes a row of the whole
+    " nothing: a poll every two seconds does not write a row of the whole
     " app state per tick, and the chain stops growing while nothing happens.
     "
     " Only a tick. The protocol (abap2UI5/protocol, spec/sessions.md "Draft
@@ -1442,10 +1439,10 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
       " sets it, and without it every event roundtrip of a sticky app reads
       " check_on_init( ) = true and re-runs its init block. The same holds
       " for z2ui5_if_app~id_draft: db_save is the other place that makes it
-      " follow ms_draft-id, which is minted anew on every roundtrip, and a
-      " sticky app read the id of its first start for the rest of the
-      " session - one the response, client->get( )-s_draft-id and the
-      " frontend no longer name
+      " follow ms_draft-id, which is minted anew on every roundtrip, and
+      " without it a sticky app reads the id of its first start for the rest
+      " of the session - one the response, client->get( )-s_draft-id and the
+      " frontend do not name
       mo_action->mo_app->mv_check_initialized = abap_true.
       mo_action->mo_app->app_refresh_draft_id( ).
     ENDIF.
@@ -1464,13 +1461,12 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " belongs to the app main_end responds for.
     "
     " The snapshot is a copy of the values, not a serialization of the
-    " model (z2ui5_cl_ui5_srv_model=>main_snapshot): table sharing makes
+    " model (z2ui5_cl_ui5_srv_model_out=>main_snapshot): table sharing makes
     " the copy free for every attribute main( ) does not write, and the
-    " compare in main_end is a memory compare. It used to be a digest of
-    " the serialized model, kept on the app across roundtrips to save the
-    " serialization where it could - which still left a delta roundtrip
-    " serializing the whole model once before main( ) and, with a display,
-    " once more for the response. The snapshot itself cannot be dropped:
+    " compare in main_end is a memory compare. A digest of the serialized
+    " model would still cost a delta roundtrip a serialization of the whole
+    " model before main( ) and, with a display, one more for the response.
+    " The snapshot itself cannot be dropped:
     " every variant without it turns the saved pass into a FULL-MODEL PUSH
     " on every edit roundtrip whose main( ) changed nothing bound, which is
     " exactly the transfer the compare in main_end exists to suppress.

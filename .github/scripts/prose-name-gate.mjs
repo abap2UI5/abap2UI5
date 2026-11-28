@@ -227,7 +227,7 @@ const HISTORICAL_FILES = new Map([
   // and building-apps.md says what an app uses instead.
   ...["Z2UI5_IF_UI5_LLM", "Z2UI5_CX_UI5_LLM", "Z2UI5_CL_UI5_LLM", "Z2UI5_CL_UI5_LLM_GUIDE"].map((name) => [
     name,
-    new Set(["changelog.txt", "docs/removal-plan.md", "docs/agents/decisions.md", "docs/agents/building-apps.md", "AGENTS.md"]),
+    new Set(["changelog.txt", "docs/removal-plan.md", "docs/agents/decisions.md", "docs/agents/building-apps.md", "AGENTS.md", "docs/agents/api-snapshot-exceptions.md"]),
   ]),
 ]);
 

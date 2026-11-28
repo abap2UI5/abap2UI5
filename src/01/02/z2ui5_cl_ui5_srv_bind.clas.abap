@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_ui5_srv_bind DEFINITION PUBLIC FINAL.
+CLASS z2ui5_cl_ui5_srv_bind DEFINITION PUBLIC.
 
   PUBLIC SECTION.
     DATA mo_app    TYPE REF TO z2ui5_cl_ui5_app_cont.
@@ -15,7 +15,6 @@ CLASS z2ui5_cl_ui5_srv_bind DEFINITION PUBLIC FINAL.
         VALUE(result) TYPE string.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
     METHODS get_client_name
       RETURNING
         VALUE(result) TYPE string.
@@ -25,7 +24,7 @@ CLASS z2ui5_cl_ui5_srv_bind DEFINITION PUBLIC FINAL.
     METHODS check_raise_new.
 
     " Take over the ms_config options an ALREADY-bound attribute does not
-    " carry yet. See the method body for what used to be dropped.
+    " carry yet. See the method body for what would be dropped otherwise.
     METHODS adopt_new_options.
 
     METHODS window_adopt.
@@ -62,7 +61,7 @@ CLASS z2ui5_cl_ui5_srv_bind DEFINITION PUBLIC FINAL.
     DATA mo_model  TYPE REF TO z2ui5_cl_ui5_srv_model.
 
     " the component names of the table the last cell bind addressed - a
-    " memo for bind_tab_cell, which used to describe the row type and copy
+    " memo for bind_tab_cell, so it does not describe the row type and copy
     " the component table out of the RTTI cache for EVERY cell of the same
     " table (six panels over /Employee/0..5 are dozens of cells per render).
     " Keyed on the table reference: a bind against another table replaces
@@ -71,7 +70,7 @@ CLASS z2ui5_cl_ui5_srv_bind DEFINITION PUBLIC FINAL.
     DATA mt_cell_names TYPE string_table.
 
     " the class name of a filter the service has already asked for, keyed
-    " on the reference - a memo for check_same_impl, which used to describe
+    " on the reference - a memo for check_same_impl, so it does not describe
     " the STORED implementation again on every re-bind of the same
     " attribute (one RTTI call per filter, per render).
     " Same life as the memo above: one render, and a reference is a class
@@ -142,6 +141,7 @@ CLASS z2ui5_cl_ui5_srv_bind DEFINITION PUBLIC FINAL.
         val           TYPE string
       RETURNING
         VALUE(result) TYPE string.
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -168,8 +168,9 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     " only for a table the memo below does not hold yet: mr_cell_tab is set
     " after this check passed for that very reference, and a reference
     " keeps its type for as long as it exists, so the memoised table is a
-    " standard table whenever it is the one asked for. The describe used to
-    " run for every cell of the same table, like the component scan did
+    " standard table whenever it is the one asked for. Without the memo the
+    " describe would run for every cell of the same table, like the
+    " component scan would
     IF mr_cell_tab <> ms_config-tab
         AND z2ui5_cl_ui5_util_context=>rtti_check_table_standard( ms_config-tab ) = abap_false.
       RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
@@ -229,7 +230,7 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
 
       IF iv_val = lr_ref_in.
         " a namespaced column (`/CWM/XCWMAT`) sits below an object of its
-        " namespace in the row (z2ui5_cl_ui5_srv_model=>json_ns_text): its
+        " namespace in the row (z2ui5_cl_ui5_srv_model_out=>json_ns_text): its
         " leading slash goes, the namespace is a level of the path
         result = |{ iv_name }/{ ms_config-tab_index - 1 }/{ shift_left( val   = lv_comp_name
                                                                           sub = `/` ) }|.
@@ -369,7 +370,7 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     " non-serializable implementation has to be refused here, at bind time
     " and with a readable message, instead of surfacing later as an
     " APP_SERIALIZATION_ERROR. Only the framework's own filters arrive
-    " here (_bind( omit_initial ) - an app hands in none since 2026-11-28),
+    " here (_bind( omit_initial ) - an app hands in none),
     " and z2ui5_if_ui5_ajs_filter does not compose if_serializable_object:
     " the check keeps a new filter class of the framework honest.
     check_serializable( ir_ref   = ms_config-custom_filter
@@ -407,11 +408,11 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     " a component name with a namespace (`/ABC/FIELD` - the fields an
     " industry solution or a customer appends to a DDIC table, MARA has a
     " dozen of them) brings its leading slash along: `MS_ROW->/ABC/FIELD`
-    " was `/MS_ROW//ABC/FIELD`. Nothing could resolve that empty segment -
-    " UI5's JSONModel stops walking at it (the binding read MS_ROW itself),
+    " would be `/MS_ROW//ABC/FIELD`. Nothing can resolve that empty segment -
+    " UI5's JSONModel stops walking at it (the binding reads MS_ROW itself),
     " and ajson files the node under a path no parent walks, so the value
-    " never reached the document (and a bound table raised
-    " MODEL_FAST_PATH_TOKEN_LOST, z2ui5_cl_ui5_srv_model=>json_fast_set).
+    " never reaches the document (and a bound table raises
+    " MODEL_FAST_PATH_TOKEN_LOST, z2ui5_cl_ui5_srv_model_out=>json_fast_set).
     " The namespace becomes a segment of its own - `/MS_ROW/ABC/FIELD`,
     " one path the frontend, ajson and the delta read all resolve alike
     DO.
@@ -493,9 +494,9 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     " TABLE, which is what the serializer applies it to: passed on, it is
     " stored on a first bind, adopted on a later one and refused when it
     " differs from what is there - exactly as a _bind( ) of the table
-    " itself treats it. The cell bind used to hand the table an empty
-    " config, so the options were dropped without a word while the
-    " _bind( ) doc promised none of that. check_json stays with the cell
+    " itself treats it. Handing the table an empty config would drop the
+    " options without a word, which the _bind( ) doc does not promise.
+    " check_json stays with the cell
     " and has no effect there - a property of the table's rows, see the doc
     result = bind_attri( val    = config-tab
                          config = VALUE #( path_only     = abap_true
@@ -527,8 +528,8 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
 
   METHOD adopt_new_options.
 
-    " A second _bind( ) on an attribute that is ALREADY bound used to be a
-    " no-op for everything but the path: update_model_attri( ) - the only place
+    " A second _bind( ) on an attribute that is ALREADY bound is, without
+    " this method, a no-op for everything but the path: update_model_attri( ) - the only place
     " custom_filter and check_json are stored - runs on the
     " new-binding branch alone. check_raise_existing( ) does not cover it
     " either: it refuses two DIFFERENT implementations, and an option the
@@ -537,9 +538,9 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     "   client->_bind( mv_x ).
     "   client->_bind( val = mv_x omit_initial = abap_true ).
     "
-    " dropped the filter silently - and because mt_attri is serialized into
-    " the draft, the order of the two calls in the first render decided the
-    " behaviour for the rest of the session. Adopt instead: an option that is
+    " would drop the filter silently - and because mt_attri is serialized
+    " into the draft, the order of the two calls in the first render would
+    " decide the behaviour for the rest of the session. Adopt instead: an option that is
     " not there yet is taken over, one that is there and differs was already
     " refused above. Serializability is re-checked here for the same reason
     " check_raise_new( ) checks it - these refs end up in the draft.
@@ -586,10 +587,10 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     " over a reference to whatever the app passed, so a value that is no
     " attribute is the ordinary case, on every render - and the binding
     " search answers a miss with a dissolve and a main_attri_refresh before
-    " it raises. That rebuilt the whole attribute table per call for an
-    " answer that was thrown away, and it took the row mr_attri points at
-    " with it: the refresh clears the table, so bind_attri went on reading
-    " its path from a row that was no longer one (see mr_attri)
+    " it raises. That would rebuild the whole attribute table per call for
+    " an answer that is thrown away, and take the row mr_attri points at
+    " with it: the refresh clears the table, so bind_attri would go on
+    " reading its path from a row that is gone (see mr_attri)
     CLEAR mr_attri->window_total_name.
     IF ms_config-window_total_ref IS BOUND.
       DATA(lr_total) = get_model( )->main_attri_find( ms_config-window_total_ref ).

@@ -128,7 +128,7 @@ identically.
 it** (since 2026-11-24). Most rows of the attribute table are a cache of the
 binding search - one per component of every public structure the dissolve
 walked - and only the bound rows are read by the model. `stringify( )` writes
-the rows `z2ui5_cl_ui5_srv_model=>main_attri_db_rows( )` answers in place of
+the rows `z2ui5_cl_ui5_srv_model_db=>main_attri_db_rows( )` answers in place of
 the table and hands the container its own table back afterwards (also when the
 transformation fails), so a sticky session goes on with every row. Left out are
 leaves only: elementary rows that are not bound, carry no alias (`name_ref`),

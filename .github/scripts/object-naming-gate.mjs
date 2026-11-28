@@ -24,6 +24,8 @@
 // signature of z2ui5_if_client~_bind.
 
 import { fileURLToPath } from "url";
+import { readFileSync } from "fs";
+import { join } from "path";
 import { walk, baseName, dirName } from "./lib/walk.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -64,6 +66,36 @@ for (const { dir, name } of OBJECTS) {
   findings.push({ dir, name });
 }
 
+// The second rule of this gate: a global class of the framework is open.
+// No FINAL, and nothing in its PRIVATE SECTION - what is internal is
+// PROTECTED, so an installation can subclass any class and reach every
+// member (maintainer's decision, AGENTS.md "Coding Style"). The empty
+// PRIVATE SECTION stays, the house style keeps all three sections. Not for
+// the vendored copies (src/00/01, src/00/02 - rule 1), and not for local
+// classes: test classes stay FINAL with their own private sections.
+const VENDORED = ["src/00/01", "src/00/02"];
+const closed = [];
+for (const rel of [...walk(ROOT, "src"), ...walk(ROOT, "cloud/src")]) {
+  if (!/\.clas\.abap$/.test(rel)) continue;
+  if (VENDORED.some((v) => rel.startsWith(`${v}/`))) continue;
+  const text = readFileSync(join(ROOT, rel), "utf8");
+  const head = /^CLASS \w+ DEFINITION\b[\s\S]*?\./m.exec(text);
+  if (!head) continue;
+  if (/\bFINAL\b/i.test(head[0].replace(/"[^\n]*/g, ""))) closed.push(`${rel}: FINAL`);
+  const end = text.indexOf("\nENDCLASS.", head.index);
+  const priv = text.slice(text.indexOf("PRIVATE SECTION.", head.index) + "PRIVATE SECTION.".length, end);
+  const members = priv.split("\n").filter((l) => l.trim() && !/^\s*["*]/.test(l));
+  if (members.length > 0) closed.push(`${rel}: PRIVATE SECTION not empty (${members[0].trim()})`);
+}
+if (closed.length > 0) {
+  console.log("A global class of the framework is open - no FINAL, nothing private (use PROTECTED):");
+  console.log("");
+  for (const c of closed) console.log(`  ${c}`);
+  console.log("");
+  console.log("A generated class under src/01/03 is fixed in tools/app2abap/trans2abap.js.");
+  process.exit(1);
+}
+
 if (findings.length > 0) {
   console.log("Object names outside the public API must carry the `ui5` segment:");
   console.log("");
@@ -87,4 +119,4 @@ if (findings.length > 0) {
 
 const checked = OBJECTS.filter(({ dir }) => !inSkipped(dir)).length;
 const pending = PENDING.length > 0 ? `, ${PENDING.map(([p]) => p).join(" + ")} still scheduled` : "";
-console.log(`object-naming: ${checked} object(s) checked, all on the ui5 segment - OK${pending}`);
+console.log(`object-naming: ${checked} object(s) checked, all on the ui5 segment, every global class open - OK${pending}`);

@@ -14,7 +14,7 @@
 "! belongs to, no matter whether that control was opened with ele( ) or added
 "! with tag( ), and every attribute is set by its own a( ).
 "! Reach for tag( ) on a leaf and for ele( )/end( ) on a container. The flip
-"! side of the rule: once an element has a child, a( ) can no longer reach
+"! side of the rule: once an element has a child, a( ) cannot reach
 "! it - give an element its attributes before its first child.
 "! Every ele( ) may be closed by an end( );
 "! a trailing end( ) at the end of the chain can be omitted, because stringify( )
@@ -37,7 +37,7 @@
 "! v stays the form for everything with binding vocabulary - a _bind( ), an
 "! _event( ), a `{/path}` template, an expression - and for constant text,
 "! which needs no escaping.
-CLASS z2ui5_cl_ui5_view_builder DEFINITION PUBLIC FINAL CREATE PRIVATE.
+CLASS z2ui5_cl_ui5_view_builder DEFINITION PUBLIC CREATE PRIVATE.
 
   PUBLIC SECTION.
 
@@ -161,16 +161,15 @@ CLASS z2ui5_cl_ui5_view_builder DEFINITION PUBLIC FINAL CREATE PRIVATE.
       CHANGING
         ct_out TYPE string_table.
 
-  PRIVATE SECTION.
     " the characters an element or attribute NAME may carry - a list of
-    " what is allowed, not of what is not: the list of markup characters it
-    " replaced let `te(xt`, `te,xt`, `te{xt` or `1st` through, and the view
-    " died in the browser like before. UI5 names are ASCII letters, digits
+    " what is allowed, not of what is not: a list of markup characters lets
+    " `te(xt`, `te,xt`, `te{xt` or `1st` through, and the view dies in the
+    " browser. UI5 names are ASCII letters, digits
     " and `_`, `.`, `-` (and the `:` of a prefixed name); filled lazily on first use
     CLASS-DATA gv_name_chars TYPE string.
 
-    " fail fast on a name that is no XML name: `n = 'te"xt'` used to render
-    " an attribute that ended early, and the view died in the browser far
+    " fail fast on a name that is no XML name: `n = 'te"xt'` would render
+    " an attribute that ends early, and the view would die in the browser far
     " from the line that wrote it. Same road as every other misuse (raise)
     METHODS name_check
       IMPORTING
@@ -197,6 +196,7 @@ CLASS z2ui5_cl_ui5_view_builder DEFINITION PUBLIC FINAL CREATE PRIVATE.
         check_t       TYPE abap_bool
       RETURNING
         VALUE(result) TYPE string.
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -321,9 +321,9 @@ CLASS z2ui5_cl_ui5_view_builder IMPLEMENTATION.
     ENDIF.
     " an XML name does not start with a digit, `.` or `-`, and a namespace-aware
     " parser refuses an empty prefix (`:x`), an empty local name (`xmlns:`,
-    " the typo in a namespace declaration) and a second colon (`a::b`) - only
-    " the first character was checked, so those rendered and died in the
-    " browser's XML parser, far from the line that wrote them
+    " the typo in a namespace declaration) and a second colon (`a::b`) -
+    " unchecked, those render and die in the browser's XML parser, far from
+    " the line that wrote them
     lv_first = val.
     IF val IS INITIAL OR val CN gv_name_chars OR lv_first CA `0123456789.-:`
         OR val CP `*:` OR count( val = val
@@ -379,15 +379,13 @@ CLASS z2ui5_cl_ui5_view_builder IMPLEMENTATION.
     " "never neither" is judged the same way rather than by IS NOT INITIAL
     " so that a deliberately empty value ( a( n = `text` v = `` ) ) stays
     " legal: what this refuses is a( n = `visible` ) with no value at all,
-    " which used to render visible="" - a working view that behaves wrongly,
-    " and the one invariant of the three in the ABAP Doc above that nothing
-    " checked
+    " which would render visible="" - a working view that behaves wrongly
     IF check_v = abap_false AND check_b = abap_false AND check_t = abap_false.
       raise( |a( n = '{ n }' ) without a value - pass v, b or t| ).
     ENDIF.
-    " ...with one tolerance kept from the days of v and b alone: an EMPTY v
-    " next to b or t is ignored rather than refused, so a call that passed
-    " `v = `` b = flag` before this parameter existed still renders
+    " ...with one tolerance for compatibility: an EMPTY v next to b or t is
+    " ignored rather than refused, so a call that passes `v = `` b = flag`
+    " still renders
     DATA(lv_supplied) = 0.
     IF check_v = abap_true AND v IS NOT INITIAL.
       lv_supplied = lv_supplied + 1.
@@ -405,8 +403,8 @@ CLASS z2ui5_cl_ui5_view_builder IMPLEMENTATION.
     IF check_b = abap_true.
       result = COND #( WHEN b = abap_true THEN `true` ELSE `false` ).
     ELSEIF check_t = abap_true.
-      " t is text: the literal escaping the app used to have to remember is
-      " applied here; the XML escaping follows on render like for every value
+      " t is text: the literal escaping is applied here, so the app does not
+      " have to remember it; the XML escaping follows on render like for every value
       result = escape_literal( t ).
     ELSE.
       result = v.

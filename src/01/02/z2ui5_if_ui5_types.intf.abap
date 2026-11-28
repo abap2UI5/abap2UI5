@@ -91,37 +91,32 @@ INTERFACE z2ui5_if_ui5_types
       srtti_data        TYPE string,
       " the S-RTTI descriptor of srtti_data as a document of its own, so the
       " restore parses each once (z2ui5_cl_ui5_util_context=>xml_srtti_parse_pair)
-      " instead of lexing one combined document twice. Added 2026-09: a draft
-      " written before carries no element for it, deserializes with an empty
-      " type, and is restored from the combined document as before
+      " instead of lexing one combined document twice. A draft without this
+      " element deserializes with an empty type and is restored from the
+      " combined document
       srtti_type        TYPE string,
       check_dissolved   TYPE abap_bool,
-      " omit_initial / omit_initial_paths, see ty_s_bind_config. Its twin
-      " custom_mapper was DROPPED 2026-11-28 together with the two _bind( )
-      " parameters an app passed them through - the same deliberate
-      " draft-format break as the one under type_name below: a draft written
-      " before carries a surplus element and does not deserialize, the next
-      " start is a fresh app
+      " omit_initial / omit_initial_paths, see ty_s_bind_config. Removing a
+      " component of this structure is a draft-format break, see type_name
+      " below
       custom_filter     TYPE REF TO z2ui5_if_ui5_ajs_filter,
       " the bound string carries JSON - serialize it as a node, not as text
       check_json        TYPE abap_bool,
       " live only: the draft stores the row without it
-      " (z2ui5_cl_ui5_srv_model=>main_attri_db_rows), dissolve_run resolves
+      " (z2ui5_cl_ui5_srv_model_db=>main_attri_db_rows), dissolve_run resolves
       " it again from the attribute when it needs one
       o_typedescr       TYPE REF TO cl_abap_typedescr,
       " the absolute type name as a STRING, next to the descriptor it is
       " taken from: the descriptor is an object reference and does not
       " survive the draft, the name does - so the binding search can
       " prefilter by type on a restored row without resolving it first
-      " (z2ui5_cl_ui5_srv_model=>attri_search). Added 2026-09: a draft
-      " written before carries no element for it and deserializes with an
-      " empty name (asXML tolerates a MISSING component, never a surplus
-      " one); the search then skips the prefilter for that row.
-      " The same release DROPPED the custom_filter_back / custom_mapper_back
-      " components nothing had set for a long time - the one deliberate
-      " draft-format break: a draft written before it carries two surplus
-      " elements and does not deserialize any more. Drafts expire within
-      " hours (z2ui5_cl_ui5_srv_draft=>cleanup), so the window is the
+      " (z2ui5_cl_ui5_srv_model=>attri_search). A draft without this
+      " element deserializes with an empty name (asXML tolerates a MISSING
+      " component, never a surplus one); the search then skips the
+      " prefilter for that row.
+      " A REMOVED component is therefore a draft-format break: a draft that
+      " carries the surplus element does not deserialize. Drafts expire
+      " within hours (z2ui5_cl_ui5_srv_draft=>cleanup), so the window is the
       " upgrade itself; a roundtrip on such a draft answers with the
       " framework's error page once, the next start is a fresh app
       type_name         TYPE string,
@@ -135,11 +130,6 @@ INTERFACE z2ui5_if_ui5_types
       " time, and window_event the app's event its requests arrive as. The framework
       " neither sorts nor filters nor keeps an order - the app does, in
       " main( ) (z2ui5_cl_ui5_srv_window=>request).
-      " Replaced 2026-11-19 the seven components of the server-side window
-      " (count, sort and filter with their owners) - a draft written with
-      " those carries surplus elements and does not deserialize; drafts
-      " expire within hours (z2ui5_cl_ui5_srv_draft=>cleanup), so the
-      " window is the upgrade itself
       window_size       TYPE i,
       window_total      TYPE i,
       window_total_name TYPE string,
@@ -280,14 +270,14 @@ INTERFACE z2ui5_if_ui5_types
       " router reads its inputs from that one object, not from one response
       " field per component of ty_s_nav.
       s_nav           TYPE ty_s_nav,
-      " BACKEND-ONLY: the stateful-session switch. It never was a frontend
+      " BACKEND-ONLY: the stateful-session switch. It is no frontend
       " concern - z2ui5_cl_ui5_http_handler reads it off the response record to
-      " call set_session_stateful, and no frontend module ever looked at it.
+      " call set_session_stateful, and no frontend module reads it.
       s_stateful      TYPE ty_s_http_res-s_stateful,
       " BACKEND-ONLY: nav_app_call( keep_messages ) / nav_app_leave(
       " keep_messages ) - the hop carries the message toasts and boxes this
       " app queued over to the app navigated to (z2ui5_cl_ui5_action
-      " =>prepare_app_stack); every other queued action is dropped as before
+      " =>prepare_app_stack); every other queued action is dropped
       keep_messages   TYPE abap_bool,
       " BACKEND-ONLY: a hop of this request left an app whose declarative
       " timer runs in the browser (z2ui5_cl_ui5_action=>prepare_app_stack).
@@ -302,27 +292,25 @@ INTERFACE z2ui5_if_ui5_types
   "! built for.
   "!
   "! It is not the product version (z2ui5_if_app=&gt;version) and does not move
-  "! with a release: it moves only when a response can no longer be read by a
-  "! frontend written for the previous number - the S_ACTION envelope
-  "! replacing S_FRONT.PARAMS was such a change, and the flattening of the
-  "! two-way bindings out of MODEL.XX was another (both protocol 2).
+  "! with a release: it moves only when a response cannot be read by a
+  "! frontend written for the previous number.
   "!
   "! Protocol 3: the flags of an event wire travel as one object in slot [1]
-  "! of the event array, .eB(['NAME',{queueLast:true}]), no longer as
+  "! of the event array, .eB(['NAME',{queueLast:true}]), not as
   "! positions [3] to [5] (z2ui5_cl_ui5_srv_event=&gt;get_event) - a frontend
   "! of protocol 2 reads such a wire as one without a flag. And the response
   "! carries the view lifecycle and the URL intent as the sections VIEWS and
-  "! NAV and the app's follow-up actions as ACTIONS, where S_ACTION carried
-  "! the lists T_SYSTEM and T_CUSTOM (ty_s_response, ty_s_action). And a
-  "! request that starts an app names what the hash asks it to restore as
-  "! S_FRONT.ROUTE - the backend no longer parses the hash for it.
+  "! NAV and the app's follow-up actions as ACTIONS (ty_s_response,
+  "! ty_s_action). And a request that starts an app names what the hash
+  "! asks it to restore as S_FRONT.ROUTE - the backend does not parse the
+  "! hash for it.
   "!
   "! Why it exists: backend and frontend ship together here, but they do not
   "! ship together everywhere. A port of this framework, a pinned webapp, a
   "! third-party shell - each can pair a backend and a frontend of different
-  "! ages, and until this field existed the result was a page that rendered
-  "! NOTHING, with no error anywhere: the frontend looked for a key the
-  "! backend no longer wrote and read its absence as "no action to run".
+  "! ages, and without this field the result is a page that renders
+  "! NOTHING, with no error anywhere: the frontend looks for a key the
+  "! backend does not write and reads its absence as "no action to run".
   "! A number on the wire turns that into a message somebody can read.
   "!
   "! Raise it in the same change that breaks the wire, and raise the
@@ -372,7 +360,7 @@ INTERFACE z2ui5_if_ui5_types
       " request without a MODEL node carries an empty tree and no path; a
       " tree that is the model itself (the shape the tests hand in) carries
       " no path either - the consumer prefixes what it reads with the path
-      " (z2ui5_cl_ui5_srv_model=>main_json_to_attri)
+      " (z2ui5_cl_ui5_srv_model_in=>main_json_to_attri)
       o_model    TYPE REF TO z2ui5_if_ui5_ajs,
       model_path TYPE string,
       BEGIN OF s_front,

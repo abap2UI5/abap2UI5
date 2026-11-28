@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_ui5_action DEFINITION PUBLIC FINAL.
+CLASS z2ui5_cl_ui5_action DEFINITION PUBLIC.
 
   PUBLIC SECTION.
     DATA mo_handler TYPE REF TO z2ui5_cl_ui5_handler.
@@ -60,8 +60,6 @@ CLASS z2ui5_cl_ui5_action DEFINITION PUBLIC FINAL.
       RETURNING
         VALUE(result) TYPE REF TO z2ui5_cl_ui5_action.
 
-  PRIVATE SECTION.
-
     " whether a draft id is this app's own or one below it on the app stack
     " (see factory_stack_call)
     METHODS check_draft_on_stack
@@ -86,8 +84,9 @@ CLASS z2ui5_cl_ui5_action DEFINITION PUBLIC FINAL.
 
     " set by prepare_app_stack on the action it builds: whether the target
     " came out of a persisted draft. Read by factory_stack_leave right
-    " after, which used to ask the database a third time for the same fact
+    " after, so it does not ask the database a third time for the same fact
     DATA mv_stack_loaded TYPE abap_bool.
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -144,7 +143,7 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
 
     " An app start is an app switch as well when the page already runs one -
     " Back/Forward restoring a route, a hash edited by hand - and the
-    " frontend no longer takes the standalone slots down by itself (see
+    " frontend does not take the standalone slots down by itself (see
     " prepare_app_stack). On a page that has just loaded the two teardowns
     " find nothing; an app that opens a popup in its first main( ) replaces
     " the teardown through slot_reset( ).
@@ -200,8 +199,8 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
           " attribute the view reads came back unparseable
           " (APP_STATE_RESTORE_ERROR, raised loudly by design in
           " z2ui5_cl_ui5_srv_model), a type the draft names is gone, the app
-          " class changed its layout. Swallowed here it read as "expired" -
-          " no attribute name, no source position, and the monitor saw a
+          " class changed its layout. Swallowed here it would read as "expired" -
+          " no attribute name, no source position, and the monitor would see a
           " successful roundtrip. The question is asked only on the failure
           " path, so a restore that works costs no extra read
           " Raised as the framework's own cx_no_check with the cause as
@@ -259,15 +258,15 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " is loaded and its class constructor run before the refusal is kernel
     " behaviour the framework should not have to lean on. The descriptor
     " lookup loads and instantiates nothing. It is also the honest message:
-    " a class that exists but is no app used to be reported as "does not
-    " exist in the system". Either way the raise goes up through the CATCH
+    " a class that exists but is no app is told it does not implement the
+    " interface, not only that it does not exist. Either way the raise goes up through the CATCH
     " in z2ui5_cl_ui5_handler=>main( ), which annotates it with the request
     " context, to the top-level catch in z2ui5_cl_ui5_http_handler=>_main( ),
     " which turns the chain into a 500 whose body carries the text for the
     " frontend to display.
     " The interface is named through a typed reference, never a literal: a
-    " namespace rename rewrites the reference but left the literal behind,
-    " and a renamed installation then refused every app it was asked to
+    " namespace rename rewrites the reference but leaves a literal behind,
+    " and a renamed installation would then refuse every app it is asked to
     " start (.github/scripts/rename-literal-gate.mjs)
     " A start names a GLOBAL class - letters, digits, _ and the slashes of a
     " namespace. The type lookup also takes an absolute type name, and
@@ -290,9 +289,9 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
 
       CATCH cx_root INTO DATA(x).
         " the class exists and is an app, and still could not be created -
-        " abstract, CREATE PRIVATE, a constructor that raised. It used to be
-        " reported as "does not exist" too, which sent whoever read the 500
-        " to check a class name that was right all along
+        " abstract, CREATE PRIVATE, a constructor that raised. Reported as
+        " "does not exist" it would send whoever reads the 500 to check a
+        " class name that is right all along
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
             val      = |APP_START_ERROR - the app '{ app_start_safe( lv_app_start ) }' could not be started.|
@@ -352,8 +351,8 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " over the current app's position in the stack. Whether it was is what
     " prepare_app_stack just found out: its load fails closed for exactly
     " the cases check_exists( ) answered false for (no row, a foreign
-    " owner), so the SELECT that used to sit here was the third read of the
-    " same key per hop
+    " owner), so a SELECT here would be the third read of the same key per
+    " hop
     IF result->mv_stack_loaded = abap_false.
       result->mo_app->ms_draft-id_prev_app_stack = mo_app->ms_draft-id_prev_app_stack.
       RETURN.
@@ -361,13 +360,13 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
 
     " a known app is returned to: prepare_app_stack restored it from its
     " hop-time draft, and that draft carries the target's OWN stack position
-    " (ms_draft is serialized with the container). A pop used to stand here
-    " that read the CURRENT app's ancestor row and wrote ITS stack over the
-    " target's - the same value for a leave to the direct caller, and the
-    " wrong one for a leave two levels up (nav_app_leave( client->get_app(
-    " id ) ) from a wizard back to the list): the list then showed a back
-    " button that led to its own older draft. Nothing is left to do, and the
-    " purged-ancestor case the pop had to guard against went with it
+    " (ms_draft is serialized with the container). A pop here that read the
+    " CURRENT app's ancestor row and wrote ITS stack over the target's would
+    " give the same value for a leave to the direct caller, and the wrong
+    " one for a leave two levels up (nav_app_leave( client->get_app( id ) )
+    " from a wizard back to the list): the list would show a back button
+    " that leads to its own older draft. Nothing is left to do, and no
+    " purged ancestor row is read
 
     " ... except to say which way the screen moves: this is the one hop that
     " goes BACK, so the target's view_display( ) plays the page being left
@@ -480,9 +479,9 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " val is always the ms_next-o_app_leave / ms_next-o_app_call reference
     " itself (see factory_stack_leave / factory_stack_call), so an already
     " assigned draft id is kept as is. An id minted HERE has no draft behind
-    " it: the load below used to run for it anyway - a guaranteed miss that
-    " ended in a NO_DRAFT_ENTRY exception on every nav_app_call of a fresh
-    " app, caught two lines further down
+    " it: the load below is skipped for it - it would be a guaranteed miss
+    " that ends in a NO_DRAFT_ENTRY exception on every nav_app_call of a
+    " fresh app
     DATA(lv_minted) = abap_false.
     IF val->id_draft IS INITIAL.
       val->id_draft = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
@@ -495,7 +494,7 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     ELSE.
       " a persisted target is restored against the live instance. The
       " fallback keeps an id whose draft is gone (purged by cleanup( ), a
-      " session that outlived it) running as a fresh instance, as before
+      " session that outlived it) running as a fresh instance
       TRY.
           result->mo_app = z2ui5_cl_ui5_app_cont=>db_load_by_app( val ).
           result->mv_stack_loaded = abap_true.

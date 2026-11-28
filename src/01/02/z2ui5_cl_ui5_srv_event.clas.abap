@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_ui5_srv_event DEFINITION PUBLIC FINAL.
+CLASS z2ui5_cl_ui5_srv_event DEFINITION PUBLIC.
 
   PUBLIC SECTION.
     METHODS get_event
@@ -109,10 +109,7 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
 
     " The event array is ['NAME'] or ['NAME', { options }] - the name, and
     " behind it the flags of the wire as ONE object View1.eB reads by key:
-    " queueLast (check_queue_last) and noBusy (check_no_busy). Until protocol
-    " 3 they were positions [4] and [5] of the array, behind three slots that
-    " were always false - a wire with one flag read
-    " ['NAME',false,false,false,false,true]. Only a flag that is set travels,
+    " queueLast (check_queue_last) and noBusy (check_no_busy). Only a flag that is set travels,
     " and a wire without one stays the bare ['NAME']. UI5 parses the object
     " with its own expression parser, as it does an object an app passes as
     " an argument (a map literal, in 1.71 as well).
@@ -147,10 +144,9 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
     DATA(lv_val) = CONV string( val ).
     DATA(lt_arg) = t_arg.
 
-    " The five cs_event-*_nav_container_to constants were remapped to a
-    " control_by_id `to` call right here, and were removed on 2026-09-22: an
-    " app writes that call itself, which additionally reaches every other
-    " NavContainer method rather than the one `to` the sugar could express.
+    " cs_event has no NavContainer constants: an app writes the
+    " control_by_id `to` call itself, which also reaches every other
+    " NavContainer method, not only `to`.
     CASE lv_val.
 
       WHEN z2ui5_if_client=>cs_event-popup_close
@@ -332,9 +328,9 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
     " still be quoted - the `{`-raw exception is only for real
     " bindings/object literals like {/PATH} or {..}. {0/field} (relative
     " binding) keeps a `/` after the digits and is therefore not matched, so
-    " it stays raw as before. A plain digit scan, not a regex: this runs once
-    " per binding argument of every _event( ) on every render, and the POSIX
-    " regex it replaced was compiled on each of those calls
+    " it stays raw. A plain digit scan, not a regex: this runs once
+    " per binding argument of every _event( ) on every render, and a POSIX
+    " regex would be compiled on each of those calls
     IF val(1) = `{`.
       DATA(lv_len) = strlen( val ).
       DATA(lv_off) = 1.

@@ -1,0 +1,1228 @@
+"! The model OUT: the bound attributes of the app as the JSON the
+"! frontend model is set to (main_json_stringify), and the pre-main( )
+"! snapshot that tells whether anything bound changed (main_snapshot).
+"! Holds the fast path for flat tables (attri_json_fast, json_fast_splice)
+"! and the namespaced road (json_ns_*). Part of z2ui5_cl_ui5_srv_model,
+"! which creates it and owns the attribute table it reads.
+CLASS z2ui5_cl_ui5_srv_model_out DEFINITION PUBLIC CREATE PUBLIC.
+
+  PUBLIC SECTION.
+
+    METHODS constructor
+      IMPORTING
+        model TYPE REF TO z2ui5_cl_ui5_srv_model.
+
+
+    METHODS main_json_stringify
+      RETURNING
+        VALUE(result) TYPE string.
+
+    " automatic model update: the pre-main( ) snapshot of the bound values,
+    " one copy per attribute the JSON loop would serialize. A COPY, not the
+    " serialized model: assigning an internal table or a string to another
+    " data object shares its body until one side is written (table sharing),
+    " so the snapshot costs nothing for an attribute main( ) leaves alone -
+    " and comparing it afterwards is a memory compare, not an ajson tree, a
+    " stringify and a digest over it. The references live on the handler
+    " for one dispatch iteration and never enter the draft
+    TYPES:
+      BEGIN OF ty_s_snapshot,
+        name   TYPE string,
+        o_data TYPE REF TO data,
+      END OF ty_s_snapshot.
+    TYPES ty_t_snapshot TYPE SORTED TABLE OF ty_s_snapshot WITH UNIQUE KEY name.
+
+    METHODS main_snapshot
+      RETURNING
+        VALUE(result) TYPE ty_t_snapshot.
+
+    "! true when a bound value differs from its snapshot, or is bound now
+    "! and was not when the snapshot was taken - the attribute filter is
+    "! the one of main_json_stringify, so what is compared is what would
+    "! be serialized
+    METHODS main_snapshot_changed
+      IMPORTING
+        snapshot      TYPE ty_t_snapshot
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+  PROTECTED SECTION.
+    DATA mo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
+    " the owning model's attribute table - the same reference, never reassigned there
+    DATA mt_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
+
+    "! The JSON text of the value behind ir_ref written directly - a
+    "! STANDARD table of flat rows, or one flat structure, every cell an
+    "! elementary type (z2ui5_cl_ui5_util_context=>rtti_get_flat_components
+    "! says which, and lists the fields of an include in its place). Empty
+    "! when the value is anything else, and the caller takes the general
+    "! road through ajson.
+    "! Byte for byte what ajson writes for the same value under the
+    "! upper-case mapping with format_datetime (the model's instance): the
+    "! keys upper-cased and in the order of ajson's node table (by name),
+    "! the same escaping, the same rendering of every kind - the test class
+    "! holds the two side by side for every kind.
+    "! Why: ajson's set( ) builds one node per cell (a path string, a
+    "! sorted-table INSERT, a mapper call, then the stringify walk) - the
+    "! whole cost of a bound table of a few thousand rows
+    METHODS attri_json_fast
+      IMPORTING
+        ir_ref        TYPE REF TO data
+      RETURNING
+        VALUE(result) TYPE string.
+
+    " the fast path's state over one main_json_stringify: the tokens set
+    " into the tree with the JSON each stands for and the path it was set
+    " at, and the uuid of the call every token carries (taken on the first
+    " one). lost: the tree will not write the token (json_fast_check)
+    TYPES:
+      BEGIN OF ty_s_fast,
+        token TYPE string,
+        json  TYPE string,
+        path  TYPE string,
+        lost  TYPE abap_bool,
+      END OF ty_s_fast.
+    TYPES:
+      BEGIN OF ty_s_fast_state,
+        uuid    TYPE string,
+        t_token TYPE STANDARD TABLE OF ty_s_fast WITH EMPTY KEY,
+      END OF ty_s_fast_state.
+
+    "! the omit_initial branch of main_json_stringify - an attribute with
+    "! a filter (_bind( omit_initial* )), through the shared scratch
+    "! instance ci_default
+    METHODS json_custom_set
+      IMPORTING
+        ir_attri   TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri
+        ir_ref     TYPE REF TO data
+        io_result  TYPE REF TO z2ui5_if_ui5_ajs
+      CHANGING
+        ci_default TYPE REF TO z2ui5_if_ui5_ajs
+        cs_fast    TYPE ty_s_fast_state
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    "! may the attribute travel as a token (json_fast_set, json_ns_set): a
+    "! table or a structure, under a client name without an empty segment
+    METHODS check_json_token_path
+      IMPORTING
+        ir_attri      TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! a bound table or structure through the fast path: when the value
+    "! takes it, its JSON is kept on cs_fast and a token set into the tree
+    "! under the attribute's path - ev_taken then, abap_false when the
+    "! caller has to set the value the general way. Only for an attribute
+    "! check_json_token_path admits
+    METHODS json_fast_set
+      IMPORTING
+        ir_ref    TYPE REF TO data
+        ir_attri  TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri
+        io_result TYPE REF TO z2ui5_if_ui5_ajs
+      EXPORTING
+        ev_taken  TYPE abap_bool
+      CHANGING
+        cs_fast   TYPE ty_s_fast_state
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    "! iv_json kept on cs_fast and a token standing for it set into the
+    "! tree at iv_path - spliced in by json_fast_splice once the tree is
+    "! text. The one registration of the fast path and the namespaced road
+    METHODS json_fast_token
+      IMPORTING
+        iv_json   TYPE string
+        iv_path   TYPE string
+        io_result TYPE REF TO z2ui5_if_ui5_ajs
+      CHANGING
+        cs_fast   TYPE ty_s_fast_state
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    "! A bound table or structure whose type names a component with a
+    "! namespace (`/ABC/FIELD`, rtti_check_namespaced) and that the fast
+    "! path did not take - a deep row: written through ajson into a tree of
+    "! its own and rendered by json_ns_text, the namespace a level of its
+    "! own (`"ABC":{"FIELD":...}`), then registered as a token. ev_taken
+    "! abap_false for every other value: the caller sets it as before. Only
+    "! for an attribute check_json_token_path admits
+    METHODS json_ns_set
+      IMPORTING
+        ir_ref    TYPE REF TO data
+        ir_attri  TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri
+        io_result TYPE REF TO z2ui5_if_ui5_ajs
+      EXPORTING
+        ev_taken  TYPE abap_bool
+      CHANGING
+        cs_fast   TYPE ty_s_fast_state
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    "! The JSON text of an ajson tree - what its stringify( ) writes, byte
+    "! for byte - with every member named `/ABC/FIELD` moved into an object
+    "! `ABC` as its member `FIELD`. The members of one namespace share that
+    "! object; a member named `ABC` itself next to them is left out (the
+    "! namespace object takes its place - two keys of one name are no
+    "! document). Why: a row template binds RELATIVE to its row, and
+    "! `{/ABC/FIELD}` is an ABSOLUTE path in UI5 - `{ABC/FIELD}` is the one
+    "! a row can carry, and it resolves only when the namespace is a level
+    "! of the row (z2ui5_cl_ui5_view_builder=>component_path)
+    CLASS-METHODS json_ns_text
+      IMPORTING
+        it_tree       TYPE z2ui5_if_ui5_ajs_types=>ty_nodes_ts
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! one node of json_ns_text, its text appended to ct_buffer
+    CLASS-METHODS json_ns_node
+      IMPORTING
+        it_tree   TYPE z2ui5_if_ui5_ajs_types=>ty_nodes_ts
+        is_node   TYPE z2ui5_if_ui5_ajs_types=>ty_node
+      CHANGING
+        ct_buffer TYPE string_table.
+
+    "! the members of one object of json_ns_text, the namespaced ones
+    "! grouped - see there
+    CLASS-METHODS json_ns_object
+      IMPORTING
+        it_tree   TYPE z2ui5_if_ui5_ajs_types=>ty_nodes_ts
+        iv_path   TYPE string
+      CHANGING
+        ct_buffer TYPE string_table.
+
+    " one member of an object whose names may carry a namespace - a node
+    " of json_ns_text (node) or a column of a row of the fast path (name,
+    " json_kind): key is the member of the object (the namespace for a
+    " namespaced name, the name for every other one), sub the member of
+    " the namespace object (empty for a plain name)
+    TYPES:
+      BEGIN OF ty_s_ns_member,
+        key       TYPE string,
+        sub       TYPE string,
+        name      TYPE string,
+        json_kind TYPE z2ui5_cl_ui5_util_context=>ty_s_flat_comp-json_kind,
+        node      TYPE z2ui5_if_ui5_ajs_types=>ty_node,
+      END OF ty_s_ns_member.
+    TYPES ty_t_ns_member TYPE STANDARD TABLE OF ty_s_ns_member WITH EMPTY KEY.
+
+    "! the members of the object whose children sit at iv_path, in the
+    "! order json_ns_object writes them
+    CLASS-METHODS json_ns_object_members
+      IMPORTING
+        it_tree       TYPE z2ui5_if_ui5_ajs_types=>ty_nodes_ts
+        iv_path       TYPE string
+      RETURNING
+        VALUE(result) TYPE ty_t_ns_member.
+
+    "! a member named iv_name: key and sub split by ns_split
+    CLASS-METHODS ns_member
+      IMPORTING
+        iv_name       TYPE string
+      RETURNING
+        VALUE(result) TYPE ty_s_ns_member.
+
+    "! members in the order ajson writes the grouped object: unchanged when
+    "! no name carries a namespace; otherwise a member named like a
+    "! namespace of its neighbours gives way to the namespace object (two
+    "! keys of one name are no document) and the rest is sorted by key and
+    "! sub, so a namespace's members follow each other
+    CLASS-METHODS ns_members_order
+      CHANGING
+        ct_member TYPE ty_t_ns_member.
+
+    "! every token the tree will not write marked lost - see the body
+    METHODS json_fast_check
+      IMPORTING
+        io_result TYPE REF TO z2ui5_if_ui5_ajs
+      CHANGING
+        cs_fast   TYPE ty_s_fast_state
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    "! every token's quoted text in the stringified tree replaced by its
+    "! JSON - by offset, see json_fast_set
+    CLASS-METHODS json_fast_splice
+      IMPORTING
+        is_fast TYPE ty_s_fast_state
+      CHANGING
+        cv_json TYPE string.
+
+    "! one elementary cell as JSON text - the rendering ajson writes for
+    "! Whether the text of a number has more significant digits than the 15
+    "! a double keeps - what a browser's JSON.parse makes of it
+    CLASS-METHODS json_number_lossy
+      IMPORTING
+        iv_text       TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! json_quote_lossy for one bound attribute written at iv_path of
+    "! io_json, asked by its type first
+    METHODS json_quote_lossy_attri
+      IMPORTING
+        io_json  TYPE REF TO z2ui5_if_ui5_ajs
+        iv_path  TYPE string
+        ir_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri
+        ir_ref   TYPE REF TO data
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    "! Every number node at and below iv_path of io_json whose digits a
+    "! double would round (json_number_lossy), turned into a string node -
+    "! ir_ref is the data object the node was written from, which tells a
+    "! float (never quoted) from a wide number
+    METHODS json_quote_lossy
+      IMPORTING
+        io_json TYPE REF TO z2ui5_if_ui5_ajs
+        iv_path TYPE string
+        ir_ref  TYPE REF TO data
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    "! the json_kind of its column (see json_row)
+    CLASS-METHODS json_cell
+      IMPORTING
+        iv_cell       TYPE any
+        iv_kind       TYPE z2ui5_cl_ui5_util_context=>ty_s_flat_comp-json_kind
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! the members of a row in the order ajson writes its object - it_comp
+    "! sorted by name, with namespaced columns grouped (json_ns_text)
+    CLASS-METHODS json_ns_members
+      IMPORTING
+        it_comp       TYPE z2ui5_cl_ui5_util_context=>ty_t_flat_comp
+      RETURNING
+        VALUE(result) TYPE ty_t_ns_member.
+
+    "! one row as a JSON object, the namespaced columns grouped
+    "! (json_ns_members)
+    CLASS-METHODS json_row
+      IMPORTING
+        is_row        TYPE any
+        it_member     TYPE ty_t_ns_member
+      RETURNING
+        VALUE(result) TYPE string.
+
+    " _bind( json = abap_true ): the string spliced in as a JSON node
+    METHODS json_bind_set
+      IMPORTING
+        io_result TYPE REF TO z2ui5_if_ui5_ajs
+        iv_path   TYPE string
+        iv_json   TYPE any
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    "! the state of a window_bind_tab( ) table next to its rows, under
+    "! /__WINDOW/&lt;NAME&gt; of io_result: the total the app reported, the
+    "! rows it loaded, the size of a page and the app event that loads more
+    METHODS window_meta
+      IMPORTING
+        ir_attri  TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri
+        ir_ref    TYPE REF TO data
+        io_result TYPE REF TO z2ui5_if_ui5_ajs
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+CLASS z2ui5_cl_ui5_srv_model_out IMPLEMENTATION.
+
+  METHOD constructor.
+
+    mo_model = model.
+    mt_attri = model->mt_attri.
+
+  ENDMETHOD.
+
+  METHOD main_snapshot.
+
+    FIELD-SYMBOLS <val>  TYPE any.
+    FIELD-SYMBOLS <copy> TYPE any.
+
+    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri) "#EC CI_SORTSEQ
+         WHERE bind = abap_true
+               AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
+               AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
+
+      TRY.
+          DATA(lr_ref) = mo_model->attri_get_val_ref( lr_attri->name ).
+        CATCH cx_root.
+          CONTINUE.
+      ENDTRY.
+
+      ASSIGN lr_ref->* TO <val>.
+      DATA lr_copy TYPE REF TO data.
+      CREATE DATA lr_copy LIKE <val>.
+      ASSIGN lr_copy->* TO <copy>.
+      <copy> = <val>.
+      INSERT VALUE #( name   = lr_attri->name
+                      o_data = lr_copy ) INTO TABLE result.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD main_snapshot_changed.
+
+    FIELD-SYMBOLS <val>  TYPE any.
+    FIELD-SYMBOLS <copy> TYPE any.
+
+    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri) "#EC CI_SORTSEQ
+         WHERE bind = abap_true
+               AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
+               AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
+
+      " resolved first: a row whose path does not resolve has no value -
+      " main_snapshot leaves it out, and asking the snapshot about it first
+      " would read as "bound anew" and push the whole model on every roundtrip
+      TRY.
+          DATA(lr_ref) = mo_model->attri_get_val_ref( lr_attri->name ).
+        CATCH cx_root.
+          CONTINUE.
+      ENDTRY.
+
+      " bound by this main( ): the client holds no value for it yet
+      READ TABLE snapshot REFERENCE INTO DATA(lr_snap) WITH TABLE KEY name = lr_attri->name.
+      IF sy-subrc <> 0.
+        result = abap_true.
+        RETURN.
+      ENDIF.
+
+      ASSIGN lr_ref->* TO <val>.
+      ASSIGN lr_snap->o_data->* TO <copy>.
+      IF <val> <> <copy>.
+        result = abap_true.
+        RETURN.
+      ENDIF.
+
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD main_json_stringify.
+    TRY.
+
+        " the result instance itself carries the upper-case mapping, so the
+        " common path below can convert an attribute straight into it - one
+        " ABAP->node conversion instead of a conversion into a scratch
+        " instance plus a node-by-node copy with per-node path rebasing
+        " (lcl_abap_to_json=>convert_ajson). Component names come out the
+        " same either way; the path leaf (name_client) is upper case by
+        " construction (attribute names come from RTTI), so the mapping is
+        " a no-op on it
+        DATA(li_ajson_result) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>create_empty(
+                                       ii_custom_mapping = z2ui5_cl_ui5_util_json_fl=>mapper_upper( ) ) ).
+        " the scratch instance for a filtered attribute - created when the
+        " first such attribute asks for it
+        DATA li_ajson_default TYPE REF TO z2ui5_if_ui5_ajs.
+
+        " the fast path (json_fast_set): a bound table of flat rows is
+        " written as text directly and spliced into the stringified tree
+        " afterwards - its tokens and their JSON live here
+        DATA ls_fast TYPE ty_s_fast_state.
+
+        LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri) "#EC CI_SORTSEQ
+             WHERE bind = abap_true
+                   AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
+                   AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
+
+          TRY.
+              DATA(lr_ref) = mo_model->attri_get_val_ref( lr_attri->name ).
+            CATCH cx_root.
+              CONTINUE.
+          ENDTRY.
+
+          ASSIGN lr_ref->* TO FIELD-SYMBOL(<val>).
+
+          " _bind( json = abap_true ): the ABAP string already CONTAINS JSON, so
+          " it is parsed and spliced in as a node. Serialized as a value it
+          " would arrive quoted, which is a different thing for a control
+          " property that must receive an OBJECT - and no typed ABAP value can
+          " be that object (a sap.ui.integration Card manifest has keys like
+          " `sap.app`, which are not valid ABAP field names). The parse also
+          " decides the failure mode: an unparseable string raises here instead
+          " of emitting broken JSON the frontend would choke on. No mapper runs
+          " over it - the keys are the payload's own and must survive verbatim
+          " (an ajson value is copied node for node, the result's mapping does
+          " not touch it)
+          IF lr_attri->check_json = abap_true.
+            json_bind_set( io_result = li_ajson_result
+                           iv_path   = lr_attri->name_client
+                           iv_json   = <val> ).
+            CONTINUE.
+          ENDIF.
+
+          " a filter is attached to an ajson INSTANCE, so an attribute bound
+          " with omit_initial keeps the scratch-instance detour the direct set
+          " cannot express: convert into the scratch, filter, copy into the
+          " result. The filter is always the framework's own - _bind( )
+          " takes no app-supplied mapper or filter
+          IF lr_attri->custom_filter IS BOUND.
+            json_custom_set( EXPORTING ir_attri   = lr_attri
+                                       ir_ref     = lr_ref
+                                       io_result  = li_ajson_result
+                             CHANGING  ci_default = li_ajson_default
+                                       cs_fast    = ls_fast ).
+            CONTINUE.
+          ENDIF.
+
+          " window_bind_tab( ): the rows the app loaded, and the window's
+          " state next to them
+          IF lr_attri->window_size > 0.
+            window_meta( ir_attri  = lr_attri
+                         ir_ref    = lr_ref
+                         io_result = li_ajson_result ).
+          ENDIF.
+
+          " the two token roads - the fast path, then the namespaced one
+          IF check_json_token_path( lr_attri ) = abap_true.
+            json_fast_set( EXPORTING ir_ref    = lr_ref
+                                     ir_attri  = lr_attri
+                                     io_result = li_ajson_result
+                           IMPORTING ev_taken  = DATA(lv_taken)
+                           CHANGING  cs_fast   = ls_fast ).
+            IF lv_taken = abap_true.
+              CONTINUE.
+            ENDIF.
+
+            json_ns_set( EXPORTING ir_ref    = lr_ref
+                                   ir_attri  = lr_attri
+                                   io_result = li_ajson_result
+                         IMPORTING ev_taken  = lv_taken
+                         CHANGING  cs_fast   = ls_fast ).
+            IF lv_taken = abap_true.
+              CONTINUE.
+            ENDIF.
+          ENDIF.
+
+          li_ajson_result->set( iv_ignore_empty = abap_false
+                             iv_path            = lr_attri->name_client
+                             iv_val             = <val> ).
+          json_quote_lossy_attri( io_json  = li_ajson_result
+                                  iv_path  = lr_attri->name_client
+                                  ir_attri = lr_attri
+                                  ir_ref   = lr_ref ).
+        ENDLOOP.
+
+        json_fast_check( EXPORTING io_result = li_ajson_result
+                         CHANGING  cs_fast   = ls_fast ).
+
+        result = li_ajson_result->stringify( ).
+        IF result IS INITIAL.
+          result = `{}`.
+        ENDIF.
+
+        json_fast_splice( EXPORTING is_fast = ls_fast
+                          CHANGING  cv_json = result ).
+
+      CATCH cx_root INTO DATA(x).
+        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+          EXPORTING
+            val = x.
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD json_custom_set.
+
+    IF ci_default IS NOT BOUND.
+      ci_default = z2ui5_cl_ui5_ajs=>create_empty(
+                       ii_custom_mapping = z2ui5_cl_ui5_util_json_fl=>mapper_upper( ) ).
+    ENDIF.
+    DATA(ajson) = ci_default.
+
+    FIELD-SYMBOLS <val> TYPE any.
+    ASSIGN ir_ref->* TO <val>.
+    ajson->set( iv_ignore_empty = abap_false
+                iv_path         = `/`
+                iv_val          = <val> ).
+
+    ajson = ajson->filter( ir_attri->custom_filter ).
+
+    " the filter keeps the upper-case names, so a namespaced component is
+    " grouped like on every other road (json_ns_text)
+    IF find( val = ir_attri->name_client
+             sub = `//` ) < 0
+        AND z2ui5_cl_ui5_util_context=>rtti_check_namespaced( ir_ref ) = abap_true.
+      json_fast_token( EXPORTING iv_json   = json_ns_text( ajson->mt_json_tree )
+                                 iv_path   = ir_attri->name_client
+                                 io_result = io_result
+                       CHANGING  cs_fast   = cs_fast ).
+      RETURN.
+    ENDIF.
+
+    io_result->set( iv_path = ir_attri->name_client
+                    iv_val  = ajson ).
+
+  ENDMETHOD.
+
+  METHOD check_json_token_path.
+
+    " a path with an empty segment (`/MS_ROW//ABC/FIELD`, the client name
+    " a namespaced component had before z2ui5_cl_ui5_srv_bind=>get_client_name
+    " collapsed it - a draft of a session started then still carries it):
+    " ajson creates the parents segment by segment but files the node under
+    " the path as written, which no parent walks, so a token there never
+    " reaches the document. The general road writes what it always wrote
+    IF find( val = ir_attri->name_client
+             sub = `//` ) >= 0.
+      RETURN.
+    ENDIF.
+    CASE ir_attri->type_kind.
+      WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table
+          OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
+          OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
+        result = abap_true.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD json_fast_set.
+
+    ev_taken = abap_false.
+    DATA(lv_json) = attri_json_fast( ir_ref ).
+    IF lv_json IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    json_fast_token( EXPORTING iv_json   = lv_json
+                               iv_path   = ir_attri->name_client
+                               io_result = io_result
+                     CHANGING  cs_fast   = cs_fast ).
+    ev_taken = abap_true.
+
+  ENDMETHOD.
+
+  METHOD json_fast_token.
+
+    " The tree keeps deciding the shape of the document - the order of the
+    " keys, a dissolved structure's nesting (/MS/T is an object MS around
+    " T) - so the attribute goes into it as a string node holding a token
+    " nobody else can hold (a uuid of this call plus a counter), and the
+    " token's quoted text is replaced by the JSON once the tree is text
+    " (json_fast_splice)
+    IF cs_fast-uuid IS INITIAL.
+      cs_fast-uuid = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
+    ENDIF.
+    DATA(ls_token) = VALUE ty_s_fast( token = |z2ui5-fast-{ cs_fast-uuid }-{ lines( cs_fast-t_token ) + 1 }|
+                                      json  = iv_json
+                                      path  = iv_path ).
+    INSERT ls_token INTO TABLE cs_fast-t_token.
+    io_result->set( iv_path = iv_path
+                    iv_val  = ls_token-token ).
+
+  ENDMETHOD.
+
+  METHOD json_ns_set.
+
+    ev_taken = abap_false.
+    " the common value has no namespaced component anywhere and is set
+    " into the result directly - the scratch tree below
+    " is only paid for the value that needs it
+    IF z2ui5_cl_ui5_util_context=>rtti_check_namespaced( ir_ref ) = abap_false.
+      RETURN.
+    ENDIF.
+
+    FIELD-SYMBOLS <val> TYPE any.
+    ASSIGN ir_ref->* TO <val>.
+    " the scratch is the result's twin - the same mapping, the same
+    " options - so every node is the one the result would have held
+    DATA(li_scratch) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>create_empty(
+                                                ii_custom_mapping = z2ui5_cl_ui5_util_json_fl=>mapper_upper( ) ) ).
+    li_scratch->set( iv_ignore_empty = abap_false
+                     iv_path         = `/`
+                     iv_val          = <val> ).
+    json_quote_lossy_attri( io_json  = li_scratch
+                            iv_path  = ``
+                            ir_attri = ir_attri
+                            ir_ref   = ir_ref ).
+    json_fast_token( EXPORTING iv_json   = json_ns_text( li_scratch->mt_json_tree )
+                               iv_path   = ir_attri->name_client
+                               io_result = io_result
+                     CHANGING  cs_fast   = cs_fast ).
+    ev_taken = abap_true.
+
+  ENDMETHOD.
+
+  METHOD json_ns_text.
+
+    DATA lt_buffer TYPE string_table.
+    READ TABLE it_tree INTO DATA(ls_root) WITH TABLE KEY path = `` name = ``.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+    json_ns_node( EXPORTING it_tree   = it_tree
+                            is_node   = ls_root
+                  CHANGING  ct_buffer = lt_buffer ).
+    result = concat_lines_of( lt_buffer ).
+
+  ENDMETHOD.
+
+  METHOD json_ns_node.
+
+    " ajson's own serializer, compact (lcl_json_serializer): an array by
+    " index, an object by name, a string escaped as the fast path escapes
+    " it (json_row - the same bytes as ajson's escape_string)
+    CASE is_node-type.
+      WHEN z2ui5_if_ui5_ajs_types=>node_type-array.
+        INSERT `[` INTO TABLE ct_buffer.
+        DATA(lv_path) = is_node-path && is_node-name && `/`.
+        DATA(lv_first) = abap_true.
+        LOOP AT it_tree INTO DATA(ls_item) USING KEY array_index WHERE path = lv_path.
+          IF lv_first = abap_false.
+            INSERT `,` INTO TABLE ct_buffer.
+          ENDIF.
+          lv_first = abap_false.
+          json_ns_node( EXPORTING it_tree   = it_tree
+                                  is_node   = ls_item
+                        CHANGING  ct_buffer = ct_buffer ).
+        ENDLOOP.
+        INSERT `]` INTO TABLE ct_buffer.
+      WHEN z2ui5_if_ui5_ajs_types=>node_type-object.
+        INSERT `{` INTO TABLE ct_buffer.
+        json_ns_object( EXPORTING it_tree   = it_tree
+                                  iv_path   = is_node-path && is_node-name && `/`
+                        CHANGING  ct_buffer = ct_buffer ).
+        INSERT `}` INTO TABLE ct_buffer.
+      WHEN z2ui5_if_ui5_ajs_types=>node_type-string.
+        INSERT |"{ z2ui5_cl_ui5_util_context=>c_escape_json( is_node-value ) }"| INTO TABLE ct_buffer.
+      WHEN z2ui5_if_ui5_ajs_types=>node_type-null.
+        INSERT `null` INTO TABLE ct_buffer.
+      WHEN OTHERS.
+        " number and boolean: the text as ajson holds it
+        INSERT is_node-value INTO TABLE ct_buffer.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD json_ns_object.
+
+    DATA lv_group TYPE string.
+    DATA lv_first TYPE abap_bool VALUE abap_true.
+
+    DATA(lt_member) = json_ns_object_members( it_tree = it_tree
+                                              iv_path = iv_path ).
+    LOOP AT lt_member REFERENCE INTO DATA(lr_member).
+      " the members are sorted by key and sub, so a namespace's members
+      " follow each other and its object closes at the first other key
+      IF lv_group IS NOT INITIAL AND lr_member->key <> lv_group.
+        INSERT `}` INTO TABLE ct_buffer.
+        CLEAR lv_group.
+      ENDIF.
+      IF lv_first = abap_false.
+        INSERT `,` INTO TABLE ct_buffer.
+      ENDIF.
+      lv_first = abap_false.
+      IF lr_member->sub IS INITIAL.
+        INSERT |"{ lr_member->key }":| INTO TABLE ct_buffer.
+      ELSEIF lr_member->key = lv_group.
+        INSERT |"{ lr_member->sub }":| INTO TABLE ct_buffer.
+      ELSE.
+        lv_group = lr_member->key.
+        INSERT |"{ lr_member->key }":\{"{ lr_member->sub }":| INTO TABLE ct_buffer.
+      ENDIF.
+      json_ns_node( EXPORTING it_tree   = it_tree
+                              is_node   = lr_member->node
+                    CHANGING  ct_buffer = ct_buffer ).
+    ENDLOOP.
+    IF lv_group IS NOT INITIAL.
+      INSERT `}` INTO TABLE ct_buffer.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD json_ns_object_members.
+
+    " the members as ajson orders them - by name, the primary key - with a
+    " namespaced one filed under its namespace
+    LOOP AT it_tree INTO DATA(ls_node) WHERE path = iv_path. "#EC CI_SORTSEQ
+      DATA(ls_member) = ns_member( ls_node-name ).
+      ls_member-node = ls_node.
+      INSERT ls_member INTO TABLE result.
+    ENDLOOP.
+    ns_members_order( CHANGING ct_member = result ).
+
+  ENDMETHOD.
+
+  METHOD ns_member.
+
+    z2ui5_cl_ui5_srv_model=>ns_split( EXPORTING iv_name = iv_name
+              IMPORTING ev_ns                           = DATA(lv_ns)
+                        ev_field                        = DATA(lv_field) ).
+    result-name = iv_name.
+    IF lv_ns IS INITIAL.
+      result-key = iv_name.
+    ELSE.
+      result-key = lv_ns.
+      result-sub = lv_field.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD ns_members_order.
+
+    DATA lt_ns TYPE string_table.
+
+    LOOP AT ct_member REFERENCE INTO DATA(lr_member) WHERE sub IS NOT INITIAL. "#EC CI_SORTSEQ
+      INSERT lr_member->key INTO TABLE lt_ns.
+    ENDLOOP.
+    IF lt_ns IS INITIAL.
+      RETURN.
+    ENDIF.
+    LOOP AT lt_ns INTO DATA(lv_ns).
+      DELETE ct_member WHERE key = lv_ns AND sub IS INITIAL. "#EC CI_SORTSEQ
+    ENDLOOP.
+    SORT ct_member BY key sub.
+
+  ENDMETHOD.
+
+  METHOD json_fast_check.
+
+    " A token is in the document when its node is still there and every
+    " node above it is an object or an array the stringify walks into. It
+    " is not when a LATER attribute of the loop was set at the same path or
+    " above it - two attributes whose client names meet (a field `ABC` next
+    " to a namespaced `/ABC/FIELD` of the same row, both below
+    " `/MS_ROW/ABC`): the later set replaced the subtree, token and all.
+    " The general road loses that value exactly the same way, so the token
+    " is marked lost and the document is what the tree alone writes - not
+    " the internal error, which stays for a token the tree should have
+    " written and did not (json_fast_splice)
+    DATA lt_segment TYPE string_table.
+    DATA lv_path    TYPE string.
+
+    LOOP AT cs_fast-t_token REFERENCE INTO DATA(lr_fast).
+      IF io_result->get_string( lr_fast->path ) <> lr_fast->token.
+        lr_fast->lost = abap_true.
+        CONTINUE.
+      ENDIF.
+      SPLIT lr_fast->path AT `/` INTO TABLE lt_segment.
+      DELETE lt_segment WHERE table_line IS INITIAL.
+      " the parents only - the last segment is the token's own node
+      DATA(lv_last) = lines( lt_segment ).
+      DELETE lt_segment INDEX lv_last.
+      CLEAR lv_path.
+      LOOP AT lt_segment INTO DATA(lv_segment).
+        lv_path = |{ lv_path }/{ lv_segment }|.
+        DATA(lv_type) = io_result->get_node_type( lv_path ).
+        IF lv_type <> z2ui5_if_ui5_ajs_types=>node_type-object
+            AND lv_type <> z2ui5_if_ui5_ajs_types=>node_type-array.
+          lr_fast->lost = abap_true.
+          EXIT.
+        ENDIF.
+      ENDLOOP.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD json_fast_splice.
+
+    " ONE pass over the document: every token is located from where the
+    " previous one ended, the text between them and the JSON each stands for
+    " are collected, and the document is built by one concatenation. It used
+    " to be one find( ) from offset 0 and one rebuilt copy of the WHOLE
+    " model per token - a view of ten bound tables copied its model ten
+    " times, each search running over the rows spliced in before it.
+    " The scan looks for what every token of this call starts with (the
+    " quote and the uuid) and reads the token's number behind it, so it
+    " does not depend on the tree writing the tokens in the order they were
+    " set: the tree sorts by path, the tokens are numbered in the order of
+    " the attribute table. The text already spliced in is never searched
+    " again, so a bound value that happens to look like a token stays a
+    " value.
+    " By offset, not with replace( ): the transpiled runtime reads a `$` in
+    " a replacement text as a pattern (abap-check, section 4), and a bound
+    " value may well carry one
+    IF is_fast-t_token IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    DATA lt_piece TYPE string_table.
+    FIELD-SYMBOLS <fast> TYPE ty_s_fast.
+    DATA lt_used  TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line.
+    DATA lv_index TYPE i.
+    DATA(lv_start) = |"z2ui5-fast-{ is_fast-uuid }-|.
+    DATA(lv_start_len) = strlen( lv_start ).
+    DATA(lv_pos) = 0.
+    DATA(lv_found) = 0.
+
+    DO.
+      DATA(lv_off) = find( val = cv_json
+                           sub = lv_start
+                           off = lv_pos ).
+      IF lv_off < 0.
+        EXIT.
+      ENDIF.
+      DATA(lv_num_off) = lv_off + lv_start_len.
+      DATA(lv_end) = find( val = cv_json
+                           sub = `"`
+                           off = lv_num_off ).
+      IF lv_end < 0.
+        EXIT.
+      ENDIF.
+      " the number is the token's line in t_token (json_fast_set) - the
+      " characters are this call's own, so the conversion cannot fail on
+      " anything an app bound
+      lv_index = substring( val = cv_json
+                            off = lv_num_off
+                            len = lv_end - lv_num_off ).
+      UNASSIGN <fast>.
+      ASSIGN is_fast-t_token[ lv_index ] TO <fast>.
+      IF <fast> IS NOT ASSIGNED.
+        EXIT.
+      ENDIF.
+      " a token json_fast_check found unreachable, in the document after
+      " all - the check and the tree disagree, counted as lost below
+      IF <fast>-lost = abap_true.
+        lv_found = -1.
+        EXIT.
+      ENDIF.
+      INSERT lv_index INTO TABLE lt_used.
+      IF sy-subrc <> 0.
+        " the same token a second time - counted as lost below
+        lv_found = -1.
+        EXIT.
+      ENDIF.
+      " never empty: a token is a member's value, so the document has at
+      " least `{"NAME":` before the first one and `,"NAME":` between two
+      INSERT substring( val = cv_json
+                        off = lv_pos
+                        len = lv_off - lv_pos ) INTO TABLE lt_piece.
+      INSERT <fast>-json INTO TABLE lt_piece.
+      lv_pos = lv_end + 1.
+      lv_found = lv_found + 1.
+    ENDDO.
+
+    " every token exactly once - a token the tree did not write, or wrote
+    " twice, is a document with a table missing, and that must be loud.
+    " Not counted: the tokens json_fast_check marked lost - a later
+    " attribute replaced them, as it replaces the general road's value
+    DATA(lv_expected) = 0.
+    LOOP AT is_fast-t_token TRANSPORTING NO FIELDS WHERE lost = abap_false. "#EC CI_SORTSEQ
+      lv_expected = lv_expected + 1.
+    ENDLOOP.
+    IF lv_expected <> lv_found.
+      RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+        EXPORTING
+          val = `MODEL_FAST_PATH_TOKEN_LOST - internal error while serializing a bound table: a cell placeholder is ` &&
+                `missing from the document. This is a framework defect, not an app error - please report it`.
+    ENDIF.
+
+    " what follows the last token - at least the closing brace
+    INSERT substring( val = cv_json
+                      off = lv_pos ) INTO TABLE lt_piece.
+    cv_json = concat_lines_of( lt_piece ).
+
+  ENDMETHOD.
+
+  METHOD attri_json_fast.
+
+    FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <row> TYPE any.
+
+    DATA(lt_comp) = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( ir_ref ).
+    IF lines( lt_comp ) = 0.
+      RETURN.
+    ENDIF.
+    " ajson writes an object's members in the order of its node table,
+    " whose key is the name - the component order of the structure does
+    " not show in the text
+    SORT lt_comp BY name.
+    " a column with a namespace (`/ABC/FIELD`) is written below an object
+    " of its namespace, as json_ns_text writes it on the general road - so
+    " a row template can bind it relatively. Every other row keeps the
+    " text it always had
+    DATA(lt_member) = json_ns_members( lt_comp ).
+
+    IF z2ui5_cl_ui5_util_context=>rtti_check_table_standard( ir_ref ) = abap_false.
+      " the flat structure itself
+      ASSIGN ir_ref->* TO <row>.
+      result = json_row( is_row    = <row>
+                         it_member = lt_member ).
+      RETURN.
+    ENDIF.
+
+    " decided by RTTI first: ASSIGN to a typed field symbol dumps on a
+    " system when the kinds differ (abap-check, section 5)
+    ASSIGN ir_ref->* TO <tab>.
+    DATA lt_row TYPE string_table.
+    LOOP AT <tab> ASSIGNING <row>.
+      INSERT json_row( is_row    = <row>
+                       it_member = lt_member ) INTO TABLE lt_row.
+    ENDLOOP.
+    result = `[` && concat_lines_of( table = lt_row
+                                     sep   = `,` ) && `]`.
+
+  ENDMETHOD.
+
+  METHOD json_cell.
+
+    " the one rendering ajson uses for every elementary value: the string
+    " template, which decides the sign, the decimals and the exponent by
+    " the type of the cell - and the raw digits of a date or a time,
+    " which ajson's format_date / format_time (the model's instance is
+    " created with format_datetime) write as ISO text, empty when initial
+    result = |{ iv_cell }|.
+    CASE iv_kind.
+      WHEN `S`.
+        result = |"{ z2ui5_cl_ui5_util_context=>c_escape_json( result ) }"|.
+      WHEN `D`.
+        result = COND #( WHEN iv_cell IS INITIAL THEN `""`
+                         ELSE |"{ result(4) }-{ result+4(2) }-{ result+6(2) }"| ).
+      WHEN `T`.
+        result = COND #( WHEN iv_cell IS INITIAL THEN `""`
+                         ELSE |"{ result(2) }:{ result+2(2) }:{ result+4(2) }"| ).
+      WHEN `B`.
+        result = COND #( WHEN iv_cell IS NOT INITIAL THEN `true` ELSE `false` ).
+      WHEN `U`.
+        " a packed field typed timestamp or timestampl: ajson's
+        " format_timestamp / format_timestampl, an ISO instant in UTC -
+        " never empty, an initial one is 0000-00-00T00:00:00Z. Nothing
+        " to escape: digits and the punctuation of the format
+        result = |"{ z2ui5_cl_ui5_util_context=>time_get_iso_by_stamp( iv_cell ) }"|.
+      WHEN `L`.
+        result = |"{ z2ui5_cl_ui5_util_context=>time_get_iso_by_stampl( iv_cell ) }"|.
+      WHEN `P`.
+        " a wide number with more digits than a double keeps - see
+        " json_number_lossy. Digits, a sign and a point: nothing to escape
+        IF json_number_lossy( result ) = abap_true.
+          result = |"{ result }"|.
+        ENDIF.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD json_number_lossy.
+
+    " A browser parses a JSON number into a double, which keeps 15
+    " significant digits for sure - any decimal text of at most 15 comes
+    " back from JSON.stringify unchanged, a longer one is rounded: a
+    " TZNTSTMPL 20240115123045.1234567 comes back as 20240115123045.125, an
+    " int8 9007199254740993 as ...992. Undetected, such a number is rewritten
+    " with the next edit of any sibling field (an edit below an attribute
+    " sends it whole), with no trace. Counted on the digits alone: the sign, the
+    " point, an exponent and the zeros in front of the first and behind the
+    " last significant one carry no precision
+    IF strlen( iv_text ) <= 15.
+      RETURN.
+    ENDIF.
+    DATA(lv_digits) = to_upper( iv_text ).
+    DATA(lv_exp) = find( val = lv_digits
+                         sub = `E` ).
+    IF lv_exp >= 0.
+      lv_digits = substring( val = lv_digits
+                             len = lv_exp ).
+    ENDIF.
+    lv_digits = replace( val  = lv_digits
+                         sub  = `-`
+                         with = ``
+                         occ  = 0 ).
+    lv_digits = replace( val  = lv_digits
+                         sub  = `.`
+                         with = ``
+                         occ  = 0 ).
+    lv_digits = shift_left( val = lv_digits
+                            sub = `0` ).
+    lv_digits = shift_right( val = lv_digits
+                             sub = `0` ).
+    result = xsdbool( strlen( lv_digits ) > 15 ).
+
+  ENDMETHOD.
+
+  METHOD json_quote_lossy_attri.
+
+    " the general road and the namespaced one write a number as ajson
+    " does, unquoted - a wide one (rtti_check_wide_number) is quoted here
+    " when its digits need it (json_number_lossy), as json_cell quotes it on
+    " the fast road. The inbound reads the string losslessly (the cells by
+    " get_string, a whole value by to_abap( ), which assigns the text).
+    " Asked by the attribute's type kind first: a scalar is one keyed
+    " read, a structure or a table is walked only when its type holds a
+    " wide number at all - the common price is a packed of 8 bytes and
+    " never is one
+    CASE ir_attri->type_kind.
+      WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
+          OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2
+          OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
+        IF z2ui5_cl_ui5_util_context=>rtti_check_wide_numbers( ir_ref ) = abap_false.
+          RETURN.
+        ENDIF.
+      WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
+          OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
+        RETURN.
+    ENDCASE.
+    json_quote_lossy( io_json = io_json
+                      iv_path = iv_path
+                      ir_ref  = ir_ref ).
+
+  ENDMETHOD.
+
+  METHOD json_quote_lossy.
+
+    FIELD-SYMBOLS <val>  TYPE any.
+    FIELD-SYMBOLS <comp> TYPE any.
+    FIELD-SYMBOLS <tab>  TYPE ANY TABLE.
+    DATA lv_name TYPE string.
+    ASSIGN ir_ref->* TO <val>.
+
+    CASE io_json->get_node_type( iv_path ).
+
+      WHEN z2ui5_if_ui5_ajs_types=>node_type-number.
+        " the only number with that many digits that is no wide one is a
+        " float - a double already, it survives the browser as it is
+        IF z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> )
+            <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_float
+            AND json_number_lossy( io_json->get( iv_path ) ) = abap_true.
+          io_json->set_string( iv_path = iv_path
+                               iv_val  = io_json->get( iv_path ) ).
+        ENDIF.
+
+      WHEN z2ui5_if_ui5_ajs_types=>node_type-object.
+        " a structure - and not the target of a reference, which ajson
+        " writes in its place: references are not followed, like
+        " rtti_check_wide_numbers does not follow them
+        DATA(lv_kind) = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> ).
+        IF lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
+            AND lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
+          RETURN.
+        ENDIF.
+        DATA(lt_member) = io_json->members( iv_path ).
+        LOOP AT lt_member INTO DATA(lv_member).
+          " a member named with a namespace (`/ABC/FIELD`) is no path ajson
+          " can address - left as it is
+          lv_name = to_upper( lv_member ).
+          ASSIGN COMPONENT lv_name OF STRUCTURE <val> TO <comp>.
+          IF sy-subrc <> 0 OR find( val = lv_member
+                                    sub = `/` ) >= 0.
+            CONTINUE.
+          ENDIF.
+          json_quote_lossy( io_json = io_json
+                            iv_path = |{ iv_path }/{ lv_member }|
+                            ir_ref  = REF #( <comp> ) ).
+        ENDLOOP.
+
+      WHEN z2ui5_if_ui5_ajs_types=>node_type-array.
+        IF z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> )
+            <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
+          RETURN.
+        ENDIF.
+        " ajson numbers the items in the order the table is read, from 1
+        ASSIGN ir_ref->* TO <tab>.
+        LOOP AT <tab> ASSIGNING FIELD-SYMBOL(<row>).
+          json_quote_lossy( io_json = io_json
+                            iv_path = |{ iv_path }/{ sy-tabix }|
+                            ir_ref  = REF #( <row> ) ).
+        ENDLOOP.
+
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD json_ns_members.
+
+    LOOP AT it_comp REFERENCE INTO DATA(lr_comp).
+      DATA(ls_member) = ns_member( lr_comp->name ).
+      ls_member-json_kind = lr_comp->json_kind.
+      INSERT ls_member INTO TABLE result.
+    ENDLOOP.
+    " the rule of json_ns_object: a column named like a namespace of its
+    " neighbours gives way to the namespace object
+    ns_members_order( CHANGING ct_member = result ).
+
+  ENDMETHOD.
+
+  METHOD json_row.
+
+    FIELD-SYMBOLS <cell> TYPE any.
+    DATA lt_member TYPE string_table.
+    DATA lt_inner  TYPE string_table.
+    DATA lv_group  TYPE string.
+
+    LOOP AT it_member REFERENCE INTO DATA(lr_member).
+      ASSIGN COMPONENT lr_member->name OF STRUCTURE is_row TO <cell>.
+      IF sy-subrc <> 0.
+        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+          EXPORTING
+            val = |MODEL_FAST_PATH_COMPONENT_LOST - internal error while serializing a bound table: column | &&
+                  |'{ lr_member->name }' is missing from its own row. This is a framework defect, not an app error - please report it|.
+      ENDIF.
+      DATA(lv_text) = json_cell( iv_cell = <cell>
+                                 iv_kind = lr_member->json_kind ).
+      " the members are sorted by key and sub, so a namespace's columns
+      " follow each other and its object closes at the first other key
+      IF lv_group IS NOT INITIAL AND lr_member->key <> lv_group.
+        INSERT |"{ lv_group }":\{{ concat_lines_of( table = lt_inner
+                                                      sep = `,` ) }\}| INTO TABLE lt_member.
+        CLEAR: lv_group, lt_inner.
+      ENDIF.
+      IF lr_member->sub IS INITIAL.
+        INSERT |"{ lr_member->key }":{ lv_text }| INTO TABLE lt_member.
+      ELSE.
+        lv_group = lr_member->key.
+        INSERT |"{ lr_member->sub }":{ lv_text }| INTO TABLE lt_inner.
+      ENDIF.
+    ENDLOOP.
+    IF lv_group IS NOT INITIAL.
+      INSERT |"{ lv_group }":\{{ concat_lines_of( table = lt_inner
+                                                    sep = `,` ) }\}| INTO TABLE lt_member.
+    ENDIF.
+    result = `{` && concat_lines_of( table = lt_member
+                                     sep   = `,` ) && `}`.
+
+  ENDMETHOD.
+
+  METHOD json_bind_set.
+
+    " a string with no JSON in it YET - initial, or cleared - is no JSON at
+    " all and travels as null: refused like a broken one, it failed every
+    " roundtrip of the app (the snapshot before main( ) included) until the
+    " app filled it, a card manifest loaded later
+    " assigned first, not tested inline: a built-in in an IS INITIAL
+    " operand does not compile after the 7.02 downport (#2664)
+    DATA(lv_json) = condense( CONV string( iv_json ) ).
+    IF lv_json IS INITIAL.
+      io_result->set_null( iv_path ).
+      RETURN.
+    ENDIF.
+    io_result->set( iv_path = iv_path
+                    iv_val  = z2ui5_cl_ui5_ajs=>parse( iv_json ) ).
+
+  ENDMETHOD.
+
+  METHOD window_meta.
+
+    FIELD-SYMBOLS <tab> TYPE ANY TABLE.
+
+    DATA(lv_count) = 0.
+    IF z2ui5_cl_ui5_util_context=>rtti_check_table_standard( ir_ref ) = abap_true.
+      ASSIGN ir_ref->* TO <tab>.
+      lv_count = lines( <tab> ).
+    ENDIF.
+
+    " the total as the app holds it now - read from its attribute when it
+    " passed one, the value of the last render otherwise
+    DATA(lv_total) = ir_attri->window_total.
+    IF ir_attri->window_total_name IS NOT INITIAL.
+      TRY.
+          DATA(lr_total) = mo_model->attri_get_val_ref( ir_attri->window_total_name ).
+          ASSIGN lr_total->* TO FIELD-SYMBOL(<total>).
+          lv_total = <total>.
+        CATCH cx_root ##NO_HANDLER.
+      ENDTRY.
+    ENDIF.
+
+    DATA(lv_meta) = |/{ z2ui5_if_ui5_types=>cv_window_model_key }{ ir_attri->name_client }|.
+    io_result->set( iv_path = |{ lv_meta }/TOTAL|
+                    iv_val  = nmax( val1 = lv_total
+                                    val2 = lv_count ) ).
+    io_result->set( iv_path = |{ lv_meta }/COUNT|
+                    iv_val  = lv_count ).
+    io_result->set( iv_path = |{ lv_meta }/SIZE|
+                    iv_val  = ir_attri->window_size ).
+    io_result->set( iv_path = |{ lv_meta }/EVENT|
+                    iv_val  = ir_attri->window_event ).
+
+  ENDMETHOD.
+ENDCLASS.

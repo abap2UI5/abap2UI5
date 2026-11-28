@@ -308,7 +308,7 @@ break one of those four.
   An empty string assigned to a `d` (`t`) is the initial date (time) under
   `npm run unit`; on a system it is eight (six) blanks - not `IS INITIAL`,
   and ajson writes it back as `    -  -  ` (recorded in
-  `z2ui5_cl_ui5_srv_model=>delta_apply_scalar`, from a system). A text with
+  `z2ui5_cl_ui5_srv_model_in=>delta_apply_scalar`, from a system). A text with
   something other than digits assigned to an `n` keeps it in the runtime
   (`-5` into `n LENGTH 5` is `000-5`) and drops it on a system (`00005`).
   So a test that feeds such a text and expects it to come out initial or
@@ -464,3 +464,27 @@ break one of those four.
   backlog items `abaplint-downport-ref-optional` and
   `abaplint-downport-key-primary-key`; the downport's own lint catches (2),
   nothing catches (1).
+
+- **Two the split of `z2ui5_cl_ui5_srv_model` ran into (2026-11-28)**, when its
+  out, in and draft parts moved into classes of their own. (1) **A dynamic
+  name belongs to the class that executes it.** The draft restore assigns the
+  app's attributes with `ASSIGN (`MO_APP->` && path)`; moved to a class without
+  an attribute `MO_APP`, every ASSIGN failed, no reference was put back, and a
+  bound `REF TO data` string came out of the draft as `payl`. The bodies were
+  byte-identical to the originals, abaplint and `check_syntax` were green -
+  the name sits in a string. Before moving a method, grep it for `MO_APP->`,
+  `ME->` and every other attribute spelled inside a literal or template; the
+  new class needs that attribute under the same name. (2) **The transpiled
+  runtime resolves a dynamic attribute name against PUBLIC attributes only**:
+  it evaluates `this.<name>`, and a private attribute is a JS `#field`. So the
+  same ASSIGN against a PRIVATE `mo_app` works on a system and fails in `npm run
+  unit` - declare such an attribute `PUBLIC ... READ-ONLY`
+  (`z2ui5_cl_ui5_srv_model_db=>mo_app`). Gate: the unit suite caught both
+  (`ltcl_stored_rows->model_json_identical` of the serializer); a script could
+  not tell which literal is a dynamic name.
+
+- **`NEW a( NEW b( p = x ) )` breaks the 702 downport**: the downported
+  `CREATE OBJECT` hands the inner constructor's parameters to the outer one
+  (`constructor parameter "ATTRI" does not exist`, found 2026-11-28 in the
+  serializer's tests). Create the inner object into a variable first. The
+  downport's own lint reports it; `npm run check` does not.

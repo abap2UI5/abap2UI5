@@ -1,3 +1,7 @@
+CLASS ltcl_test_http_handler DEFINITION DEFERRED.
+CLASS ltcl_test_http_response DEFINITION DEFERRED.
+CLASS z2ui5_cl_ui5_http_handler DEFINITION LOCAL FRIENDS ltcl_test_http_handler ltcl_test_http_response.
+
 CLASS ltcl_test_http_handler DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION LONG.
 
@@ -90,11 +94,10 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
 
   METHOD test_http_get_title.
 
-    " The tab title is constant: the exit has no title field any more, and an
-    " app that wants its own title sets it while it runs, with
-    " cs_event-set_title. Pinned as the literal tag, because a <title> holding
-    " whatever the exit happened to assign is exactly what changed here - and
-    " an empty one would leave the URL in the tab during the UI5 boot.
+    " The tab title is constant: the exit has no title field, and an app that
+    " wants its own title sets it while it runs, with cs_event-set_title.
+    " Pinned as the literal tag - an empty one would leave the URL in the tab
+    " during the UI5 boot.
 
     DATA ls_result TYPE z2ui5_cl_ui5_http_handler=>ty_s_http_res.
 
@@ -216,12 +219,11 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
   METHOD test_post_no_body.
 
     " ...and a POST with NO body at all is the same request: it names no
-    " S_FRONT either, so it takes the same system-startup path. It used to
-    " reach the JSON parse, which refuses an empty string, so the
-    " availability probe a monitor or a load balancer sends was answered
-    " with the framework's own 500 - while `{}`, `null` and even `42` all
-    " rendered the start page. node/srv/express.mjs produces exactly this
-    " shape (an empty buffer for a missing body)
+    " S_FRONT either, so it takes the same system-startup path instead of the
+    " JSON parse, which refuses an empty string - the availability probe a
+    " monitor or a load balancer sends gets the start page like `{}`, `null`
+    " and `42` do, not the framework's own 500. node/srv/express.mjs produces
+    " exactly this shape (an empty buffer for a missing body)
     DATA ls_req TYPE z2ui5_cl_ui5_http_handler=>ty_s_http_req.
     DATA ls_result TYPE z2ui5_cl_ui5_http_handler=>ty_s_http_res.
 
@@ -1031,7 +1033,6 @@ CLASS ltcl_test_http_response DEFINITION FINAL
 ENDCLASS.
 
 
-CLASS z2ui5_cl_ui5_http_handler DEFINITION LOCAL FRIENDS ltcl_test_http_response.
 
 CLASS ltcl_test_http_response IMPLEMENTATION.
 
@@ -1045,13 +1046,13 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD caches_clear.
-    CLEAR z2ui5_cl_ui5_http_handler=>ss_config_http_get.
-    CLEAR z2ui5_cl_ui5_http_handler=>sv_config_http_get_set.
-    CLEAR z2ui5_cl_ui5_http_handler=>sv_get_cache_key.
-    CLEAR z2ui5_cl_ui5_http_handler=>sv_get_cache_body.
-    CLEAR z2ui5_cl_ui5_http_handler=>sv_get_etag.
-    CLEAR z2ui5_cl_ui5_http_handler=>sv_get_etag_key.
-    CLEAR z2ui5_cl_ui5_http_handler=>sv_if_none_match.
+    CLEAR z2ui5_cl_ui5_http_get=>ss_config_http_get.
+    CLEAR z2ui5_cl_ui5_http_get=>sv_config_http_get_set.
+    CLEAR z2ui5_cl_ui5_http_get=>sv_get_cache_key.
+    CLEAR z2ui5_cl_ui5_http_get=>sv_get_cache_body.
+    CLEAR z2ui5_cl_ui5_http_get=>sv_get_etag.
+    CLEAR z2ui5_cl_ui5_http_get=>sv_get_etag_key.
+    CLEAR z2ui5_cl_ui5_http_get=>sv_if_none_match.
   ENDMETHOD.
 
   METHOD handler_create.
@@ -1068,16 +1069,16 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD shell_for_config.
-    z2ui5_cl_ui5_http_handler=>ss_config_http_get     = is_config.
-    z2ui5_cl_ui5_http_handler=>sv_config_http_get_set = abap_true.
+    z2ui5_cl_ui5_http_get=>ss_config_http_get     = is_config.
+    z2ui5_cl_ui5_http_get=>sv_config_http_get_set = abap_true.
     DATA(ls_res) = z2ui5_cl_ui5_http_handler=>_http_get( ).
     result = ls_res-body.
   ENDMETHOD.
 
   METHOD page_for_path.
-    z2ui5_cl_ui5_http_handler=>ss_config_http_get     = is_config.
-    z2ui5_cl_ui5_http_handler=>sv_config_http_get_set = abap_true.
-    DATA(ls_res) = z2ui5_cl_ui5_http_handler=>_http_get_page( iv_path ).
+    z2ui5_cl_ui5_http_get=>ss_config_http_get     = is_config.
+    z2ui5_cl_ui5_http_get=>sv_config_http_get_set = abap_true.
+    DATA(ls_res) = z2ui5_cl_ui5_http_get=>_http_get_page( iv_path ).
     result = ls_res-body.
   ENDMETHOD.
 
@@ -1097,14 +1098,14 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
         content_security_policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'self'"/>` ).
 
     DATA(lv_body_base) = shell_for_config( ls_base ).
-    DATA(lv_key_base)  = z2ui5_cl_ui5_http_handler=>sv_get_cache_key.
+    DATA(lv_key_base)  = z2ui5_cl_ui5_http_get=>sv_get_cache_key.
     cl_abap_unit_assert=>assert_not_initial( lv_key_base ).
 
     DATA(ls_config) = ls_base.
     ls_config-theme = `sap_fiori_3`.
     DATA(lv_body) = shell_for_config( ls_config ).
     cl_abap_unit_assert=>assert_differs( exp = lv_key_base
-                                         act = z2ui5_cl_ui5_http_handler=>sv_get_cache_key ).
+                                         act = z2ui5_cl_ui5_http_get=>sv_get_cache_key ).
     cl_abap_unit_assert=>assert_differs( exp = lv_body_base
                                          act = lv_body ).
 
@@ -1112,7 +1113,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     ls_config-src = `https://other.example/sap-ui-core.js`.
     lv_body = shell_for_config( ls_config ).
     cl_abap_unit_assert=>assert_differs( exp = lv_key_base
-                                         act = z2ui5_cl_ui5_http_handler=>sv_get_cache_key ).
+                                         act = z2ui5_cl_ui5_http_get=>sv_get_cache_key ).
     cl_abap_unit_assert=>assert_differs( exp = lv_body_base
                                          act = lv_body ).
 
@@ -1120,7 +1121,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     ls_config-content_security_policy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'"/>`.
     lv_body = shell_for_config( ls_config ).
     cl_abap_unit_assert=>assert_differs( exp = lv_key_base
-                                         act = z2ui5_cl_ui5_http_handler=>sv_get_cache_key ).
+                                         act = z2ui5_cl_ui5_http_get=>sv_get_cache_key ).
     cl_abap_unit_assert=>assert_differs( exp = lv_body_base
                                          act = lv_body ).
 
@@ -1128,7 +1129,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     ls_config-styles_css = `.z2ui5-test { color: red; }`.
     lv_body = shell_for_config( ls_config ).
     cl_abap_unit_assert=>assert_differs( exp = lv_key_base
-                                         act = z2ui5_cl_ui5_http_handler=>sv_get_cache_key ).
+                                         act = z2ui5_cl_ui5_http_get=>sv_get_cache_key ).
     cl_abap_unit_assert=>assert_differs( exp = lv_body_base
                                          act = lv_body ).
 
@@ -1137,7 +1138,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
                                         v = `EN` ) ).
     lv_body = shell_for_config( ls_config ).
     cl_abap_unit_assert=>assert_differs( exp = lv_key_base
-                                         act = z2ui5_cl_ui5_http_handler=>sv_get_cache_key ).
+                                         act = z2ui5_cl_ui5_http_get=>sv_get_cache_key ).
     cl_abap_unit_assert=>assert_differs( exp = lv_body_base
                                          act = lv_body ).
     cl_abap_unit_assert=>assert_char_cp( exp = `* data-sap-ui-language='EN'*`
@@ -1168,7 +1169,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
 
     " prove the second call is answered from the cache, not rebuilt: plant a
     " sentinel as the cached body - an unchanged key must hand it back
-    z2ui5_cl_ui5_http_handler=>sv_get_cache_body = `CACHED_SENTINEL`.
+    z2ui5_cl_ui5_http_get=>sv_get_cache_body = `CACHED_SENTINEL`.
     DATA(lv_body) = shell_for_config( ls_config ).
 
     cl_abap_unit_assert=>assert_equals( exp = `CACHED_SENTINEL`
@@ -1183,7 +1184,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     mo_handler->ms_res = VALUE #( body          = `<html>shell</html>`
                                   status_code   = 200
                                   status_reason = `OK` ).
-    z2ui5_cl_ui5_http_handler=>sv_get_etag = `"1.0-11-22-33"`.
+    z2ui5_cl_ui5_http_get=>sv_get_etag = `"1.0-11-22-33"`.
     INSERT VALUE #( n = `if-none-match`
                     v = `"1.0-11-22-33"` ) INTO TABLE mo_mock->mt_req_header.
 
@@ -1209,7 +1210,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     mo_handler->ms_res = VALUE #( body          = `<html>shell</html>`
                                   status_code   = 200
                                   status_reason = `OK` ).
-    z2ui5_cl_ui5_http_handler=>sv_get_etag = `"1.0-11-22-33"`.
+    z2ui5_cl_ui5_http_get=>sv_get_etag = `"1.0-11-22-33"`.
     INSERT VALUE #( n = `if-none-match`
                     v = `"1.0-00-00-00", W/"1.0-11-22-33"` ) INTO TABLE mo_mock->mt_req_header.
 
@@ -1230,7 +1231,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     mo_handler->ms_res = VALUE #( body          = `<html>shell</html>`
                                   status_code   = 200
                                   status_reason = `OK` ).
-    z2ui5_cl_ui5_http_handler=>sv_get_etag = `"1.0-11-22-33"`.
+    z2ui5_cl_ui5_http_get=>sv_get_etag = `"1.0-11-22-33"`.
     INSERT VALUE #( n = `if-none-match`
                     v = `"1.0-99-99-99"` ) INTO TABLE mo_mock->mt_req_header.
 
@@ -1256,7 +1257,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
                                   status_code   = 200
                                   status_reason = `OK` ).
     " even with a shell tag cached, a POST reply must never carry it
-    z2ui5_cl_ui5_http_handler=>sv_get_etag = `"1.0-11-22-33"`.
+    z2ui5_cl_ui5_http_get=>sv_get_etag = `"1.0-11-22-33"`.
 
     mo_handler->set_response( ).
 
@@ -1279,7 +1280,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     mo_handler->ms_res = VALUE #( body          = `Internal Server Error`
                                   status_code   = 500
                                   status_reason = `Internal Server Error` ).
-    z2ui5_cl_ui5_http_handler=>sv_get_etag = `"1.0-11-22-33"`.
+    z2ui5_cl_ui5_http_get=>sv_get_etag = `"1.0-11-22-33"`.
     INSERT VALUE #( n = `if-none-match`
                     v = `"1.0-11-22-33"` ) INTO TABLE mo_mock->mt_req_header.
 
@@ -1303,7 +1304,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     mo_handler->ms_req-method = `HEAD`.
     mo_handler->ms_res = VALUE #( status_code   = 200
                                   status_reason = `OK` ).
-    z2ui5_cl_ui5_http_handler=>sv_get_etag = `"1.0-11-22-33"`.
+    z2ui5_cl_ui5_http_get=>sv_get_etag = `"1.0-11-22-33"`.
     INSERT VALUE #( n = `if-none-match`
                     v = `"1.0-11-22-33"` ) INTO TABLE mo_mock->mt_req_header.
 
@@ -1478,7 +1479,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
 
     " One POST, one call into each of the exit's two methods. The POST
     " config is read by the CSRF gate, the monitor switch, the draft cleanup
-    " of a first start and the error response - customer code that used to
+    " of a first start and the error response - customer code that must not
     " run for each of them; the GET config is asked for its headers. And
     " per request: the next roundtrip asks again, so a switch the exit
     " flips takes effect there, in a stateful session too.
@@ -1574,8 +1575,8 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     " count, and all three are EQUAL for two exit configs of the same length
     " - so the accumulators alone must separate two different keys of equal
     " length, or a changed config 304s the browser into keeping the old shell
-    DATA(lv_tag_a) = z2ui5_cl_ui5_http_handler=>_get_etag( `<html>shell content A</html>` ).
-    DATA(lv_tag_b) = z2ui5_cl_ui5_http_handler=>_get_etag( `<html>shell content B</html>` ).
+    DATA(lv_tag_a) = z2ui5_cl_ui5_http_get=>_get_etag( `<html>shell content A</html>` ).
+    DATA(lv_tag_b) = z2ui5_cl_ui5_http_get=>_get_etag( `<html>shell content B</html>` ).
 
     cl_abap_unit_assert=>assert_not_initial( lv_tag_a ).
     cl_abap_unit_assert=>assert_not_initial( lv_tag_b ).
@@ -1586,7 +1587,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     " its own input would kill every 304
     cl_abap_unit_assert=>assert_equals(
         exp = lv_tag_a
-        act = z2ui5_cl_ui5_http_handler=>_get_etag( `<html>shell content A</html>` ) ).
+        act = z2ui5_cl_ui5_http_get=>_get_etag( `<html>shell content A</html>` ) ).
 
   ENDMETHOD.
 
@@ -1594,8 +1595,8 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
 
     " same bytes, different order, equal length - a sum-style validator
     " cannot tell them apart, the position-weighted accumulator must
-    DATA(lv_tag_a) = z2ui5_cl_ui5_http_handler=>_get_etag( `abcdefgh` ).
-    DATA(lv_tag_b) = z2ui5_cl_ui5_http_handler=>_get_etag( `hgfedcba` ).
+    DATA(lv_tag_a) = z2ui5_cl_ui5_http_get=>_get_etag( `abcdefgh` ).
+    DATA(lv_tag_b) = z2ui5_cl_ui5_http_get=>_get_etag( `hgfedcba` ).
 
     cl_abap_unit_assert=>assert_not_initial( lv_tag_a ).
     cl_abap_unit_assert=>assert_differs( exp = lv_tag_a
@@ -1612,7 +1613,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
         theme = `sap_horizon`
         src   = `https://sdk.example/sap-ui-core.js` ).
     shell_for_config( ls_config_a ).
-    DATA(lv_tag_a) = z2ui5_cl_ui5_http_handler=>sv_get_etag.
+    DATA(lv_tag_a) = z2ui5_cl_ui5_http_get=>sv_get_etag.
 
     cl_abap_unit_assert=>assert_not_initial( lv_tag_a ).
     cl_abap_unit_assert=>assert_char_cp( act = lv_tag_a
@@ -1622,11 +1623,11 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     ls_config_b-theme = `sap_fiori_3`.
     shell_for_config( ls_config_b ).
     cl_abap_unit_assert=>assert_differs( exp = lv_tag_a
-                                         act = z2ui5_cl_ui5_http_handler=>sv_get_etag ).
+                                         act = z2ui5_cl_ui5_http_get=>sv_get_etag ).
 
     shell_for_config( ls_config_a ).
     cl_abap_unit_assert=>assert_equals( exp = lv_tag_a
-                                        act = z2ui5_cl_ui5_http_handler=>sv_get_etag ).
+                                        act = z2ui5_cl_ui5_http_get=>sv_get_etag ).
 
   ENDMETHOD.
 
@@ -1646,17 +1647,17 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     ls_config_b-theme = `sap_fiori_3`.
 
     shell_for_config( ls_config_a ).
-    DATA(lv_tag_a) = z2ui5_cl_ui5_http_handler=>sv_get_etag.
+    DATA(lv_tag_a) = z2ui5_cl_ui5_http_get=>sv_get_etag.
     DATA(lv_body_b) = shell_for_config( ls_config_b ).
-    DATA(lv_tag_b) = z2ui5_cl_ui5_http_handler=>sv_get_etag.
+    DATA(lv_tag_b) = z2ui5_cl_ui5_http_get=>sv_get_etag.
     cl_abap_unit_assert=>assert_differs( exp = lv_tag_a
                                          act = lv_tag_b ).
 
     " a conditional GET of config A that matches - answered 304, and the
     " body cache still holds B
-    z2ui5_cl_ui5_http_handler=>sv_if_none_match       = lv_tag_a.
-    z2ui5_cl_ui5_http_handler=>ss_config_http_get     = ls_config_a.
-    z2ui5_cl_ui5_http_handler=>sv_config_http_get_set = abap_true.
+    z2ui5_cl_ui5_http_get=>sv_if_none_match       = lv_tag_a.
+    z2ui5_cl_ui5_http_get=>ss_config_http_get     = ls_config_a.
+    z2ui5_cl_ui5_http_get=>sv_config_http_get_set = abap_true.
     DATA(ls_res_304) = z2ui5_cl_ui5_http_handler=>_http_get( ).
     cl_abap_unit_assert=>assert_equals( exp = 304
                                         act = ls_res_304-status_code ).
@@ -1664,8 +1665,8 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     " ...and now config B again, unconditional: the cached body comes back
     " and it has to carry B's tag, not the one the 304 left behind
     DATA(ls_res_b) = VALUE z2ui5_cl_ui5_http_handler=>ty_s_http_res( ).
-    z2ui5_cl_ui5_http_handler=>ss_config_http_get     = ls_config_b.
-    z2ui5_cl_ui5_http_handler=>sv_config_http_get_set = abap_true.
+    z2ui5_cl_ui5_http_get=>ss_config_http_get     = ls_config_b.
+    z2ui5_cl_ui5_http_get=>sv_config_http_get_set = abap_true.
     ls_res_b = z2ui5_cl_ui5_http_handler=>_http_get( ).
 
     cl_abap_unit_assert=>assert_equals( exp = 200
@@ -1673,7 +1674,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = lv_body_b
                                         act = ls_res_b-body ).
     cl_abap_unit_assert=>assert_equals( exp = lv_tag_b
-                                        act = z2ui5_cl_ui5_http_handler=>sv_get_etag ).
+                                        act = z2ui5_cl_ui5_http_get=>sv_get_etag ).
 
   ENDMETHOD.
 
@@ -1689,13 +1690,13 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
         theme = `sap_horizon`
         src   = `https://sdk.example/sap-ui-core.js` ).
     shell_for_config( ls_config ).
-    DATA(lv_tag) = z2ui5_cl_ui5_http_handler=>sv_get_etag.
+    DATA(lv_tag) = z2ui5_cl_ui5_http_get=>sv_get_etag.
     cl_abap_unit_assert=>assert_not_initial( lv_tag ).
 
     caches_clear( ).
-    z2ui5_cl_ui5_http_handler=>sv_if_none_match       = lv_tag.
-    z2ui5_cl_ui5_http_handler=>ss_config_http_get     = ls_config.
-    z2ui5_cl_ui5_http_handler=>sv_config_http_get_set = abap_true.
+    z2ui5_cl_ui5_http_get=>sv_if_none_match       = lv_tag.
+    z2ui5_cl_ui5_http_get=>ss_config_http_get     = ls_config.
+    z2ui5_cl_ui5_http_get=>sv_config_http_get_set = abap_true.
 
     DATA(ls_res) = z2ui5_cl_ui5_http_handler=>_http_get( ).
 
@@ -1705,13 +1706,13 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
                                         act = ls_res-status_reason ).
     cl_abap_unit_assert=>assert_initial( ls_res-body ).
     " the proof that the build was skipped, not thrown away
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_handler=>sv_get_cache_body ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_get=>sv_get_cache_body ).
     " the tag set_response sends with the 304 is the one that matched
     cl_abap_unit_assert=>assert_equals( exp = lv_tag
-                                        act = z2ui5_cl_ui5_http_handler=>sv_get_etag ).
+                                        act = z2ui5_cl_ui5_http_get=>sv_get_etag ).
     " consumed: a later direct _main( ) call meets no validator of this
     " request
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_handler=>sv_if_none_match ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_get=>sv_if_none_match ).
 
   ENDMETHOD.
 
@@ -1722,18 +1723,18 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     DATA(ls_config) = VALUE z2ui5_if_ui5_exit=>ty_s_http_config(
         theme = `sap_horizon`
         src   = `https://sdk.example/sap-ui-core.js` ).
-    z2ui5_cl_ui5_http_handler=>sv_if_none_match       = `"1.0-stale-tag"`.
-    z2ui5_cl_ui5_http_handler=>ss_config_http_get     = ls_config.
-    z2ui5_cl_ui5_http_handler=>sv_config_http_get_set = abap_true.
+    z2ui5_cl_ui5_http_get=>sv_if_none_match       = `"1.0-stale-tag"`.
+    z2ui5_cl_ui5_http_get=>ss_config_http_get     = ls_config.
+    z2ui5_cl_ui5_http_get=>sv_config_http_get_set = abap_true.
 
     DATA(ls_res) = z2ui5_cl_ui5_http_handler=>_http_get( ).
 
     cl_abap_unit_assert=>assert_equals( exp = 200
                                         act = ls_res-status_code ).
     cl_abap_unit_assert=>assert_not_initial( ls_res-body ).
-    cl_abap_unit_assert=>assert_not_initial( z2ui5_cl_ui5_http_handler=>sv_get_cache_body ).
-    cl_abap_unit_assert=>assert_not_initial( z2ui5_cl_ui5_http_handler=>sv_get_etag ).
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_handler=>sv_if_none_match ).
+    cl_abap_unit_assert=>assert_not_initial( z2ui5_cl_ui5_http_get=>sv_get_cache_body ).
+    cl_abap_unit_assert=>assert_not_initial( z2ui5_cl_ui5_http_get=>sv_get_etag ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_get=>sv_if_none_match ).
 
   ENDMETHOD.
 
@@ -1770,16 +1771,16 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
                                         act = header_value( `etag` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `private, no-cache`
                                         act = header_value( `cache-control` ) ).
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_handler=>sv_get_cache_body ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_get=>sv_get_cache_body ).
 
   ENDMETHOD.
 
   METHOD test_exit_get_raises_answers.
 
     " a customer exit whose set_config_http_get raises: the GET is a 500
-    " WITH a status and a body. It used to raise a second time out of
-    " set_response( ) - after the outer catch had already produced the 500 -
-    " and left the ICF stack to dump with neither.
+    " WITH a status and a body. A second raise out of set_response( ) - after
+    " the outer catch has produced the 500 - would leave the ICF stack to dump
+    " with neither.
     DATA(lo_exit) = NEW ltcl_exit_stub( ).
     lo_exit->mv_raise_get = abap_true.
     ltcl_exit_injector=>inject( lo_exit ).
@@ -1813,7 +1814,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     lo_user_exit->set_config_http_get( CHANGING cs_config = ls_config ).
     DATA(lv_source) = |'{ z2ui5_cl_ui5f_preload=>script_hash }'|.
 
-    DATA(lv_policy) = z2ui5_cl_ui5_http_handler=>_csp_add_script_hash( ls_config-content_security_policy ).
+    DATA(lv_policy) = z2ui5_cl_ui5_http_get=>_csp_add_script_hash( ls_config-content_security_policy ).
 
     SPLIT lv_policy AT `;` INTO TABLE lt_directive.
     LOOP AT lt_directive INTO DATA(lv_directive).
@@ -1839,14 +1840,14 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     " inline script runs - a hash next to it would take that back
     DATA(lv_policy) = `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self'`.
     cl_abap_unit_assert=>assert_equals( exp = lv_policy
-                                        act = z2ui5_cl_ui5_http_handler=>_csp_add_script_hash( lv_policy ) ).
+                                        act = z2ui5_cl_ui5_http_get=>_csp_add_script_hash( lv_policy ) ).
 
     " ...unless a hash or a nonce already switched it off: then the shell's
     " script needs its own hash like anywhere else
     lv_policy = `script-src 'self' 'unsafe-inline' 'nonce-abc'`.
     cl_abap_unit_assert=>assert_equals(
         exp = |script-src 'self' 'unsafe-inline' 'nonce-abc' { lv_source }|
-        act = z2ui5_cl_ui5_http_handler=>_csp_add_script_hash( lv_policy ) ).
+        act = z2ui5_cl_ui5_http_get=>_csp_add_script_hash( lv_policy ) ).
 
   ENDMETHOD.
 
@@ -1858,28 +1859,28 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     " script-src-attr governs handler attributes, which no hash allows
     cl_abap_unit_assert=>assert_equals(
         exp = |script-src-attr 'none'; script-src-elem 'self' { lv_source }; script-src 'self' { lv_source }|
-        act = z2ui5_cl_ui5_http_handler=>_csp_add_script_hash(
+        act = z2ui5_cl_ui5_http_get=>_csp_add_script_hash(
                   `script-src-attr 'none'; script-src-elem 'self'; script-src 'self'` ) ).
 
     " the name has to stand alone - a host or another directive that only
     " contains it is no script-src
     cl_abap_unit_assert=>assert_equals(
         exp = `img-src my-script-src.example; x-script-src 'self'`
-        act = z2ui5_cl_ui5_http_handler=>_csp_add_script_hash(
+        act = z2ui5_cl_ui5_http_get=>_csp_add_script_hash(
                   `img-src my-script-src.example; x-script-src 'self'` ) ).
 
     " no script-src at all: default-src decides and is left alone (it
     " covers styles as well)
     cl_abap_unit_assert=>assert_equals(
         exp = `default-src 'self' 'unsafe-inline'`
-        act = z2ui5_cl_ui5_http_handler=>_csp_add_script_hash( `default-src 'self' 'unsafe-inline'` ) ).
+        act = z2ui5_cl_ui5_http_get=>_csp_add_script_hash( `default-src 'self' 'unsafe-inline'` ) ).
 
     " the names are case-insensitive, and nothing else changes case
     cl_abap_unit_assert=>assert_equals(
         exp = |Script-Src 'self' Host.Example { lv_source }|
-        act = z2ui5_cl_ui5_http_handler=>_csp_add_script_hash( `Script-Src 'self' Host.Example` ) ).
+        act = z2ui5_cl_ui5_http_get=>_csp_add_script_hash( `Script-Src 'self' Host.Example` ) ).
 
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_handler=>_csp_add_script_hash( `` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_get=>_csp_add_script_hash( `` ) ).
 
   ENDMETHOD.
 
@@ -1890,12 +1891,12 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     " a header value ends without a quote or a semicolon
     cl_abap_unit_assert=>assert_equals(
         exp = |default-src 'self'; script-src 'self' { lv_source }|
-        act = z2ui5_cl_ui5_http_handler=>_csp_add_script_hash( `default-src 'self'; script-src 'self'` ) ).
+        act = z2ui5_cl_ui5_http_get=>_csp_add_script_hash( `default-src 'self'; script-src 'self'` ) ).
 
     " in a meta tag the content attribute's quote ends the last directive
     cl_abap_unit_assert=>assert_equals(
         exp = |<meta http-equiv="Content-Security-Policy" content="script-src 'self' { lv_source }"/>|
-        act = z2ui5_cl_ui5_http_handler=>_csp_add_script_hash(
+        act = z2ui5_cl_ui5_http_get=>_csp_add_script_hash(
                   `<meta http-equiv="Content-Security-Policy" content="script-src 'self'"/>` ) ).
 
   ENDMETHOD.
@@ -1908,13 +1909,13 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     DATA(lv_source) = |'{ z2ui5_cl_ui5f_preload=>script_hash }'|.
     cl_abap_unit_assert=>assert_equals(
         exp = |script-src 'self' { lv_source }; script-src-elem 'self' { lv_source }|
-        act = z2ui5_cl_ui5_http_handler=>_csp_add_script_hash(
+        act = z2ui5_cl_ui5_http_get=>_csp_add_script_hash(
                   |script-src 'self' { lv_source }; script-src-elem 'self'| ) ).
 
     " ... and the mirror case
     cl_abap_unit_assert=>assert_equals(
         exp = |script-src-elem 'self' { lv_source }; script-src 'self' { lv_source }|
-        act = z2ui5_cl_ui5_http_handler=>_csp_add_script_hash(
+        act = z2ui5_cl_ui5_http_get=>_csp_add_script_hash(
                   |script-src-elem 'self' { lv_source }; script-src 'self'| ) ).
 
   ENDMETHOD.
@@ -1924,7 +1925,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     " an exit that listed the hash itself gets no second copy
     DATA(lv_policy) = |script-src 'self' '{ z2ui5_cl_ui5f_preload=>script_hash }'|.
     cl_abap_unit_assert=>assert_equals( exp = lv_policy
-                                        act = z2ui5_cl_ui5_http_handler=>_csp_add_script_hash( lv_policy ) ).
+                                        act = z2ui5_cl_ui5_http_get=>_csp_add_script_hash( lv_policy ) ).
 
   ENDMETHOD.
 
@@ -1938,12 +1939,12 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     mo_handler->ms_res = VALUE #( body          = `<html></html>`
                                   status_code   = 200
                                   status_reason = `OK` ).
-    z2ui5_cl_ui5_http_handler=>ss_config_http_get = VALUE #(
+    z2ui5_cl_ui5_http_get=>ss_config_http_get = VALUE #(
         t_security_header = VALUE #(
             ( n = `Content-Security-Policy`             v = `script-src 'self'` )
             ( n = `Content-Security-Policy-Report-Only` v = `script-src 'none'` )
             ( n = `X-Frame-Options`                     v = `SAMEORIGIN` ) ) ).
-    z2ui5_cl_ui5_http_handler=>sv_config_http_get_set = abap_true.
+    z2ui5_cl_ui5_http_get=>sv_config_http_get_set = abap_true.
 
     mo_handler->set_response( ).
 
@@ -2084,7 +2085,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true(
         xsdbool( find( val = lv_body
                        sub = |"bundle" : "{ z2ui5_cl_ui5f_preload=>build_hash }"| ) >= 0 ) ).
-    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_http_handler=>_is_bundle_versioned(
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_http_get=>_is_bundle_versioned(
         VALUE #( ( n = `z2ui5-bundle`
                    v = z2ui5_cl_ui5f_preload=>build_hash ) ) ) ).
     " lower-case hex: nothing encodeURIComponent( ) or an attribute escape
@@ -2117,18 +2118,18 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     DATA(lv_hint) = |<link rel="preload" as="script" href="?z2ui5-bundle={ z2ui5_cl_ui5f_preload=>build_hash }">\n|.
 
     cl_abap_unit_assert=>assert_equals( exp = lv_hint
-                                        act = z2ui5_cl_ui5_http_handler=>_bundle_preload( `/sap/bc/z2ui5` ) ).
+                                        act = z2ui5_cl_ui5_http_get=>_bundle_preload( `/sap/bc/z2ui5` ) ).
     cl_abap_unit_assert=>assert_equals( exp = lv_hint
-                                        act = z2ui5_cl_ui5_http_handler=>_bundle_preload( `/sap/bc/z2ui5/sub` ) ).
+                                        act = z2ui5_cl_ui5_http_get=>_bundle_preload( `/sap/bc/z2ui5/sub` ) ).
     " the root: the one trailing slash the control keeps
     cl_abap_unit_assert=>assert_equals( exp = lv_hint
-                                        act = z2ui5_cl_ui5_http_handler=>_bundle_preload( `/` ) ).
+                                        act = z2ui5_cl_ui5_http_get=>_bundle_preload( `/` ) ).
 
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_handler=>_bundle_preload( `/sap/bc/z2ui5/` ) ).
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_handler=>_bundle_preload( `/sap/bc/z2ui5//` ) ).
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_handler=>_bundle_preload( `//sap/bc/z2ui5` ) ).
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_handler=>_bundle_preload( `//` ) ).
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_handler=>_bundle_preload( `` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_get=>_bundle_preload( `/sap/bc/z2ui5/` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_get=>_bundle_preload( `/sap/bc/z2ui5//` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_get=>_bundle_preload( `//sap/bc/z2ui5` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_get=>_bundle_preload( `//` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_get=>_bundle_preload( `` ) ).
 
   ENDMETHOD.
 
@@ -2177,8 +2178,8 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
 
     DATA(lv_body_hint) = page_for_path( is_config = ls_config
                                         iv_path   = `/sap/bc/z2ui5` ).
-    DATA(lv_key_hint)  = z2ui5_cl_ui5_http_handler=>sv_get_cache_key.
-    DATA(lv_etag_hint) = z2ui5_cl_ui5_http_handler=>sv_get_etag.
+    DATA(lv_key_hint)  = z2ui5_cl_ui5_http_get=>sv_get_cache_key.
+    DATA(lv_etag_hint) = z2ui5_cl_ui5_http_get=>sv_get_etag.
 
     DATA(lv_body_none) = page_for_path( is_config = ls_config
                                         iv_path   = `/sap/bc/z2ui5/` ).
@@ -2186,10 +2187,10 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     cl_abap_unit_assert=>assert_differs( exp = lv_body_hint
                                          act = lv_body_none ).
     cl_abap_unit_assert=>assert_differs( exp = lv_key_hint
-                                         act = z2ui5_cl_ui5_http_handler=>sv_get_cache_key ).
+                                         act = z2ui5_cl_ui5_http_get=>sv_get_cache_key ).
     cl_abap_unit_assert=>assert_not_initial( lv_etag_hint ).
     cl_abap_unit_assert=>assert_differs( exp = lv_etag_hint
-                                         act = z2ui5_cl_ui5_http_handler=>sv_get_etag ).
+                                         act = z2ui5_cl_ui5_http_get=>sv_get_etag ).
 
   ENDMETHOD.
 
@@ -2291,11 +2292,11 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
                                         act = header_value( `x-content-type-options` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `private, no-cache`
                                         act = header_value( `cache-control` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_ui5_http_handler=>_get_etag( `z2ui5-bundle` )
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_ui5_http_get=>_get_etag( `z2ui5-bundle` )
                                         act = header_value( `etag` ) ).
     " the page's tag and cache are not the bundle's business
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_handler=>sv_get_etag ).
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_handler=>sv_get_cache_body ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_get=>sv_get_etag ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_get=>sv_get_cache_body ).
 
   ENDMETHOD.
 
@@ -2345,13 +2346,13 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
                                         act = header_value( `x-content-type-options` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `private, no-cache`
                                         act = header_value( `cache-control` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_ui5_http_handler=>_bundle_etag( abap_true )
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_ui5_http_get=>_bundle_etag( abap_true )
                                         act = header_value( `etag` ) ).
-    cl_abap_unit_assert=>assert_differs( exp = z2ui5_cl_ui5_http_handler=>_bundle_etag( abap_false )
+    cl_abap_unit_assert=>assert_differs( exp = z2ui5_cl_ui5_http_get=>_bundle_etag( abap_false )
                                          act = header_value( `etag` ) ).
     " the page's tag and cache are not the bundle's business
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_handler=>sv_get_etag ).
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_handler=>sv_get_cache_body ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_get=>sv_get_etag ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_get=>sv_get_cache_body ).
 
   ENDMETHOD.
 
@@ -2386,7 +2387,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     mo_mock->ms_req_info = VALUE #( method   = `GET`
                                     t_params = VALUE #( ( n = `z2ui5-bundle` v = `devtools` ) ) ).
     INSERT VALUE #( n = `if-none-match`
-                    v = z2ui5_cl_ui5_http_handler=>_bundle_etag( abap_false ) ) INTO TABLE mo_mock->mt_req_header.
+                    v = z2ui5_cl_ui5_http_get=>_bundle_etag( abap_false ) ) INTO TABLE mo_mock->mt_req_header.
 
     mo_handler->main( ).
 
@@ -2417,16 +2418,16 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `private, no-cache`
                                         act = header_value( `cache-control` ) ).
     cl_abap_unit_assert=>assert_equals(
-        exp = z2ui5_cl_ui5_http_handler=>_bundle_etag( iv_devtools = abap_false
-                                                       iv_cc       = abap_true )
+        exp = z2ui5_cl_ui5_http_get=>_bundle_etag( iv_devtools = abap_false
+                                                       iv_cc   = abap_true )
         act = header_value( `etag` ) ).
-    cl_abap_unit_assert=>assert_differs( exp = z2ui5_cl_ui5_http_handler=>_bundle_etag( abap_false )
+    cl_abap_unit_assert=>assert_differs( exp = z2ui5_cl_ui5_http_get=>_bundle_etag( abap_false )
                                          act = header_value( `etag` ) ).
-    cl_abap_unit_assert=>assert_differs( exp = z2ui5_cl_ui5_http_handler=>_bundle_etag( abap_true )
+    cl_abap_unit_assert=>assert_differs( exp = z2ui5_cl_ui5_http_get=>_bundle_etag( abap_true )
                                          act = header_value( `etag` ) ).
     " the page's tag and cache are not the bundle's business
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_handler=>sv_get_etag ).
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_handler=>sv_get_cache_body ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_get=>sv_get_etag ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_http_get=>sv_get_cache_body ).
 
   ENDMETHOD.
 
@@ -2508,7 +2509,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     mo_mock->ms_req_info = VALUE #( method   = `GET`
                                     t_params = VALUE #( ( n = `z2ui5-bundle` v = `cc` ) ) ).
     INSERT VALUE #( n = `if-none-match`
-                    v = z2ui5_cl_ui5_http_handler=>_bundle_etag( abap_true ) ) INTO TABLE mo_mock->mt_req_header.
+                    v = z2ui5_cl_ui5_http_get=>_bundle_etag( abap_true ) ) INTO TABLE mo_mock->mt_req_header.
 
     mo_handler->main( ).
 
@@ -2605,7 +2606,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
   METHOD test_cci_class.
 
     cl_abap_unit_assert=>assert_equals( exp = `Z2UI5_CL_CCI_BUNDLE`
-                                        act = z2ui5_cl_ui5_http_handler=>_cci_class( ) ).
+                                        act = z2ui5_cl_ui5_http_get=>_cci_class( ) ).
 
   ENDMETHOD.
 

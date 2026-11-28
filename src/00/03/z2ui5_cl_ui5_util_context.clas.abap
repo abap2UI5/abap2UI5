@@ -1,5 +1,5 @@
 CLASS z2ui5_cl_ui5_util_context DEFINITION
-  PUBLIC FINAL
+  PUBLIC
   CREATE PUBLIC.
 
   PUBLIC SECTION.
@@ -17,7 +17,7 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
     " The trim is driven by the core alone: a public method without a
     " caller in src/00 - src/02 goes (npm run check:frozen-only). What the
     " legacy classes of the extension repository need they call on
-    " z2ui5_cl_util there, which holds the original (2026-11-28).
+    " z2ui5_cl_util there, which holds the original.
     CONSTANTS:
       BEGIN OF cs_ui5_msg_type,
         e TYPE string VALUE `Error` ##NO_TEXT,
@@ -52,7 +52,7 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
 
     " the three elementary kinds whose JSON form is not their ABAP form (ISO
     " date/time strings, ISO timestamps) - what a delta cell must convert
-    " before assigning (see z2ui5_cl_ui5_srv_model=>delta_apply_scalar)
+    " before assigning (see z2ui5_cl_ui5_srv_model_in=>delta_apply_scalar)
     CLASS-DATA cv_typedescr_typekind_date    TYPE c LENGTH 1 READ-ONLY.
 
     CLASS-DATA cv_typedescr_typekind_time    TYPE c LENGTH 1 READ-ONLY.
@@ -404,9 +404,9 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         VALUE(result) TYPE string.
 
     "! The way back for the ONE combined asXML document - the S-RTTI
-    "! descriptor graph and the data in one, the shape every draft written
-    "! before 2026-09 carries. The framework only READS it any more (the
-    "! pair methods below write); the writer of the legacy shape lives with
+    "! descriptor graph and the data in one, the legacy draft shape. The
+    "! framework only READS it (the pair methods below write); the writer
+    "! of the legacy shape lives with
     "! the one test that needs it, in z2ui5_cl_ui5_srv_model's test class
     CLASS-METHODS xml_srtti_parse
       IMPORTING
@@ -415,12 +415,12 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         VALUE(result) TYPE REF TO data.
 
     "! The S-RTTI descriptor graph and the data of a dynamically typed object
-    "! as TWO asXML documents. The former single-document writer put both
-    "! into ONE, and the way back then had to lex the whole document twice - once for the
-    "! type (skipping every byte of the data), once for the data. Written per
-    "! generic reference on every draft save and read back on every draft
-    "! load, so a multi-MB table behind a REF TO data paid a redundant full
-    "! lex per roundtrip in a stateless session. Same content, split.
+    "! as TWO asXML documents. A single document holding both has to be
+    "! lexed twice on the way back - once for the type (skipping every byte
+    "! of the data), once for the data. Written per generic reference on
+    "! every draft save and read back on every draft load, so a multi-MB
+    "! table behind a REF TO data would pay a redundant full lex per
+    "! roundtrip in a stateless session. Same content, split.
     CLASS-METHODS xml_srtti_stringify_pair
       IMPORTING
         !data   TYPE any
@@ -460,7 +460,7 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
     "! valid point in time. Statement for statement what
     "! z2ui5_cl_ui5_ajs's lcl_abap_to_json=>format_timestamp does, because a
     "! caller writes it into a document next to what ajson wrote
-    "! (z2ui5_cl_ui5_srv_model=>json_row): the two must not differ in a
+    "! (z2ui5_cl_ui5_srv_model_out=>json_row): the two must not differ in a
     "! single character, whatever the platform makes of an odd value
     CLASS-METHODS time_get_iso_by_stamp
       IMPORTING
@@ -501,11 +501,9 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         VALUE(result) TYPE string.
 
     "! Escape what would otherwise be read as markup. Vendored from
-    "! abap-util's `c_escape_html`, name and body: this class used to carry a
-    "! private `html_escape` that did the same for `&amp;`, `&lt;` and `&gt;` only,
-    "! which is a re-implementation of something the catalog already had -
-    "! and the next sync would have reported it as a second name for one
-    "! method rather than as a missing one.
+    "! abap-util's `c_escape_html`, name and body - a private
+    "! re-implementation under another name would be reported by the catalog
+    "! sync as a second name for one method rather than as a missing one.
     CLASS-METHODS c_escape_html
       IMPORTING
         val           TYPE clike
@@ -780,9 +778,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         VALUE(result) TYPE ty_t_name_value.
 
   PROTECTED SECTION.
-
-  PRIVATE SECTION.
-
     CLASS-METHODS rtti_get_class_descr_on_cloud
       IMPORTING
         classname     TYPE clike
@@ -868,10 +863,9 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         VALUE(result) TYPE ty_s_flat_comp-json_kind.
 
     " rtti_check_class_impl_intf, cached per class and interface the way
-    " the existence check is: it is asked on every app start, and each
-    " answer was TWO describes of the same class (the existence check and
-    " its own) - one describe now, and none on the next start of the same
-    " app in this roll area
+    " the existence check is: it is asked on every app start - one describe
+    " for the first answer, and none on the next start of the same app in
+    " this roll area
     TYPES:
       BEGIN OF ty_s_class_impl_intf,
         name   TYPE string,
@@ -1161,7 +1155,7 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
       EXPORTING
         result   TYPE string
         invalid  TYPE abap_bool.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -1262,8 +1256,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     result = val.
     " spaces and tabs alternate at either end (`\t \tx`) - one pass of each
     " leaves the inner layer standing, so strip until nothing changes. No
-    " fixed number of passes: ten left the eleventh layer of a padded value
-    " standing. Every pass that changes something shortens the string, so
+    " fixed number of passes: ten would leave the eleventh layer of a padded
+    " value standing. Every pass that changes something shortens the string, so
     " the loop ends
     DO.
       DATA(lv_before) = result.
@@ -1341,9 +1335,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     ENDIF.
 
     " ONE describe: the non-functional form answers "no such class" with
-    " sy-subrc rather than an exception, so the separate existence check
-    " that used to run first (its own describe of the same class) is not
-    " needed here
+    " sy-subrc rather than an exception, so a separate existence check
+    " (its own describe of the same class) is not needed here
     TRY.
         cl_abap_classdescr=>describe_by_name( EXPORTING p_name          = lv_class
                                               RECEIVING p_descr_ref     = lo_typedescr
@@ -1457,8 +1450,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
     " `type` IS the include's descriptor - the component the caller took it
     " from (as_include = abap_true) carries the structure descriptor, and
-    " RTTI descriptors are singletons. It used to be re-described by name,
-    " an RTTI lookup per include on the binding path that could only hand
+    " RTTI descriptors are singletons. Re-describing it by name would be an
+    " RTTI lookup per include on the binding path that could only hand
     " back the object already in hand - or fail for a local include type
     " whose absolute name does not resolve, where the direct cast cannot
     DATA sdescr TYPE REF TO cl_abap_structdescr.
@@ -1535,10 +1528,10 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     DATA lv_absolute_name TYPE string.
 
     " describe_by_data never fails for a data object, and the reference case
-    " is the one branch. The fallback chain that used to sit here - a second
-    " describe_by_data_ref, then describe_by_name( val ) - could rescue no
-    " input: the first only re-raised what the branch above had raised, and
-    " a data object is no type name
+    " is the one branch. No fallback chain - a second describe_by_data_ref,
+    " then describe_by_name( val ) - could rescue any input: the first would
+    " only re-raise what the branch above raised, and a data object is no
+    " type name
     lo_type = cl_abap_typedescr=>describe_by_data( val ).
     IF lo_type->kind = cl_abap_typedescr=>kind_ref.
       " REFERENCE_IS_INITIAL - see rtti_get_t_attri_by_oref
@@ -1777,17 +1770,17 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     " sap-startup-params, with its `=` and `&` percent-encoded. Prepend &
     " before searching so it is also unwrapped when it is the first/only
     " query parameter (typical FLP target mapping). Only THAT value is
-    " decoded: decoding the whole query first tore every legitimately
-    " encoded `&` or `=` in any other value apart (`a=x%26y` became the
-    " two parameters a=x and y=), and app_get_url wrote the damage back
-    " into every generated link
+    " decoded: decoding the whole query first would tear every legitimately
+    " encoded `&` or `=` in any other value apart (`a=x%26y` becomes the
+    " two parameters a=x and y=), and app_get_url would write the damage
+    " back into every generated link
     DATA(lv_startup) = substring_after( val = |&{ lv_search }|
                                         sub = `&sap-startup-params=` ).
     IF lv_startup IS NOT INITIAL.
       " what stands BEFORE the wrapper is as much a parameter as what follows
-      " it: `?app_start=x&sap-startup-params=...` used to lose app_start, and
-      " a `sap-client` in front of the wrapper was gone from every link
-      " app_get_url rebuilt from this table. lv_before keeps the prepended
+      " it: `?app_start=x&sap-startup-params=...` must keep app_start, and
+      " a `sap-client` in front of the wrapper must survive in every link
+      " app_get_url rebuilds from this table. lv_before keeps the prepended
       " `&`, so the empty first segment it produces below is skipped like a
       " trailing one
       DATA(lv_before) = substring_before( val = |&{ lv_search }|
@@ -1908,7 +1901,7 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     " parse with the same document on both sides - one copy of the
     " GET_RTTI / cast / CREATE DATA TYPE HANDLE sequence instead of two
     " that drift apart. Only a draft written before the split still comes
-    " here (z2ui5_cl_ui5_srv_model=>attri_srtti_parse)
+    " here (z2ui5_cl_ui5_srv_model_db=>attri_srtti_parse)
     result = xml_srtti_parse_pair( iv_type = rtti_data
                                    iv_data = rtti_data ).
 
@@ -2106,9 +2099,9 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     " to the binding parser with unescaping on, brace or not, and the
     " parser unescapes `\\`, `\{` and `\}` even when it finds no binding
     " (OpenUI5 1.71 BindingParser.complexParser, the bUnescaped tail). A
-    " lone backslash is left alone, so `C:\temp\file` rendered fine either
-    " way - but `\\server\share` lost one backslash per pair until the
-    " backslash was escaped whenever present (2026-09-05)
+    " lone backslash is left alone, so `C:\temp\file` renders fine either
+    " way - but `\\server\share` loses one backslash per pair unless the
+    " backslash is escaped whenever present
     IF result NA `{}\`.
       RETURN.
     ENDIF.
@@ -2459,8 +2452,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
   METHOD ui5_data_box_format.
 
     " a character value is its own text, whatever is in it - an empty one
-    " included, which is the shape message_box_display( lv_text ) has always
-    " had and is not this method's to change
+    " included, which is the shape message_box_display( lv_text ) has and
+    " is not this method's to change
     IF rtti_check_clike( val ) = abap_true.
       IF html_check( val ) = abap_true.
         " markup in the box text would be shown as the tags it is written
@@ -2900,11 +2893,11 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
           " No codepage API here (UNSUPPORTED_CODEPAGE_API). Degrade instead of
           " failing: the set stays empty, the CA scan below then matches no
           " control character and the drop loop never runs, while `&`, `<`, `>`,
-          " `"`, newline, CR and tab are escaped exactly as before. Dropping
+          " `"`, newline, CR and tab are still escaped. Dropping
           " those 30 exotic bytes is a repair for legacy long texts, not a
           " correctness requirement of the view - so losing it must not cost
-          " the render. Before this, a missing class raised out of the utility
-          " and took down every view on the first escape of the process.
+          " the render: a missing class raising out of the utility would take
+          " down every view on the first escape of the process.
           CLEAR gv_xml_escape_controls.
       ENDTRY.
       gv_xml_escape_specials = `&<>"`
@@ -3176,9 +3169,9 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
     " one pass over the text: every tag becomes a blank (so that
     " `<td>a</td><td>b</td>` does not read as `ab`), and an unclosed `<`
-    " takes the rest of the text with it. The loop this used to be re-sliced
-    " the remainder once per tag - quadratic over a long body, in the path
-    " that renders an HTML message for the box
+    " takes the rest of the text with it. One regex, not a loop re-slicing
+    " the remainder once per tag - that is quadratic over a long body, in
+    " the path that renders an HTML message for the box
     result = val.
     result = replace( val   = result
                       regex = `<[^>]*>`
@@ -3321,15 +3314,15 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
         " class does not know (CX_PARAMETER_INVALID_RANGE) falls through too
     ENDTRY.
 
-    " The classic API. Guarded by its own TRY since 2026-09: it used to be the
-    " BODY of the CATCH above, so when it failed too the dynamic-call
-    " exception left this method raw. On a release that has neither class -
+    " The classic API, guarded by its own TRY rather than run as the BODY of
+    " the CATCH above, so that when it fails too the dynamic-call exception
+    " does not leave this method raw. On a release that has neither class -
     " and in any runtime that is not an SAP system, where a dynamic
-    " CALL METHOD resolves nothing - that reached the caller as
+    " CALL METHOD resolves nothing - that would reach the caller as
     " CX_SY_DYN_CALL_ILLEGAL_CLASS, which nothing here catches by name.
     " The view builder is one of those callers and builds its
     " control-character set through this method, so a missing codepage class
-    " took down every view render with an exception that named a kernel
+    " would take down every view render with an exception that names a kernel
     " class rather than the framework.
     TRY.
 
@@ -3545,7 +3538,7 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
         " the repository structure only when a description is asked for -
         " the user-exit lookup (get_user_exit_class) never asks, and in a
         " stateless ICF session it runs once per request, so the dynamic
-        " CREATE DATA of SEOC_CLASS_R was paid on every request for nothing
+        " CREATE DATA of SEOC_CLASS_R would be paid on every request for nothing
         IF class IS NOT BOUND.
           type = `SEOC_CLASS_R`.
           CREATE DATA class TYPE (type).
@@ -3565,11 +3558,11 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
             error_message = 1
             OTHERS        = 2.
         " a class the repository cannot read (deleted mid-list, inactive,
-        " locked) keeps its slot with a blank description. This used to
-        " RAISE, which turned ONE broken implementer into an empty result
-        " for the caller - and the framework caller swallows that into
-        " "no user exit configured anywhere", the #2564 damage picture,
-        " with no error to point at
+        " locked) keeps its slot with a blank description. A RAISE here would
+        " turn ONE broken implementer into an empty result for the caller -
+        " and the framework caller swallows that into "no user exit
+        " configured anywhere", the #2564 damage picture, with no error to
+        " point at
         IF sy-subrc = 0.
           ASSIGN
             COMPONENT `DESCRIPT`
@@ -3639,8 +3632,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
         " single top-level catch in the HTTP handler turns it into a 500.
         " ASSERT would raise the uncatchable ASSERTION_FAILED and bypass that
         " catch (short dump instead of a handled error response). No
-        " re-entrancy guard any more: z2ui5_cx_ui5_util_error's constructor
-        " no longer asks for a uuid (it is computed on the first render,
+        " re-entrancy guard is needed: z2ui5_cx_ui5_util_error's constructor
+        " does not ask for a uuid (it is computed on the first render,
         " inside a CATCH of its own), so the raise cannot come back here
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
@@ -3720,8 +3713,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
           " only an ITEM that can HOLD messages is the envelope's payload -
           " a table, a structure or an object (the BALI item). A plain
-          " ITEM field (a position number) became the whole message and
-          " dropped the structure's other fields
+          " ITEM field (a position number) would become the whole message and
+          " drop the structure's other fields
           IF ls_attri->name = `ITEM` AND check_msg_container( <comp> ) = abap_true.
             result = msg_get_internal( <comp> ).
             RETURN.
@@ -3733,8 +3726,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
         ENDLOOP.
         " a T100 message is a class AND a number. A component called ID
         " alone is the key column of any business row - built into a
-        " message, it gave `I:0001:` (a missing class still answers a text)
-        " and the data never reached the data renderer it was meant for
+        " message, it would give `I:0001:` (a missing class still answers a
+        " text) and the data would never reach the data renderer it is meant for
         IF ls_result-text IS INITIAL AND ls_result-id IS NOT INITIAL AND ls_result-no IS NOT INITIAL.
           ls_result-id = to_upper( ls_result-id ).
           MESSAGE ID ls_result-id TYPE `I` NUMBER ls_result-no
@@ -3805,9 +3798,9 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
   METHOD msg_get_by_oref.
 
-    " four shapes, tried in turn and each on its own level - the nested
-    " TRY/CATCH pyramid this used to be carried the attribute mapping twice,
-    " three CATCH blocks deep, one fix away from drifting. Every attempt
+    " four shapes, tried in turn and each on its own level - not a nested
+    " TRY/CATCH pyramid, which would carry the attribute mapping twice, three
+    " CATCH blocks deep, one fix away from drifting. Every attempt
     " that fails falls through to the next; the last one cannot fail
     " quietly, it maps whatever public attributes the object has
 
@@ -3891,11 +3884,11 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     " or a reference is not a message part - and the assignments below are
     " no class-based exception for it, they are a MOVE type conflict
     " (OBJECTS_MOVE_NOT_SUPPORTED on a system, "table, no header line" in
-    " the transpiled runtime). So the box that was supposed to REPORT a
-    " problem was the crash: nothing between here and the app's own main( )
-    " catches it, and the roundtrip ended as a 500.
+    " the transpiled runtime). So the box that is supposed to REPORT a
+    " problem would be the crash: nothing between here and the app's own
+    " main( ) catches it, and the roundtrip ends as a 500.
     " Decided BEFORE anything is assigned, which is the same rule
-    " z2ui5_cl_ui5_srv_model=>delta_apply_field follows for the same reason
+    " z2ui5_cl_ui5_srv_model_in=>delta_apply_field follows for the same reason
     " - a runtime error cannot be caught after the fact. A skipped component
     " simply is not a message part: the entry ends up without a text,
     " z2ui5_cl_ui5_srv_message=>box_format_msg drops it, and the caller falls back to the DATA
@@ -4285,7 +4278,7 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
   METHOD msg_get_rap_fail_text.
 
     " the base values of IF_ABAP_BEHV=>T_FAIL_CAUSE, read on an S/4HANA
-    " system (2026-11-13) - HTTP-like codes, not a running number
+    " system - HTTP-like codes, not a running number
     result = SWITCH string( cause
       WHEN 0    THEN `Operation failed`
       WHEN 401  THEN `Authorization failure`

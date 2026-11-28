@@ -1,7 +1,6 @@
 " ajson's own upper-case mapping (create_upper_case of its mapping library),
-" which z2ui5_cl_ui5_util_json_fl=>mapper_upper replaced and the vendored copy
-" no longer carries - written out with the answers it gave, as the reference
-" the framework's mapping is held to
+" which the vendored copy does not carry - written out with the answers it
+" gives, as the reference z2ui5_cl_ui5_util_json_fl=>mapper_upper is held to
 CLASS ltcl_upper_case DEFINITION FINAL.
   PUBLIC SECTION.
     INTERFACES z2ui5_if_ui5_ajs_map.
@@ -58,7 +57,7 @@ CLASS ltcl_test IMPLEMENTATION.
   METHOD test_mapper_upper.
 
     " the three answers of the mapping, side by side with the ajson mapping
-    " it replaced (create_upper_case) - the same for every name shape the
+    " (create_upper_case) - the same for every name shape the
     " serializer hands in: lower-cased component names, a numeric array
     " index, an already upper-cased leaf, an empty name
     DATA lv_name_act TYPE z2ui5_if_ui5_ajs_types=>ty_node-name.
@@ -91,7 +90,7 @@ CLASS ltcl_test IMPLEMENTATION.
                                           act = lv_name_act ).
     ENDLOOP.
 
-    " one shared instance, as before
+    " one shared instance
     cl_abap_unit_assert=>assert_bound( li_act ).
     DATA(li_again) = z2ui5_cl_ui5_util_json_fl=>mapper_upper( ).
     cl_abap_unit_assert=>assert_true( xsdbool( li_again = li_act ) ).
@@ -137,7 +136,7 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " a JSON text carrying U+0001, a form feed and U+001F raw, which
     " JSON.parse refuses. Built by hand, not through ajson: ajson escapes
-    " control characters itself since the 2026-11 mirror update, and this
+    " control characters itself, and this
     " method is the guard for every serializer that does not
     DATA(lv_ctrl) = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( CONV xstring( `010C1F` ) ).
     DATA(lv_json) = `{"NAME":"a` && lv_ctrl && `b"}`.

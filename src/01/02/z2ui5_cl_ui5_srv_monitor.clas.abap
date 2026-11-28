@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_ui5_srv_monitor DEFINITION PUBLIC FINAL CREATE PRIVATE.
+CLASS z2ui5_cl_ui5_srv_monitor DEFINITION PUBLIC CREATE PRIVATE.
 
   PUBLIC SECTION.
 
@@ -23,7 +23,6 @@ CLASS z2ui5_cl_ui5_srv_monitor DEFINITION PUBLIC FINAL CREATE PRIVATE.
         monitor TYPE REF TO z2ui5_if_ui5_monitor.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
     " the instance and whether the lookup has ANSWERED in this roll area -
     " the answer may be "no monitor installed", which is why the reference
     " alone cannot say it. Latched exactly like z2ui5_cl_ui5_user_exit
@@ -44,6 +43,7 @@ CLASS z2ui5_cl_ui5_srv_monitor DEFINITION PUBLIC FINAL CREATE PRIVATE.
     CLASS-METHODS monitor_class_lookup
       RETURNING
         VALUE(result) TYPE string.
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -60,8 +60,8 @@ CLASS z2ui5_cl_ui5_srv_monitor IMPLEMENTATION.
     " that runs inside every roundtrip of every app. The fail-open below
     " catches what it raises, but not a syntax error in it or in any class it
     " uses: that is the runtime error SYNTAX_ERROR, a short dump no CATCH
-    " stops - an addon pulled half-activated took abap2UI5 down with a 500 on
-    " every request (abap2UI5-addons/admin-cockpit, 2026-10-06). Only code
+    " stops - an addon pulled half-activated takes abap2UI5 down with a 500 on
+    " every request (seen with abap2UI5-addons/admin-cockpit). Only code
     " that is never called cannot do that, so without the switch the
     " repository is not even asked. Asked on every roundtrip (the answer is
     " kept for the request it was given in, never across requests), so
@@ -138,8 +138,8 @@ CLASS z2ui5_cl_ui5_srv_monitor IMPLEMENTATION.
     " One repository read (SEO_INTERFACE_IMPLEM_GET_ALL on standard ABAP,
     " XCO on cloud), paid once per roll area like the exit's. The interface
     " is named through a typed reference, never a literal: a namespace
-    " rename rewrites the reference and left a literal behind, so a renamed
-    " installation looked up the original interface and found no monitor
+    " rename rewrites the reference but leaves a literal behind, so a renamed
+    " installation would look up the original interface and find no monitor
     " (.github/scripts/rename-literal-gate.mjs)
     DATA li_monitor TYPE REF TO z2ui5_if_ui5_monitor.
     DATA(lv_intf) = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_monitor ).

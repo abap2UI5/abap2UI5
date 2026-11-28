@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_ui5_app_start DEFINITION PUBLIC FINAL.
+CLASS z2ui5_cl_ui5_app_start DEFINITION PUBLIC.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -62,7 +62,6 @@ CLASS z2ui5_cl_ui5_app_start DEFINITION PUBLIC FINAL.
         VALUE(result) TYPE string.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
     " the Check of step 4 behind on_event_check. hide_details is the exit's
     " switch, handed in rather than asked for here, so a test can run the
     " hidden case without an exit installed on the system
@@ -115,10 +114,10 @@ CLASS z2ui5_cl_ui5_app_start DEFINITION PUBLIC FINAL.
     CONSTANTS c_event_system TYPE string VALUE `OPEN_SYSTEM`.
     CONSTANTS c_event_close  TYPE string VALUE `CLOSE_POPUP`.
     " lives in abap2UI5-addons/config-management, resolved dynamically (listed
-    " in dynamic-name-gate's EXTERNAL) - a constant, because the same name
-    " used to exist in two spellings here, which is how a rename gets one of
-    " them wrong. The addon renamed the class in 2026-11; an install from
-    " before that still has the old name, which is tried second
+    " in dynamic-name-gate's EXTERNAL) - a constant, so the name has one
+    " spelling here and a rename cannot get a second copy of it wrong. An
+    " addon install that still has the class's previous name is tried
+    " second (c_class_icf_config_old)
     CONSTANTS c_class_icf_config     TYPE string VALUE `Z2UI5_CL_CONFIG_APP`.
     CONSTANTS c_class_icf_config_old TYPE string VALUE `Z2UI5_CL_APP_ICF_CONFIG`.
 
@@ -211,7 +210,7 @@ CLASS z2ui5_cl_ui5_app_start DEFINITION PUBLIC FINAL.
         href      TYPE string
         class     TYPE string
         class_old TYPE string OPTIONAL.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -261,10 +260,9 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
     CASE client->get_event( ).
 
       WHEN cs_event-set_config.
-        " no control on the page fires this event any more (the configuration
-        " gear left the title row when the outbound icons were parked) - but
-        " the EVENT can still arrive: a draft restored from before that,
-        " Back/Forward, a bookmark, a hand-built request. That must degrade to
+        " no control on the page fires this event (the configuration gear is
+        " not in the title row while the outbound icons are parked) - but
+        " the EVENT can still arrive: a restored draft, Back/Forward, a bookmark, a hand-built request. That must degrade to
         " a message, not to a 500 on the framework's own start page (same
         " guard shape as on_event_check)
         TRY.
@@ -325,9 +323,9 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
         " from the still unbound li_app_test, never from a literal - a
         " namespace rename rewrites the reference, not the literal.
         " Its sentence is the framework's own and names only what the user
-        " typed, so it is shown even where the exit hides error details - it
-        " used to be raised into the CATCH below, where that switch replaced
-        " it by a plain sentence (error_text_for_user)
+        " typed, so it is shown even where the exit hides error details -
+        " raised into the CATCH below, that switch would replace it by a
+        " plain sentence (error_text_for_user)
         DATA(lv_app_intf) = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_app_test ).
         IF z2ui5_cl_ui5_util_context=>rtti_check_class_impl_intf( class = ms_home-classname
                                                                   intf  = lv_app_intf ) = abap_false.
@@ -353,7 +351,7 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
         ms_home-btn_event_id      = cs_event-button_change.
         ms_home-btn_icon          = `sap-icon://edit`.
         ms_home-class_value_state = `Success`.
-        " a failed check before this one left its message behind - the
+        " a failed check before this one may have left its message - the
         " input would carry the old error text under a Success state
         CLEAR ms_home-class_value_state_text.
         ms_home-class_editable    = abap_false.
@@ -508,9 +506,9 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
 
     " what this system is: the information popup. Sliders rather than a
     " monitor - what opens there is the backend side of the installation,
-    " user exit and drafts included, and that reads as settings. (The gear of
-    " the ICF configuration app that used to sit next to it is gone from the
-    " title row; cs_event-set_config and on_event still accept its event.)
+    " user exit and drafts included, and that reads as settings. (The ICF
+    " configuration app has no gear next to it in the title row;
+    " cs_event-set_config and on_event still accept its event.)
     header_icon( toolbar = toolbar
                  icon    = `sap-icon://action-settings`
                  tooltip = `System information - backend settings, user exit, drafts (frontend info: Ctrl+F12)`
@@ -598,8 +596,7 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
       " abap_false in the same model delta that writes the name, and this
       " branch then renders whatever the name says. t is escape_literal( )
       " applied to the value, which is the form the builder's own ABAP Doc
-      " names for a value carrying user input - this was the one v = in the
-      " shipped apps that did not carry a literal or a binding
+      " names for a value carrying user input
       form->tag( `Text`
           )->a( n = `text`  t = ms_home-classname ).
     ENDIF.
@@ -623,7 +620,7 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
 
     " the five steps are one thought - let it end before the next headline.
     " Four rows, not one: this is the break between doing something and reading
-    " on, the widest the page has, and two rows were not enough to read as a
+    " on, the widest the page has, and two rows are not enough to read as a
     " break next to the row spacing the steps themselves already have
     render_spacer( form ).
     render_spacer( form ).
@@ -641,14 +638,12 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
     " with abapGit, so every row answers the same question on its own: is the
     " overview app of that repository on THIS system? Then the name links to
     " it - otherwise to the repository on GitHub, where the installation
-    " starts, and the row is marked as not installed. All three of them renamed
-    " their overview app onto the three-digit number scheme
-    " (z2ui5_cl_demo_app_g00 -> z2ui5_cl_smp_app_000,
-    " z2ui5_cl_smpc_app_overview -> z2ui5_cl_smpc_app_000 and
-    " z2ui5_cl_smps_app_00 -> z2ui5_cl_smps_app_000), so they pass the old
-    " name as a fallback: an installation that predates the rename still links
-    " to its app. One old name each - the dmo- and smpe-era names from before
-    " the earlier renames are older still and no longer tried.
+    " starts, and the row is marked as not installed. Each overview app has a
+    " three-digit name (z2ui5_cl_smp_app_000, z2ui5_cl_smpc_app_000,
+    " z2ui5_cl_smps_app_000) and its previous name as a fallback
+    " (z2ui5_cl_demo_app_g00, z2ui5_cl_smpc_app_overview,
+    " z2ui5_cl_smps_app_00), so an installation of an older version still
+    " links to its app. One fallback name each - older names are not tried.
     " The descriptions are the GitHub "About" text of each repository word for
     " word, so the page and the repository say the same thing - with the em
     " dash written as a hyphen, because ABAP source here is 7-bit ASCII.

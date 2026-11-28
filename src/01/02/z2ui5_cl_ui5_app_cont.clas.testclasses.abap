@@ -330,11 +330,10 @@ CLASS ltcl_01_xml IMPLEMENTATION.
 
   METHOD line_feed_survives.
 
-    " the parser used to strip every literal line feed from the document, so
-    " a text area lost its breaks across the draft and a local patch wrote
-    " them as `&#10;` instead. open-abap-core carries the fix now
-    " (open-abap/open-abap-core#1225 and #1227) and the patch is gone - this
-    " is what says so, and what catches it coming back
+    " a literal line feed survives the draft, so a text area keeps its
+    " breaks without writing them as `&#10;`: the open-abap-core parser keeps
+    " them (open-abap/open-abap-core#1225 and #1227), and this catches a
+    " parser that strips them
     DATA(lv_nl) = z2ui5_cl_ui5_util_context=>cv_char_util_newline.
     DATA(lv_exp) = |line one{ lv_nl }line two{ lv_nl }{ lv_nl }after a blank one|.
 
@@ -342,7 +341,7 @@ CLASS ltcl_01_xml IMPLEMENTATION.
     bind_all( ).
 
     DATA(lo_parsed) = z2ui5_cl_ui5_app_cont=>all_xml_parse( mo_cont->all_xml_stringify( ) ).
-    lo_parsed->create_model( )->main_attri_db_load( ).
+    NEW z2ui5_cl_ui5_srv_model_db( lo_parsed->create_model( ) )->main_attri_db_load( ).
 
     cl_abap_unit_assert=>assert_equals( exp = lv_exp
                                         act = app_of( lo_parsed )->mv_string ).
@@ -356,7 +355,7 @@ CLASS ltcl_01_xml IMPLEMENTATION.
     mo_cont->ms_draft-id_prev_app = `PREV_APP`.
 
     DATA(lo_parsed) = z2ui5_cl_ui5_app_cont=>all_xml_parse( mo_cont->all_xml_stringify( ) ).
-    lo_parsed->create_model( )->main_attri_db_load( ).
+    NEW z2ui5_cl_ui5_srv_model_db( lo_parsed->create_model( ) )->main_attri_db_load( ).
 
     cl_abap_unit_assert=>assert_false( xsdbool( lo_parsed = mo_cont ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( lo_parsed->mo_app = mo_user ) ).
@@ -390,7 +389,7 @@ CLASS ltcl_01_xml IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lv_payloads ).
 
-    lo_parsed->create_model( )->main_attri_db_load( ).
+    NEW z2ui5_cl_ui5_srv_model_db( lo_parsed->create_model( ) )->main_attri_db_load( ).
 
     check_restored( lo_app ).
     LOOP AT lo_parsed->mt_attri->* TRANSPORTING NO FIELDS WHERE srtti_data IS NOT INITIAL. "#EC CI_SORTSEQ
@@ -405,7 +404,7 @@ CLASS ltcl_01_xml IMPLEMENTATION.
     cl_abap_unit_assert=>assert_bound( mo_user->mo_dead ).
 
     DATA(lo_parsed) = z2ui5_cl_ui5_app_cont=>all_xml_parse( mo_cont->all_xml_stringify( ) ).
-    lo_parsed->create_model( )->main_attri_db_load( ).
+    NEW z2ui5_cl_ui5_srv_model_db( lo_parsed->create_model( ) )->main_attri_db_load( ).
 
     cl_abap_unit_assert=>assert_not_bound( app_of( lo_parsed )->mo_dead ).
     " the live one still has it
@@ -802,7 +801,7 @@ CLASS ltcl_02_db IMPLEMENTATION.
 
     " the way back restores the draft against the live instance: the
     " table is the live object with two rows, not the payload's copy with
-    " one, and the rows carry no payload any more
+    " one, and the rows carry no payload
     z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
     DATA(lo_loaded) = z2ui5_cl_ui5_app_cont=>db_load_by_app( mo_user ).
     cl_abap_unit_assert=>assert_true( act = xsdbool( mo_user->mr_handle_tab = lr_live )
@@ -847,7 +846,7 @@ CLASS ltcl_03_errors IMPLEMENTATION.
   METHOD save_with_broken_payloads.
 
     DATA(lo_model) = mo_cont->create_model( ).
-    lo_model->main_attri_db_save_srtti( ).
+    NEW z2ui5_cl_ui5_srv_model_db( lo_model )->main_attri_db_save_srtti( ).
     LOOP AT mo_cont->mt_attri->* REFERENCE INTO DATA(lr_attri) "#EC CI_SORTSEQ
          WHERE srtti_data IS NOT INITIAL.
       " plain text, not malformed markup: a system answers either with a
@@ -865,7 +864,7 @@ CLASS ltcl_03_errors IMPLEMENTATION.
   METHOD broken_payload_bound_loud.
 
     " the shape of a draft a system upgrade or a type change left behind:
-    " the load says so - the alternative was an app running on a cleared
+    " the load says so - the alternative is an app running on a cleared
     " reference and a view that comes back empty
     bind( ir_val  = mo_user->mr_handle_tab
           iv_path = `/MR_HANDLE_TAB` ).

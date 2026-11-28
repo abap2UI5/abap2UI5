@@ -113,7 +113,7 @@ INTERFACE z2ui5_if_client
     "!
     "! Reading the trace alone pushes no model, so the browser goes on
     "! showing the refused text until the app writes something.
-    "! See z2ui5_cl_ui5_srv_model=>delta_apply_field, which fills it.
+    "! See z2ui5_cl_ui5_srv_model_in=>delta_apply_field, which fills it.
     BEGIN OF ty_s_model_skip,
       " the bound attribute that holds the table, spelled as the app declared
       " it (`MT_PRODUCTS`). A cell of a NESTED table names the path to it,
@@ -242,8 +242,8 @@ INTERFACE z2ui5_if_client
       " tell the user which value was refused (and to stay in edit mode)
       " instead of reporting a success the model does not carry. A scalar
       " that will not convert is traced the same way (name = the attribute,
-      " row 0, no field) and keeps its old value; it no longer raises
-      " JSON_PARSING_ERROR (z2ui5_cl_ui5_srv_model=>whole_value_trace).
+      " row 0, no field) and keeps its old value; it does not raise
+      " JSON_PARSING_ERROR (z2ui5_cl_ui5_srv_model_in=>whole_value_trace).
       " It sits AFTER the internal _s_nav block rather than next to the other
       " t_* members because the API gate only accepts a component APPENDED at
       " the end of a public structure as compatible (api-snapshot.mjs,
@@ -310,8 +310,8 @@ INTERFACE z2ui5_if_client
     "! mode decides how much of the running app the URL hash carries, and
     "! therefore what the
     "! browser Back/Forward buttons (and a reload / bookmark) restore:
-    "!  default - no routing: the hash is left untouched, exactly as before this
-    "!            feature. Back/Forward leave the abap2UI5 page (framework default).
+    "!  default - no routing: the hash is left untouched.
+    "!            Back/Forward leave the abap2UI5 page (framework default).
     "!  fresh   - route '#/app/&lt;CLASS&gt;' (class only): Back/Forward/reload/bookmark
     "!            start the app FRESH (a clean instance, no preserved input).
     "!  keep    - route '#/app/&lt;CLASS&gt;/&lt;DRAFT&gt;' (class + server draft): the exact
@@ -444,8 +444,7 @@ INTERFACE z2ui5_if_client
   "! cs_event-hash_attach_changed first (the same roundtrip is fine), so the
   "! Back onto what was written reaches the app. Without one, and under
   "! hash_routing - where the hash is the router's - nothing is written and
-  "! the frontend says so in its log. (Until 2026-11 the value was then
-  "! appended to the hash the page had, as a suffix.)
+  "! the frontend says so in its log.
   "!
   "! @parameter val | the whole app hash to write (`/Page2`).
   METHODS hash_set
@@ -747,8 +746,7 @@ INTERFACE z2ui5_if_client
   "! The method IS the box type there, and the option object lands in the
   "! same frontend code this method reaches. `textDirection`,
   "! `closeOnNavigation`, `dependentOn` (UI5 1.124 on) and `contentWidth`
-  "! were parameters here until 2026-09 and travel that way now; `icon`
-  "! left with them by mistake and is a parameter again (2026-11).
+  "! travel that way and are no parameters of this method; `icon` is one.
   "!
   "! @parameter text | what to show - a text, or any of the shapes above.
   "! @parameter type | the kind of box, which decides icon and default title:
@@ -806,8 +804,8 @@ INTERFACE z2ui5_if_client
   "!
   "! `width`, `my`, `at`, `of`, `offset`, `collision`, `autoClose`,
   "! `animationTimingFunction`, `animationDuration`, `closeOnBrowserNavigation`
-  "! and the abap2UI5-own `class` were parameters here until 2026-09 and
-  "! travel that way now. That call also composes its text on the CLIENT -
+  "! and the abap2UI5-own `class` travel that way and are no parameters of
+  "! this method. That call also composes its text on the CLIENT -
   "! extra arguments fill `\{0\}`, `\{1\}` placeholders - so a toast over an
   "! event parameter needs no round-trip at all.
   "!
@@ -1213,7 +1211,7 @@ INTERFACE z2ui5_if_client
   "! keeps its slot as ``.
   "!
   "! A raw JavaScript expression as val (e.g. `sap.m.MessageToast.show('x')`)
-  "! is not run - that form was removed. Its cs_event-* equivalents:
+  "! is not run. Its cs_event-* equivalents:
   "! control_global for the UI5 globals (MessageToast, MessageBox,
   "! BusyIndicator), control_by_id for a control method and hash_back for
   "! history.back( ). Frontend code of the app's own ships as a custom
@@ -1361,7 +1359,7 @@ INTERFACE z2ui5_if_client
   "! indicator after the usual one-second delay; an optional THIRD t_arg
   "! `X` (abap_bool as `X`/``, like every flag in t_arg) keeps it down - the
   "! check_no_busy of _event( ) for the tick, so a poll whose backend call
-  "! takes longer than that no longer flashes the full-screen overlay:
+  "! takes longer than that does not flash the full-screen overlay:
   "! ``client->follow_up_action( val = client->cs_event-start_timer t_arg = VALUE #( ( `TICK` ) ( `5000` ) ( `X` ) ) )``.
   "! As with check_no_busy only the overlay goes: the tick is still the one
   "! roundtrip in flight. A click that lands meanwhile is held back and sent
@@ -1580,10 +1578,10 @@ INTERFACE z2ui5_if_client
   " catalogues stops rendering on its first start with nothing raised
   " anywhere. (A plain comment, not ABAP Doc: it is a note to whoever edits
   " the framework, and the documentation site prints the ABAP Doc. It sits
-  " ABOVE the doc block rather than between it and the METHODS below, where
-  " it used to be: a line of ANY kind there detaches the block from the
-  " declaration it documents, and a system answers with "ABAP Doc comment is
-  " in the wrong position". Gated by npm run check:atc since then.)
+  " ABOVE the doc block rather than between it and the METHODS below: a
+  " line of ANY kind there detaches the block from the declaration it
+  " documents, and a system answers with "ABAP Doc comment is in the wrong
+  " position". Gated by npm run check:atc.)
   "! TRUE whenever this roundtrip has to put the app on screen: the first
   "! start of a new instance, a called app returning through the app stack,
   "! one of the built-in value-help popups closing, and a bookmarked draft
