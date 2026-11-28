@@ -23,9 +23,8 @@ CLASS z2ui5_cl_ui5_util_http DEFINITION PUBLIC.
     " kept in the catalog sync. client_call has a caller outside this
     " repository: the consumer side of abap2UI5-addons/http-connector
     " forwards every request through it, which is also why it takes a query.
-    " Dropping or narrowing either of the two breaks that addon. Inside the
-    " repository the language model transport (z2ui5_cl_ui5_llm_http) calls
-    " client_request, the general form below, which client_call wraps
+    " Dropping or narrowing either of the two breaks that addon.
+    " client_request is the general form below, which client_call wraps
     CLASS-METHODS client_create
       IMPORTING
         !destination  TYPE clike OPTIONAL
@@ -54,7 +53,8 @@ CLASS z2ui5_cl_ui5_util_http DEFINITION PUBLIC.
     " (SCENARIO/SERVICE_ID[/COMM_SYSTEM]) or a destination of the BTP
     " destination service (any other name). Both named dynamically, so the
     " class activates on every release. The one caller in this repository is
-    " z2ui5_cl_ui5_llm_http, the transport of the language model providers
+    " client_call (the language model providers that called it directly left
+    " the core on 2026-11-28)
     TYPES:
       BEGIN OF ty_s_client_req,
         method      TYPE string,
@@ -658,8 +658,8 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     " the client's. A failed EXECUTE (no connection, TLS, timeout) is the
     " Cloud twin of a failed SEND/RECEIVE in client_send_std and carries the
     " same HTTP_COMMUNICATION_ERROR text, the marker callers read to tell a
-    " transient failure from a missing configuration (z2ui5_cl_ui5_llm_http,
-    " retryable). The caller closes the client on the way out
+    " transient failure from a missing configuration. The caller closes the
+    " client on the way out
     TRY.
         IF timeout > 0.
           DATA(lv_timeout) = timeout.

@@ -132,6 +132,23 @@ The following items may look like gaps but are intentional design choices:
   there. `trans2abap.js` refuses a module that names a module of a deferred
   bundle it is not part of as a `sap.ui.define` dependency — a control from
   the shell, a developer tool from a control, either way.
+- **The core ships no language model client, and no copy of the app guide
+  as a class** (2026-11-28, maintainer decision). From 1.150.0 to 1.151.0
+  `src/02` carried `z2ui5_if_ui5_llm`, `z2ui5_cx_ui5_llm` and
+  `z2ui5_cl_ui5_llm` (`create_claude( )`, `create_openai( )`,
+  `create_local( )`, `guide( )`), with the providers and the generated
+  `z2ui5_cl_ui5_llm_guide` in `src/01/05`: nine objects, about 240 KB, and
+  nothing in the framework called one of them. The ecosystem had the same
+  thing twice more - the agent addon's `z2ui5_if_agent_llm` /
+  `z2ui5_cl_agent_llm` (settings, audit, structured output) and the provider
+  classes of samples-stack's package 10 - so the core's copy was the third
+  client and the one with the least around it. An app that calls a model
+  uses [abap2UI5-addons/abap-agent-runtime](https://github.com/abap2UI5-addons/abap-agent-runtime).
+  The guide stays what it was before 1.150.0: `docs/agents/building-apps.md`,
+  the `build-an-app` skill and the MCP server's `app_guide`. Removed without
+  a deprecation release, which the maintainer accepted for this one.
+  `z2ui5_cl_ui5_util_http=>client_request( )` stays - `client_call( )` wraps
+  it, and abap2UI5-addons/http-connector calls that.
 - **An app implements `z2ui5_if_app` — there is deliberately NO app base
   class, and the dispatcher boilerplate is accepted.** Every app hand-writes
   the same `main( )` lifecycle branching (`check_on_init` / `check_on_event`
@@ -259,10 +276,12 @@ ship thirty thousand lines of frozen code stops paying for them in every
 downport, transpile and lint. Each file is named in `MOVED_OUT` of
 `.github/scripts/frozen-paths-gate.mjs`.
 
-One thing did **not** move, and it is deliberate: **the `FROZEN-ONLY`
-symbols of `z2ui5_cl_ui5_util_context` stay.** The moved classes call them
-and are compiled against a release of this repository. They go when the
-extension stops calling them - which means a change over there first.
+One thing did not move with them: the `FROZEN-ONLY` symbols of
+`z2ui5_cl_ui5_util_context`, which the moved classes called. **They were
+removed on 2026-11-28** (22 symbols, their tests and three helpers only they
+used), after the extension redirected its calls to `z2ui5_cl_util`, which
+holds the original of each. An extension from before that change does not
+compile against a core from after it - update both.
 
 One object moved nowhere: **`z2ui5_cl_http_handler` was deleted.** It was
 an empty subclass of `z2ui5_cl_ui5_http_handler` that kept the former name
@@ -377,7 +396,7 @@ What each class under `src/00/03` is, and the one addition the vendored HTTP cla
 | Class | Status |
 |---|---|
 | `src/00/03/z2ui5_cl_ui5_util_context` | Vendored from `zabaputil_cl_util_context`, trimmed to the methods used here. **The one class to use and to extend** |
-| `src/00/03/z2ui5_cl_ui5_util_http` | Vendored from `zabaputil_cl_util_http` — leave it alone unless a fix or a caller genuinely needs it. The one addition so far is the raw query (`get_query`, the `query` of `get_req_info` and `client_call`) for the two connector addons, which read and forward their requests through this class (maintainer decision 2026-09-30); the second is `client_request` - header fields, a timeout and the ABAP Cloud client (`CL_WEB_HTTP_CLIENT_MANAGER`, by name) - for the language model providers in `src/01/05`, which `client_call` now wraps (2026-10-15). The sync carries both back to abap-util |
+| `src/00/03/z2ui5_cl_ui5_util_http` | Vendored from `zabaputil_cl_util_http` — leave it alone unless a fix or a caller genuinely needs it. The one addition so far is the raw query (`get_query`, the `query` of `get_req_info` and `client_call`) for the two connector addons, which read and forward their requests through this class (maintainer decision 2026-09-30); the second is `client_request` - header fields, a timeout and the ABAP Cloud client (`CL_WEB_HTTP_CLIENT_MANAGER`, by name) - which `client_call` wraps (2026-10-15; added for the language model providers, which left the core on 2026-11-28). The sync carries both back to abap-util |
 | `src/00/03/z2ui5_cx_ui5_util_error` | Vendored from `zabaputil_cx_util_error` (until 2026-11 `zabaputil_cx_error`; abap-util merged its two exception classes under this name), copied as-is — same |
 | `src/00/03/z2ui5_cl_ui5_util_json_fl` | Framework-owned, no abap-util master |
 | `z2ui5_cl_util*`, `z2ui5_cx_util_error`, `z2ui5_t_91` | **Moved out** (formerly `src/99/01`; to abap2UI5-ext on 2026-11-02) - they ship from [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext) (2026-11-17 to 2026-11-25 from abap2UI5/frontend, now retired), which a system still using them installs next to abap2UI5. Superseded by the classes above |
