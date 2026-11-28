@@ -1,6 +1,6 @@
 // @ts-check
 const { test, expect } = require("@playwright/test");
-const { loadLib, loadEnv } = require("./loadLibModule");
+const { loadLib, loadCcLib, loadEnv } = require("./loadLibModule");
 
 // Tests the security and session helpers shipped in bundle/webapp/core/Lib.js.
 // The module is loaded via a stubbed sap.ui.define (see loadLibModule.js),
@@ -95,17 +95,17 @@ test.describe("fireWhenIdle (a control's late event)", () => {
   };
 
   test("fires right away when no roundtrip is in flight", () => {
-    const { Lib } = loadLib({ state: { isBusy: false } });
+    const { CcLib } = loadCcLib({ state: { isBusy: false } });
     let fired = 0;
-    Lib.fireWhenIdle({}, () => fired++);
+    CcLib.fireWhenIdle({}, () => fired++);
     expect(fired).toBe(1);
   });
 
   test("waits for the roundtrip in flight, and one started meanwhile", async () => {
     const state = { isBusy: true };
-    const { Lib } = loadLib({ state });
+    const { CcLib } = loadCcLib({ state });
     let fired = 0;
-    Lib.fireWhenIdle({}, () => fired++);
+    CcLib.fireWhenIdle({}, () => fired++);
     expect(fired).toBe(0);
     // the hooks run while the busy flag is still set - one macrotask later
     // it is clear
@@ -122,11 +122,11 @@ test.describe("fireWhenIdle (a control's late event)", () => {
 
   test("a destroyed owner gets nothing, and the wait can be cancelled", async () => {
     const state = { isBusy: true };
-    const { Lib } = loadLib({ state });
+    const { CcLib } = loadCcLib({ state });
     let fired = 0;
     const owner = { bIsDestroyed: false };
-    Lib.fireWhenIdle(owner, () => fired++);
-    const cancel = Lib.fireWhenIdle({}, () => fired++);
+    CcLib.fireWhenIdle(owner, () => fired++);
+    const cancel = CcLib.fireWhenIdle({}, () => fired++);
     owner.bIsDestroyed = true;
     cancel();
     land(state);
@@ -1005,7 +1005,7 @@ test.describe("isTextInput / readCaret (caret capture)", () => {
 });
 
 test.describe("claimOnce (companion-control wiring guard)", () => {
-  const { Lib } = loadLib();
+  const { CcLib } = loadCcLib();
 
   const control = () => {
     const props = { checkInit: false };
@@ -1020,24 +1020,24 @@ test.describe("claimOnce (companion-control wiring guard)", () => {
 
   test("claims on the first render that resolved a target", () => {
     const owner = control();
-    expect(Lib.claimOnce(owner, { id: "target" })).toBe(true);
+    expect(CcLib.claimOnce(owner, { id: "target" })).toBe(true);
     expect(owner.props.checkInit).toBe(true);
   });
 
   test("never claims twice - the render hook fires every roundtrip", () => {
     const owner = control();
     const target = { id: "target" };
-    expect(Lib.claimOnce(owner, target)).toBe(true);
-    expect(Lib.claimOnce(owner, target)).toBe(false);
-    expect(Lib.claimOnce(owner, target)).toBe(false);
+    expect(CcLib.claimOnce(owner, target)).toBe(true);
+    expect(CcLib.claimOnce(owner, target)).toBe(false);
+    expect(CcLib.claimOnce(owner, target)).toBe(false);
   });
 
   test("does not claim while the target is still unresolved", () => {
     const owner = control();
-    expect(Lib.claimOnce(owner, null)).toBe(false);
+    expect(CcLib.claimOnce(owner, null)).toBe(false);
     expect(owner.props.checkInit).toBe(false);
     // ... and still claims once the target shows up on a later render
-    expect(Lib.claimOnce(owner, { id: "target" })).toBe(true);
+    expect(CcLib.claimOnce(owner, { id: "target" })).toBe(true);
   });
 });
 

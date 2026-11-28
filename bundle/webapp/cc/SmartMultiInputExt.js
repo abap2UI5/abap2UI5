@@ -4,8 +4,9 @@ sap.ui.define(
     "z2ui5/core/Lib",
     "z2ui5/core/ViewSlots",
     "z2ui5/core/Env",
+    "z2ui5/cc/lib",
   ],
-  (Control, Lib, ViewSlots, Env) => {
+  (Control, Lib, ViewSlots, Env, CcLib) => {
     "use strict";
 
     // Invisible companion control for a SmartMultiInput (referenced via
@@ -46,7 +47,11 @@ sap.ui.define(
         this._oInput = null;
         this._aPendingInnerControlsCreated = [];
         this._bInnerControlsCreated = false;
-        this._unhook = Lib.hookCallback(this, "onAfterRendering", "setControl");
+        this._unhook = CcLib.hookCallback(
+          this,
+          "onAfterRendering",
+          "setControl",
+        );
       },
       exit() {
         this._unhook();
@@ -57,7 +62,7 @@ sap.ui.define(
       },
 
       onTokenUpdate(oEvent) {
-        Lib.applyTokenUpdate(this, oEvent);
+        CcLib.applyTokenUpdate(this, oEvent);
 
         // Mirror each range entry with the visible token text + long key
         // so the backend has enough info to re-render the input later.
@@ -141,7 +146,7 @@ sap.ui.define(
           this,
           this.getProperty("multiInputId"),
         );
-        if (!Lib.claimOnce(this, input)) return;
+        if (!CcLib.claimOnce(this, input)) return;
         try {
           // the bound handlers are kept for exit( )'s detach - see _detach
           this._target = input;

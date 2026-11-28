@@ -85,6 +85,8 @@ function load({ deferRender = false, slotOf = () => "MAIN" } = {}) {
     deps: {
       "sap/ui/core/Control": controlStub(),
       "z2ui5/core/Lib": Lib,
+      // the stub carries the controls' helpers too (cc/lib)
+      "z2ui5/cc/lib": Lib,
       // the real release bridge: getFilters("Control") where the binding
       // has it (1.96+), the private aFilters before
       "z2ui5/core/Env": loadEnv().Env,

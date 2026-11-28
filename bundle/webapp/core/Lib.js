@@ -198,19 +198,6 @@ sap.ui.define(
       return Boolean(obj.bIsDestroyed);
     }
 
-    // A companion control (MultiInputExt, UploadSetExt, ...) resolves its
-    // target after EVERY render - the onAfterRendering hook it registers in
-    // init() fires once per roundtrip - but may attach its handlers only
-    // once, or every roundtrip would add another listener. Returns true
-    // exactly once: the first render at which `target` actually resolved.
-    // The claim is recorded in the control's own `checkInit` property (set
-    // without invalidating, these controls render nothing).
-    function claimOnce(owner, target) {
-      if (!target || owner.getProperty("checkInit")) return false;
-      owner.setProperty("checkInit", true, true);
-      return true;
-    }
-
     // True when the object exists and is not destroyed. Used to guard
     // async continuations (await, FileReader, getUserMedia, ...) against
     // controls or views that were torn down in the meantime.
@@ -220,7 +207,7 @@ sap.ui.define(
 
     // Helpers for managing a context's callback arrays (onBeforeRoundtrip,
     // onAfterRendering, ...). Several custom controls register hooks here in
-    // init() and remove them in exit() - through hookCallback, which
+    // init() and remove them in exit() - through hookCallback (cc/lib), which
     // resolves their context. The arrays always exist (AppState defaults);
     // the guard keeps the helper standalone-safe.
     function registerCallback(ctx, name, fn) {
@@ -234,116 +221,6 @@ sap.ui.define(
       const state = ctx?.state;
       if (!state?.[name]) return;
       state[name] = state[name].filter((f) => f !== fn);
-    }
-
-    // Read a File object as a data URL and hand the result to onLoaded.
-    // The callback is skipped when `owner` was destroyed while the
-    // FileReader was busy; read errors are logged under `errorContext` and
-    // reported to `onFailed` (readFilesInTurn's way of stepping over a file
-    // that cannot be read - see there).
-    function readFileAsDataURL(file, owner, onLoaded, errorContext, onFailed) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (isDestroyed(owner)) return;
-        onLoaded(reader.result);
-      };
-      reader.onerror = () => {
-        logError(`${errorContext}: FileReader failed`, reader.error);
-        if (onFailed && !isDestroyed(owner)) onFailed();
-      };
-      reader.readAsDataURL(file);
-    }
-
-    // Read a set of picked files ONE AT A TIME, the next only once the
-    // roundtrip the previous one started has landed. Both file controls
-    // (cc/FileUploader, cc/UploadSetExt) carry ONE file in their bindable
-    // properties and fire ONE event per file, so a multi-select that read
-    // every file at once overwrote the properties before the busy guard
-    // (View1.eB) had let the second event through - three files picked, one
-    // arrived. They had a copy of this queue each, and the copies drifted.
-    //
-    // `onFile(file, result)` is all a control keeps: it writes its properties
-    // and fires its event, and the queue takes it from there. A FAILED read
-    // steps to the next file instead of stalling the queue - a single
-    // NotReadableError used to leave `_reading` true forever, and every file
-    // picked afterwards was queued and never read until the view was rebuilt.
-    // The chain also ends when `owner` is destroyed, so a torn-down control
-    // stops reading.
-    // A file finished reading while ANOTHER roundtrip is in flight (a click,
-    // a timer tick, a websocket item) is held until it has landed: its event
-    // fired then hit the busy guard and was dropped, and the next file
-    // overwrote the properties - the file never reached the backend. Same
-    // wait as cc/Websocket's drain, one macrotask past the after-rendering
-    // hooks, which run BEFORE View1 clears the busy flag.
-    function readFilesInTurn(owner, errorContext, onFile) {
-      const queue = [];
-      let reading = false;
-      let cancelWait = null;
-      let deliverId = null;
-
-      const deliver = (file, result) => {
-        if (isDestroyed(owner)) {
-          reading = false;
-          return;
-        }
-        if (Context.of(owner)?.state.isBusy) {
-          cancelWait = afterRoundtrip(owner, () => {
-            cancelWait = null;
-            deliverId = setTimeout(() => {
-              deliverId = null;
-              deliver(file, result);
-            }, 0);
-          });
-          return;
-        }
-        onFile(file, result);
-        step();
-      };
-
-      const step = () => {
-        cancelWait = afterRoundtrip(owner, () => {
-          cancelWait = null;
-          readNext();
-        });
-      };
-
-      const readNext = () => {
-        const file = queue.shift();
-        if (!file || isDestroyed(owner)) {
-          reading = false;
-          return;
-        }
-        reading = true;
-        readFileAsDataURL(
-          file,
-          owner,
-          (result) => deliver(file, result),
-          errorContext,
-          // the reader failed on THIS file - the rest of the selection is
-          // still readable, and nothing started a roundtrip to wait for
-          readNext,
-        );
-      };
-
-      return {
-        add(files) {
-          for (const file of files) queue.push(file);
-          if (!reading) readNext();
-        },
-        // for the control's exit( ): drop what is left and stop waiting
-        cancel() {
-          queue.length = 0;
-          reading = false;
-          if (cancelWait) {
-            cancelWait();
-            cancelWait = null;
-          }
-          if (deliverId !== null) {
-            clearTimeout(deliverId);
-            deliverId = null;
-          }
-        },
-      };
     }
 
     // Cancel every pending backend timer (evStartTimer's single slot, and
@@ -439,24 +316,6 @@ sap.ui.define(
       else clearTimeout(handle);
     }
 
-    // Shared tokenUpdate handling for the multi-input extensions: map the
-    // added/removed UI5 tokens to plain objects and store them in the
-    // control's addedTokens/removedTokens properties.
-    function applyTokenUpdate(control, oEvent) {
-      const isRemoved = oEvent.getParameter("type") === "removed";
-      const rawList =
-        oEvent.getParameter(isRemoved ? "removedTokens" : "addedTokens") || [];
-      const tokens = rawList.map((item) => ({
-        KEY: item.getKey(),
-        TEXT: item.getText(),
-      }));
-      // suppressed invalidation: both callers render nothing
-      // (Lib.EMPTY_RENDERER), and the binding write the backend reads
-      // happens either way
-      control.setProperty("addedTokens", isRemoved ? [] : tokens, true);
-      control.setProperty("removedTokens", isRemoved ? tokens : [], true);
-    }
-
     // Runs `fn` once the roundtrip a control just started has landed - right
     // away when it started none (state.isBusy is set synchronously by
     // View1.eB, so the answer is known the moment the event was fired). A
@@ -485,30 +344,6 @@ sap.ui.define(
       return () => unregisterCallback(ctx, "onRoundtripEnd", once);
     }
 
-    // The files of a selection that are not over `maxMegabytes` - 0, a
-    // negative or a missing limit lets every file through. `onTooBig` is
-    // called with each file left out (the control fires its event there); a
-    // file object without a size counts as small enough. Shared by the
-    // FileUploader and the UploadSetExt, which read a file into the model as
-    // a data URL and send it in the roundtrip body.
-    function withinFileSize(files, maxMegabytes, onTooBig) {
-      const list = Array.from(files || []);
-      const limit = Number(maxMegabytes) * 1024 * 1024;
-      if (!(limit > 0)) return list;
-      return list.filter((file) => {
-        if (!(Number(file?.size) > limit)) return true;
-        logError(
-          `file '${file?.name ?? ""}' is over the limit of ${maxMegabytes} MB - not read`,
-        );
-        try {
-          onTooBig?.(file);
-        } catch (e) {
-          logError("withinFileSize: the size handler failed", e);
-        }
-        return false;
-      });
-    }
-
     // Dispatch an event through the controller's eB once no roundtrip is in
     // flight. A callback that fires when the USER is done - the close of a
     // toast or a box (actions/ControlCall), a launchpad result that arrives
@@ -529,35 +364,6 @@ sap.ui.define(
         oController.eB(...args);
       };
       fire();
-    }
-
-    // The same wait for a CONTROL's event: `fire` (the control's own
-    // fireXxx call) runs right away when no roundtrip is in flight, else
-    // one macrotask after that roundtrip landed - asked again then, so a
-    // roundtrip that started meanwhile is waited for too. For an event a
-    // control fires at an arbitrary time after an async API answered (a
-    // native scan, an Excel selection, a captured photo): fired straight
-    // into a roundtrip in flight, eB dropped it on its busy guard. The
-    // macrotask is the one Websocket._scheduleDrain explains - the
-    // roundtrip-end hooks run before View1 clears the busy flag. `owner`
-    // destroyed meanwhile gets nothing. Returns a function that cancels
-    // the wait (for a newer value that replaces this one, or the exit).
-    function fireWhenIdle(owner, fire) {
-      let cancel = () => {};
-      const attempt = () => {
-        cancel = () => {};
-        if (isDestroyed(owner)) return;
-        if (Context.of(owner)?.state.isBusy) {
-          cancel = afterRoundtrip(owner, () => {
-            const id = setTimeout(attempt, 0);
-            cancel = () => clearTimeout(id);
-          });
-          return;
-        }
-        fire();
-      };
-      attempt();
-      return () => cancel();
     }
 
     // Run every callback in `callbacks` (the shared callback arrays above),
@@ -1158,60 +964,11 @@ sap.ui.define(
       return max;
     }
 
-    // Render the invisible <span> placeholder shared by every marker custom
-    // control (Focus, Timer, Scrolling, Tree, Info, Geolocation, Storage): the
-    // real work happens in onAfterRendering (see the module header), so the
-    // renderer only needs a cheap hidden DOM anchor. apiVersion-2 renderer.
-    function renderInvisibleSpan(oRm, oControl) {
-      oRm.openStart("span", oControl);
-      oRm.style("display", "none");
-      oRm.openEnd();
-      oRm.close("span");
-    }
-
     // The renderer of a companion control that renders NOTHING (not even a
     // placeholder span - it lives outside the visible tree entirely). One
     // shared spec instead of the same literal in every cc/ module; UI5 copies
     // the spec into the control's own renderer class, so sharing is safe.
     const EMPTY_RENDERER = { apiVersion: 2, render() {} };
-
-    // The init/exit pair every companion control repeats: register the bound
-    // hook method as a callback of the owner's context and hand back the
-    // unregister.
-    //   init() { this._unhook = Lib.hookCallback(this, "onAfterRendering", "setControl"); }
-    //   exit() { this._unhook(); }
-    // Called from init( ), where a control created under the owner scope
-    // already resolves its context (Context.of) - and one that does not yet
-    // (created by hand, parent chain not attached) registers on its first
-    // onBeforeRendering instead, when the chain exists. The unhook covers
-    // both: it drops the pending delegate, or the registration.
-    function hookCallback(owner, callbackName, method) {
-      const bound = owner[method].bind(owner);
-      let ctx = Context.of(owner);
-      if (ctx) {
-        registerCallback(ctx, callbackName, bound);
-        return () => unregisterCallback(ctx, callbackName, bound);
-      }
-      let delegate = {
-        onBeforeRendering: () => {
-          ctx = Context.of(owner);
-          if (!ctx) return;
-          owner.removeEventDelegate(delegate);
-          delegate = null;
-          registerCallback(ctx, callbackName, bound);
-        },
-      };
-      if (typeof owner.addEventDelegate === "function") {
-        owner.addEventDelegate(delegate);
-      }
-      return () => {
-        if (delegate) {
-          owner.removeEventDelegate?.(delegate);
-          delegate = null;
-        }
-        if (ctx) unregisterCallback(ctx, callbackName, bound);
-      };
-    }
 
     // Event arguments are whatever the UI5 expression grammar produced for
     // them. Most are strings or numbers, but a UI5 event parameter is quite
@@ -1530,20 +1287,15 @@ sap.ui.define(
       requireODataModel,
       afterRoundtrip,
       dispatchWhenIdle,
-      fireWhenIdle,
-      withinFileSize,
       isAlive,
-      claimOnce,
       isTextInput,
       readCaret,
       registerCallback,
       unregisterCallback,
-      readFilesInTurn,
       cancelPendingTimers,
       cancelTimer,
       setShellTitle,
       resolveStorageType,
-      applyTokenUpdate,
       runCallbacks,
       whenRendered,
       onNextRendering,
@@ -1567,9 +1319,7 @@ sap.ui.define(
       sanitizeMessageDetails,
       isRootModelSlot,
       effectiveSizeLimit,
-      renderInvisibleSpan,
       EMPTY_RENDERER,
-      hookCallback,
       normalizeEventArgs,
       eventOptions,
       byteLength,

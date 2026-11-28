@@ -10,8 +10,9 @@ sap.ui.define(
     "z2ui5/core/Lib",
     "z2ui5/core/Context",
     "z2ui5/core/Env",
+    "z2ui5/cc/lib",
   ],
-  (Control, Lib, Context, Env) => {
+  (Control, Lib, Context, Env, CcLib) => {
     "use strict";
 
     // A roundtrip already in flight makes View1.eB DROP the event (its
@@ -447,7 +448,7 @@ sap.ui.define(
           }, 0);
         });
       },
-      renderer: { apiVersion: 2, render: Lib.renderInvisibleSpan },
+      renderer: { apiVersion: 2, render: CcLib.renderInvisibleSpan },
     });
     return Env.ownClass(Websocket);
   },

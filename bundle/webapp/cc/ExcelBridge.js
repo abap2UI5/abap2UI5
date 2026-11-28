@@ -49,8 +49,8 @@
 // or a page of the system that loads it. What the add-in provides is
 // described in abap2UI5-addons/embed-excel.
 sap.ui.define(
-  ["sap/ui/core/Control", "z2ui5/core/Lib", "z2ui5/core/Env"],
-  (Control, Lib, Env) => {
+  ["sap/ui/core/Control", "z2ui5/core/Lib", "z2ui5/core/Env", "z2ui5/cc/lib"],
+  (Control, Lib, Env, CcLib) => {
     "use strict";
 
     const DEFAULT_MAX_CELLS = 20000;
@@ -654,7 +654,7 @@ sap.ui.define(
 
       // The selection reaches the backend twice: as `selectionAddress`
       // (the binding, written at once) and as OnSelectionChange. The event
-      // waits for a roundtrip in flight (Lib.fireWhenIdle) - fired into
+      // waits for a roundtrip in flight (CcLib.fireWhenIdle) - fired into
       // one, eB dropped it, and with _lastAddress already moved on the same
       // address was never reported again: the app kept the old selection.
       // A newer address replaces one still waiting, and _lastAddress
@@ -665,7 +665,7 @@ sap.ui.define(
         this._cancelSelectionFire?.();
         this._cancelSelectionFire = null;
         if (address === this._lastAddress) return;
-        this._cancelSelectionFire = Lib.fireWhenIdle(this, () => {
+        this._cancelSelectionFire = CcLib.fireWhenIdle(this, () => {
           this._cancelSelectionFire = null;
           this._lastAddress = address;
           this.fireOnSelectionChange({ address });
@@ -675,7 +675,7 @@ sap.ui.define(
       renderer: {
         apiVersion: 2,
         render(oRm, oControl) {
-          Lib.renderInvisibleSpan(oRm, oControl);
+          CcLib.renderInvisibleSpan(oRm, oControl);
         },
       },
     };

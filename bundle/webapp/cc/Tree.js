@@ -5,8 +5,9 @@ sap.ui.define(
     "z2ui5/core/ViewSlots",
     "z2ui5/core/Context",
     "z2ui5/core/Env",
+    "z2ui5/cc/lib",
   ],
-  (Control, Lib, ViewSlots, Context, Env) => {
+  (Control, Lib, ViewSlots, Context, Env, CcLib) => {
     "use strict";
 
     // Invisible control that preserves the expand/collapse state of a
@@ -91,7 +92,7 @@ sap.ui.define(
       },
 
       init() {
-        this._unhook = Lib.hookCallback(
+        this._unhook = CcLib.hookCallback(
           this,
           "onBeforeRoundtrip",
           "setBackend",
@@ -150,7 +151,7 @@ sap.ui.define(
         }
       },
 
-      renderer: { apiVersion: 2, render: Lib.renderInvisibleSpan },
+      renderer: { apiVersion: 2, render: CcLib.renderInvisibleSpan },
     });
     return Env.ownClass(Tree);
   },

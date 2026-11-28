@@ -5,7 +5,7 @@ const { loadLib, classEnv } = require("./loadLibModule");
 
 // cc/MultiInputExt.js: invisible companion of a sap.m.MultiInput that
 // mirrors token updates into bindable properties (via the real
-// Lib.applyTokenUpdate) and installs the validator MultiInput.addValidator
+// CcLib.applyTokenUpdate) and installs the validator MultiInput.addValidator
 // takes - free text always, and a picked suggestion ROW once TokenKeyCell /
 // TokenTextCells are set.
 // Under test: the register/claim lifecycle, both token update directions,

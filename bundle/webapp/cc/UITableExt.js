@@ -5,8 +5,9 @@ sap.ui.define(
     "z2ui5/core/Env",
     "z2ui5/core/ViewSlots",
     "z2ui5/core/Context",
+    "z2ui5/cc/lib",
   ],
-  (Control, Lib, Env, ViewSlots, Context) => {
+  (Control, Lib, Env, ViewSlots, Context, CcLib) => {
     "use strict";
 
     // Invisible companion control for a sap.ui.table.Table (referenced via
@@ -48,13 +49,13 @@ sap.ui.define(
 
       init() {
         this._unhooks = [
-          Lib.hookCallback(this, "onBeforeRoundtrip", "readBackend"),
+          CcLib.hookCallback(this, "onBeforeRoundtrip", "readBackend"),
           // onAfterRENDERING, not onAfterRoundtrip: the latter fires
           // right after the request DISPATCH (see View1.eB), long before a
           // rebuild could have produced the fresh unfiltered binding this
           // re-apply exists for - the pass was unreachable there. After the
           // rendering the new binding exists and the compare below decides.
-          Lib.hookCallback(this, "onAfterRendering", "applyBackend"),
+          CcLib.hookCallback(this, "onAfterRendering", "applyBackend"),
         ];
       },
 

@@ -3,7 +3,7 @@
 // top of it) through the generic loadModule helper (stubbed
 // sap.ui.define), so the specs exercise the shipped implementation instead
 // of a copy that could silently drift from the production code.
-const { loadModule } = require("./loadModule");
+const { loadModule, SPEC_LIB } = require("./loadModule");
 
 // The context a spec's Lib runs in. The frontend state is per component
 // (core/Context.js); a spec gets ONE context, built with the real
@@ -105,6 +105,9 @@ function loadLib(overrides = {}) {
       ...rest,
     },
   });
+  // the controls' helper module (cc/lib.js) is built on this same stub when
+  // a control spec loads it with this Lib (loadModule)
+  module[SPEC_LIB] = { Context: contextStub(ctx), sandbox };
   // Lib.logError's ring is page-wide (Lib.errors), not a state field any
   // more; the specs that read the log off the state keep doing so through
   // this alias of the very same array.
@@ -196,8 +199,25 @@ function withSpecController(handlers, ctx) {
   return { handlers: wrapped, carrying };
 }
 
+// The controls' helper module (cc/lib.js) on top of a spec's Lib, built
+// where that Lib was built (its Context stub, its sandbox) - what a control
+// gets from loadModule. Returns loadLib's answer plus `CcLib`.
+function loadCcLib(overrides = {}) {
+  const loadedLib = loadLib(overrides);
+  const built = loadedLib.Lib[SPEC_LIB];
+  const { module } = loadModule("cc/lib.js", {
+    deps: {
+      "z2ui5/core/Lib": loadedLib.Lib,
+      "z2ui5/core/Context": built.Context,
+    },
+    sandbox: built.sandbox,
+  });
+  return { ...loadedLib, CcLib: module };
+}
+
 module.exports = {
   loadLib,
+  loadCcLib,
   loadEnv,
   withBusy,
   specContext,
