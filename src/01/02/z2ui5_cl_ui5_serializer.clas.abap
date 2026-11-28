@@ -135,7 +135,7 @@ CLASS z2ui5_cl_ui5_serializer IMPLEMENTATION.
     " instance as it is NOW (a reference created after the last dissolve
     " has no row, so its anonymous target went into the asXML and failed
     " there), then saved and serialized again. A bare second stringify of
-    " the same rows used to sit here - what the first attempt refused, the
+    " the same rows would be pointless - what the first attempt refused, the
     " same attempt refuses again
     TRY.
         lo_model->main_attri_refresh( ).

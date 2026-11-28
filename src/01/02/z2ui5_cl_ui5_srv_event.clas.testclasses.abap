@@ -133,10 +133,10 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_event TYPE REF TO z2ui5_cl_ui5_srv_event.
     lo_event = NEW #( ).
 
-    " NavContainer navigation is an ordinary control_by_id `to` call since the
-    " five cs_event-*_nav_container_to constants were removed (2026-09-22).
-    " This is the migration, on the XML-bound _event_client path: the app
-    " writes the method itself, and the slot is the `view` parameter
+    " NavContainer navigation is an ordinary control_by_id `to` call -
+    " cs_event has no NavContainer constants. Here on the XML-bound
+    " _event_client path: the app writes the method itself, and the slot is
+    " the `view` parameter
     cl_abap_unit_assert=>assert_equals(
         exp = `.eF('CONTROL_BY_ID', 'myContainer', '', 'to', 'myPage')`
         act = lo_event->get_event_client( val   = z2ui5_if_client=>cs_event-control_by_id
@@ -496,7 +496,7 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " a backslash must be escaped to \\ FIRST, so a value ending in '\' or
     " containing "\'" cannot break out of the '...' wrapper and inject JS.
-    " Regression for: arg `\',alert(1),'` used to emit `'\\',alert(1),\''`,
+    " Without it, arg `\',alert(1),'` would emit `'\\',alert(1),\''`,
     " closing the string early and evaluating alert(1) as an argument.
     DATA(lo_event) = NEW z2ui5_cl_ui5_srv_event( ).
     DATA(lt_arg) = VALUE string_table( ( `\',alert(1),'` ) ).
@@ -785,7 +785,7 @@ CLASS ltcl_test IMPLEMENTATION.
                              t_arg    = VALUE #( ( `demoPanel` ) ( `setExpanded` ) ( `X` ) ) ) ).
 
     " no arguments at all: the view still lands in its slot, behind an
-    " empty id - the INSERT at index 2 used to be a no-op on an empty table
+    " empty id - an INSERT at index 2 alone is a no-op on an empty table
     cl_abap_unit_assert=>assert_equals(
         exp = `["CONTROL_BY_ID","","POPUP"]`
         act = ltcl_json=>of( io_event = lo_event
@@ -847,7 +847,7 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " quotes and backslashes in an argument are JSON-escaped by the ABAP
     " serializer - no hand-written escaping, no JS string literal to break
-    " out of (the injection surface of the old eF( ) form)
+    " out of (the injection surface of the eF( ) string form)
     cl_abap_unit_assert=>assert_equals(
         exp = `["CLIPBOARD_COPY","he said \"hi\" \\ bye"]`
         act = ltcl_json=>of( io_event = lo_event

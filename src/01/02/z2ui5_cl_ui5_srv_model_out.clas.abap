@@ -4,7 +4,7 @@
 "! Holds the fast path for flat tables (attri_json_fast, json_fast_splice)
 "! and the namespaced road (json_ns_*). Part of z2ui5_cl_ui5_srv_model,
 "! which creates it and owns the attribute table it reads.
-CLASS z2ui5_cl_ui5_srv_model_out DEFINITION PUBLIC FINAL CREATE PUBLIC.
+CLASS z2ui5_cl_ui5_srv_model_out DEFINITION PUBLIC CREATE PUBLIC.
 
   PUBLIC SECTION.
 
@@ -47,7 +47,6 @@ CLASS z2ui5_cl_ui5_srv_model_out DEFINITION PUBLIC FINAL CREATE PUBLIC.
         VALUE(result) TYPE abap_bool.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
     DATA mo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
     " the owning model's attribute table - the same reference, never reassigned there
     DATA mt_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
@@ -325,6 +324,7 @@ CLASS z2ui5_cl_ui5_srv_model_out DEFINITION PUBLIC FINAL CREATE PUBLIC.
         io_result TYPE REF TO z2ui5_if_ui5_ajs
       RAISING
         z2ui5_cx_ui5_ajs_error.
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -375,9 +375,9 @@ CLASS z2ui5_cl_ui5_srv_model_out IMPLEMENTATION.
                AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
                AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
 
-      " resolved first: a row whose path no longer resolves has no value -
-      " main_snapshot left it out, and asking the snapshot about it first
-      " read as "bound anew" and pushed the whole model on every roundtrip
+      " resolved first: a row whose path does not resolve has no value -
+      " main_snapshot leaves it out, and asking the snapshot about it first
+      " would read as "bound anew" and push the whole model on every roundtrip
       TRY.
           DATA(lr_ref) = mo_model->attri_get_val_ref( lr_attri->name ).
         CATCH cx_root.
@@ -458,8 +458,8 @@ CLASS z2ui5_cl_ui5_srv_model_out IMPLEMENTATION.
           " a filter is attached to an ajson INSTANCE, so an attribute bound
           " with omit_initial keeps the scratch-instance detour the direct set
           " cannot express: convert into the scratch, filter, copy into the
-          " result. The filter is the framework's own - the app-supplied
-          " mapper and filter of _bind( ) were removed on 2026-11-28
+          " result. The filter is always the framework's own - _bind( )
+          " takes no app-supplied mapper or filter
           IF lr_attri->custom_filter IS BOUND.
             json_custom_set( EXPORTING ir_attri   = lr_attri
                                        ir_ref     = lr_ref
@@ -619,7 +619,7 @@ CLASS z2ui5_cl_ui5_srv_model_out IMPLEMENTATION.
 
     ev_taken = abap_false.
     " the common value has no namespaced component anywhere and is set
-    " into the result directly, as it always was - the scratch tree below
+    " into the result directly - the scratch tree below
     " is only paid for the value that needs it
     IF z2ui5_cl_ui5_util_context=>rtti_check_namespaced( ir_ref ) = abap_false.
       RETURN.
@@ -999,10 +999,10 @@ CLASS z2ui5_cl_ui5_srv_model_out IMPLEMENTATION.
     " A browser parses a JSON number into a double, which keeps 15
     " significant digits for sure - any decimal text of at most 15 comes
     " back from JSON.stringify unchanged, a longer one is rounded: a
-    " TZNTSTMPL 20240115123045.1234567 came back as 20240115123045.125, an
-    " int8 9007199254740993 as ...992. Such a number was rewritten with
-    " the next edit of any sibling field (an edit below an attribute sends
-    " it whole), with no trace. Counted on the digits alone: the sign, the
+    " TZNTSTMPL 20240115123045.1234567 comes back as 20240115123045.125, an
+    " int8 9007199254740993 as ...992. Undetected, such a number is rewritten
+    " with the next edit of any sibling field (an edit below an attribute
+    " sends it whole), with no trace. Counted on the digits alone: the sign, the
     " point, an exponent and the zeros in front of the first and behind the
     " last significant one carry no precision
     IF strlen( iv_text ) <= 15.

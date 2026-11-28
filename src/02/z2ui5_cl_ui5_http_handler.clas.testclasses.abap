@@ -1,3 +1,7 @@
+CLASS ltcl_test_http_handler DEFINITION DEFERRED.
+CLASS ltcl_test_http_response DEFINITION DEFERRED.
+CLASS z2ui5_cl_ui5_http_handler DEFINITION LOCAL FRIENDS ltcl_test_http_handler ltcl_test_http_response.
+
 CLASS ltcl_test_http_handler DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION LONG.
 
@@ -90,11 +94,10 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
 
   METHOD test_http_get_title.
 
-    " The tab title is constant: the exit has no title field any more, and an
-    " app that wants its own title sets it while it runs, with
-    " cs_event-set_title. Pinned as the literal tag, because a <title> holding
-    " whatever the exit happened to assign is exactly what changed here - and
-    " an empty one would leave the URL in the tab during the UI5 boot.
+    " The tab title is constant: the exit has no title field, and an app that
+    " wants its own title sets it while it runs, with cs_event-set_title.
+    " Pinned as the literal tag - an empty one would leave the URL in the tab
+    " during the UI5 boot.
 
     DATA ls_result TYPE z2ui5_cl_ui5_http_handler=>ty_s_http_res.
 
@@ -216,12 +219,11 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
   METHOD test_post_no_body.
 
     " ...and a POST with NO body at all is the same request: it names no
-    " S_FRONT either, so it takes the same system-startup path. It used to
-    " reach the JSON parse, which refuses an empty string, so the
-    " availability probe a monitor or a load balancer sends was answered
-    " with the framework's own 500 - while `{}`, `null` and even `42` all
-    " rendered the start page. node/srv/express.mjs produces exactly this
-    " shape (an empty buffer for a missing body)
+    " S_FRONT either, so it takes the same system-startup path instead of the
+    " JSON parse, which refuses an empty string - the availability probe a
+    " monitor or a load balancer sends gets the start page like `{}`, `null`
+    " and `42` do, not the framework's own 500. node/srv/express.mjs produces
+    " exactly this shape (an empty buffer for a missing body)
     DATA ls_req TYPE z2ui5_cl_ui5_http_handler=>ty_s_http_req.
     DATA ls_result TYPE z2ui5_cl_ui5_http_handler=>ty_s_http_res.
 
@@ -1031,7 +1033,6 @@ CLASS ltcl_test_http_response DEFINITION FINAL
 ENDCLASS.
 
 
-CLASS z2ui5_cl_ui5_http_handler DEFINITION LOCAL FRIENDS ltcl_test_http_response.
 
 CLASS ltcl_test_http_response IMPLEMENTATION.
 
@@ -1478,7 +1479,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
 
     " One POST, one call into each of the exit's two methods. The POST
     " config is read by the CSRF gate, the monitor switch, the draft cleanup
-    " of a first start and the error response - customer code that used to
+    " of a first start and the error response - customer code that must not
     " run for each of them; the GET config is asked for its headers. And
     " per request: the next roundtrip asks again, so a switch the exit
     " flips takes effect there, in a stateful session too.
@@ -1777,9 +1778,9 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
   METHOD test_exit_get_raises_answers.
 
     " a customer exit whose set_config_http_get raises: the GET is a 500
-    " WITH a status and a body. It used to raise a second time out of
-    " set_response( ) - after the outer catch had already produced the 500 -
-    " and left the ICF stack to dump with neither.
+    " WITH a status and a body. A second raise out of set_response( ) - after
+    " the outer catch has produced the 500 - would leave the ICF stack to dump
+    " with neither.
     DATA(lo_exit) = NEW ltcl_exit_stub( ).
     lo_exit->mv_raise_get = abap_true.
     ltcl_exit_injector=>inject( lo_exit ).

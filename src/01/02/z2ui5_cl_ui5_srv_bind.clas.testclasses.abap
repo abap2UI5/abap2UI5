@@ -90,7 +90,7 @@ CLASS ltcl_bnd_app DEFINITION FINAL
         END OF s_02,
       END OF ty_s_deep.
 
-    " B01 a root value, B02 one named like the old reserved node
+    " B01 a root value, B02 one named XX - a plain attribute, no reserved node
     DATA mv_value TYPE string.
     DATA xx       TYPE string.
     " B03 four structure levels
@@ -491,7 +491,7 @@ CLASS ltcl_02_cell IMPLEMENTATION.
                                custom_filter = lo_filter ) ).
 
     " a different filter for a cell of the same table: refused, as the
-    " table's own second bind would be - it used to be dropped silently
+    " table's own second bind would be - never dropped silently
     expect_bind_error( ir_val    = cell_name( 1 )
                        is_config = VALUE #( tab           = REF #( mo_app->mt_tab )
                                             tab_index     = 1
@@ -579,7 +579,7 @@ CLASS ltcl_02_cell IMPLEMENTATION.
     " main( ) only checks that config-tab is BOUND and not initial, which a
     " reference to a structure - or to a sorted/hashed table - passes. The
     " ASSIGN to <tab> TYPE STANDARD TABLE then fails, and the row read on the
-    " next line used to reach an UNASSIGNED field symbol: GETWA_NOT_ASSIGNED,
+    " next line would reach an UNASSIGNED field symbol: GETWA_NOT_ASSIGNED,
     " a short dump no TRY can take, for a config mistake the three lines
     " after it are written to answer with a binding error
     expect_bind_error( ir_val    = REF #( mo_app->ms_deep-input )

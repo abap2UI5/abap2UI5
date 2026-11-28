@@ -599,7 +599,7 @@ INTERFACE lif_ser_state.
 ENDINTERFACE.
 
 
-" an app shaped like the ones whose drafts the attribute table used to
+" an app shaped like the ones whose drafts the attribute table can
 " swell: a big public structure nothing binds, a few bound values, a
 " windowed table whose total is an attribute, an alias onto that table,
 " a generic reference with a payload and an interface attribute

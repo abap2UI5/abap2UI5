@@ -1,17 +1,6 @@
-CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC.
+CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC CREATE PROTECTED.
 
   PUBLIC SECTION.
-
-    TYPES:
-      BEGIN OF ty_s_http_res,
-        body          TYPE string,
-        status_code   TYPE i,
-        status_reason TYPE string,
-        BEGIN OF s_stateful,
-          active   TYPE i,
-          switched TYPE abap_bool,
-        END OF s_stateful,
-      END OF ty_s_http_res.
 
     TYPES:
       BEGIN OF ty_s_http_req,
@@ -44,6 +33,20 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC.
       RETURNING
         VALUE(result) TYPE REF TO z2ui5_cl_ui5_http_handler.
 
+    METHODS main.
+
+  PROTECTED SECTION.
+    TYPES:
+      BEGIN OF ty_s_http_res,
+        body          TYPE string,
+        status_code   TYPE i,
+        status_reason TYPE string,
+        BEGIN OF s_stateful,
+          active   TYPE i,
+          switched TYPE abap_bool,
+        END OF s_stateful,
+      END OF ty_s_http_res.
+
     CLASS-METHODS _http_post
       IMPORTING
         is_req        TYPE ty_s_http_req
@@ -54,25 +57,11 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC.
       RETURNING
         VALUE(result) TYPE ty_s_http_res.
 
-    METHODS main.
-
     CLASS-METHODS _main
       IMPORTING
         is_req        TYPE ty_s_http_req
       RETURNING
         VALUE(result) TYPE ty_s_http_res.
-
-    " NO caller in this repository - public API kept for app code that reads
-    " the raw request outside a roundtrip (rule 5 guards the signature).
-    " Candidate for the next deliberate API revision if it stays unused
-    CLASS-METHODS get_request
-      IMPORTING
-        server        TYPE REF TO object OPTIONAL
-        req           TYPE REF TO object OPTIONAL
-        res           TYPE REF TO object OPTIONAL
-          PREFERRED PARAMETER server
-      RETURNING
-        VALUE(result) TYPE ty_s_http_req.
 
     " CSRF defense (on by default; an app can opt out via z2ui5_if_ui5_exit~
     " set_config_http_post -> check_csrf_active = abap_false). Pure and
@@ -90,7 +79,6 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC.
       RETURNING
         VALUE(result) TYPE abap_bool.
 
-  PROTECTED SECTION.
     CLASS-DATA so_sticky_handler TYPE REF TO z2ui5_cl_ui5_handler.
 
     DATA mo_server TYPE REF TO z2ui5_cl_ui5_util_http.
@@ -104,8 +92,6 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC.
     DATA mo_response_onprem TYPE REF TO object.
 
     METHODS set_response.
-
-  PRIVATE SECTION.
 
     " The exit's own security headers, guarded like the config read in
     " _error_response. set_response runs AFTER the outer TRY of main( ), on
@@ -137,7 +123,7 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC.
     " only when the gate is active and only as far as the rule looks -
     " origin, referer just when origin is absent, the host only when there
     " is a source to compare it with. Each read is a dynamic call into the
-    " ICF request, and every POST used to pay all four up front
+    " ICF request, and a POST should not pay all four up front
     METHODS check_csrf_rejected_request
       IMPORTING
         is_config     TYPE z2ui5_if_ui5_exit=>ty_s_http_config_post
@@ -182,7 +168,7 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC.
         !val          TYPE REF TO cx_root
       RETURNING
         VALUE(result) TYPE abap_bool.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -190,11 +176,11 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
   METHOD main.
 
     " Outer top-level catch. _dispatch( ) carries one of its own and is where a
-    " failing app lands, but three things run OUTSIDE it and used to be
-    " unprotected: get_req_info( ), init_context( ) and the CSRF gate's call
-    " into the user exit - arbitrary customer code. An exception in any of
-    " them left the ICF stack to dump: no body, no status code and none of
-    " the security headers - the state the WHEN OTHERS branch of _dispatch( )
+    " failing app lands, but three things run OUTSIDE it: get_req_info( ),
+    " init_context( ) and the CSRF gate's call into the user exit - arbitrary
+    " customer code. Without this TRY an exception in any of them leaves the
+    " ICF stack to dump: no body, no status code and none of the security
+    " headers - the state the WHEN OTHERS branch of _dispatch( )
     " exists to prevent. set_response( ) sits after ENDTRY so it runs on both
     " paths; this TRY does not cover it, and its own call into the user exit
     " (the security headers) is guarded where it happens.
@@ -251,15 +237,14 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
               " which carries `sap-terminate: session`, and the X-CSRF-Token
               " fetch of the token handshake, which a token layer in front -
               " an SAP approuter route with csrfProtection - answers and then
-              " forwards here. Only the ping ends the stateful session. This
-              " branch ended it on every HEAD before the handshake existed;
-              " on the fetch that would drop a stateful app's session in the
+              " forwards here. Only the ping ends the stateful session: ending
+              " it on the fetch would drop a stateful app's session in the
               " middle of the very handshake meant to let its next roundtrip
               " through.
               "
-              " The ping used to RETURN before set_response( ), which sent the
-              " reply with status code 0 and none of the security headers. An
-              " empty 200 through the normal tail keeps status and headers
+              " No RETURN before set_response( ) - that would send the reply
+              " with status code 0 and none of the security headers. An empty
+              " 200 through the normal tail keeps status and headers
               " consistent with every other reply, for both HEADs.
               "
               " Deliberate conflation, worth stating: to HTTP, HEAD on this
@@ -517,8 +502,8 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     " no user or app data (everything the app shows travels via POST), so it
     " may be stored but must be revalidated - the ETag above turns that into
     " a 304. Every other response is roundtrip data, a 500 dump or a 403 and
-    " stays no-store, exactly the trio the exit default used to carry for
-    " ALL responses (z2ui5_cl_ui5_user_exit leaves it to this method now).
+    " stays no-store. The cache headers are this method's alone -
+    " z2ui5_cl_ui5_user_exit sets none.
     "
     " A bundle asked for BY ITS VERSION - ?z2ui5-bundle=<build_hash>, which
     " the GET page hands its control (bundleVersion) - is the same bytes for
@@ -619,8 +604,8 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     " else - F5, a bookmark, a new tab, a session the server let go - is a
     " stateless request, whatever the draft it restores says (see
     " z2ui5_cl_ui5_handler->mv_session_sticky); the app switches the session
-    " on again with set_session_stateful( ), which a stale flag used to
-    " turn into a no-op
+    " on again with set_session_stateful( ), which a stale flag would turn
+    " into a no-op
     lo_post->mv_session_sticky = xsdbool( so_sticky_handler IS BOUND ).
 
     " the only place the core's own response type meets the public one. Both
@@ -630,9 +615,9 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     "
     " A sticky handler answers the NEXT request from whatever action it
     " holds when this one ends. main( ) replaces the action on every nav
-    " hop, so an exception mid-hop used to leave the CALLED app's action in
+    " hop, so an exception mid-hop would leave the CALLED app's action in
     " place - the next request (factory_by_frontend ignores the id while
-    " the sticky container holds an app) then ran against an app the
+    " the sticky container holds an app) would run against an app the
     " frontend never saw, with the state main( ) had left it in. The action
     " the request started with is put back and its queues cleared before
     " the exception travels on to _dispatch( )'s single catch; the app's own
@@ -678,8 +663,8 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     " A request without a server object - a test, a host that routes
     " itself. Nobody opened it, so it is opened and closed here, exactly
     " like main( ) does around its own routing; main( ) does not come
-    " through this method any more, or every request would be opened twice
-    " (init_context ran twice per request until then). The catch is for an
+    " through this method, or every request would be opened twice. The
+    " catch is for an
     " init_context( ) that raises - _dispatch( ) has its own.
     TRY.
         z2ui5_cl_ui5_user_exit=>init_context( is_req ).
@@ -831,17 +816,4 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD get_request.
-
-    DATA(lo_handler) = factory( server = server
-                                req    = req
-                                res    = res ).
-
-    " the same one-liner main( ) uses - get_req_info( ) fills all four fields.
-    " Reading only body and method left path and t_params blank, and t_params
-    " is where app_start and every other URL parameter lives: the two fields
-    " app code reading the raw request is most likely after
-    result = CORRESPONDING #( BASE ( result ) lo_handler->mo_server->get_req_info( ) ).
-
-  ENDMETHOD.
 ENDCLASS.

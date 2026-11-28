@@ -344,8 +344,8 @@ CLASS ltcl_test_client IMPLEMENTATION.
 
   METHOD test_message_box_data.
 
-    " a business table carries no messages at all - it used to reach the box
-    " as one blank line per row. The whole point of the API is that an app
+    " a business table carries no messages at all - it must not reach the
+    " box as one blank line per row. The whole point of the API is that an app
     " hands over what it has without pre-formatting it
     TYPES:
       BEGIN OF ty_s_row,
@@ -665,9 +665,8 @@ CLASS ltcl_test_client IMPLEMENTATION.
     DATA li_client TYPE REF TO z2ui5_if_client.
     li_client ?= mo_client.
 
-    " NavContainer navigation from the BACKEND, since the five
-    " cs_event-*_nav_container_to constants were removed (2026-09-22): the app
-    " names the method itself and the slot is the view parameter
+    " NavContainer navigation from the BACKEND goes through control_by_id:
+    " the app names the method itself and the slot is the view parameter
     li_client->follow_up_action( val   = z2ui5_if_client=>cs_event-control_by_id
                                  t_arg = VALUE #( ( `myContainer` ) ( `to` ) ( `myPage` ) ) ).
     li_client->follow_up_action( val   = z2ui5_if_client=>cs_event-control_by_id
@@ -728,10 +727,9 @@ CLASS ltcl_test_client IMPLEMENTATION.
     " The UI5 options of a toast and of a message box are set on the CONTROL:
     " a t_arg that starts with a brace is embedded as REAL JSON, and the
     " frontend takes an object in last position as the option object of the
-    " call ( ControlCall.js, evControlCall ). That is the path the pure
-    " pass-through parameters of message_toast_display( ) /
-    " message_box_display( ) took when they left those signatures in 2026-09 -
-    " so nothing an app could express before is out of reach.
+    " call ( ControlCall.js, evControlCall ). That is the path for every
+    " pass-through option the signatures of message_toast_display( ) /
+    " message_box_display( ) do not carry - so none of them is out of reach.
     li_client->follow_up_action( val   = z2ui5_if_client=>cs_event-control_global
                                  t_arg = VALUE #( ( `MESSAGE_TOAST` )
                                                   ( `show` )
@@ -1258,7 +1256,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals(
         exp = abap_false
         act = li_filter->keep_node( VALUE #( name = `MIN` type = `num` value = `0` ) ) ).
-    " listed by its last path segment as well - a trailing slash used to
+    " listed by its last path segment as well - a trailing slash must not
     " leave that segment empty and the path silently unlisted
     cl_abap_unit_assert=>assert_equals(
         exp = abap_false
@@ -1272,7 +1270,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
         exp = abap_true
         act = li_filter->keep_node( VALUE #( name = `ENABLED` type = `bool` value = `false` ) ) ).
     " a LISTED boolean is dropped when false - ajson writes abap_false as the
-    " literal `false`, never empty, and an emptiness test used to keep it
+    " literal `false`, never empty, and an emptiness test would keep it
     " (samples-controls app 241 lists EXPANDED for exactly this) - and kept
     " when true
     li_filter = NEW lcl_initial_paths_filter( VALUE #( ( `EXPANDED` ) ) ).
@@ -1294,7 +1292,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
   METHOD test_omit_initial_decimals.
 
     " the "price" column the parameter is documented for: an initial
-    " p DECIMALS serializes as 0.00 and was kept by a compare against `0`
+    " p DECIMALS serializes as 0.00, which a compare against `0` would keep
     TYPES:
       BEGIN OF ty_s_row,
         name   TYPE string,
@@ -1302,7 +1300,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
         weight TYPE f,
         count  TYPE i,
         " abap_false is initial too - ajson writes it as `false`, which an
-        " emptiness test used to keep
+        " emptiness test would keep
         flag   TYPE abap_bool,
       END OF ty_s_row.
 
@@ -1634,7 +1632,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
   METHOD test_bind_dref_to_attribute.
 
     " a reference TO an attribute binds the attribute, not the reference -
-    " the model used to refuse it (NO DATA REFERENCES FOR BINDING ALLOWED)
+    " no NO DATA REFERENCES FOR BINDING ALLOWED refusal
     DATA li_client TYPE REF TO z2ui5_if_client.
     DATA lr_name   TYPE REF TO data.
 
@@ -1653,7 +1651,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
   METHOD test_bind_dref_attribute.
 
     " an attribute TYPE REF TO data - a table typed at runtime - bound
-    " without the ASSIGN the app used to need: the same path as the
+    " without an ASSIGN in the app: the same path as the
     " dereferenced form, and the same attribute row behind it
     DATA li_client TYPE REF TO z2ui5_if_client.
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
@@ -1760,8 +1758,8 @@ CLASS ltcl_app_price_editor DEFINITION FINAL.
     TYPES ty_t_product TYPE STANDARD TABLE OF ty_s_product WITH EMPTY KEY.
 
     DATA mt_product TYPE ty_t_product.
-    " a bound SCALAR of a numeric type - the shape whose refusal used to
-    " fail the whole roundtrip instead of landing in the trace
+    " a bound SCALAR of a numeric type - the shape whose refusal must land
+    " in the trace instead of failing the whole roundtrip
     DATA mv_discount TYPE p LENGTH 9 DECIMALS 2.
 
     " what the user is told - empty exactly when the write-back was complete
@@ -1949,8 +1947,8 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
 
     " `1,250.00` typed into an Input bound to a packed SCALAR: the same
     " refusal a table cell gets - traced with the attribute name, row 0 and
-    " the raw value, the old value kept, the roundtrip alive. It used to
-    " raise JSON_PARSING_ERROR and end in the fatal overlay
+    " the raw value, the old value kept, the roundtrip alive - no
+    " JSON_PARSING_ERROR, no fatal overlay
     mo_app->mv_discount = '5.00'.
     roundtrip( model = `{"MV_DISCOUNT":"1,250.00"}`
                event = `SAVE` ).

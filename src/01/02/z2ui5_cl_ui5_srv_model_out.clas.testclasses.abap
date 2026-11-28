@@ -1148,7 +1148,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = li_tree->stringify( )
                                         act = z2ui5_cl_ui5_srv_model_out=>json_ns_text( li_tree->mt_json_tree ) ).
 
-    " and the plain table on the fast path is the text it always was
+    " and the plain table on the fast path is the text ajson writes
     cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
                                         act = mo_out->attri_json_fast( REF #( lt_rows ) ) ).
 

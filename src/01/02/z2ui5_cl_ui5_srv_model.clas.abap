@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_ui5_srv_model DEFINITION PUBLIC FINAL.
+CLASS z2ui5_cl_ui5_srv_model DEFINITION PUBLIC CREATE PUBLIC.
 
   PUBLIC SECTION.
 
@@ -56,8 +56,8 @@ CLASS z2ui5_cl_ui5_srv_model DEFINITION PUBLIC FINAL.
     " `<owner>-<path>` as their name_ref (iv_to = the owner's name and a
     " `-`), or none (iv_to initial). Recursive over the parent key: a
     " component's components sit one level down under their own parent
-    " row. Used to stop at the first level, so a leaf two levels below the
-    " reference bound under its own path instead of the owner's
+    " row. Recursive so that a leaf two levels below the reference binds
+    " under the owner's path, not under its own
     METHODS refs_below_set
       IMPORTING
         iv_parent TYPE string
@@ -94,8 +94,8 @@ CLASS z2ui5_cl_ui5_srv_model DEFINITION PUBLIC FINAL.
     " is pointed at the owner's data object on the restore? Only the deref
     " of a data reference (`<name>->*`) can: a reference can be re-pointed,
     " a typed attribute cannot. Pairing a typed table as the alias of a
-    " reference (whichever sorts last used to win) left the restore trying
-    " to write a data reference into the typed attribute's parent
+    " reference would leave the restore trying to write a data reference
+    " into the typed attribute's parent
     METHODS check_alias_capable
       IMPORTING
         iv_name       TYPE string
@@ -103,9 +103,6 @@ CLASS z2ui5_cl_ui5_srv_model DEFINITION PUBLIC FINAL.
         VALUE(result) TYPE abap_bool.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
-
-
     " how many REFERENCE hops (`->`) a dissolved name may carry - the bound
     " that ends a cyclic object graph (an attribute pointing back at its
     " owner). Structure nesting (`-`) is finite by itself and not counted
@@ -213,10 +210,10 @@ CLASS z2ui5_cl_ui5_srv_model DEFINITION PUBLIC FINAL.
     " Does the alias a row carries still hold - its owner reachable and
     " pointing at the same data object? If not, the alias is dropped (with
     " the children rewritten from it), and the pairing below finds the new
-    " owner, or none. An app that pointed a reference at ANOTHER attribute
-    " between two roundtrips used to keep the old name_ref forever: the
-    " restore of the next draft re-pointed the reference at the old owner,
-    " and the change was undone without a word
+    " owner, or none. Without the recheck, an app that points a reference
+    " at ANOTHER attribute between two roundtrips keeps the old name_ref
+    " forever: the restore of the next draft re-points the reference at the
+    " old owner, and the change is undone without a word
     METHODS entry_refs_recheck
       IMPORTING
         ir_res      TYPE REF TO ty_s_resolved
@@ -226,7 +223,7 @@ CLASS z2ui5_cl_ui5_srv_model DEFINITION PUBLIC FINAL.
       IMPORTING
         ir_res      TYPE REF TO ty_s_resolved
         it_resolved TYPE ty_t_resolved.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -324,9 +321,8 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
   METHOD attri_get_val_ref.
 
     " The dynamic ASSIGN below is resolved FRESH on every call. The rule
-    " used to be "no cache at all" (maintainer decision, 2026-08); it was
-    " revised in 2026-09 to "a cache is a prefilter, never an answer", and
-    " the paragraph below is why the answer half must stay. The name->ref
+    " is "a cache is a prefilter, never an answer", and the paragraph
+    " below is why the answer half must stay. The name->ref
     " mapping is not stable enough to be an answer by itself: apps create and
     " re-point REF TO data attributes at runtime, dissolve( ) rebuilds
     " mt_attri, and app code in main( ) may swap a dref target between any
@@ -444,9 +440,9 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
       " The name is the row's own STRING (type_name), written when the row
       " was created: the descriptor it came from is an object reference
       " that does not survive the draft, and re-resolving it for every row
-      " of a restored draft cost one dynamic ASSIGN and one RTTI call per
-      " row on every load - for a prefilter. A row without a name (a draft
-      " written before the component existed) skips the prefilter, not the
+        " of a restored draft would cost one dynamic ASSIGN and one RTTI call
+      " per row on every load - for a prefilter. A row without a name (a
+      " draft that carries no such component) skips the prefilter, not the
       " row: the data-reference compare below still decides
       IF lr_attri->type_name IS NOT INITIAL
           AND lr_attri->type_name <> lv_name_val
@@ -531,14 +527,14 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
     " Nothing bindable lives behind the framework's own client object, and
     " walking it walks the whole roundtrip graph: client -> action -> handler
     " -> app container -> this row table, and round again. The shipped start
-    " app holds its client PUBLIC (the template it was written against did),
-    " which put 300 rows under CLIENT-> into every draft of the start page -
-    " and one of them resolved to this very row table, which the save then
-    " detached (main_attri_db_save_srtti) and wrote as an empty MT_ATTRI, so
-    " the next roundtrip of the start page found no rows to load.
-    " Asked through the client INTERFACE, named by a typed reference: the
-    " class name used to be a literal, which a namespace rename does not
-    " rewrite (rtti_get_ref_type_name), and a reference to the class itself
+    " app holds its client PUBLIC, which without this check puts some 300
+    " rows under CLIENT-> into every draft of the start page - and one of
+    " them resolves to this very row table, which the save then detaches
+    " (main_attri_db_save_srtti) and writes as an empty MT_ATTRI, so the
+    " next roundtrip of the start page finds no rows to load.
+    " Asked through the client INTERFACE, named by a typed reference: a
+    " class name literal is not rewritten by a namespace rename
+    " (rtti_get_ref_type_name), and a reference to the class itself
     " would close a cycle (client -> srv_bind -> app_cont -> this class).
     " The shipped client is the one implementation; a stand-in client an
     " app holds has nothing bindable behind it either
@@ -649,11 +645,11 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
     " build hoists the LINE_EXISTS read out of a WHILE condition and
     " evaluates it once, before the loop. With an initially empty table that
     " single evaluation says "nothing pending" forever, so only the first
-    " pass ran and nested components (MS_NESTED-INNER-DEEP1) were never
-    " resolved. The pass count is NOT the cycle guard - that is the hop
-    " count per name in dissolve_run - it only has to be large enough for
-    " the deepest structure an app nests (five passes were not: a leaf
-    " eight components down, sample 138, was never reached and answered
+    " pass would run and nested components (MS_NESTED-INNER-DEEP1) would
+    " never be resolved. The pass count is NOT the cycle guard - that is the
+    " hop count per name in dissolve_run - it only has to be large enough
+    " for the deepest structure an app nests (five passes are not: a leaf
+    " eight components down, sample 138, is not reached and is answered
     " with BINDING_ERROR)
     DO max_dissolve_passes TIMES.
 
@@ -766,11 +762,10 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
       " final answer. Among `->*` rows of other references the LAST in name
       " order is kept (the loop runs on) - that is the one left without an
       " owner when its own turn comes, every earlier one names it by then.
-      " A typed owner that sorts BEFORE the references used to lose to the
-      " later `->*` row: MR_A->* named MR_B->*, MR_B->* named the table,
-      " and the fresh-instance load resolved MR_A while MR_B was still
-      " initial - the miss was swallowed and mr_a came back unbound
-      " (2026-09-05)
+      " A typed owner that sorts BEFORE the references must not lose to the
+      " later `->*` row: MR_A->* would name MR_B->*, MR_B->* the table, and
+      " the fresh-instance load would resolve MR_A while MR_B is still
+      " initial - the miss is swallowed and mr_a comes back unbound
       IF check_alias_capable( lr_other->name ) = abap_false.
         RETURN.
       ENDIF.

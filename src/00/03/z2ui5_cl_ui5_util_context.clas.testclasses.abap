@@ -548,8 +548,8 @@ CLASS ltcl_string IMPLEMENTATION.
     " All five characters, and the ampersand FIRST: escaping it after the
     " others would hit the ones they just wrote (`&lt;` would become
     " `&amp;lt;`). The quote pair is what makes this the catalog's method
-    " rather than the three-character one this class used to carry - a value
-    " that lands in an attribute must not be able to close it.
+    " rather than a three-character escape - a value that lands in an
+    " attribute must not be able to close it.
     cl_abap_unit_assert=>assert_equals(
         exp = `Tom &amp; Jerry &lt;b&gt; said &quot;it&#39;s fine&quot;`
         act = z2ui5_cl_ui5_util_context=>c_escape_html( `Tom & Jerry <b> said "it's fine"` ) ).
@@ -718,7 +718,7 @@ CLASS ltcl_rtti IMPLEMENTATION.
   METHOD test_attri_include.
 
     " the include is expanded into its own components, in place, and the
-    " components after it follow - rtti_get_t_attri_by_include used to
+    " components after it follow - rtti_get_t_attri_by_include must not
     " re-describe the include by its absolute name, which a local type
     " like this one need not resolve; the descriptor the component carries
     " is the include's own
@@ -742,9 +742,9 @@ CLASS ltcl_rtti IMPLEMENTATION.
   METHOD test_attri_include_suffix.
 
     " RENAMING WITH SUFFIX names the components <name><suffix> on the
-    " structure - the expansion used to report the bare include names, so
+    " structure - an expansion reporting the bare include names would make
     " every binding path built from them (srv_model diss_struc,
-    " srv_bind bind_tab_cell) named a component that does not exist
+    " srv_bind bind_tab_cell) name a component that does not exist
     DATA ls_struc TYPE ty_s_with_suffix.
 
     DATA(lt_comp) = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_any( ls_struc ).
@@ -790,8 +790,8 @@ CLASS ltcl_rtti IMPLEMENTATION.
   METHOD test_srtti_pair_roundtrip.
 
     " type and data as two documents: neither carries the other, and the
-    " pair parses back into the same table - the combined document (one
-    " lex for the type, one for the data) is what every draft used to carry
+    " pair parses back into the same table - the combined document is the
+    " legacy draft shape, which xml_srtti_parse still reads
     FIELD-SYMBOLS <tab>  TYPE STANDARD TABLE.
     FIELD-SYMBOLS <back> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <row>  TYPE any.
@@ -838,8 +838,8 @@ CLASS ltcl_rtti IMPLEMENTATION.
   METHOD test_printable_decfloat.
 
     " decfloat16/34 are numbers like i, p and f: printable in an exception's
-    " attribute dump and as a message box headline. They used to fall
-    " through the CASE and rendered as UNKNOWN_ERROR / a `Data` headline.
+    " attribute dump and as a message box headline, not a fall-through of
+    " the CASE that renders as UNKNOWN_ERROR / a `Data` headline.
     " Only the 34-digit kind here: the NodeJS runtime has no decfloat16
     " type, the production CASE names both
     DATA lv_d34 TYPE decfloat34 VALUE '2.25'.
@@ -1616,8 +1616,8 @@ ENDCLASS.
 
 
 " The generic renderer behind client->message_box_display( ): what an app
-" throws in that is NOT a message. Every case here reached the box as
-" nothing at all before - a blank popup, or no popup.
+" throws in that is NOT a message. Every case here must reach the box as
+" something - not as a blank popup, or no popup.
 CLASS ltcl_data_box DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
@@ -2203,9 +2203,8 @@ CLASS ltcl_edge IMPLEMENTATION.
   METHOD test_class_exists_lower.
 
     " the answer is cached under the upper-case name, and RTTI is asked in
-    " that spelling too: it used to be asked in the caller's, so a class
-    " first asked in lower case could be cached as missing for the whole
-    " roll area. The name comes from a typed reference (a namespace rename
+    " that spelling too - asked in the caller's, a class first asked in
+    " lower case could be cached as missing for the whole roll area. The name comes from a typed reference (a namespace rename
     " rewrites it) and is asked here first - no other test asks for it
     DATA lo_class TYPE REF TO z2ui5_cl_ui5_util_http.
     DATA(lv_name) = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( lo_class ).
@@ -2328,8 +2327,8 @@ CLASS ltcl_attri_probe IMPLEMENTATION.
 ENDCLASS.
 
 
-" the public methods the framework calls that had no test of their own -
-" each was only covered through the core class that calls it
+" the public methods the framework calls, each tested on its own rather
+" than only through the core class that calls it
 CLASS ltcl_coverage DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 

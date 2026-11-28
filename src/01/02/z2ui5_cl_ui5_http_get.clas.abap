@@ -3,12 +3,12 @@
 "! the community controls of an addon), their ETags and conditional GETs,
 "! the per-request GET configuration of the user exit, and the CSP hash of
 "! the page's one inline script. Static throughout: the caches live as long
-"! as the session, exactly as they did on z2ui5_cl_ui5_http_handler, which
-"! routes to this class and sets the response.
+"! as the session. z2ui5_cl_ui5_http_handler routes to this class and sets
+"! the response.
 "!
 "! Engine-internal (Layer 1). The public members are public for the facade
 "! z2ui5_cl_ui5_http_handler and its tests, not for apps.
-CLASS z2ui5_cl_ui5_http_get DEFINITION PUBLIC FINAL CREATE PRIVATE.
+CLASS z2ui5_cl_ui5_http_get DEFINITION PUBLIC CREATE PROTECTED.
 
   PUBLIC SECTION.
 
@@ -57,9 +57,9 @@ CLASS z2ui5_cl_ui5_http_get DEFINITION PUBLIC FINAL CREATE PRIVATE.
     " ...and the key sv_get_etag was computed FOR. It cannot be read off
     " sv_get_cache_key: that one describes the cached BODY and is written
     " at the very end of _http_get( ), which a 304 never reaches - so after
-    " one 304 for config A the body cache still said B while sv_get_etag
-    " said A, and the next GET of B matched the BODY key, reused A's tag and
-    " shipped `ETag: <A>` with body B. A browser that stored B under A's
+    " one 304 for config A the body cache still says B while sv_get_etag
+    " says A, and the next GET of B would match the BODY key, reuse A's tag
+    " and ship `ETag: <A>` with body B. A browser that stored B under A's
     " validator is then 304'd into keeping it the next time A is current:
     " the stale shell this whole tag exists to prevent. One slot per fact
     CLASS-DATA sv_get_etag_key   TYPE string.
@@ -204,11 +204,9 @@ CLASS z2ui5_cl_ui5_http_get DEFINITION PUBLIC FINAL CREATE PRIVATE.
         VALUE(result) TYPE string.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
-
     " The URL parameter that turns a GET of this node into the frontend as a
     " script of its own, for a page that embeds the component (see
-    " _http_get_bundle). Without it a GET is the page, as it always was - the
+    " _http_get_bundle). Without it a GET is the page - the
     " one ICF node stays the direct way into abap2UI5.
     CONSTANTS c_bundle_param TYPE string VALUE `z2ui5-bundle`.
 
@@ -259,8 +257,8 @@ CLASS z2ui5_cl_ui5_http_get DEFINITION PUBLIC FINAL CREATE PRIVATE.
     " (its build-rename), so a core renamed to ZMYUI5 asks for
     " ZMYUI5_CL_CCI_BUNDLE, one in /CA2UI5/ for /CA2UI5/CL_CCI_BUNDLE - a
     " literal of the full name is not rewritten by the rename and would
-    " ask for the original. A system without the addon, or with one from
-    " before it had the class, has no such class - the request is a 404
+    " ask for the original. A system without the addon, or with a version
+    " of it that lacks the class, has no such class - the request is a 404
     " then (_cci_call).
     CONSTANTS c_class_cci_bundle TYPE string VALUE `CL_CCI_BUNDLE`.
 
@@ -338,7 +336,7 @@ CLASS z2ui5_cl_ui5_http_get DEFINITION PUBLIC FINAL CREATE PRIVATE.
         iv_off        TYPE i
       RETURNING
         VALUE(result) TYPE i.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -359,7 +357,7 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " ignores 'unsafe-inline' next to any hash). That is how an exit opts
     " back in - REPLACE `script-src 'self'` WITH `script-src 'self'
     " 'unsafe-inline'` - and how a policy that replaces the whole tag and
-    " still carries the old default keeps working as it did.
+    " carries 'unsafe-inline' keeps its inline script running.
     " script-src-attr is not touched: it governs event handler attributes,
     " which a hash does not allow. default-src neither: it covers styles too,
     " and a hash there would switch UI5's inline styles off.
@@ -406,10 +404,10 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
         CONTINUE.
       ENDIF.
       " an exit that listed the hash itself gets no second copy - decided
-      " per directive: it used to be one find( ) over the whole policy, so a
-      " hash the exit wrote into script-src kept script-src-elem (which
-      " governs <script> elements when present) from getting one, and the
-      " shell did not boot
+      " per directive, not by one find( ) over the whole policy: a hash the
+      " exit wrote into script-src would keep script-src-elem (which governs
+      " <script> elements when present) from getting one, and the shell
+      " would not boot
       IF find( val = lv_sources
                sub = lv_source_lower ) >= 0.
         lv_offset = lv_stop.
@@ -589,8 +587,8 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
 
     " sap.m, named on the bootstrap tag. The frontend needs the library on
     " every start (its manifest declares it), but the page's own app does
-    " not - it is one view with one control - so UI5 used to learn of sap.m
-    " only when the control created the frontend's component: sap-ui-core,
+    " not - it is one view with one control - so without this UI5 learns of
+    " sap.m only when the control creates the frontend's component: sap-ui-core,
     " the page's app, the bundle, and only then sap/m/library-preload.js,
     " the largest request of the start. Named here, UI5 loads it with the
     " core, next to the bundle (_bundle_preload). No <link rel="preload">
@@ -606,7 +604,7 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " Either one, and nothing is added. sap.m is NOT merged into the exit's
     " value: the list and its order are the installation's decision, and
     " nothing breaks without it - the component still loads sap.m when it
-    " is created, as it always did.
+    " is created.
     " Attribute names are case-insensitive, hence to_lower.
     LOOP AT t_add_config REFERENCE INTO DATA(lr_config).
       DATA(lv_name) = to_lower( lr_config->n ).
@@ -652,12 +650,11 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " version constant and the embedded frontend's build hash alone
     " (_get_etag), never of the assembled page - so a browser that still
     " holds the current shell is answered right here, with a bodyless 304,
-    " and the page below is not assembled (about 12 KB since it carries the
-    " embed control alone; about 700 KB while it carried the frontend).
-    " set_response used to decide the 304 AFTER this method had built the
-    " body and threw it away; the cache below is CLASS-DATA and never hits
-    " on stateless ICF, so every reload and every FLP re-entry paid the
-    " full build for a reply without a body. The tag of the cached body is
+    " and the page below is not assembled (about 12 KB: it carries the
+    " embed control alone). Deciding the 304 only after the body is built
+    " would throw that body away; the cache below is CLASS-DATA and never
+    " hits on stateless ICF, so every reload and every FLP re-entry would
+    " pay the full build for a reply without a body. The tag of the cached body is
     " reused when the key still matches - a hash over the key otherwise
     IF sv_get_etag_key = lv_cache_key AND sv_get_etag IS NOT INITIAL.
       DATA(lv_etag) = sv_get_etag.
@@ -679,11 +676,11 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    " The exit's own stylesheet, as a <style> element of its own. It used to
-    " ride inside the inline script below, as the preload entry
-    " z2ui5/css/style.css - which nothing loads since manifest.json stopped
-    " declaring the resource (AGENTS.md rule 18), and which made the script
-    " text a function of the config, so its CSP hash could not be fixed at
+    " The exit's own stylesheet, as a <style> element of its own - not inside
+    " the inline script below as the preload entry z2ui5/css/style.css,
+    " which nothing loads because manifest.json does not declare the
+    " resource (AGENTS.md rule 18), and which would make the script text a
+    " function of the config, so its CSP hash could not be fixed at
     " generation time. Every < becomes the CSS escape \3c (the blank ends the
     " escape), which reads back as the same character in a string, a url( )
     " or a selector - an admin-supplied </style> cannot end the element
@@ -702,12 +699,11 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " sibling BSP roots reach the frontend's component through the bundle's
     " z2ui5/embed module (bundle/tail/embed.js), and the page is
     " handed to the app by the control's ownsPage, set in the view - which
-    " also leaves the class to start to the roundtrip, where it always was
+    " also leaves the class to start to the roundtrip, where it is
     " decided (?app_start= or a route of the page's URL, else the start
     " page). checkLocal tells the app's component that this page is the
     " service node itself, so its endpoint is the page's path and not the
-    " manifest's (its Component.js). The page used to embed the whole
-    " preload and create the frontend's component itself (2026-11).
+    " manifest's (its Component.js).
     " bundle is the version the control asks the frontend by (its
     " bundleVersion), so the browser keeps the bundle without asking again -
     " see the cache policy in set_response.
@@ -721,10 +717,9 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " Nothing may be added between the two script tags: the browser runs the
     " script only while it is byte for byte the text the hash was taken over.
     "
-    " The tab title is a constant. It used to come from `cs_config-title`,
-    " which is gone from the exit structure. The tab title belongs to the running app, which sets it through
+    " The tab title is a constant, not a field of the exit structure. The tab title belongs to the running app, which sets it through
     " cs_event-set_title at any point in its life; two mechanisms for one
-    " string meant the page and the app could disagree about what the tab says,
+    " string would let the page and the app disagree about what the tab says,
     " and only one of them can react to what the app is actually showing. What
     " is left here is the name the browser shows while UI5 boots, before any
     " app can speak - and a page whose <title> is empty shows the URL.
@@ -943,7 +938,7 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " this class's own name through a typed reference, which the namespace
     " rename rewrites (rename-literal-gate.mjs) - Z2UI5_CL_UI5_HTTP_GET,
     " ZMYUI5_CL_UI5_HTTP_GET, /CA2UI5/CL_UI5_HTTP_GET - and of it the part
-    " before CL_, the prefix both repositories were renamed with
+    " before CL_, the prefix both repositories are renamed with
     DATA lo_self TYPE REF TO z2ui5_cl_ui5_http_get.
 
     DATA(lv_self) = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( lo_self ).
@@ -1151,7 +1146,7 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    " The module and its create( ) are no text of this class any more: they
+    " The module and its create( ) are no text of this class: they
     " are the tail of the generated bundle (bundle/tail/embed.js). The one
     " thing only this request knows goes into it here.
     " No occ: the first occurrence is the default, and the transpiled
@@ -1170,14 +1165,13 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " KEY (z2ui5_cl_ui5_util_context=>hash_checksum), joined with the version
     " constant and the build hash of the embedded frontend
     " (z2ui5_cl_ui5f_preload=>build_hash, a digest of every embedded source
-    " computed once at generation time). It used to hash the assembled BODY
-    " instead - the same guarantee, but paid per page load: the cache in
-    " _http_get lives in CLASS-DATA and dies with the internal session, so on
-    " stateless ICF "once per cache fill" was every GET, and the body was
-    " ~700 KB then (it carried the frontend), through an interpreted byte
-    " loop before set_response could even decide on a 304.
+    " computed once at generation time). Not a hash of the assembled BODY:
+    " that gives the same guarantee, but is paid per page load - the cache
+    " in _http_get lives in CLASS-DATA and dies with the internal session,
+    " so on stateless ICF "once per cache fill" is every GET, through an
+    " interpreted byte loop before set_response can even decide on a 304.
     " The key is the exit config the body is built from (a few KB), and the
-    " build hash carries what the body hash carried: a redeployed frontend
+    " build hash carries what a body hash would carry: a redeployed frontend
     " between releases changes the tag with the version constant unchanged.
     " On a stack where the byte conversion is unavailable the checksum is
     " empty, so is the tag, and set_response skips ETag/304 - conditional GET

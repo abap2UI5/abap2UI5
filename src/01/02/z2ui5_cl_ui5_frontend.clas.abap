@@ -155,7 +155,7 @@ CLASS z2ui5_cl_ui5_frontend DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! The same for a whole set of options at once: four payloads are built
     "! mostly out of string options, and written call by call each one
-    "! was four lines of marshalling per option - most of the option calls in
+    "! is four lines of marshalling per option - most of the option calls in
     "! this class, in which the only thing worth reading is the pairing of a name
     "! with a value. A table of pairs puts the pairs on one line each and
     "! leaves the one behaviour ( absent when unset ) in set_opt_string( ),
@@ -256,10 +256,9 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
   METHOD slot_reset.
 
     " Everything queued for this slot so far is void: whatever it was, the
-    " call being queued now decides the slot's state. That is what made the
-    " old slot STRUCT behave the way it did - a second popup_display( )
-    " overwrote the first, a destroy after a display wiped it - only here it
-    " is explicit, so the frontend receives at most ONE action per slot and
+    " call being queued now decides the slot's state - a second
+    " popup_display( ) overwrites the first, a destroy after a display wipes
+    " it - and stating it here makes it explicit, so the frontend receives at most ONE action per slot and
     " needs no such rule of its own.
     DELETE mo_action->ms_next-t_action_front WHERE slot = slot.
 
@@ -399,7 +398,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
         " check ) - so mirroring a UI5 default here would both suppress that
         " lift and silently freeze the value if UI5 ever changes it. Those
         " four, and every other pure MessageToast option, are no parameter of
-        " this method anymore ( 2026-09 ): they are set on the control, as the
+        " this method: they are set on the control, as the
         " option object of a CONTROL_GLOBAL MESSAGE_TOAST call - which is the
         " very object built here, so both ways meet in showToast( ).
         set_opt_int( json = li_opt
@@ -445,10 +444,10 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
         " option the app left alone would override those. What is left here is
         " what an ABAP app decides; a pure pass-through option ( textDirection,
         " closeOnNavigation, dependentOn, contentWidth ) is no parameter of
-        " this method anymore ( 2026-09 ) and is set on the control, as the
+        " this method and is set on the control, as the
         " option object of a CONTROL_GLOBAL MESSAGE_BOX call - which is the
         " very object built here, so both ways meet in showBox( ). The icon
-        " left with them by mistake and is a parameter again ( 2026-11 )
+        " is a parameter: an app decides it
         set_opt_strings(
             json = li_opt
             opt  = VALUE #( ( name = `title`            val = ls_msg-title )
@@ -510,7 +509,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
     " own default has to win. A non-numeric value is dropped rather than
     " converted, so a stray string can never reach MessageToast as NaN.
     " A blanks-only value counts as left-alone, and a digit string past the
-    " integer range is dropped like a non-numeric value: CONV raised
+    " integer range is dropped like a non-numeric value: CONV would raise
     " CX_SY_CONVERSION_OVERFLOW out of a method whose only CATCH is the
     " ajson one (check_int_digits)
     IF z2ui5_cl_ui5_util_context=>check_int_digits( val ) = abap_true.

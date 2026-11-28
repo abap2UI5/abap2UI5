@@ -13,8 +13,8 @@ purpose: `tools/app2abap/trans2abap.js` embeds every file under
 (`frontendFiles`) - a Markdown file there would fail the generation, committed, or be left out.
 
 The rules keep the numbers they have in the root file — code, tests and gates
-cite them as "AGENTS.md rule N", and the root file keeps a one-line version of
-each, so the citation resolves from either side. The UI5 problems a green CI
+cite them as "AGENTS.md rule N", and the root file names them and points
+here, so the citation resolves from either side. The UI5 problems a green CI
 does not catch — every 1.71 trap with its evidence — are the `ui5-check` skill
 (`.claude/skills/ui5-check/SKILL.md`); read it before touching a view.
 

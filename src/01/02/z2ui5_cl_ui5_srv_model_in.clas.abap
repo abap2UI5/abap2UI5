@@ -3,7 +3,7 @@
 "! and cell deltas of tables (delta_*). What could not be applied is
 "! recorded on the owning model's mt_skipped. Part of
 "! z2ui5_cl_ui5_srv_model, which creates it and owns the attribute table.
-CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC FINAL CREATE PUBLIC.
+CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
 
   PUBLIC SECTION.
 
@@ -34,7 +34,6 @@ CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC FINAL CREATE PUBLIC.
         z2ui5_cx_ui5_ajs_error.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
     DATA mo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
     " the owning model's attribute table - the same reference, never reassigned there
     DATA mt_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
@@ -281,7 +280,7 @@ CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC FINAL CREATE PUBLIC.
         VALUE(result) TYPE i.
 
     "! iv_type_kind is the component's type kind, resolved by the caller
-    "! once per column (ty_t_col_kind) - it used to be asked per cell
+    "! once per column (ty_t_col_kind), not per cell
     METHODS delta_apply_scalar
       IMPORTING
         io_delta     TYPE REF TO z2ui5_if_ui5_ajs
@@ -370,6 +369,7 @@ CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC FINAL CREATE PUBLIC.
         io_model TYPE REF TO z2ui5_if_ui5_ajs
         iv_path  TYPE string
         iv_name  TYPE string.
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -445,17 +445,17 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " a SORTED or HASHED table: the frontend has no notion of the table
     " kind and ships the same 0-based row delta, but a row edit through an
     " index is not a write this shape allows (a key write on a sorted
-    " table is a runtime error, a hashed table has no index at all). The
-    " edit used to vanish here with a bare RETURN - the browser kept
-    " showing what the user typed and nothing recorded that the backend
-    " had refused it. Now every cell lands in t_model_skipped, so the app
-    " can react (or bind a standard table, which the whole-table path
-    " always wrote back).
+    " table is a runtime error, a hashed table has no index at all). A
+    " bare RETURN here would make the edit vanish - the browser keeps
+    " showing what the user typed and nothing records that the backend
+    " refused it. So every cell lands in t_model_skipped, and the app can
+    " react (or bind a standard table, which the whole-table path writes
+    " back).
     " Decided by RTTI, not by the ASSIGN below: on a system an ASSIGN of a
     " sorted table to a TYPE STANDARD TABLE field symbol is the runtime
     " error ASSIGN_TYPE_CONFLICT, not sy-subrc 4 - the transpiler answers
-    " with the subrc, which is how that version passed the suite (found by a
-    " user's system, 2026-09-02)
+    " with the subrc, so the suite alone does not catch it (found on a
+    " user's system)
     " no slice( ) of the __delta node: slicing walks and copies every node
     " of the tree it is called on (a CP compare per node), and the rows are
     " reachable by path just as well - members( ) and the typed get_* calls
@@ -502,8 +502,8 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     DATA lt_col_kind TYPE ty_t_col_kind.
 
     " ONE work row per table for the old values delta_apply_field keeps
-    " aside - a select-all toggle over a thousand rows used to allocate a
-    " data object per cell for that copy
+    " aside - a select-all toggle over a thousand rows would otherwise
+    " allocate a data object per cell for that copy
     CREATE DATA lr_work_row LIKE LINE OF ct_tab.
     ASSIGN lr_work_row->* TO <work_row>.
     " a table of REFERENCES to rows (STANDARD TABLE OF REF TO struc): ajson
@@ -537,8 +537,8 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
         " backend no longer has (the app shrank the table without the model
         " going out again) - or a row no cell can go into (an unbound row
         " reference, a line that is no structure). Traced like a sorted-table
-        " row: a bare CONTINUE dropped the edit with nothing in
-        " t_model_skipped, while the browser went on showing what the user
+        " row: a bare CONTINUE would drop the edit with nothing in
+        " t_model_skipped, while the browser goes on showing what the user
         " typed
         delta_skip_row( io_delta      = io_delta
                         iv_row_path   = lv_row_path
@@ -728,7 +728,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " digits only, and at least one: CONV i( `1.5` ) rounds to 2, `+1`
     " and `1e3` convert too, so a key the client never wrote that way
     " would have landed the cells in a row it never named. An empty key
-    " is no row either - CONV i( `` ) is 0, which used to be row 1.
+    " is no row either - CONV i( `` ) is 0, which would be row 1.
     " Surrounding blanks are not a spelling, ` 1 ` names row index 1 like
     " every other ABAP numeric text (delta_malformed_survives pins it)
     DATA lv_key TYPE string.
@@ -896,11 +896,11 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " the column's kind first, asked once per COLUMN (a property of the
     " component's type, the same in every row) and BEFORE anything is
     " assigned: a reference column takes no value from the wire at all, and
-    " a table or a structure column takes no scalar. Both used to reach the
-    " assignments below, where a string into a REF TO data or an internal
-    " table is no class-based exception but a runtime error
+    " a table or a structure column takes no scalar. Either would otherwise
+    " reach the assignments below, where a string into a REF TO data or an
+    " internal table is no class-based exception but a runtime error
     " (OBJECTS_MOVE_NOT_SUPPORTED, a MOVE type conflict) - the CATCH that
-    " promises to skip just the cell never ran and the roundtrip dumped.
+    " promises to skip just the cell never runs and the roundtrip dumps.
     " Reachable without a crafted request: ajson ships a REF TO string cell
     " as its plain value, so an Input bound to it sends a string back
     delta_col_kind( EXPORTING is_cell     = is_cell
@@ -918,10 +918,10 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
 
     " the OLD value, kept aside: on a system a conversion that fails (`abc`
     " into a packed field, `seven` into an integer) clears the target before
-    " it raises, and to_abap clears it before it fills - so "the cell is
-    " skipped and the old value stands" was only true in the transpiled
-    " suite, where the target survives a failed conversion. A user's system
-    " showed the refused cells at zero (2026-09-02); the copy below is what
+    " it raises, and to_abap clears it before it fills - so without a copy
+    " "the cell is skipped and the old value stands" holds only in the
+    " transpiled suite, where the target survives a failed conversion, and
+    " a real system shows the refused cells at zero. The copy below is what
     " the trace entry promises. It lands in the caller's work row (one per
     " table), not in a data object allocated per cell
     ASSIGN ir_before->* TO <before>.
@@ -979,11 +979,9 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
               " left out because it is initial (omit_initial), so clearing it
               " changes nothing. Deliberately kept a replace: a top-level
               " structure attribute is written the same way
-              " (whole_value_apply), and the two have to agree. The one
-              " sender of a genuinely PARTIAL object was the app-supplied
-              " _bind( custom_filter ), removed 2026-11-28, which could drop a
-              " non-initial field - such a field is cleared here, exactly as
-              " on the attribute level
+              " (whole_value_apply), and the two have to agree. A genuinely
+              " PARTIAL object - one that lacks a non-initial field - has
+              " that field cleared here, exactly as on the attribute level
               json_to_abap( io_json = io_delta->slice( iv_path )
                             ir_ref  = ir_comp ).
             ENDIF.
@@ -1115,9 +1113,9 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
 
     " a whole value that is an OBJECT or an ARRAY takes a tree of its own
     " - to_abap( ) converts an instance. A SCALAR does not: it is one keyed
-    " read (scalar_apply). The slice used to run for every carried
-    " attribute, so a request carrying a mass delta next to one edited
-    " input paid a walk over the whole delta for that input
+    " read (scalar_apply). A slice for every carried attribute would make
+    " a request carrying a mass delta next to one edited input pay a walk
+    " over the whole delta for that input
     DATA(lv_node_type) = io_model->get_node_type( iv_path ).
     IF lv_node_type = z2ui5_if_ui5_ajs_types=>node_type-object
         OR lv_node_type = z2ui5_if_ui5_ajs_types=>node_type-array.
@@ -1267,23 +1265,23 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     "  - a REFERENCE component takes no value from the wire, exactly like a
     "    cell of one (delta_check_refused): its member is dropped, and the
     "    reference it held is put back after to_abap( ) (json_to_abap_keep).
-    "    to_abap( ) refused the member - a bound data
+    "    to_abap( ) refuses such a member - a bound data
     "    reference with 'Missing ref initiator', any object reference with
     "    'Cannot assign to ref', even a null one - and with it the WHOLE
     "    value: ajson ships a bound REF TO string as its value, so the edit
-    "    of any sibling field was refused, every time. In the rows of a
-    "    table the member stays and the value is refused as before - the
-    "    rows are built anew, and a reference put back by row index would be
-    "    the wrong one after a row was added or removed on the client
+    "    of any sibling field would be refused, every time. In the rows of a
+    "    table the member stays and the value is refused - the rows are
+    "    built anew, and a reference put back by row index would be the
+    "    wrong one after a row is added or removed on the client
     "  - a DATE or a TIME is read the way a cell is (date_time_digits):
     "    empty - ajson writes an initial date as "" - stays initial, plain
     "    digits (a DatePicker with valueFormat yyyyMMdd) are read like the
-    "    ISO form. to_abap( ) assigned the empty text as it came, which on a
+    "    ISO form. to_abap( ) assigns the empty text as it comes, which on a
     "    system is a date of eight blanks - not initial, and shipped back as
-    "    `    -  -  `, which it then refused, and every later edit of the
+    "    `    -  -  `, which it then refuses, and every later edit of the
     "    structure with it (the transpiled runtime gives an initial date
-    "    there, which is why the suite never showed it). What is neither is
-    "    left as it came: to_abap( ) refuses it, as before
+    "    there, which is why the suite does not show it). What is neither is
+    "    left as it came: to_abap( ) refuses it
     "  - a STRUCTURE or a TABLE is walked into
     CASE iv_type_kind.
 
@@ -1453,12 +1451,12 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
 
     " A bound SCALAR (or a whole structure/table shipped as one value) the
     " client sent in a form the ABAP type refuses - `1,250.00` typed into
-    " an Input bound to a packed field. This used to raise
-    " JSON_PARSING_ERROR and fail the whole roundtrip with the fatal
-    " overlay, while the same value in a table CELL was traced in
-    " t_model_skipped and the roundtrip went on. Same treatment: the
+    " an Input bound to a packed field. Untraced, it raises
+    " JSON_PARSING_ERROR and fails the whole roundtrip with the fatal
+    " overlay, while the same value in a table CELL is traced in
+    " t_model_skipped and the roundtrip goes on. Same treatment: the
     " attribute is recorded (name = the attribute, row 0, no field), its
-    " old value stays (whole_value_apply put it back), and the app decides
+    " old value stays (whole_value_apply puts it back), and the app decides
     " what to tell the user - the reason the trace exists (see
     " delta_apply_field). The refused value is quoted when the node carries
     " one - a scalar does; an object, an array and the table node of a

@@ -555,7 +555,7 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
   METHOD test_context_app_start.
 
     " the exit sees the app the way the handler resolves it: a case change
-    " or an encoded namespace used to bypass an exit keyed on the name
+    " or an encoded namespace must not bypass an exit keyed on the name
     z2ui5_cl_ui5_user_exit=>init_context( VALUE #(
         path     = `/sap/bc/z2ui5`
         t_params = VALUE #( ( n = `app_start` v = ` zcl_my_app ` ) ) ) ).
@@ -750,9 +750,9 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_ui5_user_exit=>gv_exit_class
                                         act = z2ui5_cl_ui5_user_exit=>get_user_exit_class( ) ).
 
-    " the next get_instance( ) asks again while nothing is latched - it
-    " used to return the bound instance without a lookup - and keeps the
-    " one instance either way
+    " the next get_instance( ) asks again while nothing is latched - not
+    " the bound instance without a lookup - and keeps the one instance
+    " either way
     DATA(li_first) = z2ui5_cl_ui5_user_exit=>gi_me.
     z2ui5_cl_ui5_user_exit=>get_instance( ).
     cl_abap_unit_assert=>assert_true( xsdbool( z2ui5_cl_ui5_user_exit=>gi_me = li_first ) ).

@@ -804,7 +804,7 @@ CLASS ltcl_00_base DEFINITION ABSTRACT
     " io_replace_app, when given, is put in as the app BEFORE the load - the
     " state of a restore against a live instance that changed meanwhile
     " iv_legacy strips the TYPE_NAME elements from the attribute table's
-    " asXML - the draft a version before that component wrote
+    " asXML - the shape of a legacy draft without that component
     METHODS roundtrip
       IMPORTING
         io_replace_app TYPE REF TO ltcl_app_shapes OPTIONAL
@@ -1037,8 +1037,8 @@ CLASS ltcl_00_base IMPLEMENTATION.
     " I1 - every row knows its type across the draft: the absolute name
     " travels as a string on the row (the search prefilters by it), while
     " the descriptor object is rebuilt only where the restore parses a
-    " payload. A row without a name is a draft written before the name
-    " existed - not a state a roundtrip of THIS version may produce
+    " payload. A row without a name is a legacy draft (no TYPE_NAME
+    " component) - not a state a roundtrip may produce
     LOOP AT mr_attri->* REFERENCE INTO DATA(lr_attri).
       cl_abap_unit_assert=>assert_not_initial( act = lr_attri->type_name
                                                msg = |I1: no type name on { lr_attri->name }| ).
@@ -1661,7 +1661,7 @@ CLASS ltcl_02_search IMPLEMENTATION.
 
     " a row whose o_typedescr the restore could not re-resolve - the same
     " type_kind and kind as the searched value, so the prefilter visits it
-    " first, and no descriptor. It used to dump CX_SY_REF_IS_INITIAL
+    " first, and no descriptor. It is skipped, never a CX_SY_REF_IS_INITIAL dump
     DATA(lo_descr) = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( REF #( mo_app->mv_string ) ).
     INSERT VALUE #( name            = `AA_GONE`
                     check_dissolved = abap_true
@@ -1748,7 +1748,7 @@ CLASS ltcl_02_search IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true( xsdbool( lv_model CS `"elem-new"` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_model CS `"inner-new"` ) ).
 
-    " the objects the render replaced are nobody's attribute any more: a
+    " after the render, the objects it replaced are nobody's attribute: a
     " named error, never the stale row
     TRY.
         mo_model->main_attri_search( lr_old_elem ).
@@ -1795,8 +1795,8 @@ CLASS ltcl_03_model_out DEFINITION INHERITING FROM ltcl_00_base FINAL
     METHODS filter_applied           FOR TESTING RAISING cx_static_check.
     " the snapshot before main( ): unchanged values are no change - also
     " when a bound row cannot be reached (its reference was cleared), which
-    " the snapshot leaves out and used to count as bound anew, pushing the
-    " whole model on every roundtrip
+    " the snapshot leaves out and must not count as bound anew - that would
+    " push the whole model on every roundtrip
     METHODS snapshot_unchanged       FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
@@ -2055,7 +2055,7 @@ CLASS ltcl_04_model_in DEFINITION INHERITING FROM ltcl_00_base FINAL
     " a __delta for an attribute that is no table is traced, never applied
     METHODS delta_on_structure       FOR TESTING RAISING cx_static_check.
     " a date or time in a spelling that is neither ISO nor plain digits is
-    " refused and traced - it used to be cut to its first characters
+    " refused and traced, never cut to its first characters
     METHODS date_time_text_refused   FOR TESTING RAISING cx_static_check.
     " a structure, a structure cell and a table written as one value read
     " an emptied date or time as initial and plain digits like the ISO form
@@ -2422,7 +2422,7 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
                                         act = mo_app->mt_std[ 1 ]-col1 ).
 
     " a key that CONVERTS but is no row index: `1.5` rounds to 2, `+1`
-    " converts to 1 - each used to land the cell in a row the client
+    " converts to 1 - each would land the cell in a row the client
     " never named. Digits only, so neither writes (a blank-padded and the
     " empty key are in delta_malformed_survives)
     NEW z2ui5_cl_ui5_srv_model_in( mo_model )->main_json_to_attri( delta( `{"MT_STD":{"__delta":{"1.5":{"COL1":"Z"},"+1":{"COL1":"Z"}}}}` ) ).
@@ -2446,12 +2446,11 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     " status code and no security headers. So every shape below has to come
     " back with the bound table untouched.
     "
-    " The empty-keyed member `{"":{...}}` was left out of the list while
-    " open-abap's cl_sxml_string_reader could not tell it from an element
-    " of an array: it emitted no `name` attribute, and the JSON parser's
-    " own ASSERT fired before the model ever saw the body. That is fixed
-    " upstream (open-abap/open-abap-core#1248) and the pin carries it, so
-    " the shape is in the list below like any other.
+    " The empty-keyed member `{"":{...}}` is in the list below like any
+    " other shape. It relies on open-abap's cl_sxml_string_reader telling it
+    " from an element of an array (open-abap/open-abap-core#1248, carried
+    " by the pin): without a `name` attribute the JSON parser's own ASSERT
+    " fires before the model ever sees the body.
     bind( REF #( mo_app->mt_std ) ).
 
     DATA(lt_hostile) = VALUE string_table(
@@ -2634,9 +2633,9 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true( xsdbool( lo_app->mt_tab[ 1 ]-dt IS INITIAL ) ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
-    " an instant with a NEGATIVE offset is one ajson cannot read - it used
-    " to answer an initial timestamp that was assigned without a word; now
-    " it is a refusal: the old value stands and the cell is traced
+    " an instant with a NEGATIVE offset is one ajson cannot read - it is a
+    " refusal, not an initial timestamp assigned without a word: the old
+    " value stands and the cell is traced
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"TS":"2024-01-15T12:30:45Z"}}}` )
                                                 iv_name      = `MT_TAB` ).
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"TS":"2024-01-15T12:30:45-05:00"}}}` )
@@ -2756,8 +2755,8 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     DATA(lo_model) = typed_model( lo_app ).
 
     " row index 5 of a two-row table: no row is appended, and every cell of
-    " the row is traced like a sorted-table row - it used to vanish without
-    " an entry while the browser kept showing the edit
+    " the row is traced like a sorted-table row - it must not vanish without
+    " an entry while the browser keeps showing the edit
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"4":{"PRICE":"1.00","NAME":"Ghost"}}}` )
                                                 iv_name      = `MT_TAB` ).
     cl_abap_unit_assert=>assert_equals( exp = 2
@@ -3179,7 +3178,7 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     DATA(lo_model) = typed_model( lo_app ).
 
     " what a DatePicker / TimePicker without valueFormat writes: its display
-    " format. Assigned as text, `15.01.2024` became the date `15.01.20`
+    " format. Assigned as text, `15.01.2024` would become the date `15.01.20`
     model_in( lo_model )->delta_apply_to_table(
         io_val_front = delta( `{"__delta":{"0":{"DT":"15.01.2024","TM":"12.30"},"1":{"DT":"Jan 15, 2024","NAME":"kept"}}}` )
         iv_name      = `MT_TAB` ).
@@ -3338,7 +3337,7 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
                iv_name  = `/MT_FORM` ).
 
     " an emptied date and time are initial: ajson ships an initial one as
-    " "", and assigned as it came that was a date of blanks on a system
+    " "", and assigned as it comes that would be a date of blanks on a system
     NEW z2ui5_cl_ui5_srv_model_in( lo_model )->main_json_to_attri( delta( `{"MS_FORM":{"NAME":"b","DT":"","TM":""}}` ) ).
     cl_abap_unit_assert=>assert_equals( exp                                  = `b`
                                                                          act = lo_app->ms_form-name ).
@@ -3346,8 +3345,8 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     cl_abap_unit_assert=>assert_initial( lo_app->ms_form-tm ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
-    " the blanks such a date went out as come back initial - they used to
-    " refuse the structure, and every later edit of it with them
+    " the blanks such a date goes out as come back initial - refusing them
+    " would refuse the structure, and every later edit of it with them
     NEW z2ui5_cl_ui5_srv_model_in( lo_model )->main_json_to_attri( delta( `{"MS_FORM":{"NAME":"c","DT":"    -  -  ","TM":"  :  :  "}}` ) ).
     cl_abap_unit_assert=>assert_equals( exp                                  = `c`
                                                                          act = lo_app->ms_form-name ).
@@ -3574,9 +3573,9 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
                                                  app   = lo_app ).
 
     " a letter, a sign, a digit more than the field has places: assigned,
-    " the first lost the letter, the second kept the sign on the transpiled
-    " runtime, the third lost its first digit - refused now, the old value
-    " kept
+    " the first would lose the letter, the second keep the sign on the
+    " transpiled runtime, the third lose its first digit - so each is
+    " refused, the old value kept
     DATA(lt_refused) = VALUE string_table( ( `12a3` ) ( `-5` ) ( `123456` ) ).
     LOOP AT lt_refused INTO DATA(lv_value).
       CLEAR lo_model->mt_skipped.
@@ -3622,8 +3621,8 @@ CLASS ltcl_05_draft DEFINITION INHERITING FROM ltcl_00_base FINAL
     " the payload lives on the canonical row - also when that row is in the
     " nested object (sample 339 with the sort order turned around)
     METHODS payload_on_canonical_row FOR TESTING RAISING cx_static_check.
-    " the payload travels as two documents, type and data - and a row
-    " written before (one combined document) is still restored
+    " the payload travels as two documents, type and data - and a row in
+    " the legacy shape (one combined document) is still restored
     METHODS payload_two_documents    FOR TESTING RAISING cx_static_check.
     METHODS payload_one_document_old FOR TESTING RAISING cx_static_check.
     " what does NOT survive, quietly
@@ -3647,8 +3646,8 @@ CLASS ltcl_05_draft DEFINITION INHERITING FROM ltcl_00_base FINAL
     METHODS interface_and_obj_table  FOR TESTING RAISING cx_static_check.
     " S13 - skipped in Node (CREATE DATA ... TYPE REF TO data)
     METHODS dref_chain_survives      FOR TESTING RAISING cx_static_check.
-    " a draft written before the rows carried their type name loads, binds
-    " and saves like one of this version
+    " a legacy draft whose rows carry no type name loads, binds and saves
+    " like a current one
     METHODS legacy_draft_no_type_name FOR TESTING RAISING cx_static_check.
     " the LIVE instance across two roundtrips, no draft read in between (a
     " sticky session): main( ) creates its references again - the same type,
@@ -3665,18 +3664,18 @@ CLASS ltcl_05_draft DEFINITION INHERITING FROM ltcl_00_base FINAL
     " draft follows the new targets, not the owners of the first pass
     METHODS alias_repointed_survives   FOR TESTING RAISING cx_static_check.
     " a reference the app CLEARed stays cleared across the draft - the
-    " restore used to point it back at the owner its `->*` row still named
+    " restore must not point it back at the owner its `->*` row still names
     METHODS alias_cleared_stays_cleared FOR TESTING RAISING cx_static_check.
     " a generic reference still INITIAL when the rows were dissolved, given
     " a table of its own later and never bound: its row has no `->*` child,
-    " and the save used to store no payload for it - the detach then left
-    " the draft without the table
+    " and the save still stores a payload for it - without one the detach
+    " would leave the draft without the table
     METHODS late_table_survives_draft FOR TESTING RAISING cx_static_check.
 
-    " the payload shape every draft before 2026-09 carried: the S-RTTI
-    " descriptor graph and the data in ONE asXML document. The framework
-    " only reads it now (z2ui5_cl_ui5_util_context=>xml_srtti_parse); the
-    " writer lives here, with the one test that restores such a draft
+    " the legacy payload shape: the S-RTTI descriptor graph and the data
+    " in ONE asXML document. The framework only reads it
+    " (z2ui5_cl_ui5_util_context=>xml_srtti_parse); the writer lives here,
+    " with the one test that restores such a draft
     METHODS legacy_document
       IMPORTING
         data          TYPE any
@@ -3806,8 +3805,8 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     bind( mo_app->mr_shared_a ).
     NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_db_save_srtti( ).
 
-    " rewrite the row the way every draft before 2026-09 carried it: one
-    " combined document and no type of its own
+    " rewrite the row in the legacy shape: one combined document and no
+    " type of its own
     DATA(lr_row) = row_ref( `MR_SHARED_B` ).
     DATA(lr_val) = z2ui5_cl_ui5_util_context=>xml_srtti_parse_pair( iv_type = lr_row->srtti_type
                                                                     iv_data = lr_row->srtti_data ).
@@ -3913,7 +3912,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
   METHOD broken_payload_bound_loud.
 
     " the payload of a BOUND table is not what S-RTTI wrote (a system
-    " upgrade, a type change): the load says so - the alternative was an
+    " upgrade, a type change): the load says so - the alternative is an
     " app running on a cleared reference and a view that comes back empty
     bind( mo_app->mr_handle_tab ).
     NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_db_save_srtti( ).
@@ -4064,7 +4063,7 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     cl_abap_unit_assert=>assert_not_bound( lr_attri->*[ name = `MO_APP->MO_LAYOUT->MV_INNER` ]-o_typedescr ).
 
     " the host's own bind first - it walks the A rows of its own kind and
-    " used to dump on the first one without a descriptor
+    " must not dump on the first one without a descriptor
     ls_bind = lo_model->main_attri_search( REF #( lo_host->mv_selectedkey ) ).
     cl_abap_unit_assert=>assert_equals( exp = `MV_SELECTEDKEY`
                                         act = ls_bind->name ).
@@ -4649,8 +4648,8 @@ ENDCLASS.
 " its own fixture: the shared one above has struct aliases of flat structures
 " only, and this shape is about what the restore does with the rows BELOW the
 " alias - `<alias>->t_items` carries `<owner>-t_items` as name_ref for the
-" binding search, and the restore used to follow it and re-point the alias at
-" the table component of its own target (2026-09-05)
+" binding search, and the restore must not follow it and re-point the alias
+" at the table component of its own target
 " ---------------------------------------------------------------------------
 CLASS ltcl_app_struct_alias DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
@@ -4758,9 +4757,9 @@ ENDCLASS.
 
 " a REFERENCE component below a struct alias: mr_alias points at ms_nested,
 " which holds r_val. The row `MR_ALIAS->R_VAL` inherits `MS_NESTED-R_VAL` as
-" name_ref for the binding search, and the restore followed it like an alias
-" of its own - once mr_alias was re-pointed at ms_nested, both paths named
-" the same variable and r_val came back pointing at itself (2026-10-07)
+" name_ref for the binding search, and the restore must not follow it like an
+" alias of its own - once mr_alias is re-pointed at ms_nested, both paths
+" would name the same variable and r_val would come back pointing at itself
 " ---------------------------------------------------------------------------
 CLASS ltcl_app_alias_dref DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
@@ -4856,9 +4855,9 @@ ENDCLASS.
 
 
 " the two-hop alias chain: two generic references at ONE typed table whose
-" name sorts BEFORE them (ma_tab < mr_a < mr_b). The pairing used to name the
-" last candidate, so MR_A->* aliased MR_B->* instead of the table, and the
-" fresh-instance load resolved MR_A while MR_B was still initial (2026-09-05)
+" name sorts BEFORE them (ma_tab < mr_a < mr_b). The pairing must name the
+" table, not the last candidate - otherwise MR_A->* aliases MR_B->*, and the
+" fresh-instance load resolves MR_A while MR_B is still initial
 " ---------------------------------------------------------------------------
 CLASS ltcl_app_two_refs DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
@@ -4970,9 +4969,8 @@ ENDCLASS.
 " host's model, the host's draft is what gets saved, and two things the host
 " holds are framework objects rather than data.
 "
-" It was the last of the "main app calling subapps" scaffolds in samples
-" (src/00/98, cleared 2026-09-22) and the only one left in src/01; what it
-" asserted by hand in a browser is asserted here.
+" It is the only "main app calling subapps" scaffold in src/01; what a
+" browser check would assert by hand is asserted here.
 "
 " The shape nothing else in this file has: a LIVE z2ui5_cl_ui5_view_builder in
 " a PUBLIC attribute of an app. diss_oref skips exactly one class by name -
@@ -5312,8 +5310,8 @@ CLASS ltcl_app_intf IMPLEMENTATION.
 ENDCLASS.
 
 
-" An attribute an INTERFACE declares binds (decided 2026-11-24, it raised
-" BINDING_ERROR before): the app's own `LIF~ATTR`, one reached through an
+" An attribute an INTERFACE declares binds (rather than raising
+" BINDING_ERROR): the app's own `LIF~ATTR`, one reached through an
 " interface reference without ALIASES (`mi_state->attr`) or through an
 " object (`mo_state->lif~attr`). The client path keeps the `~` - no class
 " attribute can carry it, so the name cannot meet one; a namespaced

@@ -2,8 +2,8 @@
 *"* local helper classes, interface definitions and type
 *"* declarations
 
-" One answer to "is this ajson VALUE node initial?", for the two filters
-" below - each used to carry the same line and the same explanation.
+" One answer to "is this ajson VALUE node initial?", shared by the two
+" filters below so the line and its explanation live in one place.
 CLASS lcl_node_value DEFINITION FINAL.
 
   PUBLIC SECTION.
@@ -138,7 +138,7 @@ CLASS lcl_initial_paths_filter IMPLEMENTATION.
     LOOP AT it_paths INTO DATA(lv_path).
       DATA(lv_name) = to_upper( lv_path ).
       " a caller may write the field with or without a leading slash - and
-      " with a trailing one (`/ROWS/MAX/`), which used to make the last
+      " with a trailing one (`/ROWS/MAX/`), which would make the last
       " segment empty and drop the path without a word: the empty segments
       " go, the last one left is the name
       IF lv_name CS `/`.

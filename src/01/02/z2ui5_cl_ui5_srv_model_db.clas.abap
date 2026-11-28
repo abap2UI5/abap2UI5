@@ -3,7 +3,7 @@
 "! rows the draft stores (main_attri_db_rows), and the restore of those
 "! references after a load (main_attri_db_load). Part of
 "! z2ui5_cl_ui5_srv_model, which creates it and owns the attribute table.
-CLASS z2ui5_cl_ui5_srv_model_db DEFINITION PUBLIC FINAL CREATE PUBLIC.
+CLASS z2ui5_cl_ui5_srv_model_db DEFINITION PUBLIC CREATE PUBLIC.
 
   PUBLIC SECTION.
 
@@ -44,7 +44,6 @@ CLASS z2ui5_cl_ui5_srv_model_db DEFINITION PUBLIC FINAL CREATE PUBLIC.
     METHODS main_attri_reattach.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
     DATA mo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
     " the owning model's attribute table - the same reference, never reassigned there
     DATA mt_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
@@ -86,7 +85,7 @@ CLASS z2ui5_cl_ui5_srv_model_db DEFINITION PUBLIC FINAL CREATE PUBLIC.
         iv_val   TYPE any.
 
     "! the payload back into a data object - from the two documents, or from
-    "! the one combined document a draft written before 2026-09 carries
+    "! the one combined document a draft without srtti_type carries
     METHODS attri_srtti_parse
       IMPORTING
         is_attri      TYPE z2ui5_if_ui5_types=>ty_s_attri
@@ -118,6 +117,7 @@ CLASS z2ui5_cl_ui5_srv_model_db DEFINITION PUBLIC FINAL CREATE PUBLIC.
         iv_dref       TYPE any
       RETURNING
         VALUE(result) TYPE abap_bool.
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -152,16 +152,16 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     " Only the rows that CARRY a payload are touched: everything the search
     " needs from the other rows travels with them (type_name, type_kind,
     " kind), and a row is resolved fresh whenever it is read or written
-    " (attri_get_val_ref). This loop used to visit every row without an
-    " owner - a dynamic ASSIGN and an RTTI call each - only to rebuild the
-    " descriptor the prefilter no longer reads.
+    " (attri_get_val_ref). Visiting every row without an owner would cost
+    " a dynamic ASSIGN and an RTTI call each, only to rebuild a descriptor
+    " the prefilter does not read.
     LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri)   "#EC CI_SORTSEQ
          WHERE name_ref IS INITIAL
                AND srtti_data IS NOT INITIAL.
 
       " Resolving the attribute is allowed to fail quietly: a draft outlives
-      " the class it was taken from, so an attribute that was renamed or
-      " deleted since simply has no address any more.
+      " the class it was taken from, so an attribute renamed or deleted in
+      " the class meanwhile simply has no address.
       TRY.
           DATA(lr_ref) = mo_model->attri_get_val_ref( lr_attri->name ).
         CATCH cx_root.
@@ -202,8 +202,9 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
       " whatever the callee wrote through that reference is in the object,
       " not in the payload (db_load_by_app). A fresh instance from the
       " draft has every reference detached, so it always takes the payload;
-      " and the way back through get_app( id ) used to parse the same
-      " payload a second time into the object the first parse had built
+      " and skipping here keeps the way back through get_app( id ) from
+      " parsing the same payload a second time into the object the first
+      " parse built
       ASSIGN lr_ref->* TO FIELD-SYMBOL(<live>).
       IF <live> IS NOT INITIAL.
         CLEAR: lr_attri->srtti_data, lr_attri->srtti_type.
@@ -264,8 +265,7 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
       result = z2ui5_cl_ui5_util_context=>xml_srtti_parse_pair( iv_type = is_attri-srtti_type
                                                                 iv_data = is_attri-srtti_data ).
     ELSE.
-      " one combined document, lexed twice - the format every draft carried
-      " until the type travelled on its own
+      " a draft without srtti_type: one combined document, lexed twice
       result = z2ui5_cl_ui5_util_context=>xml_srtti_parse( is_attri-srtti_data ).
     ENDIF.
 
@@ -318,10 +318,10 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     " struct alias - `<alias>->comp`, carrying `<owner>-comp` as name_ref
     " for the binding search - is not one: the struct alias itself is
     " re-pointed by main_attri_db_load_dref, and following its table
-    " component here re-pointed the reference at that component on every
-    " restore (the parent-is-dref guard below holds for both rows and
-    " cannot tell them apart) - a REF TO data at `{ id, t_items }` came
-    " back dereferencing to the table (2026-09-05)
+    " component here would re-point the reference at that component on
+    " every restore (the parent-is-dref guard below holds for both rows and
+    " cannot tell them apart) - a REF TO data at `{ id, t_items }` would
+    " come back dereferencing to the table
     IF mo_model->check_alias_capable( ir_attri->name ) = abap_false.
       RETURN.
     ENDIF.
@@ -464,8 +464,8 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
           " is stored - also one WITHOUT a child: a reference that was still
           " INITIAL when the rows were dissolved and got its table later,
           " never bound, is never dissolved again (dissolve has nothing
-          " pending), and storing only when the child existed lost that
-          " table from the draft. Only the REFERENCE is detached (below) -
+          " pending), and storing only when the child exists would lose
+          " that table from the draft. Only the REFERENCE is detached (below) -
           " the table itself stays as it is, and main_attri_reattach hands
           " it back to the live instance untouched
           IF dref_check_table_alias( lr_attri->name ) = abap_false.
@@ -479,14 +479,13 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
 
         WHEN OTHERS.
           " an ELEMENTARY deref (CREATE DATA mr TYPE string / i / ...) is
-          " neither a table (one dissolved child, above) nor a structure and
-          " used to fall through this CASE: the detach below then cleared the
-          " reference and nothing ever restored it, so a bound `mr->*` was
+          " neither a table (one dissolved child, above) nor a structure.
+          " Falling through this CASE would let the detach below clear the
+          " reference with nothing to restore it, so a bound `mr->*` would be
           " gone after the first roundtrip - in memory and in the draft.
           " Same stringify as the struct branch, restored the same way by
           " main_attri_db_load_resolve. A deref that is itself a reference
-          " is left alone: S-RTTI cannot serialize it, and clearing it is
-          " what happened before
+          " is left alone: S-RTTI cannot serialize it, so it is cleared
           IF lo_descr->kind = z2ui5_cl_ui5_util_context=>cv_typedescr_kind_elem.
             attri_srtti_store( ir_attri = lr_attri
                                iv_val   = <val_deref> ).
@@ -516,8 +515,8 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
 
     " Most rows of the table are no state: dissolving an app writes one row
     " per component of every public structure, of every object it holds -
-    " an app shaped like a large warehouse app had 436 rows, 21 of them
-    " bound, and they were a tenth of its draft. The bound rows are what
+    " an app shaped like a large warehouse app has 436 rows, 21 of them
+    " bound, and those are a tenth of its draft. The bound rows are what
     " the model reads and writes (main_json_stringify, main_json_to_attri,
     " the snapshot - each loops `bind = abap_true`); the others are a cache
     " of the binding search. A row the draft leaves out costs, when a later
@@ -640,9 +639,9 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
   METHOD dref_check_payload.
 
     " a reference the app CLEARed points at nothing - and its dissolved
-    " children still carry the alias of the target it used to point at
+    " children still carry the alias of the target it pointed at
     " (name_ref on the `->*` row). The load re-points the reference at that
-    " owner unconditionally, so the CLEAR was undone by the next restore:
+    " owner unconditionally, so the CLEAR would be undone by the next restore:
     " the alias only gets re-checked for rows a live reference resolves,
     " which an unbound one cannot be. Drop it here instead
     IF iv_dref IS INITIAL.
