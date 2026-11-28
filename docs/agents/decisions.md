@@ -387,9 +387,12 @@ mapping, the two ICF node file names) moved to `tools/bsp/test/reference/`.
 `@ui5/cli` had no other caller: `preload.js` ran `ui5 build`, and `bundle/`
 is linted by `@ui5/linter`, never built. Without it the root lockfile holds
 210 packages instead of 602 and its `npm ci` prints no deprecation warning
-any more (`glob@10`, `whatwg-encoding`). The `bundle/` lockfile keeps both
-warnings and the two accepted high advisories (`pacote`, `sigstore`) under
-`@ui5/linter` -> `@ui5/project`, until a release of the linter moves them.
+any more (`glob@10`, `whatwg-encoding`). In `bundle/`, `@ui5/linter` went to
+1.23.10 the same day (394 packages instead of 594, `@ui5/builder` and
+`whatwg-encoding` gone with it); what stays there under `@ui5/linter` ->
+`@ui5/project` 4.1.0 is the `glob@10` warning and the two accepted high
+advisories (`pacote`, `sigstore`), until a release of `@ui5/project` moves
+them.
 
 ### `z2ui5_t_02` and the dictionary objects
 
