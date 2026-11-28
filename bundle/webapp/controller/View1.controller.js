@@ -506,32 +506,6 @@ sap.ui.define(
         }
       },
 
-      // Thin wrappers around the shared slot teardown in ViewSlots. Nothing
-      // in this repository or in the sample catalogues calls them, and the
-      // caller they were kept for - custom JS - is gone (follow_up_action
-      // runs no raw JavaScript since 2026-09-22, no-new-func is an ESLint
-      // error). They stay because a view names a controller method as DATA:
-      // an event attribute of an app's own view XML (`press=".destroyPopup"`,
-      // `$controller.destroyPopup()` in an argument expression) rendered by
-      // an older backend, or a customer custom control holding the
-      // controller, breaks at runtime and not at build time if they go.
-      // Their removal is tracked in docs/removal-plan.md section 3.
-      destroyPopup() {
-        ViewSlots.destroy(this.ctx, "POPUP");
-      },
-      destroyPopover() {
-        ViewSlots.destroy(this.ctx, "POPOVER");
-      },
-      destroyNestView() {
-        ViewSlots.destroy(this.ctx, "NEST");
-      },
-      destroyNestView2() {
-        ViewSlots.destroy(this.ctx, "NEST2");
-      },
-      destroyView() {
-        ViewSlots.destroy(this.ctx, "MAIN");
-      },
-
       // ------------------------------------------------------------------
       // eF = "event frontend": handles frontend-only events triggered by
       // the backend response, without a roundtrip. The name is part of the

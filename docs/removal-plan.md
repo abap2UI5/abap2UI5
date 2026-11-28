@@ -543,17 +543,15 @@ controls a public contract, so these break hand-written view XML. Regenerate
       up to UI5 1.108 a class of the frontend cannot be extended; that was
       never an offered way. `Env.ownClass` itself stays while UI5 1.x is
       supported (UI5 2.x exports nothing at all).
-- [ ] **`destroyPopup` / `destroyPopover` / `destroyNestView` /
-      `destroyNestView2` / `destroyView`** — in `View1.controller.js`.
-      Thin wrappers around `ViewSlots.destroy()`. Custom JS, the caller
-      they were kept for, is gone (`follow_up_action( )` runs no raw
-      JavaScript since 2026-09-22, see §0), and nothing in this repository
-      or in the three sample catalogues names them (checked 2026-09-25).
-      They stay for now because a view names a controller method as data —
-      `press=".destroyPopup"` or `$controller.destroyPopup()` in an app's
-      own view XML rendered by an older backend — and such a caller breaks
-      at runtime, not at build time. Removable once the ecosystem grep stays
-      empty for a release.
+- [x] **`destroyPopup` / `destroyPopover` / `destroyNestView` /
+      `destroyNestView2` / `destroyView`** — removed from
+      `View1.controller.js` (maintainer decision 2026-11-28). Thin wrappers
+      around `ViewSlots.destroy()` for custom JS, which is gone since
+      2026-09-22; nothing in this repository or the sample catalogues named
+      them. What breaks: an app's own view XML that names one as an event
+      handler (`press=".destroyPopup"`) - close a popup from the backend
+      (`popup_destroy( )`) or with the frontend action `cs_event-popup_close`.
+
 - [ ] **Legacy app-state hash handling in `core/Router.js`** (the note in
       `parse( )`, and the two branches in `sync( )`) — only removable if the pre-routing app-state hash is dropped
       entirely. The two names this entry used to say to check first are
