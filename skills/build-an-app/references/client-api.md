@@ -281,7 +281,14 @@ Register a backend event and return the handler expression for a view attribute 
 ```abap
 _bind(
     val TYPE data
-    path TYPE abap_bool DEFAULT abap_false )
+    path TYPE abap_bool DEFAULT abap_false
+    tab TYPE data OPTIONAL
+    tab_index TYPE i OPTIONAL
+    switch_default_model TYPE abap_bool DEFAULT abap_false
+    omit_initial TYPE abap_bool DEFAULT abap_false
+    omit_initial_paths TYPE string_table OPTIONAL
+    json TYPE abap_bool DEFAULT abap_false )
+    -> string
 ```
 
 Bind a public attribute of the app to the view. Returns the binding expression for a view attribute - `\{/NAME\}` - and registers val, so its value travels to the client with the response and what the user edits travels back before the next main( ), without a line of code for the transport.
@@ -413,9 +420,8 @@ timer_stop( )
 
 End the timer declared with timer_set( ): the browser stops it with this response, and it is not armed again when the app gets the screen back. Nothing is sent when it did not run. Appended at the END of the interface (rule 5).
 
-## Obsolete (1) — still compile, never write them in new code
+## Obsolete (0) — still compile, never write them in new code
 
-- `_event_client` — use follow_up_action( ), which is the same call in the same position now. Since follow_up_action( ) has a RETURNING parameter, a call whose result is CONSUMED - the view-attribute form `v = client->follow_up_action( val = ... t_arg = ...
 
 ## Constants
 

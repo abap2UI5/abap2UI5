@@ -1,4 +1,4 @@
-CLASS z2ui5_cl_ui5_client DEFINITION PUBLIC FINAL.
+CLASS z2ui5_cl_ui5_client DEFINITION PUBLIC.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_client.
@@ -10,8 +10,6 @@ CLASS z2ui5_cl_ui5_client DEFINITION PUBLIC FINAL.
         action TYPE REF TO z2ui5_cl_ui5_action.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
-
     DATA mo_srv_bind  TYPE REF TO z2ui5_cl_ui5_srv_bind.
     DATA mo_srv_event TYPE REF TO z2ui5_cl_ui5_srv_event.
     DATA mo_frontend  TYPE REF TO z2ui5_cl_ui5_frontend.
@@ -48,7 +46,7 @@ CLASS z2ui5_cl_ui5_client DEFINITION PUBLIC FINAL.
         val           TYPE data
       RETURNING
         VALUE(result) TYPE REF TO data.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -76,7 +74,7 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     "
     " the WIRED form first: `v = client->follow_up_action( ... )` in a view
     " attribute asks for an event wire and nothing else. The navigation
-    " options below are roundtrip actions; wired, they used to set their
+    " options below are roundtrip actions; wired, they would set their
     " ms_next fields as a side effect of BUILDING the view and hand the
     " attribute an empty string. (No unit test pins this branch: the NodeJS
     " runtime answers IS SUPPLIED with false for a RETURNING parameter, so a
@@ -100,8 +98,8 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
         " upper-cased at the one write point: the frontend upper-cases the
         " mode before it compares, the backend compares it as written
         " against cs_nav_mode (check_nav_app_call, the sticky main_end_save
-        " branch) - `keep` used to switch routing on in the browser and
-        " leave it off on the server
+        " branch) - otherwise `keep` would switch routing on in the browser
+        " and leave it off on the server
         lv_arg = to_upper( lv_arg ).
         IF lv_arg IS INITIAL.
           lv_arg = z2ui5_if_client=>cs_nav_mode-keep.
@@ -111,8 +109,8 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
         RETURN.
 
       WHEN z2ui5_if_client=>cs_event-hash_set.
-        " the wire value is SET_PUSH_STATE, the name this event was renamed
-        " from - see the note on cs_event
+        " the wire value is SET_PUSH_STATE, not the event's own name - see
+        " the note on cs_event
         mo_action->ms_next-s_nav-set_push_state = lv_arg.
         RETURN.
 
@@ -211,7 +209,7 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
         DATA(lo_comp) = mo_action->mo_handler->ms_request-s_front-o_comp_data.
         IF lo_comp IS NOT BOUND
             AND mo_action->mo_app->ms_session-comp_data IS NOT INITIAL.
-          lo_comp = z2ui5_cl_ajson=>parse( mo_action->mo_app->ms_session-comp_data ).
+          lo_comp = z2ui5_cl_ui5_ajs=>parse( mo_action->mo_app->ms_session-comp_data ).
         ENDIF.
         IF lo_comp IS NOT BOUND.
           RETURN.
@@ -383,9 +381,9 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
           " the caller's hop-time draft was purged by cleanup( ) while THIS
           " app stayed in use (every click refreshes this app's row, never
           " the one saved at the hop, and any cold start sweeps the old
-          " rows): the leave used to raise NO_DRAFT_ENTRY out of the whole
+          " rows): uncaught, the leave raises NO_DRAFT_ENTRY out of the whole
           " roundtrip - the fatal overlay for pressing Back. There is
-          " nothing to go back to any more, so the stack is dropped, the
+          " nothing to go back to, so the stack is dropped, the
           " user is told, and the roundtrip ends on this app the way a root
           " leave does (main_process ends a leave with nothing on the stack)
           CLEAR mo_action->mo_app->ms_draft-id_prev_app_stack.
@@ -518,37 +516,22 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
 
   METHOD z2ui5_if_client~_bind.
 
-    DATA(li_filter) = custom_filter.
-
-    " omit_initial wires ajson's empty filter into the slot the serializer
-    " already evaluates (z2ui5_cl_ui5_srv_model->main_json_stringify), so an
-    " initial field stays ABSENT from the model and the control keeps its own
-    " default. A caller-supplied filter is kept: both have to pass.
-    " no TRY around the construction: the three local classes have no
-    " constructor that can raise, so the CATCH that used to sit here (falling
-    " back to the caller's filter) guarded nothing
-    IF omit_initial = abap_true OR omit_initial_paths IS NOT INITIAL.
-      DATA li_omit TYPE REF TO z2ui5_if_ajson_filter.
-      IF omit_initial_paths IS NOT INITIAL.
-        " scoped: only the listed columns are dropped when initial, so a
-        " boolean that must send abap_false survives
-        li_omit = NEW lcl_initial_paths_filter( omit_initial_paths ).
-      ELSE.
-        " NOT the vendored create_empty_filter: that one also drops a
-        " table ROW whose fields are all initial, which reindexes the
-        " client array against the backend table and corrupts the
-        " write-back (whole-table and __delta) - see the local class
-        li_omit = NEW lcl_empty_filter_keep_rows( ).
-      ENDIF.
-      IF li_filter IS BOUND.
-        " NOT the vendored create_and_filter: its class is not
-        " serializable and the combined ref ends up in the draft -
-        " see the local class
-        li_filter = NEW lcl_and_filter( ii_first  = li_filter
-                                        ii_second = li_omit ).
-      ELSE.
-        li_filter = li_omit.
-      ENDIF.
+    " omit_initial wires the framework's own ajson filter into the slot the
+    " serializer evaluates (z2ui5_cl_ui5_srv_model_out->main_json_stringify), so
+    " an initial field stays ABSENT from the model and the control keeps its
+    " own default. No TRY around the construction: the two local classes
+    " have no constructor that can raise
+    DATA li_filter TYPE REF TO z2ui5_if_ui5_ajs_filter.
+    IF omit_initial_paths IS NOT INITIAL.
+      " scoped: only the listed columns are dropped when initial, so a
+      " boolean that must send abap_false survives
+      li_filter = NEW lcl_initial_paths_filter( omit_initial_paths ).
+    ELSEIF omit_initial = abap_true.
+      " NOT the vendored create_empty_filter: that one also drops a table
+      " ROW whose fields are all initial, which reindexes the client array
+      " against the backend table and corrupts the write-back (whole-table
+      " and __delta) - see the local class
+      li_filter = NEW lcl_empty_filter_keep_rows( ).
     ENDIF.
 
     " val and tab take the data or a data reference to it, like window_bind_tab( )
@@ -556,7 +539,6 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
                                 config = VALUE #(
                                     path_only            = path
                                     custom_filter        = li_filter
-                                    custom_mapper        = custom_mapper
                                     tab                  = val_as_data_ref( tab )
                                     tab_index            = tab_index
                                     switch_default_model = switch_default_model
@@ -628,15 +610,6 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     result = mo_srv_event->get_event( val   = val
                                       t_arg = lt_arg
                                       s_cnt = s_ctrl ).
-
-  ENDMETHOD.
-
-
-  METHOD z2ui5_if_client~_event_client.
-
-    result = mo_srv_event->get_event_client( val   = val
-                                             view  = view
-                                             t_arg = t_arg ).
 
   ENDMETHOD.
 
@@ -719,12 +692,12 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     " the server's set_session_stateful only then - while `active` always
     " carries the final state. Two calls in one roundtrip (on, then off)
     " cancel out to abap_false. The start state is the REQUEST's
-    " (mv_check_sticky_start), not this container's: it used to be a toggle
-    " guarded by the container's own mv_check_sticky, and over a nav hop the
-    " called app runs in a fresh container, so app A switching on and app B
-    " switching on in the same roundtrip toggled back to abap_false - the
-    " session never went stateful, B was still marked sticky, its draft was
-    " never saved, and the next click was a NO_DRAFT_ENTRY 500
+    " (mv_check_sticky_start), not this container's: over a nav hop the
+    " called app runs in a fresh container, so a toggle guarded by the
+    " container's own mv_check_sticky would let app A switching on and app B
+    " switching on in the same roundtrip toggle back to abap_false - the
+    " session would never go stateful, B would still be marked sticky, its
+    " draft never saved, and the next click a NO_DRAFT_ENTRY 500
     mo_action->ms_next-s_stateful-switched = xsdbool( val <> mo_action->mv_check_sticky_start ).
 
   ENDMETHOD.

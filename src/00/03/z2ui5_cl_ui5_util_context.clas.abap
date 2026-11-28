@@ -1,5 +1,5 @@
 CLASS z2ui5_cl_ui5_util_context DEFINITION
-  PUBLIC FINAL
+  PUBLIC
   CREATE PUBLIC.
 
   PUBLIC SECTION.
@@ -14,16 +14,10 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
     " methods this repository uses. Editing it here is the normal way to work:
     " add or change methods directly, the master catalog harvests them back.
     "
-    " The trim is NOT driven by the core engine alone. The symbols marked
-    " `FROZEN-ONLY` below have no caller in src/00 - src/02; they survive
-    " purely because the frozen legacy classes (z2ui5_cl_xml_view, the
-    " built-in popups) still call them - this repository's src/99 until
-    " 2026-11-17, the extension repository's since, compiled against this
-    " class. They are not dead code and must not be trimmed away while an
-    " installation can have those classes next to a release, but they are
-    " also not part of the framework's own utility surface: when the
-    " extension stops calling them, every FROZEN-ONLY symbol goes. Do not
-    " build new callers on them.
+    " The trim is driven by the core alone: a public method without a
+    " caller in src/00 - src/02 goes (npm run check:frozen-only). What the
+    " legacy classes of the extension repository need they call on
+    " z2ui5_cl_util there, which holds the original.
     CONSTANTS:
       BEGIN OF cs_ui5_msg_type,
         e TYPE string VALUE `Error` ##NO_TEXT,
@@ -43,9 +37,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
 
     CLASS-DATA cv_char_util_horizontal_tab TYPE c LENGTH 1 READ-ONLY.
 
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-DATA cv_format_e_xml_attr        TYPE i          READ-ONLY.
-
     " RTTI type-kind / kind / visibility constants, so callers can branch on
     " stored type_kind/kind fields without referencing cl_abap_typedescr /
     " cl_abap_objectdescr directly.
@@ -61,7 +52,7 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
 
     " the three elementary kinds whose JSON form is not their ABAP form (ISO
     " date/time strings, ISO timestamps) - what a delta cell must convert
-    " before assigning (see z2ui5_cl_ui5_srv_model=>delta_apply_scalar)
+    " before assigning (see z2ui5_cl_ui5_srv_model_in=>delta_apply_scalar)
     CLASS-DATA cv_typedescr_typekind_date    TYPE c LENGTH 1 READ-ONLY.
 
     CLASS-DATA cv_typedescr_typekind_time    TYPE c LENGTH 1 READ-ONLY.
@@ -140,7 +131,8 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         v3         TYPE string,
         v4         TYPE string,
         timestampl TYPE timestampl,
-        t_meta     TYPE ty_t_name_value,
+        " the message came out of a RAP response (%MSG or %FAIL of a row)
+        is_rap     TYPE abap_bool,
       END OF ty_s_msg,
       ty_t_msg TYPE STANDARD TABLE OF ty_s_msg WITH EMPTY KEY.
 
@@ -214,23 +206,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         !val2         TYPE any OPTIONAL
       RETURNING
         VALUE(result) TYPE ty_t_msg.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS rtti_get_data_element_text_l
-      IMPORTING
-        !val          TYPE any
-      RETURNING
-        VALUE(result) TYPE string.
-
-    " Extracts the DDIC data element name (`\TYPE=...` part of the absolute
-    " name) from a component's elementary type, so callers do not reference
-    " cl_abap_elemdescr directly.
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS rtti_get_ddic_type_name
-      IMPORTING
-        type          TYPE REF TO cl_abap_datadescr
-      RETURNING
-        VALUE(result) TYPE string.
 
     " Thin wrappers around cl_abap_typedescr=>describe_by_data(_ref), so the
     " RTTI describe calls live in one place. Return cl_abap_typedescr, which
@@ -318,33 +293,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         val           TYPE REF TO data
       RETURNING
         VALUE(result) TYPE abap_bool.
-
-    TYPES:
-      BEGIN OF ty_s_sel_tab_type,
-        tabledescr       TYPE REF TO cl_abap_tabledescr,
-        check_table_line TYPE abap_bool,
-      END OF ty_s_sel_tab_type.
-
-    " Builds a working table type from the line type of the source table. If
-    " the source line is elementary it is wrapped into a `TAB_LINE` component
-    " (check_table_line reports whether that happened). By default no extra
-    " column is added; when add_sel_field = abap_true an additional boolean
-    " flag column named sel_field_name (default `ZZSELKZ`) is inserted.
-    " Keeps the dynamic RTTI type construction (describe_by_data / create) in
-    " one place so it can be ported once for non-ABAP runtimes.
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    " `ir_tab` keeps its Hungarian name against the `val` convention used by
-    " the rest of this class: z2ui5_cl_pop_to_select (the extension
-    " repository, src/99/02 here until 2026-11-17) passes it as a NAMED
-    " argument, and that class is frozen, so renaming the parameter would
-    " break code this repository does not hold. It goes with the symbol.
-    CLASS-METHODS rtti_create_sel_tab_type
-      IMPORTING
-        ir_tab         TYPE REF TO data
-        add_sel_field  TYPE abap_bool DEFAULT abap_false
-        sel_field_name TYPE clike     DEFAULT `ZZSELKZ`
-      RETURNING
-        VALUE(result)  TYPE ty_s_sel_tab_type.
 
     " depth guards the mutual recursion between these two (an include whose
     " expansion reaches itself would otherwise be an unbounded stack) - same
@@ -450,20 +398,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
       RAISING
         cx_xslt_serialization_error.
 
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS boolean_check_by_data
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE abap_bool.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS boolean_abap_2_json
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE string.
-
     CLASS-METHODS c_trim_upper
       IMPORTING
         val           TYPE clike
@@ -471,9 +405,9 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         VALUE(result) TYPE string.
 
     "! The way back for the ONE combined asXML document - the S-RTTI
-    "! descriptor graph and the data in one, the shape every draft written
-    "! before 2026-09 carries. The framework only READS it any more (the
-    "! pair methods below write); the writer of the legacy shape lives with
+    "! descriptor graph and the data in one, the legacy draft shape. The
+    "! framework only READS it (the pair methods below write); the writer
+    "! of the legacy shape lives with
     "! the one test that needs it, in z2ui5_cl_ui5_srv_model's test class
     CLASS-METHODS xml_srtti_parse
       IMPORTING
@@ -482,12 +416,12 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         VALUE(result) TYPE REF TO data.
 
     "! The S-RTTI descriptor graph and the data of a dynamically typed object
-    "! as TWO asXML documents. The former single-document writer put both
-    "! into ONE, and the way back then had to lex the whole document twice - once for the
-    "! type (skipping every byte of the data), once for the data. Written per
-    "! generic reference on every draft save and read back on every draft
-    "! load, so a multi-MB table behind a REF TO data paid a redundant full
-    "! lex per roundtrip in a stateless session. Same content, split.
+    "! as TWO asXML documents. A single document holding both has to be
+    "! lexed twice on the way back - once for the type (skipping every byte
+    "! of the data), once for the data. Written per generic reference on
+    "! every draft save and read back on every draft load, so a multi-MB
+    "! table behind a REF TO data would pay a redundant full lex per
+    "! roundtrip in a stateless session. Same content, split.
     CLASS-METHODS xml_srtti_stringify_pair
       IMPORTING
         !data   TYPE any
@@ -525,9 +459,9 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
     "! A UTC time stamp as an ISO 8601 instant, `YYYY-MM-DDTHH:MM:SSZ` -
     "! `0000-00-00T00:00:00Z` for an initial one and for one that is no
     "! valid point in time. Statement for statement what
-    "! z2ui5_cl_ajson's lcl_abap_to_json=>format_timestamp does, because a
+    "! z2ui5_cl_ui5_ajs's lcl_abap_to_json=>format_timestamp does, because a
     "! caller writes it into a document next to what ajson wrote
-    "! (z2ui5_cl_ui5_srv_model=>json_row): the two must not differ in a
+    "! (z2ui5_cl_ui5_srv_model_out=>json_row): the two must not differ in a
     "! single character, whatever the platform makes of an odd value
     CLASS-METHODS time_get_iso_by_stamp
       IMPORTING
@@ -568,11 +502,9 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         VALUE(result) TYPE string.
 
     "! Escape what would otherwise be read as markup. Vendored from
-    "! abap-util's `c_escape_html`, name and body: this class used to carry a
-    "! private `html_escape` that did the same for `&amp;`, `&lt;` and `&gt;` only,
-    "! which is a re-implementation of something the catalog already had -
-    "! and the next sync would have reported it as a second name for one
-    "! method rather than as a missing one.
+    "! abap-util's `c_escape_html`, name and body - a private
+    "! re-implementation under another name would be reported by the catalog
+    "! sync as a second name for one method rather than as a missing one.
     CLASS-METHODS c_escape_html
       IMPORTING
         val           TYPE clike
@@ -723,88 +655,17 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
       RETURNING
         VALUE(result) TYPE abap_bool.
 
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS boolean_check_by_name
-      IMPORTING
-        val           TYPE string
-      RETURNING
-        VALUE(result) TYPE abap_bool.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS filter_get_token_t_by_range_t
-      IMPORTING
-        val           TYPE ANY TABLE
-      RETURNING
-        VALUE(result) TYPE ty_t_token ##NEEDED.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS filter_get_token_range_mapping
-      RETURNING
-        VALUE(result) TYPE ty_t_name_value.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS itab_corresponding
-      IMPORTING
-        val  TYPE STANDARD TABLE
-      CHANGING
-        !tab TYPE STANDARD TABLE.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS itab_filter_by_val
-      IMPORTING
-        val         TYPE clike
-        fields      TYPE string_table OPTIONAL
-        ignore_case TYPE abap_bool DEFAULT abap_false
-      CHANGING
-        !tab        TYPE STANDARD TABLE.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS itab_get_by_struc
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE ty_t_name_value.
-
     CLASS-METHODS conv_copy_ref_data
       IMPORTING
         !from         TYPE any
       RETURNING
         VALUE(result) TYPE REF TO data.
 
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS conv_get_xstring_by_data_uri
-      IMPORTING
-        val           TYPE clike
-      RETURNING
-        VALUE(result) TYPE xstring.
-
     CLASS-METHODS rtti_check_clike
       IMPORTING
         val           TYPE any
       RETURNING
         VALUE(result) TYPE abap_bool.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS rtti_check_table
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE abap_bool.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS rtti_check_structure
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE abap_bool.
-
-    TYPES:
-      BEGIN OF ty_s_data_element_text,
-        header TYPE string,
-        short  TYPE string,
-        medium TYPE string,
-        long   TYPE string,
-      END OF ty_s_data_element_text.
 
     TYPES:
       BEGIN OF ty_s_class_descr,
@@ -855,27 +716,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS rtti_get_data_element_texts
-      IMPORTING
-        val           TYPE clike
-      RETURNING
-        VALUE(result) TYPE ty_s_data_element_text.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS conv_decode_x_base64
-      IMPORTING
-        val           TYPE string
-      RETURNING
-        VALUE(result) TYPE xstring.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS conv_encode_x_base64
-      IMPORTING
-        val           TYPE xstring
-      RETURNING
-        VALUE(result) TYPE string.
-
     " c_escape_xml and z2ui5_cl_ui5_util_json_fl=>escape_controls build
     " their control-character sets with it, and z2ui5_cl_ui5_util_http
     " decodes a response body without a charset as UTF-8 through it
@@ -885,10 +725,8 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
-    " back in the utility surface since 2026-09 - it used to carry the
-    " frozen-only marker (no framework caller, kept for src/99), but the
-    " GET-shell ETag hashes the UTF-8 bytes of its cache key, so the
-    " framework itself calls this again: see hash_checksum
+    " the GET-shell ETag hashes the UTF-8 bytes of its cache key: see
+    " hash_checksum
     CLASS-METHODS conv_get_xstring_by_string
       IMPORTING
         val           TYPE string
@@ -912,18 +750,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
     CLASS-METHODS rtti_check_printable
       IMPORTING
         val           TYPE any
-      RETURNING
-        VALUE(result) TYPE abap_bool.
-
-    " abap_true when one component of a row holds the search text - the
-    " per-field half of itab_filter_by_val. A component that is not printable
-    " (a table of children, a reference) holds no text and answers false
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS itab_filter_check_field
-      IMPORTING
-        field         TYPE any
-        search        TYPE string
-        ignore_case   TYPE abap_bool
       RETURNING
         VALUE(result) TYPE abap_bool.
 
@@ -953,19 +779,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         VALUE(result) TYPE ty_t_name_value.
 
   PROTECTED SECTION.
-
-  PRIVATE SECTION.
-
-    " a token template of filter_get_token_range_mapping with {LOW} and
-    " {HIGH} filled in as written
-    CLASS-METHODS filter_token_fill
-      IMPORTING
-        template      TYPE string
-        low           TYPE string
-        high          TYPE string
-      RETURNING
-        VALUE(result) TYPE string.
-
     CLASS-METHODS rtti_get_class_descr_on_cloud
       IMPORTING
         classname     TYPE clike
@@ -980,15 +793,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         !time         TYPE timestampl
       RETURNING
         VALUE(result) TYPE ty_p_seconds.
-
-    TYPES:
-      BEGIN OF ty_s_bool_cache,
-        typedescr TYPE REF TO cl_abap_typedescr,
-        is_bool   TYPE abap_bool,
-      END OF ty_s_bool_cache.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-DATA mt_bool_cache TYPE HASHED TABLE OF ty_s_bool_cache WITH UNIQUE KEY typedescr.
 
     TYPES:
       BEGIN OF ty_s_attri_cache,
@@ -1060,10 +864,9 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         VALUE(result) TYPE ty_s_flat_comp-json_kind.
 
     " rtti_check_class_impl_intf, cached per class and interface the way
-    " the existence check is: it is asked on every app start, and each
-    " answer was TWO describes of the same class (the existence check and
-    " its own) - one describe now, and none on the next start of the same
-    " app in this roll area
+    " the existence check is: it is asked on every app start - one describe
+    " for the first answer, and none on the next start of the same app in
+    " this roll area
     TYPES:
       BEGIN OF ty_s_class_impl_intf,
         name   TYPE string,
@@ -1089,22 +892,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         read_description TYPE abap_bool DEFAULT abap_false
       RETURNING
         VALUE(result)    TYPE ty_t_classes.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS rtti_get_dtel_texts_by_ddic
-      IMPORTING
-        name        TYPE string
-      EXPORTING
-        texts       TYPE ty_s_data_element_text
-        do_fallback TYPE abap_bool.
-
-    " FROZEN-ONLY: no caller in src/00 - src/02, kept for the extension
-    CLASS-METHODS rtti_get_dtel_texts_by_xco
-      IMPORTING
-        name        TYPE string
-      EXPORTING
-        texts       TYPE ty_s_data_element_text
-        do_fallback TYPE abap_bool.
 
 
     CLASS-METHODS msg_map
@@ -1168,73 +955,11 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         messages    TYPE ty_t_msg
         is_row      TYPE abap_bool.
 
-    CLASS-METHODS msg_get_rap_element
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE string.
-
-    CLASS-METHODS get_comp_str
-      IMPORTING
-        val           TYPE any
-        comp          TYPE clike
-      RETURNING
-        VALUE(result) TYPE string.
-
     CLASS-METHODS check_msg_container
       IMPORTING
         val           TYPE any
       RETURNING
         VALUE(result) TYPE abap_bool.
-
-    CLASS-METHODS scan_flag_prefix
-      IMPORTING
-        val           TYPE any
-        prefix        TYPE clike
-      RETURNING
-        VALUE(result) TYPE string_table.
-
-    CLASS-METHODS msg_get_rap_state_area
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE string.
-
-    CLASS-METHODS msg_get_rap_action
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE string.
-
-    CLASS-METHODS msg_get_rap_pid
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE string.
-
-    CLASS-METHODS msg_get_rap_cid
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE string.
-
-    CLASS-METHODS msg_get_rap_tky
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE string.
-
-    CLASS-METHODS msg_get_rap_flatten
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE string.
-
-    CLASS-METHODS msg_get_rap_meta
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE ty_t_name_value.
 
     CLASS-METHODS msg_get_rap_fail_text
       IMPORTING
@@ -1369,7 +1094,7 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
       EXPORTING
         result   TYPE string
         invalid  TYPE abap_bool.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -1380,7 +1105,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     cv_char_util_newline        = cl_abap_char_utilities=>newline.
     cv_char_util_cr_lf          = cl_abap_char_utilities=>cr_lf.
     cv_char_util_horizontal_tab = cl_abap_char_utilities=>horizontal_tab.
-    cv_format_e_xml_attr        = cl_abap_format=>e_xml_attr.
 
     cv_typedescr_typekind_table      = cl_abap_typedescr=>typekind_table.
     cv_typedescr_typekind_dref       = cl_abap_typedescr=>typekind_dref.
@@ -1402,62 +1126,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
   METHOD db_rollback.
 
     ROLLBACK WORK.
-
-  ENDMETHOD.
-
-  METHOD boolean_abap_2_json.
-
-    IF boolean_check_by_data( val ).
-      result = COND #( WHEN val = abap_true THEN `true` ELSE `false` ).
-    ELSE.
-      result = val.
-    ENDIF.
-
-  ENDMETHOD.
-
-  METHOD boolean_check_by_data.
-
-    TRY.
-        DATA(lo_descr) = cl_abap_elemdescr=>describe_by_data( val ).
-
-        " all supported boolean types are character-like flags, this check
-        " filters out every other type before the cache lookup
-        IF lo_descr->type_kind <> cl_abap_typedescr=>typekind_char.
-          RETURN.
-        ENDIF.
-
-        " type descriptors are singletons, so the reference identifies the
-        " type without converting/hashing the absolute name on every call
-        READ TABLE mt_bool_cache REFERENCE INTO DATA(lr_cache)
-             WITH TABLE KEY typedescr = lo_descr.
-        IF sy-subrc = 0.
-          result = lr_cache->is_bool.
-          RETURN.
-        ENDIF.
-
-        result = boolean_check_by_name( lo_descr->get_relative_name( ) ).
-
-        INSERT VALUE #( typedescr = lo_descr is_bool = result ) INTO TABLE mt_bool_cache.
-
-      CATCH cx_root ##NO_HANDLER.
-    ENDTRY.
-
-  ENDMETHOD.
-
-  METHOD boolean_check_by_name.
-
-    CASE val.
-      WHEN `ABAP_BOOL`
-          OR `XSDBOOLEAN`
-          OR `FLAG`
-          OR `XFLAG`
-          OR `XFELD`
-          OR `ABAP_BOOLEAN`
-          OR `WDY_BOOLEAN`
-          OR `BOOLE_D`
-          OR `OS_BOOLEAN`.
-        result = abap_true.
-    ENDCASE.
 
   ENDMETHOD.
 
@@ -1522,30 +1190,13 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD conv_get_xstring_by_data_uri.
-
-    DATA lv_metadata TYPE string ##NEEDED.
-    DATA lv_base64   TYPE string.
-
-    IF val CS `,`.
-      SPLIT val AT `,` INTO lv_metadata lv_base64.
-    ELSE.
-      " a bare base64 payload, without the `data:...;base64,` prefix - the
-      " SPLIT put the whole value into the metadata half and the payload
-      " decoded to an empty xstring without a word
-      lv_base64 = val.
-    ENDIF.
-    result = conv_decode_x_base64( lv_base64 ).
-
-  ENDMETHOD.
-
   METHOD c_trim.
 
     result = val.
     " spaces and tabs alternate at either end (`\t \tx`) - one pass of each
     " leaves the inner layer standing, so strip until nothing changes. No
-    " fixed number of passes: ten left the eleventh layer of a padded value
-    " standing. Every pass that changes something shortens the string, so
+    " fixed number of passes: ten would leave the eleventh layer of a padded
+    " value standing. Every pass that changes something shortens the string, so
     " the loop ends
     DO.
       DATA(lv_before) = result.
@@ -1570,199 +1221,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
   METHOD c_trim_upper.
 
     result = to_upper( c_trim( val ) ).
-
-  ENDMETHOD.
-
-  METHOD filter_get_token_range_mapping.
-
-    result = VALUE #( (   n = `EQ`      v = `={LOW}` )
-                      (   n = `LT`      v = `<{LOW}` )
-                      (   n = `LE`      v = `<={LOW}` )
-                      (   n = `GT`      v = `>{LOW}` )
-                      (   n = `GE`      v = `>={LOW}` )
-                      (   n = `CP`      v = `*{LOW}*` )
-                      (   n = `BT`      v = `{LOW}...{HIGH}` )
-                      (   n = `NB`      v = `!({LOW}...{HIGH})` )
-                      (   n = `NE`      v = `!(={LOW})` )
-                      (   n = `NP`      v = `!(*{LOW}*)` )
-                      (   n = `!<leer>` v = `!(<leer>)` )
-                      (   n = `<leer>`  v = `<leer>` ) ).
-
-  ENDMETHOD.
-
-  METHOD filter_get_token_t_by_range_t.
-
-    DATA(lt_mapping) = filter_get_token_range_mapping( ).
-
-    DATA lt_tab TYPE ty_t_range.
-
-    itab_corresponding( EXPORTING val = val
-                        CHANGING  tab = lt_tab ).
-
-    " LOW / HIGH again from the source row, through data_get_string: the
-    " move into the string fields above wrote a number the way a MOVE does
-    " - sign behind it and padded (`5- `), so a select-option on an integer
-    " field showed `=42 ` and `5-...10 `
-    " UNASSIGN + IS ASSIGNED, not sy-subrc, in the loop (#1937)
-    FIELD-SYMBOLS <lt_source> TYPE ANY TABLE.
-    FIELD-SYMBOLS <ls_range>  TYPE ty_s_range.
-    FIELD-SYMBOLS <lv_part>   TYPE any.
-    ASSIGN val TO <lt_source>.
-    IF <lt_source> IS ASSIGNED.
-      DATA(lv_index) = 0.
-      LOOP AT <lt_source> ASSIGNING FIELD-SYMBOL(<ls_source>).
-        lv_index = lv_index + 1.
-        UNASSIGN <ls_range>.
-        ASSIGN lt_tab[ lv_index ] TO <ls_range>.
-        IF <ls_range> IS NOT ASSIGNED.
-          EXIT.
-        ENDIF.
-        UNASSIGN <lv_part>.
-        ASSIGN COMPONENT `LOW` OF STRUCTURE <ls_source> TO <lv_part>.
-        IF <lv_part> IS ASSIGNED.
-          <ls_range>-low = data_get_string( <lv_part> ).
-        ENDIF.
-        UNASSIGN <lv_part>.
-        ASSIGN COMPONENT `HIGH` OF STRUCTURE <ls_source> TO <lv_part>.
-        IF <lv_part> IS ASSIGNED.
-          <ls_range>-high = data_get_string( <lv_part> ).
-        ENDIF.
-      ENDLOOP.
-    ENDIF.
-
-    LOOP AT lt_tab REFERENCE INTO DATA(lr_row).
-
-      " an option the mapping does not know - initial (a row appended with
-      " sign and low only) or lower-case - used to raise a raw
-      " CX_SY_ITAB_LINE_NOT_FOUND out of the whole call; it renders as the
-      " equality token, which is what a range row without an option means
-      DATA lv_option TYPE string.
-      DATA lv_value  TYPE string.
-      lv_option = to_upper( lr_row->option ).
-      lv_value = VALUE #( lt_mapping[ n = lv_option ]-v OPTIONAL ). "#EC CI_SORTSEQ
-      IF lv_value IS INITIAL.
-        lv_value = lt_mapping[ n = `EQ` ]-v. "#EC CI_SORTSEQ
-      ENDIF.
-      IF ( lv_option = `CP` OR lv_option = `NP` ) AND lr_row->low CA `*`.
-        " LOW is a pattern already - wrapping it in the template's asterisks
-        " would turn `abc*` into `*abc**`
-        lv_value = COND #( WHEN lv_option = `CP` THEN lr_row->low
-                           ELSE |!({ lr_row->low })| ).
-      ELSE.
-        lv_value = filter_token_fill( template = lv_value
-                                      low      = lr_row->low
-                                      high     = lr_row->high ).
-      ENDIF.
-
-      " an excluding row must not render like its including twin - negate the
-      " token so the MultiInput shows the filter's real meaning
-      IF lr_row->sign = `E`.
-        lv_value = |!({ lv_value })|.
-      ENDIF.
-
-      INSERT VALUE #( key      = lv_value
-                      text     = lv_value
-                      visible  = abap_true
-                      editable = abap_true ) INTO TABLE result.
-    ENDLOOP.
-
-  ENDMETHOD.
-
-  METHOD filter_token_fill.
-
-    " built by concatenation, not REPLACE ... WITH: LOW and HIGH are data,
-    " and the transpiled runtime reads a WITH text like a regex replacement
-    " ( `$&`, `$$`, `\{` change - backlog item runtime-replace-with-literal ).
-    " HIGH first: a LOW that spells `{HIGH}` is then never substituted a
-    " second time ( {LOW} stands before {HIGH} in every template )
-    DATA lv_off  TYPE i.
-    DATA lv_rest TYPE i.
-
-    result = template.
-    lv_off = find( val = result
-                   sub = `{HIGH}` ).
-    IF lv_off >= 0.
-      lv_rest = lv_off + 6.
-      result = substring( val = result
-                          len = lv_off ) && high && substring( val = result
-                                                               off = lv_rest ).
-    ENDIF.
-    lv_off = find( val = result
-                   sub = `{LOW}` ).
-    IF lv_off >= 0.
-      lv_rest = lv_off + 5.
-      result = substring( val = result
-                          len = lv_off ) && low && substring( val = result
-                                                              off = lv_rest ).
-    ENDIF.
-
-  ENDMETHOD.
-
-  METHOD itab_filter_by_val.
-    " TRANSPILER NOTE: ABAP CS is always case-insensitive, so the two match
-    " branches below differ deliberately: ignore_case = abap_true uses
-    " to_upper + CS (JS: toLowerCase().includes(toLowerCase())), the default
-    " uses find( ) for a genuinely case-sensitive match (JS: plain includes()).
-    FIELD-SYMBOLS <row>   TYPE any.
-    FIELD-SYMBOLS <field> TYPE any.
-
-    DATA(lv_search) = COND string( WHEN ignore_case = abap_true
-                                   THEN to_upper( val )
-                                   ELSE val ).
-    " an empty search is no filter: every row stays. Said here rather than
-    " left to the match below - whether find( ) or CS reports a hit for an
-    " empty substring is not something to build on, and a row with nothing
-    " printable in it (only a table of children, only a reference) matched
-    " nothing and was deleted
-    IF lv_search IS INITIAL.
-      RETURN.
-    ENDIF.
-    DATA(lv_field_count) = lines( fields ).
-
-    LOOP AT tab ASSIGNING <row>.
-
-      DATA(lv_tabix) = sy-tabix.
-      DATA(lv_check_found) = abap_false.
-      DATA(lv_index) = 1.
-      DO.
-        IF fields IS INITIAL.
-          ASSIGN COMPONENT lv_index OF STRUCTURE <row> TO <field>.
-          IF sy-subrc <> 0.
-            IF lv_index = 1.
-              " elementary line type (e.g. string_table) has no components -
-              " match against the whole line instead of deleting every row
-              ASSIGN <row> TO <field>.
-            ELSE.
-              EXIT.
-            ENDIF.
-          ENDIF.
-        ELSE.
-          IF lv_index > lv_field_count.
-            EXIT.
-          ENDIF.
-          DATA(lv_name) = fields[ lv_index ].
-          ASSIGN COMPONENT lv_name OF STRUCTURE <row> TO <field>.
-          IF sy-subrc <> 0.
-            lv_index = lv_index + 1.
-            CONTINUE.
-          ENDIF.
-        ENDIF.
-
-        IF itab_filter_check_field( field       = <field>
-                                    search      = lv_search
-                                    ignore_case = ignore_case ) = abap_true.
-          lv_check_found = abap_true.
-          EXIT.
-        ENDIF.
-
-        lv_index = lv_index + 1.
-      ENDDO.
-
-      IF lv_check_found = abap_false.
-        DELETE tab INDEX lv_tabix.
-      ENDIF.
-
-    ENDLOOP.
 
   ENDMETHOD.
 
@@ -1816,9 +1274,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     ENDIF.
 
     " ONE describe: the non-functional form answers "no such class" with
-    " sy-subrc rather than an exception, so the separate existence check
-    " that used to run first (its own describe of the same class) is not
-    " needed here
+    " sy-subrc rather than an exception, so a separate existence check
+    " (its own describe of the same class) is not needed here
     TRY.
         cl_abap_classdescr=>describe_by_name( EXPORTING p_name          = lv_class
                                               RECEIVING p_descr_ref     = lo_typedescr
@@ -1932,8 +1389,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
     " `type` IS the include's descriptor - the component the caller took it
     " from (as_include = abap_true) carries the structure descriptor, and
-    " RTTI descriptors are singletons. It used to be re-described by name,
-    " an RTTI lookup per include on the binding path that could only hand
+    " RTTI descriptors are singletons. Re-describing it by name would be an
+    " RTTI lookup per include on the binding path that could only hand
     " back the object already in hand - or fail for a local include type
     " whose absolute name does not resolve, where the direct cast cannot
     DATA sdescr TYPE REF TO cl_abap_structdescr.
@@ -2010,10 +1467,10 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     DATA lv_absolute_name TYPE string.
 
     " describe_by_data never fails for a data object, and the reference case
-    " is the one branch. The fallback chain that used to sit here - a second
-    " describe_by_data_ref, then describe_by_name( val ) - could rescue no
-    " input: the first only re-raised what the branch above had raised, and
-    " a data object is no type name
+    " is the one branch. No fallback chain - a second describe_by_data_ref,
+    " then describe_by_name( val ) - could rescue any input: the first would
+    " only re-raise what the branch above raised, and a data object is no
+    " type name
     lo_type = cl_abap_typedescr=>describe_by_data( val ).
     IF lo_type->kind = cl_abap_typedescr=>kind_ref.
       " REFERENCE_IS_INITIAL - see rtti_get_t_attri_by_oref
@@ -2252,17 +1709,17 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     " sap-startup-params, with its `=` and `&` percent-encoded. Prepend &
     " before searching so it is also unwrapped when it is the first/only
     " query parameter (typical FLP target mapping). Only THAT value is
-    " decoded: decoding the whole query first tore every legitimately
-    " encoded `&` or `=` in any other value apart (`a=x%26y` became the
-    " two parameters a=x and y=), and app_get_url wrote the damage back
-    " into every generated link
+    " decoded: decoding the whole query first would tear every legitimately
+    " encoded `&` or `=` in any other value apart (`a=x%26y` becomes the
+    " two parameters a=x and y=), and app_get_url would write the damage
+    " back into every generated link
     DATA(lv_startup) = substring_after( val = |&{ lv_search }|
                                         sub = `&sap-startup-params=` ).
     IF lv_startup IS NOT INITIAL.
       " what stands BEFORE the wrapper is as much a parameter as what follows
-      " it: `?app_start=x&sap-startup-params=...` used to lose app_start, and
-      " a `sap-client` in front of the wrapper was gone from every link
-      " app_get_url rebuilt from this table. lv_before keeps the prepended
+      " it: `?app_start=x&sap-startup-params=...` must keep app_start, and
+      " a `sap-client` in front of the wrapper must survive in every link
+      " app_get_url rebuilds from this table. lv_before keeps the prepended
       " `&`, so the empty first segment it produces below is skipped like a
       " trailing one
       DATA(lv_before) = substring_before( val = |&{ lv_search }|
@@ -2329,7 +1786,7 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     " literal, so a namespace rename carries it along (rtti_get_ref_type_name).
     " ZCL_SRTTI_TYPEDESCR is the stand-alone S-RTTI project, installed
     " separately or not at all - a name this repository does not own
-    DATA lo_shipped TYPE REF TO z2ui5_cl_srt_typedescr.
+    DATA lo_shipped TYPE REF TO z2ui5_cl_ui5_srt_type.
     DATA(lv_classname) = COND string( WHEN rtti_check_class_exists( `ZCL_SRTTI_TYPEDESCR` ) = abap_true
                                       THEN `ZCL_SRTTI_TYPEDESCR`
                                       ELSE rtti_get_ref_type_name( lo_shipped ) ).
@@ -2383,7 +1840,7 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     " parse with the same document on both sides - one copy of the
     " GET_RTTI / cast / CREATE DATA TYPE HANDLE sequence instead of two
     " that drift apart. Only a draft written before the split still comes
-    " here (z2ui5_cl_ui5_srv_model=>attri_srtti_parse)
+    " here (z2ui5_cl_ui5_srv_model_db=>attri_srtti_parse)
     result = xml_srtti_parse_pair( iv_type = rtti_data
                                    iv_data = rtti_data ).
 
@@ -2395,52 +1852,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
          SOURCE data = any
          RESULT XML result
          OPTIONS data_refs = `heap-or-create`.
-
-  ENDMETHOD.
-
-  METHOD itab_corresponding.
-
-    FIELD-SYMBOLS <row_in>  TYPE any.
-    FIELD-SYMBOLS <row_out> TYPE any.
-
-    LOOP AT val ASSIGNING <row_in>.
-      INSERT INITIAL LINE INTO TABLE tab ASSIGNING <row_out>.
-      MOVE-CORRESPONDING <row_in> TO <row_out>.
-    ENDLOOP.
-
-  ENDMETHOD.
-
-  METHOD itab_get_by_struc.
-
-    DATA(lt_attri) = rtti_get_t_attri_by_any( val ).
-    LOOP AT lt_attri REFERENCE INTO DATA(lr_attri).
-
-      ASSIGN COMPONENT lr_attri->name OF STRUCTURE val TO FIELD-SYMBOL(<component>).
-      IF sy-subrc <> 0.
-        CONTINUE.
-      ENDIF.
-
-      CASE rtti_get_type_kind( <component> ).
-
-        " skip components that cannot be moved into the string value: tables,
-        " nested structures and references would raise an unhandled move
-        " error at runtime
-        WHEN cl_abap_typedescr=>typekind_table OR
-             cl_abap_typedescr=>typekind_struct1 OR
-             cl_abap_typedescr=>typekind_struct2 OR
-             cl_abap_typedescr=>typekind_dref OR
-             cl_abap_typedescr=>typekind_oref.
-
-        WHEN OTHERS.
-          " through data_get_string, not a plain MOVE: that writes the sign
-          " BEHIND a number, so -5 read `5-` and a packed -12.50 `12.50-`
-          INSERT VALUE #(
-            n = lr_attri->name
-            v = data_get_string( <component> )
-            ) INTO TABLE result.
-      ENDCASE.
-
-    ENDLOOP.
 
   ENDMETHOD.
 
@@ -2466,29 +1877,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
           cl_abap_datadescr=>typekind_time.
         result = abap_true.
     ENDCASE.
-
-  ENDMETHOD.
-
-  METHOD itab_filter_check_field.
-
-    " a table, a deep structure or a reference cannot go into a string
-    " template - with no field list every component is visited, and a
-    " master-detail row (a table of children inside the row) dumped the
-    " whole filter. Such a component holds no text to match
-    IF rtti_check_printable( field ) = abap_false.
-      RETURN.
-    ENDIF.
-
-    DATA(lv_value) = |{ field }|.
-    IF ignore_case = abap_true.
-      lv_value = to_upper( lv_value ).
-      IF lv_value CS search.
-        result = abap_true.
-      ENDIF.
-    ELSEIF find( val = lv_value
-                 sub = search ) >= 0.
-      result = abap_true.
-    ENDIF.
 
   ENDMETHOD.
 
@@ -2650,9 +2038,9 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     " to the binding parser with unescaping on, brace or not, and the
     " parser unescapes `\\`, `\{` and `\}` even when it finds no binding
     " (OpenUI5 1.71 BindingParser.complexParser, the bUnescaped tail). A
-    " lone backslash is left alone, so `C:\temp\file` rendered fine either
-    " way - but `\\server\share` lost one backslash per pair until the
-    " backslash was escaped whenever present (2026-09-05)
+    " lone backslash is left alone, so `C:\temp\file` renders fine either
+    " way - but `\\server\share` loses one backslash per pair unless the
+    " backslash is escaped whenever present
     IF result NA `{}\`.
       RETURN.
     ENDIF.
@@ -2751,19 +2139,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     ENDWHILE.
 
     result = xsdbool( lv_depth = 0 AND lv_quote IS INITIAL ).
-
-  ENDMETHOD.
-
-  METHOD rtti_get_data_element_text_l.
-
-    result = rtti_get_data_element_texts( val )-long.
-
-  ENDMETHOD.
-
-  METHOD rtti_get_ddic_type_name.
-
-    result = substring_after( val = CAST cl_abap_elemdescr( type )->absolute_name
-                              sub = `\TYPE=` ).
 
   ENDMETHOD.
 
@@ -2973,7 +2348,7 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
   METHOD rtti_get_json_kind.
 
-    " the same distinctions z2ui5_cl_ajson's lcl_abap_to_json=>convert_value
+    " the same distinctions z2ui5_cl_ui5_ajs's lcl_abap_to_json=>convert_value
     " makes, in the same order - a boolean by its type name first, so an
     " abap_bool (a CHAR 1) is not a string
     CASE val->absolute_name.
@@ -3013,84 +2388,11 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD rtti_create_sel_tab_type.
-
-    DATA lt_comp TYPE cl_abap_structdescr=>component_table.
-
-    FIELD-SYMBOLS <tab> TYPE ANY TABLE.
-
-    " an unbound reference left <tab> unassigned and describe_by_data dumped
-    " with GETWA_NOT_ASSIGNED; a reference to a scalar failed the cast below.
-    " Both are the caller's mistake and answer as the framework's exception
-    IF ir_tab IS NOT BOUND.
-      RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
-        EXPORTING
-          val = `RTTI_CREATE_SEL_TAB_TYPE: no table reference supplied`.
-    ENDIF.
-    ASSIGN ir_tab->* TO <tab>.
-
-    DATA lo_table TYPE REF TO cl_abap_tabledescr.
-    TRY.
-        lo_table = CAST cl_abap_tabledescr( cl_abap_typedescr=>describe_by_data( <tab> ) ).
-      CATCH cx_root INTO DATA(lx_cast).
-        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
-          EXPORTING
-            val = lx_cast.
-    ENDTRY.
-
-    " decide the line kind by RTTI instead of by a failing cast: the CATCH
-    " branch cast to cl_abap_elemdescr sat outside any TRY, so a table whose
-    " line is itself a table or a reference raised CX_SY_MOVE_CAST_ERROR
-    DATA(lo_line) = lo_table->get_table_line_type( ).
-    CASE lo_line->kind.
-      WHEN cv_typedescr_kind_struct.
-        DATA(lo_struct) = CAST cl_abap_structdescr( lo_line ).
-        lt_comp = lo_struct->get_components( ).
-      WHEN cv_typedescr_kind_elem.
-        result-check_table_line = abap_true.
-        DATA(lo_elem) = CAST cl_abap_elemdescr( lo_line ).
-        INSERT VALUE #( name = `TAB_LINE`
-                        type = lo_elem ) INTO TABLE lt_comp.
-      WHEN OTHERS.
-        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
-          EXPORTING
-            val = `RTTI_CREATE_SEL_TAB_TYPE: a table of tables or references has no selectable line`.
-    ENDCASE.
-
-    IF add_sel_field = abap_true
-        AND NOT line_exists( lt_comp[ name = sel_field_name ] ). "#EC CI_SORTSEQ
-      DATA(lo_type_bool) = cl_abap_typedescr=>describe_by_name( `ABAP_BOOL` ).
-      INSERT VALUE #( name = sel_field_name
-                      type = CAST #( lo_type_bool ) ) INTO TABLE lt_comp.
-    ENDIF.
-
-    DATA(lo_line_type) = cl_abap_structdescr=>create( lt_comp ).
-    result-tabledescr = cl_abap_tabledescr=>create( lo_line_type ).
-
-  ENDMETHOD.
-
-  METHOD rtti_check_table.
-
-    result = xsdbool( rtti_get_type_kind( val ) = cl_abap_typedescr=>typekind_table ).
-
-  ENDMETHOD.
-
-  METHOD rtti_check_structure.
-
-    TRY.
-        DATA(lo_type) = cl_abap_typedescr=>describe_by_data( val ).
-        result = xsdbool( lo_type->kind = cl_abap_typedescr=>kind_struct ).
-      CATCH cx_root.
-        result = abap_false.
-    ENDTRY.
-
-  ENDMETHOD.
-
   METHOD ui5_data_box_format.
 
     " a character value is its own text, whatever is in it - an empty one
-    " included, which is the shape message_box_display( lv_text ) has always
-    " had and is not this method's to change
+    " included, which is the shape message_box_display( lv_text ) has and
+    " is not this method's to change
     IF rtti_check_clike( val ) = abap_true.
       IF html_check( val ) = abap_true.
         " markup in the box text would be shown as the tags it is written
@@ -3364,8 +2666,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
   METHOD data_get_string.
 
     " the plain assignment is what turns an elementary value into its text
-    " - the same trick get_comp_str( ) uses. A value the runtime refuses to
-    " convert must not be the reason a box does not appear
+    " - a value the runtime refuses to convert must not be the reason a box
+    " does not appear
     TRY.
         " a number through a string template: the assignment puts the sign
         " BEHIND it - -5 came out as `5-`, a packed -12.50 as `12.50-`
@@ -3530,11 +2832,11 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
           " No codepage API here (UNSUPPORTED_CODEPAGE_API). Degrade instead of
           " failing: the set stays empty, the CA scan below then matches no
           " control character and the drop loop never runs, while `&`, `<`, `>`,
-          " `"`, newline, CR and tab are escaped exactly as before. Dropping
+          " `"`, newline, CR and tab are still escaped. Dropping
           " those 30 exotic bytes is a repair for legacy long texts, not a
           " correctness requirement of the view - so losing it must not cost
-          " the render. Before this, a missing class raised out of the utility
-          " and took down every view on the first escape of the process.
+          " the render: a missing class raising out of the utility would take
+          " down every view on the first escape of the process.
           CLEAR gv_xml_escape_controls.
       ENDTRY.
       gv_xml_escape_specials = `&<>"`
@@ -3806,9 +3108,9 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
     " one pass over the text: every tag becomes a blank (so that
     " `<td>a</td><td>b</td>` does not read as `ab`), and an unclosed `<`
-    " takes the rest of the text with it. The loop this used to be re-sliced
-    " the remainder once per tag - quadratic over a long body, in the path
-    " that renders an HTML message for the box
+    " takes the rest of the text with it. One regex, not a loop re-slicing
+    " the remainder once per tag - that is quadratic over a long body, in
+    " the path that renders an HTML message for the box
     result = val.
     result = replace( val   = result
                       regex = `<[^>]*>`
@@ -3890,81 +3192,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD conv_decode_x_base64.
-    DATA lv_web_http_name TYPE c LENGTH 19.
-    DATA classname        TYPE c LENGTH 15.
-    DATA lx_first         TYPE REF TO cx_root.
-
-    TRY.
-
-        lv_web_http_name = `CL_WEB_HTTP_UTILITY`.
-        CALL METHOD (lv_web_http_name)=>(`DECODE_X_BASE64`)
-          EXPORTING
-            encoded = val
-          RECEIVING
-            decoded = result.
-        RETURN.
-
-      CATCH cx_root INTO lx_first ##NO_HANDLER.
-        " the cause is chained below if the classic API fails too - the
-        " two-TRY shape of conv_get_string_by_xstring, reasoning there
-    ENDTRY.
-
-    TRY.
-
-        classname = `CL_HTTP_UTILITY`.
-        CALL METHOD (classname)=>(`DECODE_X_BASE64`)
-          EXPORTING
-            encoded = val
-          RECEIVING
-            decoded = result.
-
-      CATCH cx_root.
-        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
-          EXPORTING
-            val      = `UNSUPPORTED_BASE64_API - neither CL_WEB_HTTP_UTILITY nor CL_HTTP_UTILITY could decode here`
-            previous = lx_first.
-    ENDTRY.
-
-  ENDMETHOD.
-
-  METHOD conv_encode_x_base64.
-    DATA lv_web_http_name TYPE c LENGTH 19.
-    DATA classname        TYPE c LENGTH 15.
-    DATA lx_first         TYPE REF TO cx_root.
-
-    TRY.
-
-        lv_web_http_name = `CL_WEB_HTTP_UTILITY`.
-        CALL METHOD (lv_web_http_name)=>(`ENCODE_X_BASE64`)
-          EXPORTING
-            unencoded = val
-          RECEIVING
-            encoded   = result.
-        RETURN.
-
-      CATCH cx_root INTO lx_first ##NO_HANDLER.
-        " see conv_decode_x_base64
-    ENDTRY.
-
-    TRY.
-
-        classname = `CL_HTTP_UTILITY`.
-        CALL METHOD (classname)=>(`ENCODE_X_BASE64`)
-          EXPORTING
-            unencoded = val
-          RECEIVING
-            encoded   = result.
-
-      CATCH cx_root.
-        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
-          EXPORTING
-            val      = `UNSUPPORTED_BASE64_API - neither CL_WEB_HTTP_UTILITY nor CL_HTTP_UTILITY could encode here`
-            previous = lx_first.
-    ENDTRY.
-
-  ENDMETHOD.
-
   METHOD conv_get_string_by_xstring.
 
     DATA lv_invalid TYPE abap_bool.
@@ -4026,15 +3253,15 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
         " class does not know (CX_PARAMETER_INVALID_RANGE) falls through too
     ENDTRY.
 
-    " The classic API. Guarded by its own TRY since 2026-09: it used to be the
-    " BODY of the CATCH above, so when it failed too the dynamic-call
-    " exception left this method raw. On a release that has neither class -
+    " The classic API, guarded by its own TRY rather than run as the BODY of
+    " the CATCH above, so that when it fails too the dynamic-call exception
+    " does not leave this method raw. On a release that has neither class -
     " and in any runtime that is not an SAP system, where a dynamic
-    " CALL METHOD resolves nothing - that reached the caller as
+    " CALL METHOD resolves nothing - that would reach the caller as
     " CX_SY_DYN_CALL_ILLEGAL_CLASS, which nothing here catches by name.
     " The view builder is one of those callers and builds its
     " control-character set through this method, so a missing codepage class
-    " took down every view render with an exception that named a kernel
+    " would take down every view render with an exception that names a kernel
     " class rather than the framework.
     TRY.
 
@@ -4250,7 +3477,7 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
         " the repository structure only when a description is asked for -
         " the user-exit lookup (get_user_exit_class) never asks, and in a
         " stateless ICF session it runs once per request, so the dynamic
-        " CREATE DATA of SEOC_CLASS_R was paid on every request for nothing
+        " CREATE DATA of SEOC_CLASS_R would be paid on every request for nothing
         IF class IS NOT BOUND.
           type = `SEOC_CLASS_R`.
           CREATE DATA class TYPE (type).
@@ -4270,11 +3497,11 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
             error_message = 1
             OTHERS        = 2.
         " a class the repository cannot read (deleted mid-list, inactive,
-        " locked) keeps its slot with a blank description. This used to
-        " RAISE, which turned ONE broken implementer into an empty result
-        " for the caller - and the framework caller swallows that into
-        " "no user exit configured anywhere", the #2564 damage picture,
-        " with no error to point at
+        " locked) keeps its slot with a blank description. A RAISE here would
+        " turn ONE broken implementer into an empty result for the caller -
+        " and the framework caller swallows that into "no user exit
+        " configured anywhere", the #2564 damage picture, with no error to
+        " point at
         IF sy-subrc = 0.
           ASSIGN
             COMPONENT `DESCRIPT`
@@ -4301,164 +3528,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
         ls_class
         INTO TABLE result.
     ENDLOOP.
-
-  ENDMETHOD.
-
-  METHOD rtti_get_data_element_texts.
-
-    DATA data_element_name TYPE string.
-    DATA lv_do_fallback    TYPE abap_bool.
-
-    data_element_name = val.
-
-    TRY.
-        rtti_get_dtel_texts_by_ddic( EXPORTING name        = data_element_name
-                                     IMPORTING texts       = result
-                                               do_fallback = lv_do_fallback ).
-      CATCH cx_root.
-        rtti_get_dtel_texts_by_xco( EXPORTING name        = data_element_name
-                                    IMPORTING texts       = result
-                                              do_fallback = lv_do_fallback ).
-    ENDTRY.
-
-    IF lv_do_fallback = abap_true AND result IS INITIAL.
-      result-header = val.
-      result-long = val.
-      result-medium = val.
-      result-short = val.
-    ENDIF.
-
-  ENDMETHOD.
-
-  METHOD rtti_get_dtel_texts_by_ddic.
-
-    DATA ddic_ref TYPE REF TO data.
-    DATA: BEGIN OF ddic,
-            reptext   TYPE string,
-            scrtext_s TYPE string,
-            scrtext_m TYPE string,
-            scrtext_l TYPE string,
-          END OF ddic.
-    DATA struct_descr TYPE REF TO cl_abap_structdescr.
-    FIELD-SYMBOLS <ddic> TYPE data.
-    DATA lo_typedescr TYPE REF TO cl_abap_typedescr.
-
-    CLEAR texts.
-    do_fallback = abap_false.
-
-    cl_abap_typedescr=>describe_by_name( `T100` ).
-
-    struct_descr ?= cl_abap_structdescr=>describe_by_name( `DFIES` ).
-
-    CREATE DATA ddic_ref TYPE HANDLE struct_descr.
-
-    " IS ASSIGNED, not sy-subrc, and a RETURN rather than an ASSERT: the
-    " symbol is the unassign_data shape (#1937), and an ASSERTION_FAILED
-    " here is a short dump the caller's own TRY cannot take - so the XCO
-    " fallback it exists for would never run. The two branches below answer
-    " a failure the same way
-    ASSIGN ddic_ref->* TO <ddic>.
-    IF <ddic> IS NOT ASSIGNED.
-      RETURN.
-    ENDIF.
-
-    cl_abap_elemdescr=>describe_by_name( EXPORTING  p_name     = name
-                                         RECEIVING p_descr_ref = lo_typedescr
-                                         EXCEPTIONS OTHERS     = 1 ).
-    IF sy-subrc <> 0.
-      RETURN.
-    ENDIF.
-
-    CALL METHOD lo_typedescr->(`GET_DDIC_FIELD`)
-      RECEIVING
-        p_flddescr   = <ddic>
-      EXCEPTIONS
-        not_found    = 1
-        no_ddic_type = 2
-        OTHERS       = 3.
-    IF sy-subrc <> 0.
-      RETURN.
-    ENDIF.
-
-    MOVE-CORRESPONDING <ddic> TO ddic.
-    texts-header = ddic-reptext.
-    texts-short  = ddic-scrtext_s.
-    texts-medium = ddic-scrtext_m.
-    texts-long   = ddic-scrtext_l.
-    do_fallback  = abap_true.
-
-  ENDMETHOD.
-
-  METHOD rtti_get_dtel_texts_by_xco.
-
-    DATA data_element TYPE REF TO object.
-    DATA content      TYPE REF TO object.
-    DATA exists       TYPE abap_bool.
-    DATA lv_xco_cp_abap_dictionary TYPE string.
-    " A dynamic call checks its actual parameters against the formal ones at
-    " runtime and converts nothing, so both sides are typed exactly as XCO
-    " declares them. The name is sxco_ad_object_name (CHAR30), passed by
-    " reference - a string there raised CX_SY_DYN_CALL_ILLEGAL_TYPE. Each
-    " label is if_xco_dtel_content=>ts_field_label, a text (CHAR60) and its
-    " length (NUMC2) - received into a string, every one raised the same.
-    " Both ended in the CATCH below, so on ABAP Cloud every data element came
-    " back with empty texts (or its own name, as the caller's fallback). The
-    " shapes are written out because the XCO types exist on cloud only
-    DATA lv_name TYPE c LENGTH 30.
-    DATA: BEGIN OF ls_label,
-            text   TYPE c LENGTH 60,
-            length TYPE n LENGTH 2,
-          END OF ls_label.
-
-    CLEAR texts.
-    do_fallback = abap_false.
-
-    TRY.
-        lv_name = name.
-        lv_xco_cp_abap_dictionary = `XCO_CP_ABAP_DICTIONARY`.
-        CALL METHOD (lv_xco_cp_abap_dictionary)=>(`DATA_ELEMENT`)
-          EXPORTING
-            iv_name         = lv_name
-          RECEIVING
-            ro_data_element = data_element.
-
-        CALL METHOD data_element->(`IF_XCO_AD_DATA_ELEMENT~EXISTS`)
-          RECEIVING
-            rv_exists = exists.
-
-        IF exists = abap_false.
-          RETURN.
-        ENDIF.
-
-        CALL METHOD data_element->(`IF_XCO_AD_DATA_ELEMENT~CONTENT`)
-          RECEIVING
-            ro_content = content.
-
-        CALL METHOD content->(`IF_XCO_DTEL_CONTENT~GET_HEADING_FIELD_LABEL`)
-          RECEIVING
-            rs_heading_field_label = ls_label.
-        texts-header = ls_label-text.
-
-        CALL METHOD content->(`IF_XCO_DTEL_CONTENT~GET_SHORT_FIELD_LABEL`)
-          RECEIVING
-            rs_short_field_label = ls_label.
-        texts-short = ls_label-text.
-
-        CALL METHOD content->(`IF_XCO_DTEL_CONTENT~GET_MEDIUM_FIELD_LABEL`)
-          RECEIVING
-            rs_medium_field_label = ls_label.
-        texts-medium = ls_label-text.
-
-        CALL METHOD content->(`IF_XCO_DTEL_CONTENT~GET_LONG_FIELD_LABEL`)
-          RECEIVING
-            rs_long_field_label = ls_label.
-        texts-long = ls_label-text.
-
-        do_fallback = abap_true.
-
-      CATCH cx_root.
-        do_fallback = abap_true.
-    ENDTRY.
 
   ENDMETHOD.
 
@@ -4502,8 +3571,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
         " single top-level catch in the HTTP handler turns it into a 500.
         " ASSERT would raise the uncatchable ASSERTION_FAILED and bypass that
         " catch (short dump instead of a handled error response). No
-        " re-entrancy guard any more: z2ui5_cx_ui5_util_error's constructor
-        " no longer asks for a uuid (it is computed on the first render,
+        " re-entrancy guard is needed: z2ui5_cx_ui5_util_error's constructor
+        " does not ask for a uuid (it is computed on the first render,
         " inside a CATCH of its own), so the raise cannot come back here
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
@@ -4583,8 +3652,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
           " only an ITEM that can HOLD messages is the envelope's payload -
           " a table, a structure or an object (the BALI item). A plain
-          " ITEM field (a position number) became the whole message and
-          " dropped the structure's other fields
+          " ITEM field (a position number) would become the whole message and
+          " drop the structure's other fields
           IF ls_attri->name = `ITEM` AND check_msg_container( <comp> ) = abap_true.
             result = msg_get_internal( <comp> ).
             RETURN.
@@ -4596,8 +3665,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
         ENDLOOP.
         " a T100 message is a class AND a number. A component called ID
         " alone is the key column of any business row - built into a
-        " message, it gave `I:0001:` (a missing class still answers a text)
-        " and the data never reached the data renderer it was meant for
+        " message, it would give `I:0001:` (a missing class still answers a
+        " text) and the data would never reach the data renderer it is meant for
         IF ls_result-text IS INITIAL AND ls_result-id IS NOT INITIAL AND ls_result-no IS NOT INITIAL.
           ls_result-id = to_upper( ls_result-id ).
           MESSAGE ID ls_result-id TYPE `I` NUMBER ls_result-no
@@ -4668,9 +3737,9 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
   METHOD msg_get_by_oref.
 
-    " four shapes, tried in turn and each on its own level - the nested
-    " TRY/CATCH pyramid this used to be carried the attribute mapping twice,
-    " three CATCH blocks deep, one fix away from drifting. Every attempt
+    " four shapes, tried in turn and each on its own level - not a nested
+    " TRY/CATCH pyramid, which would carry the attribute mapping twice, three
+    " CATCH blocks deep, one fix away from drifting. Every attempt
     " that fails falls through to the next; the last one cannot fail
     " quietly, it maps whatever public attributes the object has
 
@@ -4754,11 +3823,11 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     " or a reference is not a message part - and the assignments below are
     " no class-based exception for it, they are a MOVE type conflict
     " (OBJECTS_MOVE_NOT_SUPPORTED on a system, "table, no header line" in
-    " the transpiled runtime). So the box that was supposed to REPORT a
-    " problem was the crash: nothing between here and the app's own main( )
-    " catches it, and the roundtrip ended as a 500.
+    " the transpiled runtime). So the box that is supposed to REPORT a
+    " problem would be the crash: nothing between here and the app's own
+    " main( ) catches it, and the roundtrip ends as a 500.
     " Decided BEFORE anything is assigned, which is the same rule
-    " z2ui5_cl_ui5_srv_model=>delta_apply_field follows for the same reason
+    " z2ui5_cl_ui5_srv_model_in=>delta_apply_field follows for the same reason
     " - a runtime error cannot be caught after the fact. A skipped component
     " simply is not a message part: the entry ends up without a text,
     " z2ui5_cl_ui5_srv_message=>box_format_msg drops it, and the caller falls back to the DATA
@@ -4897,23 +3966,14 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     CLEAR messages.
     is_row = abap_false.
 
-    " the meta block is built LAZILY: msg_get_rap_meta walks the row's
-    " components three times over (element/action/tky scans), and the
-    " common row in a RAP response table carries neither a filled %MSG nor
-    " a %FAIL - building the block up front threw that work away per row
-    DATA lv_meta_built TYPE abap_bool.
-    DATA lt_meta TYPE ty_t_name_value.
-
     ASSIGN COMPONENT `%MSG` OF STRUCTURE val TO FIELD-SYMBOL(<msg>).
     IF sy-subrc = 0.
       is_row = abap_true.
       IF <msg> IS NOT INITIAL.
-        lt_meta = msg_get_rap_meta( val ).
-        lv_meta_built = abap_true.
         TRY.
             DATA(lt_one) = msg_get_t( <msg> ).
             LOOP AT lt_one ASSIGNING FIELD-SYMBOL(<m>).
-              <m>-t_meta = lt_meta.
+              <m>-is_rap = abap_true.
             ENDLOOP.
             INSERT LINES OF lt_one INTO TABLE messages.
           CATCH cx_root ##NO_HANDLER.
@@ -4926,9 +3986,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
       is_row = abap_true.
       ASSIGN COMPONENT `CAUSE` OF STRUCTURE <fail> TO FIELD-SYMBOL(<cause>).
       IF sy-subrc = 0.
-        IF lv_meta_built = abap_false.
-          lt_meta = msg_get_rap_meta( val ).
-        ENDIF.
         " %FAIL-CAUSE is the enumeration IF_ABAP_BEHV=>T_FAIL_CAUSE (base
         " type i). An enumerated value does not convert to i - a plain MOVE
         " is the runtime error UC_OBJECTS_NOT_CONVERTIBLE - so it is read by
@@ -4947,200 +4004,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
         ENDIF.
         INSERT VALUE #( type   = `E`
                         text   = lv_text
-                        t_meta = lt_meta ) INTO TABLE messages.
+                        is_rap = abap_true ) INTO TABLE messages.
       ENDIF.
-    ENDIF.
-
-  ENDMETHOD.
-
-  METHOD msg_get_rap_element.
-
-    DATA(lt_suffix) = scan_flag_prefix( val    = val
-                                        prefix = `%ELEMENT-` ).
-    result = concat_lines_of( table = lt_suffix
-                              sep   = `, ` ).
-
-  ENDMETHOD.
-
-  METHOD get_comp_str.
-
-    " printable first, then the assignment: the component comes out of a
-    " structure this class did not declare, and a table or a nested
-    " structure into a string is a MOVE type conflict, not an exception -
-    " see msg_map, which learnt it the expensive way.
-    " One chained AND and not the nested IFs z2ui5_cl_ui5_handler=>
-    " request_context_info argues for: abaplint's if_in_if refuses the
-    " nesting here (nothing sits between the two tests), and the second
-    " operand is safe on a failed ASSIGN either way - ABAP evaluates a
-    " logical expression left to right and stops once the result is decided
-    ASSIGN COMPONENT comp OF STRUCTURE val TO FIELD-SYMBOL(<comp>).
-    IF sy-subrc = 0 AND rtti_check_printable( <comp> ) = abap_true.
-      result = <comp>.
-    ENDIF.
-
-  ENDMETHOD.
-
-  METHOD scan_flag_prefix.
-
-    DATA(lv_kind) = rtti_get_type_kind( val ).
-    IF lv_kind <> cl_abap_datadescr=>typekind_struct1
-        AND lv_kind <> cl_abap_datadescr=>typekind_struct2.
-      RETURN.
-    ENDIF.
-
-    " a `-` in the prefix is a path, not part of a component name - no
-    " component name can contain one: %ELEMENT-<field> and
-    " %OP-%ACTION-<name> are components of the NESTED structures %ELEMENT
-    " and %OP-%ACTION. Compared against the row's own component names, the
-    " two RAP prefixes never matched, and no message ever carried its
-    " element or action
-    DATA(lv_prefix) = CONV string( prefix ).
-    DATA(lv_off) = find( val = lv_prefix
-                         sub = `-` ).
-    IF lv_off >= 0.
-      ASSIGN COMPONENT lv_prefix(lv_off) OF STRUCTURE val TO FIELD-SYMBOL(<sub>).
-      IF sy-subrc <> 0.
-        RETURN.
-      ENDIF.
-      result = scan_flag_prefix( val    = <sub>
-                                 prefix = substring( val = lv_prefix
-                                                     off = lv_off + 1 ) ).
-      RETURN.
-    ENDIF.
-
-    DATA(lv_len) = strlen( lv_prefix ).
-    DATA(lt_attri) = rtti_get_t_attri_by_any( val ).
-    LOOP AT lt_attri REFERENCE INTO DATA(ls_attri).
-      IF strlen( ls_attri->name ) <= lv_len.
-        CONTINUE.
-      ENDIF.
-      IF NOT ( lv_len = 0 OR ls_attri->name(lv_len) = lv_prefix ).
-        CONTINUE.
-      ENDIF.
-      ASSIGN COMPONENT ls_attri->name OF STRUCTURE val TO FIELD-SYMBOL(<flag>).
-      IF sy-subrc <> 0 OR <flag> IS INITIAL.
-        CONTINUE.
-      ENDIF.
-      INSERT ls_attri->name+lv_len INTO TABLE result.
-    ENDLOOP.
-
-  ENDMETHOD.
-
-  METHOD msg_get_rap_state_area.
-
-    result = get_comp_str( val  = val
-                           comp = `%STATE_AREA` ).
-
-  ENDMETHOD.
-
-  METHOD msg_get_rap_action.
-
-    DATA(lt_suffix) = scan_flag_prefix( val    = val
-                                        prefix = `%OP-%ACTION-` ).
-    result = VALUE #( lt_suffix[ 1 ] OPTIONAL ).
-
-  ENDMETHOD.
-
-  METHOD msg_get_rap_pid.
-
-    result = get_comp_str( val  = val
-                           comp = `%PID` ).
-
-  ENDMETHOD.
-
-  METHOD msg_get_rap_cid.
-
-    result = get_comp_str( val  = val
-                           comp = `%CID` ).
-
-  ENDMETHOD.
-
-  METHOD msg_get_rap_tky.
-
-    ASSIGN COMPONENT `%TKY` OF STRUCTURE val TO FIELD-SYMBOL(<tky>).
-    IF sy-subrc <> 0 OR <tky> IS INITIAL.
-      RETURN.
-    ENDIF.
-    result = msg_get_rap_flatten( <tky> ).
-
-  ENDMETHOD.
-
-  METHOD msg_get_rap_flatten.
-
-    DATA(lv_kind) = rtti_get_type_kind( val ).
-    IF lv_kind <> cl_abap_datadescr=>typekind_struct1
-        AND lv_kind <> cl_abap_datadescr=>typekind_struct2.
-      RETURN.
-    ENDIF.
-
-    DATA(lt_attri) = rtti_get_t_attri_by_any( val ).
-    DATA lt_part TYPE string_table.
-
-    LOOP AT lt_attri REFERENCE INTO DATA(ls_attri).
-      ASSIGN COMPONENT ls_attri->name OF STRUCTURE val TO FIELD-SYMBOL(<comp>).
-      IF sy-subrc <> 0.
-        CONTINUE.
-      ENDIF.
-
-      DATA(lv_sub_kind) = rtti_get_type_kind( <comp> ).
-      IF lv_sub_kind = cl_abap_datadescr=>typekind_struct1
-          OR lv_sub_kind = cl_abap_datadescr=>typekind_struct2.
-        DATA(lv_sub) = msg_get_rap_flatten( <comp> ).
-        IF lv_sub IS NOT INITIAL.
-          INSERT lv_sub INTO TABLE lt_part.
-        ENDIF.
-      ELSEIF <comp> IS NOT INITIAL AND rtti_check_printable( <comp> ) = abap_true.
-        " the printable test does what the TRY around this could not: a
-        " TABLE component into the string below is a MOVE type conflict and
-        " therefore a runtime error, which no CATCH takes (see msg_map). The
-        " TRY stays for the conversions that ARE class-based - a character
-        " value the packed/numeric target refuses
-        TRY.
-            DATA lv_str TYPE string.
-            lv_str = <comp>.
-            INSERT |{ ls_attri->name }={ lv_str }| INTO TABLE lt_part.
-          CATCH cx_root ##NO_HANDLER.
-        ENDTRY.
-      ENDIF.
-    ENDLOOP.
-
-    result = concat_lines_of( table = lt_part
-                              sep   = `, ` ).
-
-  ENDMETHOD.
-
-  METHOD msg_get_rap_meta.
-
-    DATA lv TYPE string.
-
-    lv = msg_get_rap_element( val ).
-    IF lv IS NOT INITIAL.
-      INSERT VALUE #( n = `element` v = lv ) INTO TABLE result.
-    ENDIF.
-
-    lv = msg_get_rap_state_area( val ).
-    IF lv IS NOT INITIAL.
-      INSERT VALUE #( n = `state_area` v = lv ) INTO TABLE result.
-    ENDIF.
-
-    lv = msg_get_rap_action( val ).
-    IF lv IS NOT INITIAL.
-      INSERT VALUE #( n = `action` v = lv ) INTO TABLE result.
-    ENDIF.
-
-    lv = msg_get_rap_pid( val ).
-    IF lv IS NOT INITIAL.
-      INSERT VALUE #( n = `pid` v = lv ) INTO TABLE result.
-    ENDIF.
-
-    lv = msg_get_rap_cid( val ).
-    IF lv IS NOT INITIAL.
-      INSERT VALUE #( n = `cid` v = lv ) INTO TABLE result.
-    ENDIF.
-
-    lv = msg_get_rap_tky( val ).
-    IF lv IS NOT INITIAL.
-      INSERT VALUE #( n = `tky` v = lv ) INTO TABLE result.
     ENDIF.
 
   ENDMETHOD.
@@ -5148,7 +4013,7 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
   METHOD msg_get_rap_fail_text.
 
     " the base values of IF_ABAP_BEHV=>T_FAIL_CAUSE, read on an S/4HANA
-    " system (2026-11-13) - HTTP-like codes, not a running number
+    " system - HTTP-like codes, not a running number
     result = SWITCH string( cause
       WHEN 0    THEN `Operation failed`
       WHEN 401  THEN `Authorization failure`

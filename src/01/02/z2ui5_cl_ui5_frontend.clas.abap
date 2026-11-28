@@ -12,7 +12,7 @@
 " Plain comments, not ABAP Doc: SE24 regenerates the CLASS statement from
 " the class metadata, which detaches a leading "! block from it and turns
 " it into an "ABAP Doc comment is in the wrong position" warning.
-CLASS z2ui5_cl_ui5_frontend DEFINITION PUBLIC FINAL CREATE PUBLIC.
+CLASS z2ui5_cl_ui5_frontend DEFINITION PUBLIC CREATE PUBLIC.
 
   PUBLIC SECTION.
 
@@ -62,7 +62,7 @@ CLASS z2ui5_cl_ui5_frontend DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! Empty when the roundtrip touches no slot.
     METHODS slots_serialize
       RETURNING
-        VALUE(result) TYPE REF TO z2ui5_if_ajson.
+        VALUE(result) TYPE REF TO z2ui5_if_ui5_ajs.
 
     "! The roundtrip's browser-history intent as the response's NAV section -
     "! the options Router.sync takes, which computes ONE outcome from the
@@ -72,7 +72,7 @@ CLASS z2ui5_cl_ui5_frontend DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! the response's own id.
     METHODS nav_serialize
       RETURNING
-        VALUE(result) TYPE REF TO z2ui5_if_ajson.
+        VALUE(result) TYPE REF TO z2ui5_if_ui5_ajs.
 
     "! Queue a message toast for the APP phase. The call carries
     "! `MESSAGE_TOAST`, `show`, the text, and the options object. Only the
@@ -102,8 +102,6 @@ CLASS z2ui5_cl_ui5_frontend DEFINITION PUBLIC FINAL CREATE PUBLIC.
         icon             TYPE clike        OPTIONAL.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
-
     DATA mo_action    TYPE REF TO z2ui5_cl_ui5_action.
     DATA mo_srv_event TYPE REF TO z2ui5_cl_ui5_srv_event.
 
@@ -117,15 +115,15 @@ CLASS z2ui5_cl_ui5_frontend DEFINITION PUBLIC FINAL CREATE PUBLIC.
     METHODS build_global_call
       IMPORTING
         t_arg         TYPE string_table
-        opt           TYPE REF TO z2ui5_if_ajson OPTIONAL
+        opt           TYPE REF TO z2ui5_if_ui5_ajs OPTIONAL
       RETURNING
-        VALUE(result) TYPE REF TO z2ui5_if_ajson.
+        VALUE(result) TYPE REF TO z2ui5_if_ui5_ajs.
 
     "! Queue one APP-phase framework action.
     METHODS queue_app
       IMPORTING
         t_arg TYPE string_table
-        opt   TYPE REF TO z2ui5_if_ajson OPTIONAL.
+        opt   TYPE REF TO z2ui5_if_ui5_ajs OPTIONAL.
 
     "! Drop everything queued for a slot so far - see the method body.
     METHODS slot_reset
@@ -136,11 +134,11 @@ CLASS z2ui5_cl_ui5_frontend DEFINITION PUBLIC FINAL CREATE PUBLIC.
     "! that is absent lets the control apply its own default.
     METHODS set_opt_string
       IMPORTING
-        json TYPE REF TO z2ui5_if_ajson
+        json TYPE REF TO z2ui5_if_ui5_ajs
         name TYPE string
         val  TYPE clike
       RAISING
-        z2ui5_cx_ajson_error.
+        z2ui5_cx_ui5_ajs_error.
 
     " One option of a payload: the name it travels under, and the value the
     " app set. `val` is a string because that is what the option becomes -
@@ -155,36 +153,36 @@ CLASS z2ui5_cl_ui5_frontend DEFINITION PUBLIC FINAL CREATE PUBLIC.
 
     "! The same for a whole set of options at once: four payloads are built
     "! mostly out of string options, and written call by call each one
-    "! was four lines of marshalling per option - most of the option calls in
+    "! is four lines of marshalling per option - most of the option calls in
     "! this class, in which the only thing worth reading is the pairing of a name
     "! with a value. A table of pairs puts the pairs on one line each and
     "! leaves the one behaviour ( absent when unset ) in set_opt_string( ),
     "! where it is stated once.
     METHODS set_opt_strings
       IMPORTING
-        json TYPE REF TO z2ui5_if_ajson
+        json TYPE REF TO z2ui5_if_ui5_ajs
         opt  TYPE ty_t_opt
       RAISING
-        z2ui5_cx_ajson_error.
+        z2ui5_cx_ui5_ajs_error.
 
     METHODS set_opt_int
       IMPORTING
-        json TYPE REF TO z2ui5_if_ajson
+        json TYPE REF TO z2ui5_if_ui5_ajs
         name TYPE string
         val  TYPE clike
       RAISING
-        z2ui5_cx_ajson_error.
+        z2ui5_cx_ui5_ajs_error.
 
     "! Add a boolean option only when it is set - an unset flag carries no
     "! information, the receiver's own default covers it.
     METHODS set_opt_bool
       IMPORTING
-        json TYPE REF TO z2ui5_if_ajson
+        json TYPE REF TO z2ui5_if_ui5_ajs
         name TYPE string
         val  TYPE abap_bool
       RAISING
-        z2ui5_cx_ajson_error.
-
+        z2ui5_cx_ui5_ajs_error.
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -202,7 +200,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
   METHOD build_global_call.
 
     TRY.
-        result = z2ui5_cl_ajson=>create_empty( ).
+        result = z2ui5_cl_ui5_ajs=>create_empty( ).
         result->touch_array( `/` ).
         " REFERENCE INTO - an argument can be a whole view XML
         LOOP AT t_arg REFERENCE INTO DATA(lr_arg).
@@ -213,7 +211,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
           result->push( iv_path = `/`
                         iv_val  = opt ).
         ENDIF.
-      CATCH z2ui5_cx_ajson_error INTO DATA(lx_json).
+      CATCH z2ui5_cx_ui5_ajs_error INTO DATA(lx_json).
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
             val      = `ACTION_BUILD_FAILED`
@@ -256,10 +254,9 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
   METHOD slot_reset.
 
     " Everything queued for this slot so far is void: whatever it was, the
-    " call being queued now decides the slot's state. That is what made the
-    " old slot STRUCT behave the way it did - a second popup_display( )
-    " overwrote the first, a destroy after a display wiped it - only here it
-    " is explicit, so the frontend receives at most ONE action per slot and
+    " call being queued now decides the slot's state - a second
+    " popup_display( ) overwrites the first, a destroy after a display wipes
+    " it - and stating it here makes it explicit, so the frontend receives at most ONE action per slot and
     " needs no such rule of its own.
     DELETE mo_action->ms_next-t_action_front WHERE slot = slot.
 
@@ -280,7 +277,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
         " model switch and page transition. An option the caller left alone
         " is absent, never sent as an empty value - so a frontend that knows
         " no transition reads a display exactly as before.
-        DATA(li_opt) = CAST z2ui5_if_ajson( z2ui5_cl_ajson=>create_empty( ) ).
+        DATA(li_opt) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>create_empty( ) ).
         set_opt_strings(
             json = li_opt
             opt  = VALUE #( ( name = `id`                        val = id )
@@ -304,7 +301,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
                         options = li_opt )
                INTO TABLE mo_action->ms_next-t_action_front.
 
-      CATCH z2ui5_cx_ajson_error INTO DATA(lx_json).
+      CATCH z2ui5_cx_ui5_ajs_error INTO DATA(lx_json).
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
             val      = `SLOT_DISPLAY_OPTIONS_INVALID`
@@ -322,7 +319,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
     " so is what a new MAIN view takes down with it - nothing is sorted or
     " dropped here.
     TRY.
-        result = z2ui5_cl_ajson=>create_empty( ).
+        result = z2ui5_cl_ui5_ajs=>create_empty( ).
         " REFERENCE INTO - a row carries the whole view XML
         LOOP AT mo_action->ms_next-t_action_front REFERENCE INTO DATA(lr_action).
           IF lr_action->method = z2ui5_if_ui5_types=>cs_slot_action-destroy.
@@ -339,7 +336,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
                          iv_val  = lr_action->options ).
           ENDIF.
         ENDLOOP.
-      CATCH z2ui5_cx_ajson_error INTO DATA(lx_json).
+      CATCH z2ui5_cx_ui5_ajs_error INTO DATA(lx_json).
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
             val      = `VIEWS_SECTION_INVALID`
@@ -356,7 +353,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
     TRY.
         " only what is actually set travels - an absent option reads exactly
         " like the empty value it would otherwise carry
-        DATA(li_opt) = CAST z2ui5_if_ajson( z2ui5_cl_ajson=>create_empty( ) ).
+        DATA(li_opt) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>create_empty( ) ).
         set_opt_bool( json = li_opt
                       name = `setAppStateActive`
                       val  = ls_nav-set_app_state_active ).
@@ -378,7 +375,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
           result = li_opt.
         ENDIF.
 
-      CATCH z2ui5_cx_ajson_error INTO DATA(lx_json).
+      CATCH z2ui5_cx_ui5_ajs_error INTO DATA(lx_json).
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
             val      = `NAV_OPTIONS_INVALID`
@@ -391,7 +388,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
   METHOD msg_toast.
 
     TRY.
-        DATA(li_opt) = CAST z2ui5_if_ajson( z2ui5_cl_ajson=>create_empty( ) ).
+        DATA(li_opt) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>create_empty( ) ).
 
         " Only what the app actually set travels. sap.m.MessageToast owns a
         " default for every option, and it applies its vertical lift ONLY
@@ -399,7 +396,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
         " check ) - so mirroring a UI5 default here would both suppress that
         " lift and silently freeze the value if UI5 ever changes it. Those
         " four, and every other pure MessageToast option, are no parameter of
-        " this method anymore ( 2026-09 ): they are set on the control, as the
+        " this method: they are set on the control, as the
         " option object of a CONTROL_GLOBAL MESSAGE_TOAST call - which is the
         " very object built here, so both ways meet in showToast( ).
         set_opt_int( json = li_opt
@@ -416,7 +413,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
                                     ( CONV string( text ) ) )
                    opt   = li_opt ).
 
-      CATCH z2ui5_cx_ajson_error INTO DATA(lx_json).
+      CATCH z2ui5_cx_ui5_ajs_error INTO DATA(lx_json).
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
             val      = `MESSAGE_TOAST_OPTIONS_INVALID`
@@ -437,7 +434,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
     ENDIF.
 
     TRY.
-        DATA(li_opt) = CAST z2ui5_if_ajson( z2ui5_cl_ajson=>create_empty( ) ).
+        DATA(li_opt) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>create_empty( ) ).
 
         " only what the app actually set travels - every MessageBox method
         " carries its OWN defaults ( confirm's [OK, CANCEL], error's [CLOSE],
@@ -445,10 +442,10 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
         " option the app left alone would override those. What is left here is
         " what an ABAP app decides; a pure pass-through option ( textDirection,
         " closeOnNavigation, dependentOn, contentWidth ) is no parameter of
-        " this method anymore ( 2026-09 ) and is set on the control, as the
+        " this method and is set on the control, as the
         " option object of a CONTROL_GLOBAL MESSAGE_BOX call - which is the
         " very object built here, so both ways meet in showBox( ). The icon
-        " left with them by mistake and is a parameter again ( 2026-11 )
+        " is a parameter: an app decides it
         set_opt_strings(
             json = li_opt
             opt  = VALUE #( ( name = `title`            val = ls_msg-title )
@@ -471,7 +468,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
                                     ( ls_msg-text ) )
                    opt   = li_opt ).
 
-      CATCH z2ui5_cx_ajson_error INTO DATA(lx_json).
+      CATCH z2ui5_cx_ui5_ajs_error INTO DATA(lx_json).
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
             val      = `MESSAGE_BOX_OPTIONS_INVALID`
@@ -510,7 +507,7 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
     " own default has to win. A non-numeric value is dropped rather than
     " converted, so a stray string can never reach MessageToast as NaN.
     " A blanks-only value counts as left-alone, and a digit string past the
-    " integer range is dropped like a non-numeric value: CONV raised
+    " integer range is dropped like a non-numeric value: CONV would raise
     " CX_SY_CONVERSION_OVERFLOW out of a method whose only CATCH is the
     " ajson one (check_int_digits)
     IF z2ui5_cl_ui5_util_context=>check_int_digits( val ) = abap_true.

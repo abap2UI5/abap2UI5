@@ -1,8 +1,8 @@
-CLASS z2ui5_cl_ui5_srv_draft DEFINITION PUBLIC FINAL.
+CLASS z2ui5_cl_ui5_srv_draft DEFINITION PUBLIC.
 
   PUBLIC SECTION.
 
-    " The shipped draft store: Z2UI5_T_01, exactly as before. The interface
+    " The shipped draft store: Z2UI5_T_01. The interface
     " is what lets a host that has no such table supply its own - see there.
     INTERFACES z2ui5_if_ui5_draft_store.
 
@@ -10,9 +10,9 @@ CLASS z2ui5_cl_ui5_srv_draft DEFINITION PUBLIC FINAL.
     " none are needed: every caller goes through get_instance( ), which hands
     " back an INTERFACE reference, and on one of those the method names are
     " plain. Only a caller holding a concrete z2ui5_cl_ui5_srv_draft would
-    " have to qualify, and after this change none does.
+    " have to qualify, and none does.
 
-    " The two types live on the interface now, with the methods that use them.
+    " The two types live on the interface, with the methods that use them.
     " z2ui5_cl_ui5_srv_draft=>ty_s_draft stays a valid name because of these -
     " z2ui5_cl_ui5_app_cont declares ms_draft with it, and so do test classes.
     TYPES ty_s_db TYPE z2ui5_if_ui5_draft_store=>ty_s_db.
@@ -39,9 +39,8 @@ CLASS z2ui5_cl_ui5_srv_draft DEFINITION PUBLIC FINAL.
     CONSTANTS c_max_keep_per_chain TYPE i VALUE 50.
 
     "! The store the framework uses. Without set_instance( ) this answers a
-    "! fresh instance of this class on every call - which is what the call
-    "! sites did before the seam existed, so a system that installs nothing
-    "! behaves identically, statement for statement.
+    "! fresh instance of this class on every call, so a system that installs
+    "! nothing gets a new stateless store per call site.
     CLASS-METHODS get_instance
       RETURNING
         VALUE(result) TYPE REF TO z2ui5_if_ui5_draft_store.
@@ -57,10 +56,9 @@ CLASS z2ui5_cl_ui5_srv_draft DEFINITION PUBLIC FINAL.
   PROTECTED SECTION.
     " Unbound unless a host installed one. Deliberately NOT pre-filled with a
     " default instance: the shipped store holds no state, and answering a
-    " fresh one keeps the old per-call NEW semantics exactly.
+    " fresh one gives every call site its own NEW instance.
     CLASS-DATA gi_me TYPE REF TO z2ui5_if_ui5_draft_store.
 
-  PRIVATE SECTION.
     CONSTANTS c_seconds_per_hour TYPE i VALUE 3600.
 
     METHODS read
@@ -78,6 +76,7 @@ CLASS z2ui5_cl_ui5_srv_draft DEFINITION PUBLIC FINAL.
         t_seen        TYPE string_table
       RETURNING
         VALUE(result) TYPE abap_bool.
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -85,8 +84,8 @@ CLASS z2ui5_cl_ui5_srv_draft IMPLEMENTATION.
 
   METHOD z2ui5_if_ui5_draft_store~cleanup.
 
-    " Z2UI5_T_01 deliberately has NO secondary index (maintainer decision,
-    " 2026-08): the DELETE below and the COUNTs in count_entries* scan the
+    " Z2UI5_T_01 deliberately has NO secondary index (maintainer decision):
+    " the DELETE below and the COUNTs in count_entries* scan the
     " table, but the table is kept small by this very cleanup (drafts expire
     " after a few hours), and every write path (one INSERT per roundtrip)
     " would pay for an index on TIMESTAMPL/UNAME on every click. Do not add
@@ -128,13 +127,12 @@ CLASS z2ui5_cl_ui5_srv_draft IMPLEMENTATION.
                                  timestampl        = z2ui5_cl_ui5_util_context=>time_get_timestampl( )
                                  data              = model_xml ).
 
-    " INSERT first; only a key that already exists asks who owns it. The
-    " write used to be a MODIFY guarded by a SELECT on every save - and on
-    " an event roundtrip the id is always a fresh uuid, so that SELECT hit
-    " an empty row on every user click, one database roundtrip for a
-    " collision that does not happen there. The guard itself is unchanged
-    " (defense in depth: a row another user owns must not be overwritable
-    " by re-using its id) - it runs on the collision path now. One
+    " INSERT first; only a key that already exists asks who owns it. On an
+    " event roundtrip the id is always a fresh uuid, so a SELECT before
+    " every save would hit an empty row on every user click, one database
+    " roundtrip for a collision that does not happen there. The ownership
+    " guard (defense in depth: a row another user owns must not be
+    " overwritable by re-using its id) runs on the collision path. One
     " legitimate path takes it every time: an app hop writes the target
     " under the id it already has (z2ui5_cl_ui5_action=>prepare_app_stack,
     " ms_draft-id = id_draft), so a nav_app_leave( ) back to a persisted

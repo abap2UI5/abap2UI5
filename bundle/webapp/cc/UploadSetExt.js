@@ -4,8 +4,9 @@ sap.ui.define(
     "z2ui5/core/Lib",
     "z2ui5/core/ViewSlots",
     "z2ui5/core/Env",
+    "z2ui5/cc/lib",
   ],
-  (Control, Lib, ViewSlots, Env) => {
+  (Control, Lib, ViewSlots, Env, CcLib) => {
     "use strict";
 
     // Invisible companion control for a sap.m.upload.UploadSet (referenced
@@ -58,7 +59,11 @@ sap.ui.define(
       },
 
       init() {
-        this._unhook = Lib.hookCallback(this, "onAfterRendering", "setControl");
+        this._unhook = CcLib.hookCallback(
+          this,
+          "onAfterRendering",
+          "setControl",
+        );
       },
       exit() {
         this._unhook();
@@ -90,12 +95,12 @@ sap.ui.define(
       // one synchronous loop: every reader used to start at once, each
       // onload overwrote the properties and fired change, and the busy guard
       // (View1.eB) dropped every change but the first - three files picked,
-      // one arrived. Lib.readFilesInTurn owns that queue (cc/FileUploader
+      // one arrived. CcLib.readFilesInTurn owns that queue (cc/FileUploader
       // uses the same one); what stays here is only what one finished file
       // does to the bindable properties.
       _readFile(file) {
         if (!this._reader) {
-          this._reader = Lib.readFilesInTurn(
+          this._reader = CcLib.readFilesInTurn(
             this,
             "UploadSetExt",
             (f, result) => {
@@ -120,7 +125,7 @@ sap.ui.define(
         const file = oEvent.getParameter("item")?.getFileObject?.();
         if (!file) return;
         const max = this._target?.getMaxFileSize?.() || 0;
-        if (!Lib.withinFileSize([file], max).length) return;
+        if (!CcLib.withinFileSize([file], max).length) return;
         this._readFile(file);
       },
 
@@ -154,7 +159,7 @@ sap.ui.define(
           this,
           this.getProperty("uploadSetId"),
         );
-        if (!Lib.claimOnce(this, uploadSet)) return;
+        if (!CcLib.claimOnce(this, uploadSet)) return;
         try {
           // the bound handlers are kept for exit( )'s detach - see _detach
           this._target = uploadSet;

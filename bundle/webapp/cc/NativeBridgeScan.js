@@ -16,8 +16,14 @@
 // window event below; a control that rendered without the bridge listens
 // for it and renders again.
 sap.ui.define(
-  ["sap/ui/core/Control", "sap/m/Button", "z2ui5/core/Lib", "z2ui5/core/Env"],
-  (Control, Button, Lib, Env) => {
+  [
+    "sap/ui/core/Control",
+    "sap/m/Button",
+    "z2ui5/core/Lib",
+    "z2ui5/core/Env",
+    "z2ui5/cc/lib",
+  ],
+  (Control, Button, Lib, Env, CcLib) => {
     "use strict";
 
     const READY_EVENT = "abap2ui5native:ready";
@@ -91,7 +97,7 @@ sap.ui.define(
       // through the same wait as OnScan - a cancelled scan answers late too
       _fail(message) {
         if (Lib.isDestroyed(this)) return;
-        this._cancelFire = Lib.fireWhenIdle(this, () =>
+        this._cancelFire = CcLib.fireWhenIdle(this, () =>
           this.fireOnError({ message }),
         );
       },
@@ -121,7 +127,7 @@ sap.ui.define(
             // the scan answers whenever the user is done - also while a
             // roundtrip (a push, a timer tick) is in flight, whose busy
             // guard dropped the event: it waits for that one instead
-            this._cancelFire = Lib.fireWhenIdle(this, () =>
+            this._cancelFire = CcLib.fireWhenIdle(this, () =>
               this.fireOnScan({ value: text }),
             );
           },
@@ -143,7 +149,7 @@ sap.ui.define(
         render(oRm, oControl) {
           if (!bridge()) oControl._waitForBridge();
           if (!bridge() && !oControl.getShowInBrowser()) {
-            Lib.renderInvisibleSpan(oRm, oControl);
+            CcLib.renderInvisibleSpan(oRm, oControl);
             return;
           }
           if (!oControl._oButton) {

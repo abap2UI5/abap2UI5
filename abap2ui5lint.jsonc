@@ -23,13 +23,13 @@
   // 2026-11-17 and the excuse with them: what is left of src/99 is one
   // interface, which builds no view.
   //
-  // Not collected, the guide class: docs/agents/building-apps.md as string literals
-  // (.github/scripts/generate-guide-class.mjs). The builder calls in it are the
-  // guide's examples, text for a reader - not a view this class builds.
-  // And the BSP of src/03/02: the minimal app of app_source/webapp as pages,
+  // Not collected, the BSP of src/03/02: the minimal app of app_source/webapp as pages,
   // generated - its view names the embed control, a dependency of that app
   // the render gate cannot load.
-  "ignore": ["/src/01/05/z2ui5_cl_ui5_llm_guide.", "/src/03/02/"],
+  // And the fixture of the cci-bundle spec: its views name the two controls
+  // of node/srv/z2ui5_cl_cci_bundle, modules that exist only in the answer
+  // of the running backend - the render gate has no node to ask.
+  "ignore": ["/src/03/02/", "/node/srv/zcl_tst_cci."],
 
   // The oldest release abap2UI5 supports — the same floor the samples are held
   // to, and the reason it matters here is that a shipped app demonstrating a

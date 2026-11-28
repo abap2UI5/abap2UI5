@@ -41,7 +41,7 @@
 //     restore) is not replayed; its screen is asserted when it is the
 //     first step
 //   - what never reaches the backend is not recorded: a popup closed in
-//     the browser alone (_event_client), a frontend action; and a
+//     the browser alone (a wired follow_up_action), a frontend action; and a
 //     START_TIMER tick is not recorded although it does reach it - it is
 //     the app polling, not the user (onAfterRendering). What the user
 //     typed before a tick travelled with the tick, so the replay of the

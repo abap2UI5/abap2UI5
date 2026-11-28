@@ -21,12 +21,6 @@
   <a href="https://github.com/abap2UI5/abap2UI5/actions/workflows/abaplint.yaml"><img src="https://github.com/abap2UI5/abap2UI5/actions/workflows/abaplint.yaml/badge.svg?branch=main" alt="abaplint"></a>
 </p>
 
-<!-- facts:start -->
-<p align="center">
-  <sub>1,115 ABAP unit tests · 89 JS unit specs · 22 browser test suites · 56 CI gates · 26 workflows · ABAP 7.02 → Cloud · UI5 1.71 → 2.x — counted from this repository by <code>npm run facts</code></sub>
-</p>
-<!-- facts:end -->
-
 <p align="center">
   <sub>Pulled by 2,900+ systems in the two weeks to 5 November 2026 (GitHub traffic: every abapGit pull is one clone) · Running it? <a href="https://github.com/abap2UI5/abap2UI5/issues/new?template=who_runs_it.yml">Add your company to Who runs it</a></sub>
 </p>

@@ -1,8 +1,8 @@
 " ---------------------------------------------------------------------------
 " The API contract of z2ui5_if_client as an app sees it: what each method
 " answers, what it queues, what it refuses. Where a case here also proves
-" the model underneath (a binding path, a cell, a mapper or filter across
-" the draft), the systematic coverage is in the structured suites of
+" the model underneath (a binding path, a cell, an omit_initial filter
+" across the draft), the systematic coverage is in the structured suites of
 " z2ui5_cl_ui5_srv_bind (ltcl_01_path, ltcl_02_cell, ltcl_03_options) and
 " z2ui5_cl_ui5_srv_model (ltcl_01_dissolve to ltcl_05_draft); this file
 " keeps the call through the client as the app writes it.
@@ -30,43 +30,6 @@ CLASS ltcl_test_app IMPLEMENTATION.
 ENDCLASS.
 
 
-" deliberately WITHOUT if_serializable_object - the probe for
-" check_raise_new, which must refuse it at bind time (a bound filter is
-" serialized into the draft with mt_attri, and the transpiler does not
-" enforce serializability, so bind time is the only place the suite can
-" prove the refusal)
-CLASS ltcl_bad_filter DEFINITION FINAL.
-  PUBLIC SECTION.
-    INTERFACES z2ui5_if_ajson_filter.
-  PROTECTED SECTION.
-  PRIVATE SECTION.
-ENDCLASS.
-
-CLASS ltcl_bad_filter IMPLEMENTATION.
-  METHOD z2ui5_if_ajson_filter~keep_node.
-    rv_keep = abap_true.
-  ENDMETHOD.
-ENDCLASS.
-
-
-" a caller's own filter, serializable so _bind( ) accepts it (see
-" ltcl_bad_filter above for the refusal). It drops exactly one node name,
-" which is what makes an AND with the framework's own filter visible
-CLASS ltcl_good_filter DEFINITION FINAL.
-  PUBLIC SECTION.
-    INTERFACES z2ui5_if_ajson_filter.
-    INTERFACES if_serializable_object.
-  PROTECTED SECTION.
-  PRIVATE SECTION.
-ENDCLASS.
-
-CLASS ltcl_good_filter IMPLEMENTATION.
-  METHOD z2ui5_if_ajson_filter~keep_node.
-    rv_keep = xsdbool( is_node-name <> `DROPME` ).
-  ENDMETHOD.
-ENDCLASS.
-
-
 CLASS ltcl_test_client DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION LONG.
 
@@ -86,7 +49,7 @@ CLASS ltcl_test_client DEFINITION FINAL
       RETURNING
         VALUE(result) TYPE string
       RAISING
-        z2ui5_cx_ajson_error.
+        z2ui5_cx_ui5_ajs_error.
 
     METHODS test_instantiation        FOR TESTING RAISING cx_static_check.
     METHODS test_view_display         FOR TESTING RAISING cx_static_check.
@@ -121,7 +84,6 @@ CLASS ltcl_test_client DEFINITION FINAL
     METHODS test_ctrl_global_opt      FOR TESTING RAISING cx_static_check.
     METHODS test_check_on_init        FOR TESTING RAISING cx_static_check.
     METHODS test_check_on_init_done   FOR TESTING RAISING cx_static_check.
-    METHODS test_event_client     FOR TESTING RAISING cx_static_check.
     METHODS test_check_on_event       FOR TESTING RAISING cx_static_check.
     METHODS test_check_on_event_empty FOR TESTING RAISING cx_static_check.
     METHODS test_check_on_navigated   FOR TESTING RAISING cx_static_check.
@@ -141,11 +103,9 @@ CLASS ltcl_test_client DEFINITION FINAL
     METHODS test_omit_initial_keeps_rows FOR TESTING RAISING cx_static_check.
     METHODS test_omit_initial_decimals FOR TESTING RAISING cx_static_check.
     METHODS test_omit_filters_serial  FOR TESTING RAISING cx_static_check.
-    METHODS test_bind_filter_not_serial FOR TESTING RAISING cx_static_check.
     METHODS test_omit_initial_db_save FOR TESTING RAISING cx_static_check.
     " what _bind( ) WIRES, as opposed to what the filter classes do
     METHODS test_omit_paths_wired     FOR TESTING RAISING cx_static_check.
-    METHODS test_omit_paths_and_filter FOR TESTING RAISING cx_static_check.
     METHODS test_bind_tab_cell        FOR TESTING RAISING cx_static_check.
     METHODS test_bind_tab_cell_assign FOR TESTING RAISING cx_static_check.
     " _bind( ) takes a data reference like window_bind_tab( ) does
@@ -383,8 +343,8 @@ CLASS ltcl_test_client IMPLEMENTATION.
 
   METHOD test_message_box_data.
 
-    " a business table carries no messages at all - it used to reach the box
-    " as one blank line per row. The whole point of the API is that an app
+    " a business table carries no messages at all - it must not reach the
+    " box as one blank line per row. The whole point of the API is that an app
     " hands over what it has without pre-formatting it
     TYPES:
       BEGIN OF ty_s_row,
@@ -704,9 +664,8 @@ CLASS ltcl_test_client IMPLEMENTATION.
     DATA li_client TYPE REF TO z2ui5_if_client.
     li_client ?= mo_client.
 
-    " NavContainer navigation from the BACKEND, since the five
-    " cs_event-*_nav_container_to constants were removed (2026-09-22): the app
-    " names the method itself and the slot is the view parameter
+    " NavContainer navigation from the BACKEND goes through control_by_id:
+    " the app names the method itself and the slot is the view parameter
     li_client->follow_up_action( val   = z2ui5_if_client=>cs_event-control_by_id
                                  t_arg = VALUE #( ( `myContainer` ) ( `to` ) ( `myPage` ) ) ).
     li_client->follow_up_action( val   = z2ui5_if_client=>cs_event-control_by_id
@@ -767,10 +726,9 @@ CLASS ltcl_test_client IMPLEMENTATION.
     " The UI5 options of a toast and of a message box are set on the CONTROL:
     " a t_arg that starts with a brace is embedded as REAL JSON, and the
     " frontend takes an object in last position as the option object of the
-    " call ( ControlCall.js, evControlCall ). That is the path the pure
-    " pass-through parameters of message_toast_display( ) /
-    " message_box_display( ) took when they left those signatures in 2026-09 -
-    " so nothing an app could express before is out of reach.
+    " call ( ControlCall.js, evControlCall ). That is the path for every
+    " pass-through option the signatures of message_toast_display( ) /
+    " message_box_display( ) do not carry - so none of them is out of reach.
     li_client->follow_up_action( val   = z2ui5_if_client=>cs_event-control_global
                                  t_arg = VALUE #( ( `MESSAGE_TOAST` )
                                                   ( `show` )
@@ -808,27 +766,6 @@ CLASS ltcl_test_client IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals( exp = abap_false
                                         act = mo_client->z2ui5_if_client~check_on_init( ) ).
-
-  ENDMETHOD.
-
-  METHOD test_event_client.
-
-    " _event_client( ) is the typed door to a FRONTEND event - the eF( )
-    " call the view embeds, which the event service spells; the client
-    " passes it through unchanged, view and arguments included
-    DATA li_client TYPE REF TO z2ui5_if_client.
-    li_client ?= mo_client.
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `.eF('CONTROL_BY_ID', 'myContainer', '', 'to', 'myPage')`
-        act = li_client->_event_client( val   = z2ui5_if_client=>cs_event-control_by_id
-                                        t_arg = VALUE #( ( `myContainer` ) ( `to` ) ( `myPage` ) ) ) ).
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `.eF('CONTROL_BY_ID', 'nestCon', 'NEST', 'to', 'nestPage')`
-        act = li_client->_event_client( val   = z2ui5_if_client=>cs_event-control_by_id
-                                        view  = z2ui5_if_client=>cs_view-nested
-                                        t_arg = VALUE #( ( `nestCon` ) ( `to` ) ( `nestPage` ) ) ) ).
 
   ENDMETHOD.
 
@@ -1141,7 +1078,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
 
     " FLP component data: one array per parameter name, first entry counts
     mo_action->mo_handler->ms_request-s_front-o_comp_data =
-        z2ui5_cl_ajson=>parse( `{"startupParameters":{"foo":["bar"],"qty":["7","8"]}}` ).
+        z2ui5_cl_ui5_ajs=>parse( `{"startupParameters":{"foo":["bar"],"qty":["7","8"]}}` ).
 
     DATA(ls_get_1) = li_client->get( ).
 
@@ -1180,7 +1117,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
     " whatever case the name is asked or written
     mo_action->mo_handler->ms_request-s_front-search = `?sap-client=100&LGN=0001&app=menu`.
     mo_action->mo_handler->ms_request-s_front-o_comp_data =
-        z2ui5_cl_ajson=>parse( `{"startupParameters":{"lgn":["FLP1"],"App":["FLP"],"MaintenanceOrder":["4711"]}}` ).
+        z2ui5_cl_ui5_ajs=>parse( `{"startupParameters":{"lgn":["FLP1"],"App":["FLP"],"MaintenanceOrder":["4711"]}}` ).
     mo_action->mo_handler->ms_request-s_front-hash = `#EWM-display?lgn=HASH&vc=CLUSTER&/app/ZCL_X?vc=ROUTE`.
 
     cl_abap_unit_assert=>assert_equals( exp = `0001`
@@ -1213,7 +1150,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
     " an EMPTY value in the URL is no answer - the next source is asked
     mo_action->mo_handler->ms_request-s_front-search = `?lgn=`.
     mo_action->mo_handler->ms_request-s_front-o_comp_data =
-        z2ui5_cl_ajson=>parse( `{"startupParameters":{"LGN":["0003"]}}` ).
+        z2ui5_cl_ui5_ajs=>parse( `{"startupParameters":{"LGN":["0003"]}}` ).
     CLEAR mo_client->mv_comp_params_set.
     cl_abap_unit_assert=>assert_equals( exp = `0003`
                                         act = li_client->get_start_param( `lgn` ) ).
@@ -1290,14 +1227,14 @@ CLASS ltcl_test_client IMPLEMENTATION.
     " dropped when initial, so an abap_false that must reach the client (itself
     " initial) survives as long as its column is not listed. That is the whole
     " reason the scoped form exists next to the blanket omit_initial.
-    DATA(li_filter) = CAST z2ui5_if_ajson_filter(
+    DATA(li_filter) = CAST z2ui5_if_ui5_ajs_filter(
         NEW lcl_initial_paths_filter( VALUE #( ( `MIN` ) ( `/ROWS/MAX/` ) ) ) ).
 
     " listed + initial -> dropped
     cl_abap_unit_assert=>assert_equals(
         exp = abap_false
         act = li_filter->keep_node( VALUE #( name = `MIN` type = `num` value = `0` ) ) ).
-    " listed by its last path segment as well - a trailing slash used to
+    " listed by its last path segment as well - a trailing slash must not
     " leave that segment empty and the path silently unlisted
     cl_abap_unit_assert=>assert_equals(
         exp = abap_false
@@ -1311,7 +1248,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
         exp = abap_true
         act = li_filter->keep_node( VALUE #( name = `ENABLED` type = `bool` value = `false` ) ) ).
     " a LISTED boolean is dropped when false - ajson writes abap_false as the
-    " literal `false`, never empty, and an emptiness test used to keep it
+    " literal `false`, never empty, and an emptiness test would keep it
     " (samples-controls app 241 lists EXPANDED for exactly this) - and kept
     " when true
     li_filter = NEW lcl_initial_paths_filter( VALUE #( ( `EXPANDED` ) ) ).
@@ -1325,7 +1262,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals(
         exp = abap_true
         act = li_filter->keep_node( is_node  = VALUE #( name = `MIN` type = `object` )
-                                    iv_visit = z2ui5_if_ajson_filter=>visit_type-open ) ).
+                                    iv_visit = z2ui5_if_ui5_ajs_filter=>visit_type-open ) ).
 
   ENDMETHOD.
 
@@ -1333,7 +1270,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
   METHOD test_omit_initial_decimals.
 
     " the "price" column the parameter is documented for: an initial
-    " p DECIMALS serializes as 0.00 and was kept by a compare against `0`
+    " p DECIMALS serializes as 0.00, which a compare against `0` would keep
     TYPES:
       BEGIN OF ty_s_row,
         name   TYPE string,
@@ -1341,13 +1278,13 @@ CLASS ltcl_test_client IMPLEMENTATION.
         weight TYPE f,
         count  TYPE i,
         " abap_false is initial too - ajson writes it as `false`, which an
-        " emptiness test used to keep
+        " emptiness test would keep
         flag   TYPE abap_bool,
       END OF ty_s_row.
 
     DATA(ls_row) = VALUE ty_s_row( name = `A` ).
 
-    DATA(lo_ajson) = CAST z2ui5_if_ajson( z2ui5_cl_ajson=>create_empty( ) ).
+    DATA(lo_ajson) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>create_empty( ) ).
     lo_ajson->set( iv_ignore_empty = abap_false
                    iv_path         = `/row`
                    iv_val          = ls_row ).
@@ -1358,7 +1295,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
 
     " a non-zero value in the same spelling survives
     ls_row-price = '0.01'.
-    lo_ajson = z2ui5_cl_ajson=>create_empty( ).
+    lo_ajson = z2ui5_cl_ui5_ajs=>create_empty( ).
     lo_ajson->set( iv_ignore_empty = abap_false
                    iv_path         = `/row`
                    iv_val          = ls_row ).
@@ -1396,7 +1333,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
     INSERT VALUE #( title = `third`
                     count = 3 ) INTO TABLE lt_tab.
 
-    DATA(lo_ajson) = CAST z2ui5_if_ajson( z2ui5_cl_ajson=>create_empty( ) ).
+    DATA(lo_ajson) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>create_empty( ) ).
     lo_ajson->set( iv_ignore_empty = abap_false
                    iv_path         = `/`
                    iv_val          = lt_tab ).
@@ -1412,7 +1349,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
     " empty-filter behavior: an all-initial sub-structure vanishes entirely,
     " taking the then-empty root with it - stringify of the empty tree is ``
     DATA(ls_nest) = VALUE ty_s_row( ).
-    lo_ajson = z2ui5_cl_ajson=>create_empty( ).
+    lo_ajson = z2ui5_cl_ui5_ajs=>create_empty( ).
     lo_ajson->set( iv_ignore_empty = abap_false
                    iv_path         = `/sub`
                    iv_val          = ls_nest ).
@@ -1426,13 +1363,13 @@ CLASS ltcl_test_client IMPLEMENTATION.
   METHOD test_omit_filters_serial.
 
     " every filter the framework itself hands into a binding is serialized
-    " into the draft with mt_attri, so all three local classes have to pass
-    " the same contract check that check_raise_new applies to a caller's
-    " filter. CALL TRANSFORMATION under the transpiler does not enforce
+    " into the draft with mt_attri, so both local classes have to pass the
+    " contract check that check_raise_new applies at bind time. CALL
+    " TRANSFORMATION under the transpiler does not enforce
     " if_serializable_object, so this check IS what the suite can prove -
     " a real system enforces it at db_save
-    DATA li_omit TYPE REF TO z2ui5_if_ajson_filter.
-    DATA li_paths TYPE REF TO z2ui5_if_ajson_filter.
+    DATA li_omit TYPE REF TO z2ui5_if_ui5_ajs_filter.
+    DATA li_paths TYPE REF TO z2ui5_if_ui5_ajs_filter.
 
     li_omit = NEW lcl_empty_filter_keep_rows( ).
     cl_abap_unit_assert=>assert_true(
@@ -1442,41 +1379,12 @@ CLASS ltcl_test_client IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true(
         z2ui5_cl_ui5_util_context=>rtti_check_serializable( li_paths ) ).
 
-    cl_abap_unit_assert=>assert_true(
-        z2ui5_cl_ui5_util_context=>rtti_check_serializable(
-            NEW lcl_and_filter( ii_first  = li_paths
-                                ii_second = li_omit ) ) ).
-
-    " and the probe class is really refused by the same check - otherwise
-    " test_bind_filter_not_serial proves nothing
-    cl_abap_unit_assert=>assert_false(
-        z2ui5_cl_ui5_util_context=>rtti_check_serializable( NEW ltcl_bad_filter( ) ) ).
-
-  ENDMETHOD.
-
-
-  METHOD test_bind_filter_not_serial.
-
-    DATA li_client TYPE REF TO z2ui5_if_client.
-    DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
-
-    li_client ?= mo_client.
-
-    TRY.
-        li_client->_bind( val           = mo_test_app->mv_name
-                          custom_filter = NEW ltcl_bad_filter( ) ).
-        cl_abap_unit_assert=>fail(
-            `a non-serializable custom_filter must be refused at bind time - serialized into the draft it fails only at db_save on a real system` ).
-      CATCH z2ui5_cx_ui5_util_error INTO lx.
-        cl_abap_unit_assert=>assert_true( xsdbool( lx->get_text( ) CS `serializable` ) ).
-    ENDTRY.
-
   ENDMETHOD.
 
 
   METHOD test_omit_paths_wired.
 
-    " the three filter classes are covered directly; what nothing covered is
+    " the two filter classes are covered directly; what nothing covered is
     " the WIRING in _bind( ) - which of them a given parameter combination
     " installs on the attribute. Asserted through the stored filter's
     " behaviour rather than its class, so the test says what the binding
@@ -1503,49 +1411,6 @@ CLASS ltcl_test_client IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals(
         exp = abap_true
         act = li_stored->keep_node( VALUE #( name = `ENABLED` type = `bool` value = `false` ) ) ).
-
-  ENDMETHOD.
-
-  METHOD test_omit_paths_and_filter.
-
-    " a caller's filter next to an omit: BOTH have to pass. Replacing one
-    " with the other would drop a rule the app asked for without a word,
-    " and the combined object rides into the draft on mt_attri - the reason
-    " the framework combines with its own serializable AND rather than
-    " ajson's create_and_filter
-    DATA li_client TYPE REF TO z2ui5_if_client.
-    li_client ?= mo_client.
-
-    DATA(li_custom) = CAST z2ui5_if_ajson_filter( NEW ltcl_good_filter( ) ).
-
-    li_client->_bind( val                = mo_test_app->mv_name
-                      custom_filter      = li_custom
-                      omit_initial_paths = VALUE #( ( `MIN` ) ) ).
-
-    " the reference first, then the component: the v702 downport does not
-    " lower `REF #( tab[ ] )->comp` as one expression
-    DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-    lr_attri = REF #( mo_action->mo_app->mt_attri->*[ name = `MV_NAME` ] ).
-    DATA(li_stored) = lr_attri->custom_filter.
-    cl_abap_unit_assert=>assert_bound( li_stored ).
-
-    " the CALLER's rule still applies - a filled node it names is dropped
-    cl_abap_unit_assert=>assert_equals(
-        exp = abap_false
-        act = li_stored->keep_node( VALUE #( name = `DROPME` type = `str` value = `filled` ) ) ).
-    " ...and so does the framework's, on the name the caller says nothing about
-    cl_abap_unit_assert=>assert_equals(
-        exp = abap_false
-        act = li_stored->keep_node( VALUE #( name = `MIN` type = `num` value = `0` ) ) ).
-    " a node neither of them names survives
-    cl_abap_unit_assert=>assert_equals(
-        exp = abap_true
-        act = li_stored->keep_node( VALUE #( name = `OTHER` type = `str` value = `filled` ) ) ).
-
-    " and the combination is still serializable, or the next db_save would
-    " fail on a system with the binding metadata in hand
-    cl_abap_unit_assert=>assert_true(
-        z2ui5_cl_ui5_util_context=>rtti_check_serializable( li_stored ) ).
 
   ENDMETHOD.
 
@@ -1745,7 +1610,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
   METHOD test_bind_dref_to_attribute.
 
     " a reference TO an attribute binds the attribute, not the reference -
-    " the model used to refuse it (NO DATA REFERENCES FOR BINDING ALLOWED)
+    " no NO DATA REFERENCES FOR BINDING ALLOWED refusal
     DATA li_client TYPE REF TO z2ui5_if_client.
     DATA lr_name   TYPE REF TO data.
 
@@ -1764,7 +1629,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
   METHOD test_bind_dref_attribute.
 
     " an attribute TYPE REF TO data - a table typed at runtime - bound
-    " without the ASSIGN the app used to need: the same path as the
+    " without an ASSIGN in the app: the same path as the
     " dereferenced form, and the same attribute row behind it
     DATA li_client TYPE REF TO z2ui5_if_client.
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
@@ -1871,8 +1736,8 @@ CLASS ltcl_app_price_editor DEFINITION FINAL.
     TYPES ty_t_product TYPE STANDARD TABLE OF ty_s_product WITH EMPTY KEY.
 
     DATA mt_product TYPE ty_t_product.
-    " a bound SCALAR of a numeric type - the shape whose refusal used to
-    " fail the whole roundtrip instead of landing in the trace
+    " a bound SCALAR of a numeric type - the shape whose refusal must land
+    " in the trace instead of failing the whole roundtrip
     DATA mv_discount TYPE p LENGTH 9 DECIMALS 2.
 
     " what the user is told - empty exactly when the write-back was complete
@@ -1978,7 +1843,7 @@ CLASS ltcl_test_model_skipped DEFINITION FINAL
     DATA mo_app    TYPE REF TO ltcl_app_price_editor.
     DATA mo_action TYPE REF TO z2ui5_cl_ui5_action.
 
-    METHODS setup RAISING z2ui5_cx_ajson_error.
+    METHODS setup RAISING z2ui5_cx_ui5_ajs_error.
 
     "! One roundtrip, assembled the way z2ui5_cl_ui5_action=>factory_by_frontend
     "! assembles it: apply the incoming client model, carry what it could not
@@ -1988,7 +1853,7 @@ CLASS ltcl_test_model_skipped DEFINITION FINAL
         model TYPE string OPTIONAL
         event TYPE string OPTIONAL
       RAISING
-        z2ui5_cx_ajson_error.
+        z2ui5_cx_ui5_ajs_error.
 
     METHODS test_accepted_price_silent  FOR TESTING RAISING cx_static_check.
     METHODS test_refused_price_reported FOR TESTING RAISING cx_static_check.
@@ -2032,7 +1897,7 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
     CLEAR mo_action->ms_actual.
 
     IF model IS NOT INITIAL.
-      mo_action->ms_actual-t_model_skipped = mo_action->mo_app->model_json_parse( z2ui5_cl_ajson=>parse( model ) ).
+      mo_action->ms_actual-t_model_skipped = mo_action->mo_app->model_json_parse( z2ui5_cl_ui5_ajs=>parse( model ) ).
     ENDIF.
     mo_action->ms_actual-event = event.
 
@@ -2060,8 +1925,8 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
 
     " `1,250.00` typed into an Input bound to a packed SCALAR: the same
     " refusal a table cell gets - traced with the attribute name, row 0 and
-    " the raw value, the old value kept, the roundtrip alive. It used to
-    " raise JSON_PARSING_ERROR and end in the fatal overlay
+    " the raw value, the old value kept, the roundtrip alive - no
+    " JSON_PARSING_ERROR, no fatal overlay
     mo_app->mv_discount = '5.00'.
     roundtrip( model = `{"MV_DISCOUNT":"1,250.00"}`
                event = `SAVE` ).

@@ -4,15 +4,15 @@
 
 The pieces are there, in five places:
 
-- **The guide** - `docs/agents/building-apps.md`, shipped into the system as
-  `z2ui5_cl_ui5_llm=>guide( )` in the version installed, and as the
+- **The guide** - `docs/agents/building-apps.md`, and the same text as the
   `build-an-app` skill.
 - **The checks** - abaplint with the framework's rule set, and the abap2UI5
   linter (1.71 names, the house layout, the lifecycle, `missing-accessibility`).
 - **Where a model writes** - the playground's AI App Builder, the Claude Code and
   Copilot plugins (`plugin/`, `plugin-copilot/`) with the
-  [MCP server](https://github.com/abap2UI5/mcp-server), and the language
-  model seam `z2ui5_if_ui5_llm` for an app that calls a model itself.
+  [MCP server](https://github.com/abap2UI5/mcp-server); an app that calls a
+  model itself uses the language model client of the
+  [agent add-on](https://github.com/abap2UI5-addons/abap-agent-runtime).
 - **Where a model operates** - the four agent tools (`app_list`,
   `app_start`, `app_describe`, `app_act`) in the MCP server and, in the
   system, in the [agent add-on](https://github.com/abap2UI5-addons/abap-agent-runtime).

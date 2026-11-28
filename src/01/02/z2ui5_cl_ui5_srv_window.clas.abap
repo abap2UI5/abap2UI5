@@ -5,7 +5,7 @@
 "! here: the framework neither sorts nor filters nor counts the rows - the
 "! app loads them, the way an OData service answers $skip, $top, $orderby
 "! and $filter.
-CLASS z2ui5_cl_ui5_srv_window DEFINITION PUBLIC FINAL CREATE PUBLIC.
+CLASS z2ui5_cl_ui5_srv_window DEFINITION PUBLIC CREATE PUBLIC.
 
   PUBLIC SECTION.
 
@@ -44,8 +44,6 @@ CLASS z2ui5_cl_ui5_srv_window DEFINITION PUBLIC FINAL CREATE PUBLIC.
         VALUE(result) TYPE z2ui5_if_client=>ty_t_bind_tab_filter.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
-
     "! a count from the browser: condensed, digits only and nine of them at
     "! most - anything else is 0. The request comes from the browser, and a
     "! value that only sizes the window must not end the request with a dump
@@ -73,7 +71,7 @@ CLASS z2ui5_cl_ui5_srv_window DEFINITION PUBLIC FINAL CREATE PUBLIC.
         val           TYPE string
       RETURNING
         VALUE(result) TYPE abap_bool.
-
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -123,7 +121,7 @@ CLASS z2ui5_cl_ui5_srv_window IMPLEMENTATION.
     ENDIF.
 
     TRY.
-        DATA(li_json) = z2ui5_cl_ajson=>parse( lv_json ).
+        DATA(li_json) = z2ui5_cl_ui5_ajs=>parse( lv_json ).
         " by index, not over members( ): ajson sorts the member names as
         " text, so an eleventh sorter (`10`) came before the third (`2`)
         DATA(lv_count) = lines( li_json->members( `/` ) ).
@@ -154,7 +152,7 @@ CLASS z2ui5_cl_ui5_srv_window IMPLEMENTATION.
     ENDIF.
 
     TRY.
-        DATA(li_json) = z2ui5_cl_ajson=>parse( lv_json ).
+        DATA(li_json) = z2ui5_cl_ui5_ajs=>parse( lv_json ).
         LOOP AT li_json->members( `/` ) INTO DATA(lv_g).
           lv_group = lv_group + 1.
           LOOP AT li_json->members( |/{ lv_g }| ) INTO DATA(lv_c).

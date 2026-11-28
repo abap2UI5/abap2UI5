@@ -32,6 +32,10 @@ const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 // one needs the reason, so an entry cannot become a silent hole.
 const EXTERNAL = new Map([
   [
+    "Z2UI5_CL_CCI_BUNDLE",
+    "ships in abap2UI5-addons/custom-controls - the handler derives it from its own prefix (z2ui5_cl_ui5_http_get=>_cci_class), only its unit test spells it out",
+  ],
+  [
     "Z2UI5_CL_CONFIG_APP",
     "ships in abap2UI5-addons/config-management - guarded by rtti_check_class_exists",
   ],
@@ -75,12 +79,8 @@ for (const file of files) {
 
 // scanned: every package but the frozen one. src/99 is history only - never
 // changed, so a gate that governs change has nothing to decide there, and
-// its lower-case literals are event ids spelled like class names. Nor the
-// guide class: it is docs/agents/building-apps.md as string literals
-// (generate-guide-class.mjs), whose code spans name sample apps of the
-// other repositories - text for a reader, never a name looked up
-const GUIDE_CLASS = "src/01/05/z2ui5_cl_ui5_llm_guide.clas.abap";
-const scanned = files.filter(f => !f.startsWith("src/99/") && f !== GUIDE_CLASS);
+// its lower-case literals are event ids spelled like class names.
+const scanned = files.filter(f => !f.startsWith("src/99/"));
 
 const findings = [];
 for (const file of scanned) {

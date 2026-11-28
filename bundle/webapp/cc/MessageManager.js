@@ -6,8 +6,9 @@ sap.ui.define(
     "z2ui5/core/Env",
     "z2ui5/core/ViewSlots",
     "z2ui5/core/Context",
+    "z2ui5/cc/lib",
   ],
-  (Control, Message, Lib, Env, ViewSlots, Context) => {
+  (Control, Message, Lib, Env, ViewSlots, Context, CcLib) => {
     "use strict";
 
     // A message key that is stable across a round-trip: two rows describing
@@ -64,7 +65,7 @@ sap.ui.define(
         // own rows and never touches auto-collected validation messages.
         this._added = new Map();
         this._ready = false;
-        this._unhook = Lib.hookCallback(this, "onAfterRendering", "setup");
+        this._unhook = CcLib.hookCallback(this, "onAfterRendering", "setup");
       },
       exit() {
         this._unhook();
@@ -79,7 +80,7 @@ sap.ui.define(
 
       setup() {
         const messaging = Env.getMessaging();
-        if (!Lib.claimOnce(this, messaging)) return;
+        if (!CcLib.claimOnce(this, messaging)) return;
         this._messaging = messaging;
         // the processor is the model of the slot view this control sits in,
         // resolved in its own component. In no component (Context.of

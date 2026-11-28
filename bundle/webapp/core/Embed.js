@@ -9,7 +9,7 @@ sap.ui.define(
     // is decided here, in the bundle, so that the control stays a shell that
     // loads the bundle and renders what create( ) hands back. The control
     // reaches this module through the z2ui5/embed module of the bundle
-    // (z2ui5_cl_ui5_http_handler=>_http_get_bundle), whose create( ) calls
+    // (z2ui5_cl_ui5_http_get=>_http_get_bundle), whose create( ) calls
     // the one below with what only the installation knows.
     //
     // What a host decides travels as `settings`:

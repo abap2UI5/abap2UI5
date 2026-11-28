@@ -12,9 +12,12 @@ The following items may look like gaps but are intentional design choices:
 - **Draft cleanup (`z2ui5_cl_ui5_srv_draft=>cleanup`) is deliberately not throttled or debounced** — it runs a single `DELETE ... WHERE timestampl < ...` on each app cold-start (`factory_first_start`). A per-work-process throttle (a `CLASS-DATA` "last run" timestamp that skips a sweep if the previous one ran seconds ago) was considered and **rejected**: deployments are overwhelmingly **stateless ICF**, where such a static resets between requests and never takes effect — it would only help the rare long-lived / stateful work process, a too-narrow edge case not worth the state. A **secondary index on `TIMESTAMPL`** to make each sweep cheaper was also considered and **rejected**: the `DELETE` runs only **once per app cold-start**, never per roundtrip, so a rarely-executed scan does not justify the index-maintenance overhead paid on **every** draft write (`Z2UI5_T_01` takes one `INSERT` per roundtrip). Do not add a secondary index on `TIMESTAMPL`, and do not (re-)introduce a cleanup throttle.
 - **No `componentPreload` declaration in `bundle/webapp/manifest.json` / `index.html`** — both production delivery paths already bundle all modules: the ABAP-served page inlines every `bundle/webapp` file via the generated `z2ui5_cl_ui5f_preload` (`sap.ui.require.preload` in the GET response), and the standalone build (`npm --prefix bundle run build`) emits a `Component-preload.js` through the standard `generateComponentPreload` task, which the async bootstrap loads by convention. Per-module requests only occur in dev flows (`fiori run`, `node/srv/express.mjs`), which is intentional.
 - **No central app-start authorization hook — authorization is the app's responsibility, by design.** `app_start` is client-controlled (URL query / hash route) and lands in `CREATE OBJECT TYPE (app_start)` (`z2ui5_cl_ui5_action`), constrained only to classes implementing `z2ui5_if_app`. The framework deliberately performs **no** `AUTHORITY-CHECK` and exposes **no** `check_app_start_allowed` exit: like a SAP transaction or an ICF node, reachability is governed by the surrounding authorization concept (ICF node auth, `S_TCODE`/`S_SERVICE`/app-specific authorization objects), and any per-app access decision belongs **in the app implementation's `z2ui5_if_app~main`** — the app checks its own authorizations and, if denied, renders an error/leaves. This keeps authorization where the app author has the domain context, and matches how every other ABAP UI dispatches. A proposal to add a framework-level `check_app_start_allowed` exit or a central `AUTHORITY-CHECK` before instantiation is **rejected**: it would offer a false sense of central security (the meaningful check is always app-specific) while every app must still guard `main( )` anyway. Treat "any user who can reach the ICF node can instantiate any `z2ui5_if_app` class" as **by design** — the app, not the framework, owns the authority check. Nothing needs to be added here. What the framework does check is the **type**, not the user: `z2ui5_cl_ui5_action=>app_create` refuses a name whose class does not implement `z2ui5_if_app` from its RTTI descriptor (`rtti_check_class_impl_intf`) before anything is instantiated, so a URL cannot make the system load an arbitrary class pool — and the error says "does not implement" instead of "does not exist". That is a type check on the way to `CREATE OBJECT`, not an authorization hook, and it does not change the decision above.
+- **A global class is open: never `FINAL`, nothing in its `PRIVATE SECTION`** (maintainer's decision, 2026-11-28). What is internal is `PROTECTED`, so an installation that needs to change a behaviour can subclass the class and reach every member instead of copying it. The price is accepted: a protected member is reachable by a subclass, so renaming one can break code outside this repository - it is not part of the rule-5 snapshot, and a change to it is announced in the changelog like any other. The house style keeps the empty `PRIVATE SECTION`. Excepted are the vendored copies (`src/00/01`, `src/00/02`, rule 1) and local classes - test classes stay `FINAL`. `npm run check:naming` gates it, the generated classes of `src/01/03` take it from `tools/app2abap/trans2abap.js`. Do not make a class `FINAL` or a member private again.
 - **Changelog** — The project maintains a `changelog.txt` in the repository root. A `CHANGELOG.md` is not needed separately.
+- **The model service is four classes, and the parts depend on the table - not the other way round** (2026-11-28). `z2ui5_cl_ui5_srv_model` had grown to 4,200 lines doing four jobs. It keeps the attribute table (dissolve, binding search); `z2ui5_cl_ui5_srv_model_out` (ABAP to JSON, the snapshot), `_in` (JSON to ABAP, the deltas) and `_db` (the references of the draft) each take the model in their constructor and hold no state of their own, so a caller creates the part it needs per call (`NEW z2ui5_cl_ui5_srv_model_out( model )->main_json_stringify( )`). The first cut kept the old public methods on the model as a facade that delegated to the parts; `cyclic_oo` refused it (model → part → model), and the rule stays: the two callers (`z2ui5_cl_ui5_app_cont`, `z2ui5_cl_ui5_serializer`) name the parts instead. What the draft detaches between save and reattach (`mt_detached`) lives on the model, so "reattach only on the instance the save ran on" still means the model, not a part. Do not bring the facade back, and do not merge the parts again.
+- **`z2ui5_cl_ui5_http_handler` is a facade over `z2ui5_cl_ui5_http_get`** (2026-11-28). Half of the public class was the GET side - the page, the bundles, ETags and conditional GETs, the CSP hash, their caches - none of it contract. It moved to Layer 1 unchanged, names and bodies; the handler in `src/02` owns request, CSRF, dispatch, POST, the error response and `set_response`. Its contract is `run( )`, `factory( )`, `factory_cloud( )`, `main( )` and `ty_s_http_req` - the class is `CREATE PROTECTED` and everything else protected - like every global class of the framework it is not `FINAL` and keeps nothing private (see the next entry); its tests are local friends (api-snapshot exception 17, without a deprecation release). Do not make an internal method public again for a test.
 - **The draft of a sticky app is committed on the paths that write it, and that stays so.** `set_session_stateful( )` pins the work process so an app can hold enqueue locks and uncommitted database work across roundtrips, and on an ordinary event roundtrip the framework leaves that LUW alone (no draft save, no rollback). On three paths it does not: when the URL carries the draft id (`cs_nav_mode-keep` routing, the app-state link) `main_end_save` writes the draft, and `z2ui5_cl_ui5_action=>prepare_app_stack` writes it on every `nav_app_call( )` / `nav_app_leave( )`; `z2ui5_cl_ui5_srv_draft` ends every write with `COMMIT WORK AND WAIT`, and `cleanup( )` on a first start (a restore included) with `COMMIT WORK`. Until 2026-10-22 the monitor interface, `architecture-seams.md` and a handler comment promised that a sticky app's LUW is "not touched on any path", which was false on exactly those paths. Reviewed then and **decided to document rather than change**: (1) the writes exist so the URL, Back/Forward and a hop to another app survive — a sticky app that asked for KEEP routing or app state asked for a bookmarkable draft, and a hop has to persist the caller; (2) writing the draft over a secondary database connection would move every store access, the collision path and the cleanup onto that connection and make the shipped store depend on a DBCON entry that ABAP Cloud and the transpiled runtime do not have; (3) the store is a seam (`z2ui5_if_ui5_draft_store`, `set_instance( )`), so an installation whose sticky apps must keep their LUW across hops can install a store of its own on a connection of its own, which is where that cost belongs. The contract is now stated where an app author reads it (`z2ui5_if_client=>set_session_stateful`), where a monitor author reads it (`z2ui5_if_ui5_monitor`), at the two save sites and here. Do not re-propose a secondary connection in the shipped store, and do not report the commit on those paths as a bug.
-- **The pre-main model snapshot in `z2ui5_cl_ui5_handler=>main_process` is not dropped.** Every variant without it trades that pass for a full-model push over the wire on every edit roundtrip whose `main( )` changed nothing bound — do not re-propose dropping it as a performance bug. What the snapshot IS was revised in 2026-10: until then a digest of the serialized model (so a delta roundtrip serialized the whole model once before `main( )` and, with a display, once more for the response), since then a copy of the bound values (`z2ui5_cl_ui5_srv_model=>main_snapshot`), which table sharing makes free for every attribute `main( )` leaves alone, compared value against copy. Measured on the transpiled runtime at 4000 bound rows: the serialization and digest cost 70 ms per call, the copy 1 ms and the compare 9 ms — against a draft parse of 1,100 ms in the same roundtrip, which is why the end-to-end number barely moves there; on a kernel, where the asXML transformation is native and the serialization is interpreted ABAP, the share is larger. The reasoning lives in the comment at that code site.
+- **The pre-main model snapshot in `z2ui5_cl_ui5_handler=>main_process` is not dropped.** Every variant without it trades that pass for a full-model push over the wire on every edit roundtrip whose `main( )` changed nothing bound — do not re-propose dropping it as a performance bug. What the snapshot IS was revised in 2026-10: until then a digest of the serialized model (so a delta roundtrip serialized the whole model once before `main( )` and, with a display, once more for the response), since then a copy of the bound values (`z2ui5_cl_ui5_srv_model_out=>main_snapshot`), which table sharing makes free for every attribute `main( )` leaves alone, compared value against copy. Measured on the transpiled runtime at 4000 bound rows: the serialization and digest cost 70 ms per call, the copy 1 ms and the compare 9 ms — against a draft parse of 1,100 ms in the same roundtrip, which is why the end-to-end number barely moves there; on a kernel, where the asXML transformation is native and the serialization is interpreted ABAP, the share is larger. The reasoning lives in the comment at that code site.
 - **The developer tools are split: the facade, the console capture and the
   roundtrip recorder stay in the preload; the rest is the devtools bundle,
   loaded on demand.** Until 2026-10-10 the whole of `devtools/` rode in the
@@ -49,6 +52,40 @@ The following items may look like gaps but are intentional design choices:
   tools opened never asks for the bundle (`devtools-bundle` e2e). The old
   numbers (2026-08-28: `devtools/` was 32.7% of the preload, 23.2% deferrable)
   were the measurement this change was made on.
+- **The community controls are served by the node, out of the addon's
+  classes, and loaded by control** (2026-11-28, maintainer decision). Until
+  then abap2UI5-addons/custom-controls shipped its modules as a BSP
+  (`Z2UI5_CCI`, two ICF nodes) next to the framework, which the frontend
+  reached through the resource root `z2ui5_cci`. A BSP is what ABAP Cloud does
+  not have, what abaplint cannot rename, and what a page behind one
+  destination (SAP Build Work Zone) does not reach. The addon generates its
+  modules and its third-party libraries into classes now, and the handler
+  answers `?z2ui5-bundle=cci&z2ui5-name=<name>` by calling the addon's class
+  dynamically (`_cci_class`, `_http_get_cci`): `HASH` first, from
+  constants, for the tag and the 304, `GET` for the text. Decided with it:
+  (1) **The core knows one class name and two method names, nothing of the
+  content.** The class name without its prefix: the handler puts its own in
+  front (`ZMYUI5_`, `/CA2UI5/`), because a namespace rename rewrites
+  references and no literal, and the addon is renamed with the same name as
+  the core. The grammar of a name (a list of controls, or `lib/<file>`) and
+  the dependencies between the modules are the addon's; the one thing the
+  handler reads off a name is `.css`, for the content type. No registry and no
+  interface in `src/02`: a second provider would be a second constant, and
+  the customer's controls (`z2ui5_ccc`) stay a BSP on purpose.
+  (2) **By control, not as a bundle** - the opposite of what was decided for
+  our own controls, because the numbers are the opposite: two dozen controls
+  of which a view uses one or two, some of them hundreds of KB with their
+  library. `core/CustomControls.js` reads the names off the view and asks for
+  those it has not asked for, one request per view.
+  (3) **A load that fails does not fail the build.** An installation with the
+  BSP has no class: the node answers 404, the frontend remembers that for the
+  page and leaves the loader to the resource root, which `manifest.json`
+  keeps. So the two halves can be updated in either order.
+  (4) **No version in the request for controls.** The frontend bundle is kept
+  by the browser under its own digest and cannot carry the addon's; the
+  script is revalidated instead (a 304 per view that needs a new control).
+  The libraries are asked for by their digest, which the addon writes into
+  its own URLs, and are kept for good.
 - **The custom controls are a bundle of their own, loaded when a view names
   one.** Until 2026-11-23 the 17 files of `bundle/webapp/cc/` rode in the
   frontend bundle of every page: 56 KB of its 247 KB as delivered (minified),
@@ -98,6 +135,23 @@ The following items may look like gaps but are intentional design choices:
   there. `trans2abap.js` refuses a module that names a module of a deferred
   bundle it is not part of as a `sap.ui.define` dependency — a control from
   the shell, a developer tool from a control, either way.
+- **The core ships no language model client, and no copy of the app guide
+  as a class** (2026-11-28, maintainer decision). From 1.150.0 to 1.151.0
+  `src/02` carried `z2ui5_if_ui5_llm`, `z2ui5_cx_ui5_llm` and
+  `z2ui5_cl_ui5_llm` (`create_claude( )`, `create_openai( )`,
+  `create_local( )`, `guide( )`), with the providers and the generated
+  `z2ui5_cl_ui5_llm_guide` in `src/01/05`: nine objects, about 240 KB, and
+  nothing in the framework called one of them. The ecosystem had the same
+  thing twice more - the agent addon's `z2ui5_if_agent_llm` /
+  `z2ui5_cl_agent_llm` (settings, audit, structured output) and the provider
+  classes of samples-stack's package 10 - so the core's copy was the third
+  client and the one with the least around it. An app that calls a model
+  uses [abap2UI5-addons/abap-agent-runtime](https://github.com/abap2UI5-addons/abap-agent-runtime).
+  The guide stays what it was before 1.150.0: `docs/agents/building-apps.md`,
+  the `build-an-app` skill and the MCP server's `app_guide`. Removed without
+  a deprecation release, which the maintainer accepted for this one.
+  `z2ui5_cl_ui5_util_http=>client_request( )` stays - `client_call( )` wraps
+  it, and abap2UI5-addons/http-connector calls that.
 - **An app implements `z2ui5_if_app` — there is deliberately NO app base
   class, and the dispatcher boilerplate is accepted.** Every app hand-writes
   the same `main( )` lifecycle branching (`check_on_init` / `check_on_event`
@@ -125,7 +179,8 @@ The following items may look like gaps but are intentional design choices:
   observed against real usage first; the design comes later. Until then the
   generic `follow_up_action` — as a statement to schedule an action, written
   where its result is consumed to wire one — remains the only API (its
-  obsolete second name for the wired half is `_event_client`); do not
+  obsolete second name for the wired half, `_event_client`, was removed
+  on 2026-11-28); do not
   re-introduce per-method wrappers on `z2ui5_if_client`. The reverted
   implementation (interface docs, delegations, byte-identity tests) is
   preserved in git history (`f1a1813`, reverted by `208b7ec`) and in the
@@ -225,10 +280,12 @@ ship thirty thousand lines of frozen code stops paying for them in every
 downport, transpile and lint. Each file is named in `MOVED_OUT` of
 `.github/scripts/frozen-paths-gate.mjs`.
 
-One thing did **not** move, and it is deliberate: **the `FROZEN-ONLY`
-symbols of `z2ui5_cl_ui5_util_context` stay.** The moved classes call them
-and are compiled against a release of this repository. They go when the
-extension stops calling them - which means a change over there first.
+One thing did not move with them: the `FROZEN-ONLY` symbols of
+`z2ui5_cl_ui5_util_context`, which the moved classes called. **They were
+removed on 2026-11-28** (22 symbols, their tests and three helpers only they
+used), after the extension redirected its calls to `z2ui5_cl_util`, which
+holds the original of each. An extension from before that change does not
+compile against a core from after it - update both.
 
 One object moved nowhere: **`z2ui5_cl_http_handler` was deleted.** It was
 an empty subclass of `z2ui5_cl_ui5_http_handler` that kept the former name
@@ -343,7 +400,7 @@ What each class under `src/00/03` is, and the one addition the vendored HTTP cla
 | Class | Status |
 |---|---|
 | `src/00/03/z2ui5_cl_ui5_util_context` | Vendored from `zabaputil_cl_util_context`, trimmed to the methods used here. **The one class to use and to extend** |
-| `src/00/03/z2ui5_cl_ui5_util_http` | Vendored from `zabaputil_cl_util_http` — leave it alone unless a fix or a caller genuinely needs it. The one addition so far is the raw query (`get_query`, the `query` of `get_req_info` and `client_call`) for the two connector addons, which read and forward their requests through this class (maintainer decision 2026-09-30); the second is `client_request` - header fields, a timeout and the ABAP Cloud client (`CL_WEB_HTTP_CLIENT_MANAGER`, by name) - for the language model providers in `src/01/05`, which `client_call` now wraps (2026-10-15). The sync carries both back to abap-util |
+| `src/00/03/z2ui5_cl_ui5_util_http` | Vendored from `zabaputil_cl_util_http` — leave it alone unless a fix or a caller genuinely needs it. The one addition so far is the raw query (`get_query`, the `query` of `get_req_info` and `client_call`) for the two connector addons, which read and forward their requests through this class (maintainer decision 2026-09-30); the second is `client_request` - header fields, a timeout and the ABAP Cloud client (`CL_WEB_HTTP_CLIENT_MANAGER`, by name) - which `client_call` wraps (2026-10-15; added for the language model providers, which left the core on 2026-11-28). The sync carries both back to abap-util |
 | `src/00/03/z2ui5_cx_ui5_util_error` | Vendored from `zabaputil_cx_util_error` (until 2026-11 `zabaputil_cx_error`; abap-util merged its two exception classes under this name), copied as-is — same |
 | `src/00/03/z2ui5_cl_ui5_util_json_fl` | Framework-owned, no abap-util master |
 | `z2ui5_cl_util*`, `z2ui5_cx_util_error`, `z2ui5_t_91` | **Moved out** (formerly `src/99/01`; to abap2UI5-ext on 2026-11-02) - they ship from [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext) (2026-11-17 to 2026-11-25 from abap2UI5/frontend, now retired), which a system still using them installs next to abap2UI5. Superseded by the classes above |

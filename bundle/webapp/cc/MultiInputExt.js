@@ -5,8 +5,9 @@ sap.ui.define(
     "z2ui5/core/Lib",
     "z2ui5/core/ViewSlots",
     "z2ui5/core/Env",
+    "z2ui5/cc/lib",
   ],
-  (Control, Token, Lib, ViewSlots, Env) => {
+  (Control, Token, Lib, ViewSlots, Env, CcLib) => {
     "use strict";
 
     // A Token from RAW text - a cell's or an item's getText( ). Handed over
@@ -105,7 +106,11 @@ sap.ui.define(
       },
 
       init() {
-        this._unhook = Lib.hookCallback(this, "onAfterRendering", "setControl");
+        this._unhook = CcLib.hookCallback(
+          this,
+          "onAfterRendering",
+          "setControl",
+        );
       },
       exit() {
         this._unhook();
@@ -130,7 +135,7 @@ sap.ui.define(
       },
 
       onTokenUpdate(oEvent) {
-        Lib.applyTokenUpdate(this, oEvent);
+        CcLib.applyTokenUpdate(this, oEvent);
         this.fireChange();
       },
       renderer: Lib.EMPTY_RENDERER,
@@ -176,7 +181,7 @@ sap.ui.define(
           this,
           this.getProperty("MultiInputId"),
         );
-        if (!Lib.claimOnce(this, input)) return;
+        if (!CcLib.claimOnce(this, input)) return;
         try {
           // the bound handlers are kept for exit( )'s detach - see _detach
           this._target = input;

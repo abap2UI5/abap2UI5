@@ -289,7 +289,7 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " the resolved request object is cached per instance - a wrapper
     " always serves exactly one request, so swapping the server's
-    " request object afterwards has no effect anymore
+    " request object afterwards has no effect on it
     mo_server->request = NEW #( ).
     mo_server->request->mv_cdata = `second`.
 

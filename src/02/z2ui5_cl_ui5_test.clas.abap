@@ -44,9 +44,12 @@
 "!
 "! FOR TESTING: usable from test classes only, it never ships into a
 "! production call path. Not covered: what only the browser does - a
-"! frontend event (_event_client), a popup closed in the browser alone,
-"! rendering. Those need the browser, or the abap2UI5 linter's render check.
-CLASS z2ui5_cl_ui5_test DEFINITION PUBLIC FINAL CREATE PRIVATE FOR TESTING.
+"! wired frontend event (follow_up_action( ) in a view attribute), a popup
+"! closed in the browser alone, rendering. Those need the browser, or the
+"! abap2UI5 linter's render check.
+CLASS z2ui5_cl_ui5_test DEFINITION PUBLIC
+  INHERITING FROM z2ui5_cl_ui5_headless
+  CREATE PRIVATE FOR TESTING.
 
   PUBLIC SECTION.
 
@@ -214,8 +217,6 @@ CLASS z2ui5_cl_ui5_test DEFINITION PUBLIC FINAL CREATE PRIVATE FOR TESTING.
         VALUE(result) TYPE string.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
-
     TYPES:
       BEGIN OF ty_s_slot,
         slot TYPE string,
@@ -229,9 +230,6 @@ CLASS z2ui5_cl_ui5_test DEFINITION PUBLIC FINAL CREATE PRIVATE FOR TESTING.
 
     " the drafts of this test (the local lcl_store)
     DATA mi_store       TYPE REF TO z2ui5_if_ui5_draft_store.
-    " the handler of a stateful session - kept across requests like
-    " z2ui5_cl_ui5_http_handler keeps it, unbound for a stateless app
-    DATA mo_handler     TYPE REF TO z2ui5_cl_ui5_handler.
     DATA mv_id          TYPE string.
     DATA mv_response    TYPE string.
     DATA mv_model       TYPE string.
@@ -274,25 +272,25 @@ CLASS z2ui5_cl_ui5_test DEFINITION PUBLIC FINAL CREATE PRIVATE FOR TESTING.
 
     METHODS request_delta
       IMPORTING
-        ii_request TYPE REF TO z2ui5_if_ajson
+        ii_request TYPE REF TO z2ui5_if_ui5_ajs
       RAISING
-        z2ui5_cx_ajson_error.
+        z2ui5_cx_ui5_ajs_error.
 
     METHODS response_read
       IMPORTING
         iv_body TYPE string
       RAISING
-        z2ui5_cx_ajson_error.
+        z2ui5_cx_ui5_ajs_error.
 
     METHODS response_views
       IMPORTING
-        ii_json TYPE REF TO z2ui5_if_ajson.
+        ii_json TYPE REF TO z2ui5_if_ui5_ajs.
 
     METHODS response_actions
       IMPORTING
-        ii_json TYPE REF TO z2ui5_if_ajson
+        ii_json TYPE REF TO z2ui5_if_ui5_ajs
       RAISING
-        z2ui5_cx_ajson_error.
+        z2ui5_cx_ui5_ajs_error.
 
     METHODS timer_read.
 
@@ -312,13 +310,13 @@ CLASS z2ui5_cl_ui5_test DEFINITION PUBLIC FINAL CREATE PRIVATE FOR TESTING.
 
     CLASS-METHODS node_text
       IMPORTING
-        ii_json       TYPE REF TO z2ui5_if_ajson
+        ii_json       TYPE REF TO z2ui5_if_ui5_ajs
         iv_path       TYPE string
       RETURNING
         VALUE(result) TYPE string
       RAISING
-        z2ui5_cx_ajson_error.
-
+        z2ui5_cx_ui5_ajs_error.
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -395,7 +393,7 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     ENDIF.
 
     TRY.
-        DATA(li_model) = CAST z2ui5_if_ajson( z2ui5_cl_ajson=>parse( COND string( WHEN mv_model IS INITIAL
+        DATA(li_model) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>parse( COND string( WHEN mv_model IS INITIAL
                                                                                   THEN `{}`
                                                                                   ELSE mv_model ) ) ).
         li_model->set( iv_path         = path_to_json( lv_path )
@@ -417,7 +415,7 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
   METHOD request_page.
 
     TRY.
-        DATA(li_request) = CAST z2ui5_if_ajson( z2ui5_cl_ajson=>create_empty( ) ).
+        DATA(li_request) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>create_empty( ) ).
         li_request->set( iv_path = `/value/S_FRONT/ORIGIN`
                          iv_val  = c_origin ).
         li_request->set( iv_path = `/value/S_FRONT/PATHNAME`
@@ -439,7 +437,7 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
   METHOD request_event.
 
     TRY.
-        DATA(li_request) = CAST z2ui5_if_ajson( z2ui5_cl_ajson=>create_empty( ) ).
+        DATA(li_request) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>create_empty( ) ).
         li_request->set( iv_path = `/value/S_FRONT/ID`
                          iv_val  = mv_id ).
         li_request->set( iv_path = `/value/S_FRONT/EVENT`
@@ -474,7 +472,7 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     IF mt_edit IS INITIAL OR mv_model IS INITIAL.
       RETURN.
     ENDIF.
-    DATA(li_model) = CAST z2ui5_if_ajson( z2ui5_cl_ajson=>parse( mv_model ) ).
+    DATA(li_model) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>parse( mv_model ) ).
     DATA lt_whole TYPE string_table.
 
     LOOP AT mt_edit INTO DATA(lv_path).
@@ -513,39 +511,19 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     TRY.
         DATA(lv_count) = mi_store->count_entries_total( ).
 
-        " a stateful session answers from the handler it kept, exactly as
-        " z2ui5_cl_ui5_http_handler=>_http_post does
-        DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-        IF mo_handler IS BOUND.
-          lo_handler = mo_handler.
-          lo_handler->mv_request_json = iv_request.
-        ELSE.
-          lo_handler = NEW #( iv_request ).
-          " a stateless request starts in a new internal session: no
-          " container of an earlier roundtrip is buffered there, the app
-          " comes back from the draft store
-          z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
-        ENDIF.
-        lo_handler->mv_session_sticky = xsdbool( mo_handler IS BOUND ).
-        lo_handler->mo_app_start = io_app.
+        " the request through the released roundtrip this class inherits -
+        " it keeps a stateful app's handler and starts io_app
+        DATA(lv_body) = request( body = iv_request
+                                 app  = io_app ).
 
-        DATA(ls_result) = lo_handler->main( ).
-        CLEAR lo_handler->mo_app_start.
-
-        mi_app = CAST #( lo_handler->mo_action->mo_app->mo_app ).
+        mi_app = get_app( ).
         " the navigation first: it ends the timer the response of the app
         " navigated to may arm again
-        roundtrip_nav( io_handler = lo_handler
+        roundtrip_nav( io_handler = mo_last
                        iv_count   = lv_count ).
-        response_read( ls_result-body ).
+        response_read( lv_body ).
 
-        IF lo_handler->mo_action->mo_app->mv_check_sticky = abap_true.
-          mo_handler = lo_handler.
-        ELSE.
-          CLEAR mo_handler.
-        ENDIF.
-
-      CATCH z2ui5_cx_ajson_error INTO DATA(lx_json).
+      CATCH z2ui5_cx_ui5_ajs_error INTO DATA(lx_json).
         z2ui5_cl_ui5_srv_draft=>set_instance( li_store_before ).
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING val = lx_json.
@@ -585,7 +563,7 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
 
   METHOD response_read.
 
-    DATA(li_json) = CAST z2ui5_if_ajson( z2ui5_cl_ajson=>parse( iv_body ) ).
+    DATA(li_json) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>parse( iv_body ) ).
     mv_response = iv_body.
     mv_id = li_json->get_string( `/S_FRONT/ID` ).
 
@@ -678,7 +656,7 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
   METHOD node_text.
 
     DATA(lv_type) = ii_json->get_node_type( iv_path ).
-    IF lv_type = z2ui5_if_ajson_types=>node_type-object OR lv_type = z2ui5_if_ajson_types=>node_type-array.
+    IF lv_type = z2ui5_if_ui5_ajs_types=>node_type-object OR lv_type = z2ui5_if_ui5_ajs_types=>node_type-array.
       result = ii_json->slice( iv_path )->stringify( ).
     ELSE.
       result = ii_json->get_string( iv_path ).
@@ -762,7 +740,7 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     ENDIF.
 
     TRY.
-        DATA(li_model) = CAST z2ui5_if_ajson( z2ui5_cl_ajson=>parse( mv_model ) ).
+        DATA(li_model) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>parse( mv_model ) ).
         DATA(lv_path) = path_to_json( CONV #( path ) ).
         IF li_model->exists( lv_path ) = abap_true.
           result = node_text( ii_json = li_model
@@ -806,7 +784,7 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
       DATA(lv_opt) = VALUE string( lt_arg[ 3 ] OPTIONAL ).
       IF lv_opt IS NOT INITIAL AND lv_opt(1) = `{`.
         TRY.
-            ls_message-title = z2ui5_cl_ajson=>parse( lv_opt )->z2ui5_if_ajson~get_string( `/title` ).
+            ls_message-title = z2ui5_cl_ui5_ajs=>parse( lv_opt )->z2ui5_if_ui5_ajs~get_string( `/title` ).
           CATCH cx_root ##NO_HANDLER.
         ENDTRY.
       ENDIF.

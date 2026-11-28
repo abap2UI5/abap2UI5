@@ -51,10 +51,14 @@
       // itab[ KEY primary_key COMPONENTS ... ] is downported to an invalid
       // "WITH KEY KEY primary_key". The main sources only - their test
       // classes are linted like everything else. A file listed here is
-      // exempt from every statement below, so the list stays these four
+      // exempt from every statement below, so the list stays these seven
+      // (the model service is one class split in four)
       "exclude": [
         "/src/00/03/z2ui5_cl_ui5_util_context\\.clas\\.abap$",
         "/src/01/02/z2ui5_cl_ui5_srv_model\\.clas\\.abap$",
+        "/src/01/02/z2ui5_cl_ui5_srv_model_out\\.clas\\.abap$",
+        "/src/01/02/z2ui5_cl_ui5_srv_model_in\\.clas\\.abap$",
+        "/src/01/02/z2ui5_cl_ui5_srv_model_db\\.clas\\.abap$",
         "/src/01/02/z2ui5_cl_ui5_app_cont\\.clas\\.abap$",
         "/src/01/02/z2ui5_cl_ui5_srv_bind\\.clas\\.abap$"
       ],

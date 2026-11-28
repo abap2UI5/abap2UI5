@@ -13,14 +13,14 @@ CLASS z2ui5_cl_ui5_user_exit DEFINITION PUBLIC.
     "! Ends the request init_context( ) opened: what the exit answered for
     "! it is forgotten, and until the next init_context( ) every
     "! config_http_post( ) asks the exit again. The context itself stays -
-    "! as before, an exit asked outside a request sees the last one.
+    "! an exit asked outside a request sees the last one.
     CLASS-METHODS close_context.
 
     "! The exit's POST config - set_config_http_post of the installed exit,
     "! asked ONCE per request. A roundtrip reads it in several places (the
     "! CSRF gate, the monitor switch, the draft cleanup of a first start,
-    "! the error response), and each of them used to call the exit - customer
-    "! code - again for the same answer. Inside a request (init_context( )
+    "! the error response), and each of them would otherwise call the exit -
+    "! customer code - again for the same answer. Inside a request (init_context( )
     "! to close_context( )) the first answer is kept and handed to the
     "! others. Per REQUEST, never longer: a stateful session keeps this
     "! class's statics across requests, and a switch the exit flips
@@ -96,7 +96,6 @@ CLASS z2ui5_cl_ui5_user_exit DEFINITION PUBLIC.
       RETURNING
         VALUE(result) TYPE string.
 
-  PRIVATE SECTION.
     " the default CSP meta tag, assembled once per roll area. With a
     " customer exit installed set_config_http_get runs on EVERY request -
     " z2ui5_cl_ui5_http_handler=>set_response reads the exit's security
@@ -133,6 +132,7 @@ CLASS z2ui5_cl_ui5_user_exit DEFINITION PUBLIC.
     CLASS-METHODS exit_instantiate
       IMPORTING
         iv_class_name TYPE string.
+  PRIVATE SECTION.
 ENDCLASS.
 
 
@@ -141,10 +141,10 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
   METHOD get_instance.
 
     " latched only together with an ANSWERED lookup: a raised lookup leaves
-    " gv_exit_class_known unset (see below), and the early return used to
-    " ask for the instance alone - so the repository was never asked again
-    " and the rest of a sticky session ran on the shipped defaults after
-    " all, the installed exit's settings lost
+    " gv_exit_class_known unset (see below), and an early return on the
+    " instance alone would never ask the repository again - the rest of a
+    " sticky session would run on the shipped defaults after all, the
+    " installed exit's settings lost
     IF gi_me IS BOUND AND gv_exit_class_known = abap_true.
       result = gi_me.
       RETURN.
@@ -240,12 +240,11 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     " the shipped defaults. A class it DID name is a different matter: the
     " installation configured an exit. When that class cannot be
     " instantiated (a constructor that raises, an abstract or CREATE
-    " PRIVATE class, a class left inactive by a transport), the failure
-    " used to be swallowed here, and every request ran on the shipped
-    " defaults - error details visible, the public CDN bootstrap, the
-    " default CSP, forwarded-host trust, none of the exit's headers - with
-    " no log and no error page, while the start page still named the exit
-    " as installed. A hardening control that fails open silently is the
+    " PRIVATE class, a class left inactive by a transport), swallowing the
+    " failure here would run every request on the shipped defaults - error
+    " details visible, the public CDN bootstrap, the default CSP,
+    " forwarded-host trust, none of the exit's headers - with no log and no
+    " error page, while the start page still names the exit as installed. A hardening control that fails open silently is the
     " one thing it must not do, so it fails closed: the cause is chained
     " into the framework's exception, the handler's outer TRY turns it into
     " a visible 500 on the first request (_error_response tolerates a
@@ -284,14 +283,12 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
   METHOD exit_class_lookup.
 
     " the interface is Z2UI5_IF_UI5_EXIT - the class around it is the user
-    " exit, the interface is not. #2564 renamed z2ui5_cl_exit to
-    " z2ui5_cl_ui5_user_exit and carried the rename into what was a literal
-    " here, which left the lookup asking for an interface that does not
-    " exist: no class implements it, so every user exit in every system
-    " silently stopped being found. A literal is not a reference the
-    " compiler checks, and a namespace rename (abaplint --rename) does not
-    " rewrite it either - a renamed installation looked up the ORIGINAL
-    " names and found no exit. So every name here comes from a typed,
+    " exit, the interface is not. A literal is not a reference the compiler
+    " checks: a class rename carried into a literal here leaves the lookup
+    " asking for an interface that does not exist, and no user exit in any
+    " system is found, silently (#2564). A namespace rename (abaplint
+    " --rename) does not rewrite a literal either - a renamed installation
+    " would look up the ORIGINAL names and find no exit. So every name here comes from a typed,
     " unbound reference (rtti_get_ref_type_name), which both the compiler
     " and the rename see; .github/scripts/rename-literal-gate.mjs keeps it so
     DATA li_exit    TYPE REF TO z2ui5_if_ui5_exit.
@@ -304,11 +301,7 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     DATA(exit_classes) = z2ui5_cl_ui5_util_context=>rtti_get_classes_impl_intf( lv_intf ).
     DELETE exit_classes WHERE classname = lv_shipped.
 
-    " One interface, one lookup. Until 2026-11-17 the superseded name
-    " Z2UI5_IF_EXIT was looked up as well when this one named nothing; the
-    " interface is deleted, and a class that still implements it no longer
-    " compiles - it implements Z2UI5_IF_UI5_EXIT instead, the same two
-    " methods and types.
+    " One interface, one lookup - there is no fallback name.
 
     " only one user exit can be active, so the pick must not depend on the
     " order the class lookup happens to return (SEOCLASS select order on
@@ -342,9 +335,8 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
 
     IF gv_csp_default IS INITIAL.
       " The UI5 CDN hosts a default installation may bootstrap from or fall
-      " back to. Deliberately ONLY these: general-purpose CDNs (jsdelivr,
-      " cdnjs) used to ride along although nothing the framework ships loads
-      " from them, and every allowed script host is a host whose compromise is
+      " back to. Deliberately ONLY these: no general-purpose CDN (jsdelivr,
+      " cdnjs) - nothing the framework ships loads from them, and every allowed script host is a host whose compromise is
       " script execution in an authenticated SAP session. An exit that needs
       " another host adds it - to the one directive that needs it.
       DATA(lv_ui5_hosts) =
@@ -399,8 +391,8 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
         |style-src 'self' 'unsafe-inline' { lv_ui5_hosts }; | &&
         " img-src and media-src are EXPLICIT too, with what default-src
         " carries for them ('self', data:, blob:, the UI5 hosts - the two
-        " legacy `schemas` tokens were never reviewed for images and stay
-        " where they are): they are the directives the favicon
+        " `schemas` tokens are not reviewed for images and stay in
+        " default-src only): they are the directives the favicon
         " (cs_event-set_favicon) and the audio source (cs_event-play_audio)
         " are checked against, so an exit that needs a cross-origin icon or
         " sound host adds it HERE, to the one directive that needs it, and
@@ -426,7 +418,7 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     ENDIF.
     cs_config-content_security_policy = gv_csp_default.
 
-    " NO cache-control/Pragma/Expires here any more: the cache policy is
+    " NO cache-control/Pragma/Expires here: the cache policy is
     " per verb and set by z2ui5_cl_ui5_http_handler=>set_response (the GET
     " shell revalidates via ETag/304, everything else stays no-store). An
     " exit that adds its own cache-control entry to this table still wins -
@@ -439,8 +431,8 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     " the plain-HTTP on-premise system - the majority of them - the browser
     " drops it and logs a red console error on EVERY app start ("The
     " Cross-Origin-Opener-Policy header has been ignored, because the URL's
-    " origin was untrustworthy"), so the framework was producing a console
-    " error out of the box for a header that did nothing there. Sending it
+    " origin was untrustworthy"), so the framework would produce a console
+    " error out of the box for a header that does nothing there. Sending it
     " only over TLS is not something this code can decide: the request side
     " hands out the path, the parameters and the Host, never whether TLS
     " terminated in front of the ICF node (X-Forwarded-Proto only exists

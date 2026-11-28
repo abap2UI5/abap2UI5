@@ -52,7 +52,7 @@ for (const [prefix, known] of Object.entries(constants)) {
 // said so.
 //
 // A method is either named in the guide or recorded here with the reason it is
-// not. Same shape as agents-commands-gate's declared omissions - the point is
+// not. The point is
 // that leaving a method out becomes a decision somebody wrote down, instead of
 // the default.
 const UNDOCUMENTED = new Map([

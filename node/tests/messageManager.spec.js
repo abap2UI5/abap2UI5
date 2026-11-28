@@ -79,6 +79,8 @@ function load({ context = true } = {}) {
       "sap/ui/core/Control": controlStub(),
       "sap/ui/core/message/Message": Message,
       "z2ui5/core/Lib": Lib,
+      // the stub carries the controls' helpers too (cc/lib)
+      "z2ui5/cc/lib": Lib,
       // the stub carries the Env probes this module uses as well
       "z2ui5/core/Env": { ...Lib, ...classEnv },
       "z2ui5/core/ViewSlots": ViewSlots,

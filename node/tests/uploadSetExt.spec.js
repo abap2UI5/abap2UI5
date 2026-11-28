@@ -6,7 +6,7 @@ const { loadLib, classEnv } = require("./loadLibModule");
 // cc/UploadSetExt.js: invisible companion of a sap.m.upload.UploadSet that
 // reads every added file as a base64 data URL into bindable properties.
 // Under test: the register/claim lifecycle (attach exactly once via the real
-// Lib.claimOnce, unregister on exit), the file read plumbing, and the
+// CcLib.claimOnce, unregister on exit), the file read plumbing, and the
 // "log, never throw" guard around the attach calls.
 function makeFileReaderStub() {
   const readers = [];
@@ -33,7 +33,7 @@ function makeFileReaderStub() {
 
 function load({ uploadSet } = {}) {
   const { readers, FakeFileReader } = makeFileReaderStub();
-  // The real Lib: registerCallback/claimOnce/readFileAsDataURL are the
+  // The real Lib and cc/lib: registerCallback/claimOnce/readFileAsDataURL are the
   // shipped ones; the shared state object is observable via the `state` loadLib returns.
   const { Lib, state } = loadLib({ FileReader: FakeFileReader });
   const errors = [];
@@ -53,7 +53,7 @@ function load({ uploadSet } = {}) {
 
   function makeInstance() {
     const inst = Object.create(UploadSetExtDef);
-    // the read queue is created on the first file (Lib.readFilesInTurn), so
+    // the read queue is created on the first file (CcLib.readFilesInTurn), so
     // there is nothing for the tests to set up by hand any more
     inst._props = {
       uploadSetId: "upSet",
@@ -77,11 +77,6 @@ function load({ uploadSet } = {}) {
 
   return { makeInstance, readers, errors, state };
 }
-
-// Lib.logError is captured by the module factory, so replacing the export
-// after the fact does not intercept the calls the shipped helpers make - the
-// real log is the shared state's `errors` array.
-const loggedMessages = (state) => (state.errors || []).map((e) => e.message);
 
 // An UploadSet stub recording the attached handlers.
 function uploadSetStub() {
@@ -299,12 +294,12 @@ test("a removed item without a name reports the empty string", () => {
   expect(inst.removes).toBe(1);
 });
 
-// The queue is Lib.readFilesInTurn now (cc/FileUploader uses the same one).
+// The queue is CcLib.readFilesInTurn now (cc/FileUploader uses the same one).
 // A read that fails used to leave the `_reading` flag raised for good: every
 // file added afterwards was queued and never read, and only rebuilding the
 // view got the control going again.
 test("a file the reader cannot read does not stall the ones behind it", () => {
-  const { makeInstance, readers, state } = load();
+  const { makeInstance, readers, state, errors } = load();
   const inst = makeInstance();
   const files = [
     { name: "locked.pdf", type: "application/pdf", size: 1 },
@@ -320,7 +315,7 @@ test("a file the reader cannot read does not stall the ones behind it", () => {
 
   readers[0].fail();
   expect(inst.changes).toBe(0);
-  expect(loggedMessages(state)).toEqual(["UploadSetExt: FileReader failed"]);
+  expect(errors).toEqual(["UploadSetExt: FileReader failed"]);
   // no roundtrip was started, so the next file follows straight away
   expect(readers).toHaveLength(2);
   readers[1].finish();
@@ -329,7 +324,7 @@ test("a file the reader cannot read does not stall the ones behind it", () => {
 });
 
 test("a file added after a failed read is still read", () => {
-  const { makeInstance, readers, state } = load();
+  const { makeInstance, readers, errors } = load();
   const inst = makeInstance();
 
   inst.onItemAdded(
@@ -341,7 +336,7 @@ test("a file added after a failed read is still read", () => {
 
   expect(inst._props.fileName).toBe("later.pdf");
   expect(inst.changes).toBe(1);
-  expect(loggedMessages(state)).toEqual(["UploadSetExt: FileReader failed"]);
+  expect(errors).toEqual(["UploadSetExt: FileReader failed"]);
 });
 
 // exit() drops what is left of the selection and stops waiting for the

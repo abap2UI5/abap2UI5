@@ -10,7 +10,6 @@
 * =====================================================================
 CLASS z2ui5_cl_ui5f_page DEFINITION
   PUBLIC
-  FINAL
   CREATE PUBLIC .
 
   PUBLIC SECTION.
@@ -20,12 +19,12 @@ CLASS z2ui5_cl_ui5f_page DEFINITION
         VALUE(result) TYPE string.
 
   PROTECTED SECTION.
-  PRIVATE SECTION.
 
     CLASS-METHODS part_01
       RETURNING
         VALUE(result) TYPE string.
 
+  PRIVATE SECTION.
 ENDCLASS.
 
 

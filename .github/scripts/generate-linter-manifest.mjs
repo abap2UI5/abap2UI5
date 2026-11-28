@@ -326,7 +326,7 @@ export function buildManifest(root = ROOT) {
     clipboardCallbacks: exists(CLIPBOARD) ? moduleExports(read(CLIPBOARD)) : [],
     messageBoxTypes: boxTypes(read(BOX_TYPES)),
     clientEvents: clientEvents(read(CLIENT_INTF)),
-    companionControls: Object.fromEntries(filesIn(CC_DIR, /^\w+\.js$/).map((n) => [n.replace(/\.js$/, ""), companionControl(read(`${CC_DIR}/${n}`))])),
+    companionControls: Object.fromEntries(filesIn(CC_DIR, /^[A-Z]\w*\.js$/).map((n) => [n.replace(/\.js$/, ""), companionControl(read(`${CC_DIR}/${n}`))])),
     frozenBuilderHelpers: exists(XML_VIEW_CC) ? frozenBuilderHelpers(read(XML_VIEW_CC)) : null,
     builderStatics: builderStatics(read(VIEW_BUILDER)),
     objects: objectsByPackage(root),

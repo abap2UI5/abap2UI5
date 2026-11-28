@@ -11,10 +11,6 @@
 "! asked again, and a reader outside an HTTP request asks every time. So
 "! neither is promised to run exactly once, and both must be cheap and
 "! idempotent - read configuration, do not write state.
-"!
-"! The one exit interface. Its former name z2ui5_if_exit, with the same two
-"! methods and types, was deleted on 2026-11-17: an exit class written against
-"! it implements this interface instead.
 INTERFACE z2ui5_if_ui5_exit
   PUBLIC.
 
@@ -127,8 +123,7 @@ INTERFACE z2ui5_if_ui5_exit
       " to 50. Never deleted: the drafts of the app stack (Back, popups),
       " the draft of an app state link and of a route restore. An app whose
       " app state hash is active (app_state_set_active) is not pruned - its
-      " URL names every draft. To keep every draft (the behaviour before
-      " 2026-11):
+      " URL names every draft. To keep every draft:
       "   cs_config-draft_keep_per_chain = 0.
       draft_keep_per_chain       TYPE i,
     END OF ty_s_http_config_post.

@@ -42,27 +42,30 @@ function load({
     ? contextStub(ctx)
     : { ...contextStub(ctx), of: () => null };
 
+  const Lib = {
+    logError: (m, e) => errors.push([m, e]),
+    renderInvisibleSpan: () => {},
+    registerCallback: (name, fn) => {
+      (callbacks[name] ??= []).push(fn);
+    },
+    unregisterCallback: (name, fn) => {
+      const list = callbacks[name] ?? [];
+      const at = list.indexOf(fn);
+      if (at !== -1) list.splice(at, 1);
+    },
+    hookCallback(owner, name, method) {
+      const bound = owner[method].bind(owner);
+      this.registerCallback(name, bound);
+      return () => this.unregisterCallback(name, bound);
+    },
+  };
   const { module: TreeDef } = loadModule("cc/Tree.js", {
     deps: {
       "z2ui5/core/Env": classEnv,
       "sap/ui/core/Control": { extend: (_name, def) => def },
-      "z2ui5/core/Lib": {
-        logError: (m, e) => errors.push([m, e]),
-        renderInvisibleSpan: () => {},
-        registerCallback: (name, fn) => {
-          (callbacks[name] ??= []).push(fn);
-        },
-        unregisterCallback: (name, fn) => {
-          const list = callbacks[name] ?? [];
-          const at = list.indexOf(fn);
-          if (at !== -1) list.splice(at, 1);
-        },
-        hookCallback(owner, name, method) {
-          const bound = owner[method].bind(owner);
-          this.registerCallback(name, bound);
-          return () => this.unregisterCallback(name, bound);
-        },
-      },
+      "z2ui5/core/Lib": Lib,
+      // the stub carries the controls' helpers too (cc/lib)
+      "z2ui5/cc/lib": Lib,
       "z2ui5/core/ViewSlots": {
         // the slot the companion sits in; undefined falls back to MAIN
         containingSlotKey: (_ctx, owner) => slotOf(owner),
