@@ -467,7 +467,7 @@ again:
   `sap.ui.define` dependency (`trans2abap.js` refuses it), and no control moves back into the frontend bundle
   because one app needs it at start. Details: `bundle/AGENTS.md`, rule 2.
 - **The community controls (`z2ui5_cci`) are served by this node out of the addon's classes** (`?z2ui5-bundle=cci`,
-  `z2ui5_cl_ui5_http_handler=>_http_get_cci`, a dynamic call of `c_class_cci_bundle`) and loaded by control, and a
+  `z2ui5_cl_ui5_http_handler=>_http_get_cci`, a dynamic call of `_cci_class`, the addon's class under this installation's prefix) and loaded by control, and a
   load that fails falls back to the addon's former BSP - no registry, no interface in `src/02`, and `z2ui5_ccc` stays
   a BSP. Reasoning: `docs/agents/decisions.md`.
 - **No app base class and no lifecycle hooks on `z2ui5_if_app`**; the repeated dispatcher is not duplication.

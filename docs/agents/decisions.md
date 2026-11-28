@@ -58,10 +58,13 @@ The following items may look like gaps but are intentional design choices:
   destination (SAP Build Work Zone) does not reach. The addon generates its
   modules and its third-party libraries into classes now, and the handler
   answers `?z2ui5-bundle=cci&z2ui5-name=<name>` by calling the addon's class
-  dynamically (`c_class_cci_bundle`, `_http_get_cci`): `HASH` first, from
+  dynamically (`_cci_class`, `_http_get_cci`): `HASH` first, from
   constants, for the tag and the 304, `GET` for the text. Decided with it:
   (1) **The core knows one class name and two method names, nothing of the
-  content.** The grammar of a name (a list of controls, or `lib/<file>`) and
+  content.** The class name without its prefix: the handler puts its own in
+  front (`ZMYUI5_`, `/CA2UI5/`), because a namespace rename rewrites
+  references and no literal, and the addon is renamed with the same name as
+  the core. The grammar of a name (a list of controls, or `lib/<file>`) and
   the dependencies between the modules are the addon's; the one thing the
   handler reads off a name is `.css`, for the content type. No registry and no
   interface in `src/02`: a second provider would be a second constant, and

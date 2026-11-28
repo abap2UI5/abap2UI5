@@ -1024,6 +1024,10 @@ CLASS ltcl_test_http_response DEFINITION FINAL
     METHODS test_factory_onprem      FOR TESTING RAISING cx_static_check.
     METHODS test_factory_cloud       FOR TESTING RAISING cx_static_check.
     METHODS test_factory_nothing     FOR TESTING RAISING cx_static_check.
+    " the addon's class carries the prefix of this installation - not a
+    " literal of the full name, which the namespace rename would leave
+    " asking for the original
+    METHODS test_cci_class           FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
 
@@ -2595,6 +2599,13 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
         cl_abap_unit_assert=>assert_char_cp( exp = `*EMPTY_HTTP_HANDLER_CALL_ERROR*`
                                              act = lx->get_text( ) ).
     ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD test_cci_class.
+
+    cl_abap_unit_assert=>assert_equals( exp = `Z2UI5_CL_CCI_BUNDLE`
+                                        act = z2ui5_cl_ui5_http_handler=>_cci_class( ) ).
 
   ENDMETHOD.
 
