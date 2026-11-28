@@ -2,8 +2,8 @@
 // into its bindable properties (longitude, latitude, ...) and fires
 // `finished` so the backend can pick the values up.
 sap.ui.define(
-  ["sap/ui/core/Control", "z2ui5/core/Lib", "z2ui5/core/Env"],
-  (Control, Lib, Env) => {
+  ["sap/ui/core/Control", "z2ui5/core/Lib", "z2ui5/core/Env", "z2ui5/cc/lib"],
+  (Control, Lib, Env, CcLib) => {
     "use strict";
 
     const _GEO_PROPS = [
@@ -158,7 +158,7 @@ sap.ui.define(
         }
       },
 
-      renderer: { apiVersion: 2, render: Lib.renderInvisibleSpan },
+      renderer: { apiVersion: 2, render: CcLib.renderInvisibleSpan },
     });
     return Env.ownClass(Geolocation);
   },

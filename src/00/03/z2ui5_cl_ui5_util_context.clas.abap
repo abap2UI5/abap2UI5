@@ -131,7 +131,8 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         v3         TYPE string,
         v4         TYPE string,
         timestampl TYPE timestampl,
-        t_meta     TYPE ty_t_name_value,
+        " the message came out of a RAP response (%MSG or %FAIL of a row)
+        is_rap     TYPE abap_bool,
       END OF ty_s_msg,
       ty_t_msg TYPE STANDARD TABLE OF ty_s_msg WITH EMPTY KEY.
 
@@ -954,73 +955,11 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         messages    TYPE ty_t_msg
         is_row      TYPE abap_bool.
 
-    CLASS-METHODS msg_get_rap_element
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE string.
-
-    CLASS-METHODS get_comp_str
-      IMPORTING
-        val           TYPE any
-        comp          TYPE clike
-      RETURNING
-        VALUE(result) TYPE string.
-
     CLASS-METHODS check_msg_container
       IMPORTING
         val           TYPE any
       RETURNING
         VALUE(result) TYPE abap_bool.
-
-    CLASS-METHODS scan_flag_prefix
-      IMPORTING
-        val           TYPE any
-        prefix        TYPE clike
-      RETURNING
-        VALUE(result) TYPE string_table.
-
-    CLASS-METHODS msg_get_rap_state_area
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE string.
-
-    CLASS-METHODS msg_get_rap_action
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE string.
-
-    CLASS-METHODS msg_get_rap_pid
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE string.
-
-    CLASS-METHODS msg_get_rap_cid
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE string.
-
-    CLASS-METHODS msg_get_rap_tky
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE string.
-
-    CLASS-METHODS msg_get_rap_flatten
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE string.
-
-    CLASS-METHODS msg_get_rap_meta
-      IMPORTING
-        val           TYPE any
-      RETURNING
-        VALUE(result) TYPE ty_t_name_value.
 
     CLASS-METHODS msg_get_rap_fail_text
       IMPORTING
@@ -2727,8 +2666,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
   METHOD data_get_string.
 
     " the plain assignment is what turns an elementary value into its text
-    " - the same trick get_comp_str( ) uses. A value the runtime refuses to
-    " convert must not be the reason a box does not appear
+    " - a value the runtime refuses to convert must not be the reason a box
+    " does not appear
     TRY.
         " a number through a string template: the assignment puts the sign
         " BEHIND it - -5 came out as `5-`, a packed -12.50 as `12.50-`
@@ -4027,23 +3966,14 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     CLEAR messages.
     is_row = abap_false.
 
-    " the meta block is built LAZILY: msg_get_rap_meta walks the row's
-    " components three times over (element/action/tky scans), and the
-    " common row in a RAP response table carries neither a filled %MSG nor
-    " a %FAIL - building the block up front threw that work away per row
-    DATA lv_meta_built TYPE abap_bool.
-    DATA lt_meta TYPE ty_t_name_value.
-
     ASSIGN COMPONENT `%MSG` OF STRUCTURE val TO FIELD-SYMBOL(<msg>).
     IF sy-subrc = 0.
       is_row = abap_true.
       IF <msg> IS NOT INITIAL.
-        lt_meta = msg_get_rap_meta( val ).
-        lv_meta_built = abap_true.
         TRY.
             DATA(lt_one) = msg_get_t( <msg> ).
             LOOP AT lt_one ASSIGNING FIELD-SYMBOL(<m>).
-              <m>-t_meta = lt_meta.
+              <m>-is_rap = abap_true.
             ENDLOOP.
             INSERT LINES OF lt_one INTO TABLE messages.
           CATCH cx_root ##NO_HANDLER.
@@ -4056,9 +3986,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
       is_row = abap_true.
       ASSIGN COMPONENT `CAUSE` OF STRUCTURE <fail> TO FIELD-SYMBOL(<cause>).
       IF sy-subrc = 0.
-        IF lv_meta_built = abap_false.
-          lt_meta = msg_get_rap_meta( val ).
-        ENDIF.
         " %FAIL-CAUSE is the enumeration IF_ABAP_BEHV=>T_FAIL_CAUSE (base
         " type i). An enumerated value does not convert to i - a plain MOVE
         " is the runtime error UC_OBJECTS_NOT_CONVERTIBLE - so it is read by
@@ -4077,200 +4004,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
         ENDIF.
         INSERT VALUE #( type   = `E`
                         text   = lv_text
-                        t_meta = lt_meta ) INTO TABLE messages.
+                        is_rap = abap_true ) INTO TABLE messages.
       ENDIF.
-    ENDIF.
-
-  ENDMETHOD.
-
-  METHOD msg_get_rap_element.
-
-    DATA(lt_suffix) = scan_flag_prefix( val    = val
-                                        prefix = `%ELEMENT-` ).
-    result = concat_lines_of( table = lt_suffix
-                              sep   = `, ` ).
-
-  ENDMETHOD.
-
-  METHOD get_comp_str.
-
-    " printable first, then the assignment: the component comes out of a
-    " structure this class did not declare, and a table or a nested
-    " structure into a string is a MOVE type conflict, not an exception -
-    " see msg_map, which learnt it the expensive way.
-    " One chained AND and not the nested IFs z2ui5_cl_ui5_handler=>
-    " request_context_info argues for: abaplint's if_in_if refuses the
-    " nesting here (nothing sits between the two tests), and the second
-    " operand is safe on a failed ASSIGN either way - ABAP evaluates a
-    " logical expression left to right and stops once the result is decided
-    ASSIGN COMPONENT comp OF STRUCTURE val TO FIELD-SYMBOL(<comp>).
-    IF sy-subrc = 0 AND rtti_check_printable( <comp> ) = abap_true.
-      result = <comp>.
-    ENDIF.
-
-  ENDMETHOD.
-
-  METHOD scan_flag_prefix.
-
-    DATA(lv_kind) = rtti_get_type_kind( val ).
-    IF lv_kind <> cl_abap_datadescr=>typekind_struct1
-        AND lv_kind <> cl_abap_datadescr=>typekind_struct2.
-      RETURN.
-    ENDIF.
-
-    " a `-` in the prefix is a path, not part of a component name - no
-    " component name can contain one: %ELEMENT-<field> and
-    " %OP-%ACTION-<name> are components of the NESTED structures %ELEMENT
-    " and %OP-%ACTION. Compared against the row's own component names, the
-    " two RAP prefixes never matched, and no message ever carried its
-    " element or action
-    DATA(lv_prefix) = CONV string( prefix ).
-    DATA(lv_off) = find( val = lv_prefix
-                         sub = `-` ).
-    IF lv_off >= 0.
-      ASSIGN COMPONENT lv_prefix(lv_off) OF STRUCTURE val TO FIELD-SYMBOL(<sub>).
-      IF sy-subrc <> 0.
-        RETURN.
-      ENDIF.
-      result = scan_flag_prefix( val    = <sub>
-                                 prefix = substring( val = lv_prefix
-                                                     off = lv_off + 1 ) ).
-      RETURN.
-    ENDIF.
-
-    DATA(lv_len) = strlen( lv_prefix ).
-    DATA(lt_attri) = rtti_get_t_attri_by_any( val ).
-    LOOP AT lt_attri REFERENCE INTO DATA(ls_attri).
-      IF strlen( ls_attri->name ) <= lv_len.
-        CONTINUE.
-      ENDIF.
-      IF NOT ( lv_len = 0 OR ls_attri->name(lv_len) = lv_prefix ).
-        CONTINUE.
-      ENDIF.
-      ASSIGN COMPONENT ls_attri->name OF STRUCTURE val TO FIELD-SYMBOL(<flag>).
-      IF sy-subrc <> 0 OR <flag> IS INITIAL.
-        CONTINUE.
-      ENDIF.
-      INSERT ls_attri->name+lv_len INTO TABLE result.
-    ENDLOOP.
-
-  ENDMETHOD.
-
-  METHOD msg_get_rap_state_area.
-
-    result = get_comp_str( val  = val
-                           comp = `%STATE_AREA` ).
-
-  ENDMETHOD.
-
-  METHOD msg_get_rap_action.
-
-    DATA(lt_suffix) = scan_flag_prefix( val    = val
-                                        prefix = `%OP-%ACTION-` ).
-    result = VALUE #( lt_suffix[ 1 ] OPTIONAL ).
-
-  ENDMETHOD.
-
-  METHOD msg_get_rap_pid.
-
-    result = get_comp_str( val  = val
-                           comp = `%PID` ).
-
-  ENDMETHOD.
-
-  METHOD msg_get_rap_cid.
-
-    result = get_comp_str( val  = val
-                           comp = `%CID` ).
-
-  ENDMETHOD.
-
-  METHOD msg_get_rap_tky.
-
-    ASSIGN COMPONENT `%TKY` OF STRUCTURE val TO FIELD-SYMBOL(<tky>).
-    IF sy-subrc <> 0 OR <tky> IS INITIAL.
-      RETURN.
-    ENDIF.
-    result = msg_get_rap_flatten( <tky> ).
-
-  ENDMETHOD.
-
-  METHOD msg_get_rap_flatten.
-
-    DATA(lv_kind) = rtti_get_type_kind( val ).
-    IF lv_kind <> cl_abap_datadescr=>typekind_struct1
-        AND lv_kind <> cl_abap_datadescr=>typekind_struct2.
-      RETURN.
-    ENDIF.
-
-    DATA(lt_attri) = rtti_get_t_attri_by_any( val ).
-    DATA lt_part TYPE string_table.
-
-    LOOP AT lt_attri REFERENCE INTO DATA(ls_attri).
-      ASSIGN COMPONENT ls_attri->name OF STRUCTURE val TO FIELD-SYMBOL(<comp>).
-      IF sy-subrc <> 0.
-        CONTINUE.
-      ENDIF.
-
-      DATA(lv_sub_kind) = rtti_get_type_kind( <comp> ).
-      IF lv_sub_kind = cl_abap_datadescr=>typekind_struct1
-          OR lv_sub_kind = cl_abap_datadescr=>typekind_struct2.
-        DATA(lv_sub) = msg_get_rap_flatten( <comp> ).
-        IF lv_sub IS NOT INITIAL.
-          INSERT lv_sub INTO TABLE lt_part.
-        ENDIF.
-      ELSEIF <comp> IS NOT INITIAL AND rtti_check_printable( <comp> ) = abap_true.
-        " the printable test does what the TRY around this could not: a
-        " TABLE component into the string below is a MOVE type conflict and
-        " therefore a runtime error, which no CATCH takes (see msg_map). The
-        " TRY stays for the conversions that ARE class-based - a character
-        " value the packed/numeric target refuses
-        TRY.
-            DATA lv_str TYPE string.
-            lv_str = <comp>.
-            INSERT |{ ls_attri->name }={ lv_str }| INTO TABLE lt_part.
-          CATCH cx_root ##NO_HANDLER.
-        ENDTRY.
-      ENDIF.
-    ENDLOOP.
-
-    result = concat_lines_of( table = lt_part
-                              sep   = `, ` ).
-
-  ENDMETHOD.
-
-  METHOD msg_get_rap_meta.
-
-    DATA lv TYPE string.
-
-    lv = msg_get_rap_element( val ).
-    IF lv IS NOT INITIAL.
-      INSERT VALUE #( n = `element` v = lv ) INTO TABLE result.
-    ENDIF.
-
-    lv = msg_get_rap_state_area( val ).
-    IF lv IS NOT INITIAL.
-      INSERT VALUE #( n = `state_area` v = lv ) INTO TABLE result.
-    ENDIF.
-
-    lv = msg_get_rap_action( val ).
-    IF lv IS NOT INITIAL.
-      INSERT VALUE #( n = `action` v = lv ) INTO TABLE result.
-    ENDIF.
-
-    lv = msg_get_rap_pid( val ).
-    IF lv IS NOT INITIAL.
-      INSERT VALUE #( n = `pid` v = lv ) INTO TABLE result.
-    ENDIF.
-
-    lv = msg_get_rap_cid( val ).
-    IF lv IS NOT INITIAL.
-      INSERT VALUE #( n = `cid` v = lv ) INTO TABLE result.
-    ENDIF.
-
-    lv = msg_get_rap_tky( val ).
-    IF lv IS NOT INITIAL.
-      INSERT VALUE #( n = `tky` v = lv ) INTO TABLE result.
     ENDIF.
 
   ENDMETHOD.

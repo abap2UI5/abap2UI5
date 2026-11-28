@@ -1,0 +1,166 @@
+" the drafts of one test, in memory - no row reaches Z2UI5_T_01
+CLASS ltcl_store DEFINITION FINAL FOR TESTING.
+
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_ui5_draft_store.
+
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+    DATA mt_db TYPE STANDARD TABLE OF z2ui5_if_ui5_draft_store=>ty_s_db WITH EMPTY KEY.
+ENDCLASS.
+
+
+CLASS ltcl_store IMPLEMENTATION.
+
+  METHOD z2ui5_if_ui5_draft_store~count_entries.
+    result = lines( mt_db ).
+  ENDMETHOD.
+
+  METHOD z2ui5_if_ui5_draft_store~count_entries_total.
+    result = lines( mt_db ).
+  ENDMETHOD.
+
+  METHOD z2ui5_if_ui5_draft_store~create.
+    INSERT VALUE #( id                = draft-id
+                    id_prev           = draft-id_prev
+                    id_prev_app       = draft-id_prev_app
+                    id_prev_app_stack = draft-id_prev_app_stack
+                    uname             = z2ui5_cl_ui5_util_context=>sy_get( )-uname
+                    data              = model_xml ) INTO TABLE mt_db.
+  ENDMETHOD.
+
+  METHOD z2ui5_if_ui5_draft_store~read_draft.
+    LOOP AT mt_db REFERENCE INTO DATA(lr_db) WHERE id = id. "#EC CI_SORTSEQ
+      result = lr_db->*.
+      RETURN.
+    ENDLOOP.
+    RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+      EXPORTING val = `NO_DRAFT_ENTRY_OF_PREVIOUS_REQUEST_FOUND`.
+  ENDMETHOD.
+
+  METHOD z2ui5_if_ui5_draft_store~read_info.
+    DATA(ls_db) = z2ui5_if_ui5_draft_store~read_draft( id ).
+    result = VALUE #( id                = ls_db-id
+                      id_prev           = ls_db-id_prev
+                      id_prev_app       = ls_db-id_prev_app
+                      id_prev_app_stack = ls_db-id_prev_app_stack ).
+  ENDMETHOD.
+
+  METHOD z2ui5_if_ui5_draft_store~check_exists.
+    LOOP AT mt_db TRANSPORTING NO FIELDS WHERE id = id. "#EC CI_SORTSEQ
+      result = abap_true.
+      RETURN.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD z2ui5_if_ui5_draft_store~cleanup ##NEEDED.
+  ENDMETHOD.
+
+  METHOD z2ui5_if_ui5_draft_store~prune_chain ##NEEDED.
+  ENDMETHOD.
+
+  METHOD z2ui5_if_ui5_draft_store~touch ##NEEDED.
+  ENDMETHOD.
+
+ENDCLASS.
+
+
+CLASS ltcl_test DEFINITION FINAL
+  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+
+  PRIVATE SECTION.
+    DATA mi_store_before TYPE REF TO z2ui5_if_ui5_draft_store.
+
+    METHODS setup.
+    METHODS teardown.
+
+    METHODS test_nothing_yet     FOR TESTING RAISING cx_static_check.
+    METHODS test_start_and_draft FOR TESTING RAISING cx_static_check.
+    METHODS test_event_on_draft  FOR TESTING RAISING cx_static_check.
+
+    " the draft id a response names
+    METHODS id_of
+      IMPORTING
+        iv_response   TYPE string
+      RETURNING
+        VALUE(result) TYPE string
+      RAISING
+        cx_static_check.
+
+ENDCLASS.
+
+
+CLASS ltcl_test IMPLEMENTATION.
+
+  METHOD setup.
+
+    mi_store_before = z2ui5_cl_ui5_srv_draft=>get_instance( ).
+    z2ui5_cl_ui5_srv_draft=>set_instance( NEW ltcl_store( ) ).
+
+  ENDMETHOD.
+
+  METHOD teardown.
+
+    z2ui5_cl_ui5_srv_draft=>set_instance( mi_store_before ).
+
+  ENDMETHOD.
+
+  METHOD id_of.
+
+    result = z2ui5_cl_ui5_ajs=>parse( iv_response )->get_string( `/S_FRONT/ID` ).
+
+  ENDMETHOD.
+
+  METHOD test_nothing_yet.
+
+    " before the first request there is no app, no session and no draft
+    DATA(lo_tab) = NEW z2ui5_cl_ui5_headless( ).
+    cl_abap_unit_assert=>assert_not_bound( lo_tab->get_app( ) ).
+    cl_abap_unit_assert=>assert_false( lo_tab->check_sticky( ) ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_headless=>draft_check( `` ) ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_headless=>draft_check( `NO_SUCH_DRAFT` ) ).
+
+  ENDMETHOD.
+
+  METHOD test_start_and_draft.
+
+    " the first POST of a page - no id - runs the instance it is handed
+    DATA(lo_app) = NEW z2ui5_cl_ui5_app_hi_world( ).
+    DATA(lo_tab) = NEW z2ui5_cl_ui5_headless( ).
+    DATA(lv_response) = lo_tab->request(
+        body = `{"value":{"S_FRONT":{"ORIGIN":"https://localhost","PATHNAME":"/sap/bc/z2ui5"}}}`
+        app  = lo_app ).
+
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_response CS `abap2UI5 - Hello World` )
+                                      msg = lv_response ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_tab->get_app( ) = lo_app ) ).
+    cl_abap_unit_assert=>assert_false( lo_tab->check_sticky( ) ).
+
+    " the draft it saved is what a new tab continues from
+    DATA(lv_id) = id_of( lv_response ).
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_headless=>draft_check( lv_id ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Z2UI5_CL_UI5_APP_HI_WORLD`
+                                        act = z2ui5_cl_ui5_headless=>draft_read( lv_id )-app ).
+
+  ENDMETHOD.
+
+  METHOD test_event_on_draft.
+
+    DATA(lo_tab) = NEW z2ui5_cl_ui5_headless( ).
+    DATA(lv_id) = id_of( lo_tab->request(
+        body = `{"value":{"S_FRONT":{"ORIGIN":"https://localhost","PATHNAME":"/sap/bc/z2ui5"}}}`
+        app  = NEW z2ui5_cl_ui5_app_hi_world( ) ) ).
+
+    " an event of a stateless app restores it from its draft - a new tab
+    " that knows only the id is the same as the one that started it
+    DATA(lv_response) = NEW z2ui5_cl_ui5_headless( )->request(
+        |\{"value":\{"S_FRONT":\{"ID":"{ lv_id }","EVENT":"BUTTON_POST"\},"MODEL":\{"NAME":"Ada"\}\}\}| ).
+
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_response CS `Ada` )
+                                      msg = lv_response ).
+    cl_abap_unit_assert=>assert_differs( exp = lv_id
+                                         act = id_of( lv_response ) ).
+
+  ENDMETHOD.
+
+ENDCLASS.

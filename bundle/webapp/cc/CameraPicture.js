@@ -7,8 +7,9 @@ sap.ui.define(
     "sap/ui/core/HTML",
     "z2ui5/core/Lib",
     "z2ui5/core/Env",
+    "z2ui5/cc/lib",
   ],
-  (Control, Dialog, Button, Text, HTML, Lib, Env) => {
+  (Control, Dialog, Button, Text, HTML, Lib, Env, CcLib) => {
     "use strict";
     // Camera button: opens a dialog with the live camera stream, captures
     // a photo on demand and hands it to the backend as a base64 JPEG in
@@ -114,7 +115,7 @@ sap.ui.define(
         // meanwhile (a push, a timer tick) dropped the photo's event on its
         // busy guard - it waits for that one instead
         this._cancelFire?.();
-        this._cancelFire = Lib.fireWhenIdle(this, () =>
+        this._cancelFire = CcLib.fireWhenIdle(this, () =>
           this.fireOnPhoto({ photo: resultb64 }),
         );
         this._stopCamera();

@@ -614,15 +614,6 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
   ENDMETHOD.
 
 
-  METHOD z2ui5_if_client~_event_client.
-
-    result = mo_srv_event->get_event_client( val   = val
-                                             view  = view
-                                             t_arg = t_arg ).
-
-  ENDMETHOD.
-
-
   METHOD z2ui5_if_client~hash_set.
 
     " same field the cs_event-hash_set branch of follow_up_action writes -

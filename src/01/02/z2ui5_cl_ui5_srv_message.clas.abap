@@ -230,10 +230,10 @@ CLASS z2ui5_cl_ui5_srv_message IMPLEMENTATION.
     "   a T100 key  - class AND number, the pair msg_get_internal asks for
     "                 before it reads a text. The text is named by its key,
     "                 so whoever reads the box can look the message up
-    "   a RAP row   - t_meta is filled by msg_get_rap_row and nowhere else
+    "   a RAP row   - is_rap is set by msg_get_rap_row and nowhere else
     IF msg-id IS NOT INITIAL AND msg-no IS NOT INITIAL.
       result = |Error { to_upper( msg-id ) } { msg-no } (no message text available)|.
-    ELSEIF msg-t_meta IS NOT INITIAL.
+    ELSEIF msg-is_rap = abap_true.
       result = cs_text-error_no_text.
     ENDIF.
 

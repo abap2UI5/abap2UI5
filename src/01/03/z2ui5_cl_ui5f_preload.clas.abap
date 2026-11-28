@@ -16,7 +16,7 @@ CLASS z2ui5_cl_ui5f_preload DEFINITION
     " names the custom controls bundle by its own digest - fixed
     " at generation time. Part of the ETag of
     " the page and of the bundle (z2ui5_cl_ui5_http_get=>_get_etag)
-    CONSTANTS build_hash TYPE string VALUE '2963385f578c74ce'.
+    CONSTANTS build_hash TYPE string VALUE 'e5fb6795fedf11a0'.
 
     " the digest of the script get( ) returns as a CSP hash source, without
     " the quotes around it:
@@ -37,7 +37,7 @@ CLASS z2ui5_cl_ui5f_preload DEFINITION
     " this value as z2ui5-version, which lets a browser keep the answer
     " (z2ui5_cl_ui5_http_get=>_is_bundle_versioned). The ETag of that
     " bundle carries it as well
-    CONSTANTS cc_hash TYPE string VALUE '463a916e8fb00e7f'.
+    CONSTANTS cc_hash TYPE string VALUE 'e08c485329d56ada'.
 
     " the one inline script of the GET page: the page's minimal app (a
     " component with one view) and the embed control that view holds

@@ -7,9 +7,9 @@ const { loadLib, classEnv } = require("./loadLibModule");
 // Upload button; the chosen file is read as a base64 data URL into `value`
 // and handed to the backend via the `upload` event. Under test: the two
 // modes (button vs. direct upload), the pending-file plumbing through the
-// real Lib.readFileAsDataURL, and the destroyed-guard of that read.
+// real CcLib.readFileAsDataURL, and the destroyed-guard of that read.
 
-// FileReader stub for the REAL Lib.readFileAsDataURL: records instances so
+// FileReader stub for the REAL CcLib.readFileAsDataURL: records instances so
 // a spec can finish the read by hand (or never, for the destroy case).
 function makeFileReaderStub() {
   const readers = [];
@@ -408,7 +408,7 @@ test("exit() destroys the owned HBox; before any render it is a no-op", () => {
   makeInstance().exit();
 });
 
-// The sequential read queue is Lib.readFilesInTurn now (cc/UploadSetExt uses
+// The sequential read queue is CcLib.readFilesInTurn now (cc/UploadSetExt uses
 // the same one). Two things it owes the control: a file that cannot be read
 // must not take the rest of the selection down with it, and the selection
 // must be read exactly once.

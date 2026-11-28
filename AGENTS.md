@@ -117,7 +117,7 @@ src/
 │   │         the model's out/in/draft parts (srv_model_out/_in/_db); the GET side of the node (http_get)
 │   ├── 03/   Embedded UI5 frontend — GENERATED from bundle/webapp/, never edit (rule 2)
 │   └── 04/   Shipped apps + default exit (z2ui5_cl_ui5_app_start, _app_hi_world, _user_exit)
-├── 02/   Layer 2: Public API — the whole contract, seven objects (rule 5)
+├── 02/   Layer 2: Public API — the whole contract, eight objects (rule 5)
 └── 03/   The service and the launchpad app — Standard ABAP only
     ├── 01/   ICF node /sap/bc/z2ui5 and its handler z2ui5_cl_ui5_icf_handler
     └── 02/   BSP Z2UI5 — GENERATED from app_source/webapp/, never edit (rule 2)
@@ -131,8 +131,10 @@ src/
   other way round (`cyclic_oo`) - a caller creates the part it needs: `NEW z2ui5_cl_ui5_srv_model_out( model )`.
 - **Layer 2** — `z2ui5_if_app`, `z2ui5_if_client`, `z2ui5_if_ui5_exit`, `z2ui5_if_ui5_monitor`,
   `z2ui5_cl_ui5_http_handler` (a facade: request, CSRF, dispatch, POST and response; what it serves on a GET is
-  `z2ui5_cl_ui5_http_get` in Layer 1), `z2ui5_cl_ui5_view_builder`, and the app test harness `z2ui5_cl_ui5_test` (a global `FOR TESTING` class -
-  test code only; it drives the real handler through `mo_app_start`, its one hook in Layer 1). Recorded symbol for symbol in
+  `z2ui5_cl_ui5_http_get` in Layer 1), `z2ui5_cl_ui5_view_builder`, `z2ui5_cl_ui5_headless` (one POST roundtrip without
+  HTTP - request JSON in, response JSON out, a stateful app kept per instance; what plays the browser in ABAP builds on
+  it: abap2UI5/headless-frontend) and the app test harness `z2ui5_cl_ui5_test` (a global `FOR TESTING` class - test code
+  only - that inherits the roundtrip and starts the app it is handed through `mo_app_start`). Recorded symbol for symbol in
   `.github/api-snapshot.json`. **A type lives on the object that uses it** (`ty_s_get` on `z2ui5_if_client`,
   the HTTP-config types on the exit).
 - **`src/03` — what makes one pull a running installation**, and the one package that is not the same on every

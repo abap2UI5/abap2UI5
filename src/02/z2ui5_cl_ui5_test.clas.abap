@@ -44,9 +44,12 @@
 "!
 "! FOR TESTING: usable from test classes only, it never ships into a
 "! production call path. Not covered: what only the browser does - a
-"! frontend event (_event_client), a popup closed in the browser alone,
-"! rendering. Those need the browser, or the abap2UI5 linter's render check.
-CLASS z2ui5_cl_ui5_test DEFINITION PUBLIC CREATE PRIVATE FOR TESTING.
+"! wired frontend event (follow_up_action( ) in a view attribute), a popup
+"! closed in the browser alone, rendering. Those need the browser, or the
+"! abap2UI5 linter's render check.
+CLASS z2ui5_cl_ui5_test DEFINITION PUBLIC
+  INHERITING FROM z2ui5_cl_ui5_headless
+  CREATE PRIVATE FOR TESTING.
 
   PUBLIC SECTION.
 
@@ -227,9 +230,6 @@ CLASS z2ui5_cl_ui5_test DEFINITION PUBLIC CREATE PRIVATE FOR TESTING.
 
     " the drafts of this test (the local lcl_store)
     DATA mi_store       TYPE REF TO z2ui5_if_ui5_draft_store.
-    " the handler of a stateful session - kept across requests like
-    " z2ui5_cl_ui5_http_handler keeps it, unbound for a stateless app
-    DATA mo_handler     TYPE REF TO z2ui5_cl_ui5_handler.
     DATA mv_id          TYPE string.
     DATA mv_response    TYPE string.
     DATA mv_model       TYPE string.
@@ -511,37 +511,17 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     TRY.
         DATA(lv_count) = mi_store->count_entries_total( ).
 
-        " a stateful session answers from the handler it kept, exactly as
-        " z2ui5_cl_ui5_http_handler=>_http_post does
-        DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-        IF mo_handler IS BOUND.
-          lo_handler = mo_handler.
-          lo_handler->mv_request_json = iv_request.
-        ELSE.
-          lo_handler = NEW #( iv_request ).
-          " a stateless request starts in a new internal session: no
-          " container of an earlier roundtrip is buffered there, the app
-          " comes back from the draft store
-          z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
-        ENDIF.
-        lo_handler->mv_session_sticky = xsdbool( mo_handler IS BOUND ).
-        lo_handler->mo_app_start = io_app.
+        " the request through the released roundtrip this class inherits -
+        " it keeps a stateful app's handler and starts io_app
+        DATA(lv_body) = request( body = iv_request
+                                 app  = io_app ).
 
-        DATA(ls_result) = lo_handler->main( ).
-        CLEAR lo_handler->mo_app_start.
-
-        mi_app = CAST #( lo_handler->mo_action->mo_app->mo_app ).
+        mi_app = get_app( ).
         " the navigation first: it ends the timer the response of the app
         " navigated to may arm again
-        roundtrip_nav( io_handler = lo_handler
+        roundtrip_nav( io_handler = mo_last
                        iv_count   = lv_count ).
-        response_read( ls_result-body ).
-
-        IF lo_handler->mo_action->mo_app->mv_check_sticky = abap_true.
-          mo_handler = lo_handler.
-        ELSE.
-          CLEAR mo_handler.
-        ENDIF.
+        response_read( lv_body ).
 
       CATCH z2ui5_cx_ui5_ajs_error INTO DATA(lx_json).
         z2ui5_cl_ui5_srv_draft=>set_instance( li_store_before ).

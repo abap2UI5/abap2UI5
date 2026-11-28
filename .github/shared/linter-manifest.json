@@ -370,6 +370,7 @@
       "z2ui5_cl_ui5_user_exit"
     ],
     "src/02": [
+      "z2ui5_cl_ui5_headless",
       "z2ui5_cl_ui5_http_handler",
       "z2ui5_cl_ui5_test",
       "z2ui5_cl_ui5_view_builder",

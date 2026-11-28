@@ -677,8 +677,6 @@ CLASS ltcl_rtti DEFINITION FINAL
     METHODS test_html_get_plain FOR TESTING RAISING cx_static_check.
     METHODS test_check_ref_data  FOR TESTING RAISING cx_static_check.
     METHODS test_bound_not_init  FOR TESTING RAISING cx_static_check.
-    METHODS test_scan_flag       FOR TESTING RAISING cx_static_check.
-    METHODS test_scan_flag_nested FOR TESTING RAISING cx_static_check.
     METHODS test_error_attributes FOR TESTING RAISING cx_static_check.
     METHODS test_error_unbound    FOR TESTING RAISING cx_static_check.
 
@@ -897,84 +895,6 @@ CLASS ltcl_rtti IMPLEMENTATION.
     cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>check_bound_a_not_initial( lr_unbound ) ).
     cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>check_bound_a_not_initial( lr_initial ) ).
     cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>check_bound_a_not_initial( lr_filled ) ).
-
-  ENDMETHOD.
-
-  METHOD test_scan_flag.
-
-    " returns the suffix of every prefixed component that is set - the RAP
-    " message mapping builds %OP-%ACTION-<name> lookups on top of this
-    TYPES:
-      BEGIN OF ty_s_flags,
-        flag_a TYPE abap_bool,
-        flag_b TYPE abap_bool,
-        other  TYPE abap_bool,
-      END OF ty_s_flags.
-
-    DATA ls_flags TYPE ty_s_flags.
-
-    ls_flags-flag_a = abap_true.
-    ls_flags-flag_b = abap_false.
-    ls_flags-other  = abap_true.
-
-    DATA(lt_found) = z2ui5_cl_ui5_util_context=>scan_flag_prefix( val = ls_flags
-                                                               prefix = `FLAG_` ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( lt_found ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `A`
-                                        act = lt_found[ 1 ] ).
-
-  ENDMETHOD.
-
-  METHOD test_scan_flag_nested.
-
-    " a `-` in the prefix walks into a nested structure, the shape of the
-    " RAP prefixes %ELEMENT- and %OP-%ACTION- (spelled without the %, which
-    " a TYPES statement here cannot declare): the component names never
-    " contain the `-`, so the flat compare found nothing
-    TYPES:
-      BEGIN OF ty_s_row,
-        pid TYPE string,
-        BEGIN OF element,
-          name TYPE abap_bool,
-          city TYPE abap_bool,
-        END OF element,
-        BEGIN OF op,
-          BEGIN OF action,
-            approve TYPE abap_bool,
-            reject  TYPE abap_bool,
-          END OF action,
-        END OF op,
-      END OF ty_s_row.
-
-    DATA ls_row TYPE ty_s_row.
-
-    ls_row-pid               = `1`.
-    ls_row-element-name      = abap_true.
-    ls_row-op-action-approve = abap_true.
-
-    DATA(lt_element) = z2ui5_cl_ui5_util_context=>scan_flag_prefix( val  = ls_row
-                                                                  prefix = `ELEMENT-` ).
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( lt_element ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `NAME`
-                                        act = lt_element[ 1 ] ).
-
-    DATA(lt_action) = z2ui5_cl_ui5_util_context=>scan_flag_prefix( val  = ls_row
-                                                                 prefix = `OP-ACTION-` ).
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( lt_action ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `APPROVE`
-                                        act = lt_action[ 1 ] ).
-
-    " a path that does not exist, or ends in a non-structure, finds nothing
-    cl_abap_unit_assert=>assert_initial(
-        z2ui5_cl_ui5_util_context=>scan_flag_prefix( val    = ls_row
-                                                     prefix = `NOPE-` ) ).
-    cl_abap_unit_assert=>assert_initial(
-        z2ui5_cl_ui5_util_context=>scan_flag_prefix( val    = ls_row
-                                                     prefix = `PID-` ) ).
 
   ENDMETHOD.
 
@@ -1204,21 +1124,6 @@ CLASS ltcl_msg_rap DEFINITION FINAL
 
   PRIVATE SECTION.
     TYPES:
-      BEGIN OF ty_s_tky,
-        product_uuid TYPE string,
-        product_id   TYPE string,
-      END OF ty_s_tky.
-
-    TYPES:
-      BEGIN OF ty_s_nested,
-        BEGIN OF inner,
-          a TYPE string,
-          b TYPE string,
-        END OF inner,
-        c TYPE string,
-      END OF ty_s_nested.
-
-    TYPES:
       BEGIN OF ty_s_plain,
         name TYPE string,
         city TYPE string,
@@ -1227,33 +1132,18 @@ CLASS ltcl_msg_rap DEFINITION FINAL
     METHODS test_fail_text_known      FOR TESTING RAISING cx_static_check.
     METHODS test_fail_text_unknown    FOR TESTING RAISING cx_static_check.
     METHODS test_fail_text_all_causes FOR TESTING RAISING cx_static_check.
-    METHODS test_flatten_pairs        FOR TESTING RAISING cx_static_check.
-    METHODS test_flatten_skips_empty  FOR TESTING RAISING cx_static_check.
-    METHODS test_flatten_nested       FOR TESTING RAISING cx_static_check.
-    METHODS test_flatten_not_a_struct FOR TESTING RAISING cx_static_check.
     METHODS test_is_rap_struct_plain  FOR TESTING RAISING cx_static_check.
     METHODS test_rap_fail_rows        FOR TESTING RAISING cx_static_check.
     METHODS test_rap_msg_row          FOR TESTING RAISING cx_static_check.
-    METHODS test_rap_meta_dashed      FOR TESTING RAISING cx_static_check.
     METHODS test_rap_not_a_struct     FOR TESTING RAISING cx_static_check.
-    METHODS test_comp_str             FOR TESTING RAISING cx_static_check.
 
     " a RAP-shaped `failed` structure built at runtime - component names
     " with % cannot be declared statically. One entity table BOOKINGS whose
     " row carries %FAIL-CAUSE, %PID, %CID and a %TKY key
     METHODS failed_bookings
-      IMPORTING
-        with_dashed_meta TYPE abap_bool DEFAULT abap_false
       RETURNING
-        VALUE(result)    TYPE REF TO data.
+        VALUE(result) TYPE REF TO data.
 
-    " the value of one meta entry of a message, or nothing
-    METHODS meta_of
-      IMPORTING
-        msg           TYPE z2ui5_cl_ui5_util_context=>ty_s_msg
-        n             TYPE string
-      RETURNING
-        VALUE(result) TYPE string.
 
 ENDCLASS.
 
@@ -1318,56 +1208,6 @@ CLASS ltcl_msg_rap IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD test_flatten_pairs.
-
-    " the key renders as NAME=VALUE pairs, comma separated - this is what a
-    " message ends up quoting to say WHICH entity failed
-    DATA(ls_tky) = VALUE ty_s_tky( product_uuid = `ABC-1`
-                                   product_id   = `4711` ).
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `PRODUCT_UUID=ABC-1, PRODUCT_ID=4711`
-        act = z2ui5_cl_ui5_util_context=>msg_get_rap_flatten( ls_tky ) ).
-
-  ENDMETHOD.
-
-  METHOD test_flatten_skips_empty.
-
-    " an initial component contributes nothing - not an empty pair and not a
-    " dangling separator
-    DATA(ls_tky) = VALUE ty_s_tky( product_id = `4711` ).
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `PRODUCT_ID=4711`
-        act = z2ui5_cl_ui5_util_context=>msg_get_rap_flatten( ls_tky ) ).
-
-  ENDMETHOD.
-
-  METHOD test_flatten_nested.
-
-    " a nested structure is flattened by the recursion, and its pairs join the
-    " outer ones in component order
-    DATA(ls_nested) = VALUE ty_s_nested( inner = VALUE #( a = `1`
-                                                          b = `2` )
-                                         c     = `3` ).
-
-    cl_abap_unit_assert=>assert_equals(
-        exp = `A=1, B=2, C=3`
-        act = z2ui5_cl_ui5_util_context=>msg_get_rap_flatten( ls_nested ) ).
-
-  ENDMETHOD.
-
-  METHOD test_flatten_not_a_struct.
-
-    " anything that is not a structure returns empty rather than dumping - the
-    " method is called on whatever a %TKY-shaped component turns out to hold
-    DATA(lv_scalar) = `not a structure`.
-
-    cl_abap_unit_assert=>assert_initial(
-        z2ui5_cl_ui5_util_context=>msg_get_rap_flatten( lv_scalar ) ).
-
-  ENDMETHOD.
-
   METHOD test_is_rap_struct_plain.
 
     " a structure with no %MSG / %FAIL / %OTHER component and no message table
@@ -1381,27 +1221,14 @@ CLASS ltcl_msg_rap IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD meta_of.
-
-    ASSIGN msg-t_meta[ n = n ] TO FIELD-SYMBOL(<meta>).
-    IF <meta> IS ASSIGNED.
-      result = <meta>-v.
-    ENDIF.
-
-  ENDMETHOD.
-
   METHOD failed_bookings.
 
     DATA lo_str   TYPE REF TO cl_abap_elemdescr.
-    DATA lo_c1    TYPE REF TO cl_abap_elemdescr.
     DATA lo_key   TYPE REF TO cl_abap_structdescr.
     DATA lo_fail  TYPE REF TO cl_abap_structdescr.
     DATA lo_row   TYPE REF TO cl_abap_structdescr.
     DATA lo_rows  TYPE REF TO cl_abap_tabledescr.
     DATA lo_top   TYPE REF TO cl_abap_structdescr.
-    DATA lo_elem  TYPE REF TO cl_abap_structdescr.
-    DATA lo_act   TYPE REF TO cl_abap_structdescr.
-    DATA lo_op    TYPE REF TO cl_abap_structdescr.
     DATA lt_comp  TYPE cl_abap_structdescr=>component_table.
 
     FIELD-SYMBOLS <failed> TYPE any.
@@ -1411,7 +1238,6 @@ CLASS ltcl_msg_rap IMPLEMENTATION.
     FIELD-SYMBOLS <comp>   TYPE any.
 
     lo_str = cl_abap_elemdescr=>get_string( ).
-    lo_c1  = cl_abap_elemdescr=>get_c( 1 ).
 
     lo_key  = cl_abap_structdescr=>create( VALUE #( ( name = `PRODUCT_ID` type = lo_str ) ) ).
     lo_fail = cl_abap_structdescr=>create( VALUE #( ( name = `CAUSE` type = cl_abap_elemdescr=>get_i( ) ) ) ).
@@ -1420,15 +1246,6 @@ CLASS ltcl_msg_rap IMPLEMENTATION.
                        ( name = `%TKY`  type = lo_key )
                        ( name = `%PID`  type = lo_str )
                        ( name = `%CID`  type = lo_str ) ).
-    IF with_dashed_meta = abap_true.
-      " as RAP declares them: %ELEMENT and %OP-%ACTION are nested structures
-      " of flags, %ELEMENT-CUSTOMERID is the path to one of them
-      lo_elem = cl_abap_structdescr=>create( VALUE #( ( name = `CUSTOMERID` type = lo_c1 ) ) ).
-      lo_act  = cl_abap_structdescr=>create( VALUE #( ( name = `DEDUCTDISCOUNT` type = lo_c1 ) ) ).
-      lo_op   = cl_abap_structdescr=>create( VALUE #( ( name = `%ACTION` type = lo_act ) ) ).
-      INSERT VALUE #( name = `%ELEMENT` type = lo_elem ) INTO TABLE lt_comp.
-      INSERT VALUE #( name = `%OP`      type = lo_op ) INTO TABLE lt_comp.
-    ENDIF.
     lo_row  = cl_abap_structdescr=>create( lt_comp ).
     lo_rows = cl_abap_tabledescr=>create( lo_row ).
     lo_top  = cl_abap_structdescr=>create( VALUE #( ( name = `BOOKINGS` type = lo_rows ) ) ).
@@ -1452,22 +1269,13 @@ CLASS ltcl_msg_rap IMPLEMENTATION.
     ASSIGN COMPONENT `%TKY-PRODUCT_ID` OF STRUCTURE <row> TO <comp>.
     cl_abap_unit_assert=>assert_subrc( ).
     <comp> = `4711`.
-    IF with_dashed_meta = abap_true.
-      ASSIGN COMPONENT `%ELEMENT-CUSTOMERID` OF STRUCTURE <row> TO <comp>.
-      cl_abap_unit_assert=>assert_subrc( ).
-      <comp> = `X`.
-      ASSIGN COMPONENT `%OP-%ACTION-DEDUCTDISCOUNT` OF STRUCTURE <row> TO <comp>.
-      cl_abap_unit_assert=>assert_subrc( ).
-      <comp> = `X`.
-    ENDIF.
 
   ENDMETHOD.
 
   METHOD test_rap_fail_rows.
 
     " the `failed` response of a RAP call: one message per failed row, the
-    " cause mapped to its text, the entity named in front, and the row's
-    " key and ids carried as meta so the popup can say WHICH booking
+    " cause mapped to its text, the entity named in front
     FIELD-SYMBOLS <failed> TYPE any.
     DATA(lr_failed) = failed_bookings( ).
     ASSIGN lr_failed->* TO <failed>.
@@ -1485,17 +1293,9 @@ CLASS ltcl_msg_rap IMPLEMENTATION.
                                         act = ls_msg-type ).
     cl_abap_unit_assert=>assert_equals( exp = `BOOKINGS: Entity is locked`
                                         act = ls_msg-text ).
-    cl_abap_unit_assert=>assert_equals( exp = `pid-1`
-                                        act = meta_of( msg = ls_msg n = `pid` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `cid-1`
-                                        act = meta_of( msg = ls_msg n = `cid` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `PRODUCT_ID=4711`
-                                        act = meta_of( msg = ls_msg n = `tky` ) ).
-    " nothing of the dashed kind in this row
-    cl_abap_unit_assert=>assert_initial( meta_of( msg = ls_msg
-                                                  n   = `element` ) ).
-    cl_abap_unit_assert=>assert_initial( meta_of( msg = ls_msg
-                                                  n   = `action` ) ).
+    " marked as a RAP message - what text_default reads it by
+    cl_abap_unit_assert=>assert_equals( exp = abap_true
+                                        act = ls_msg-is_rap ).
 
     " the same rows through the generic door every popup takes
     DATA(lt_any) = z2ui5_cl_ui5_util_context=>msg_get_t( <failed> ).
@@ -1557,29 +1357,8 @@ CLASS ltcl_msg_rap IMPLEMENTATION.
                                         act = lines( lt_msg ) ).
     cl_abap_unit_assert=>assert_char_cp( exp = `*booking date in the past*`
                                          act = lt_msg[ 1 ]-text ).
-    cl_abap_unit_assert=>assert_equals( exp = `pid-9`
-                                        act = meta_of( msg = lt_msg[ 1 ] n = `pid` ) ).
-
-  ENDMETHOD.
-
-  METHOD test_rap_meta_dashed.
-
-    " %ELEMENT-<field> and %OP-%ACTION-<name> are flags whose NAME carries
-    " the information - the meta names the field and the action. The flags
-    " sit in the nested structures %ELEMENT and %OP-%ACTION, as RAP declares
-    " them
-    FIELD-SYMBOLS <failed> TYPE any.
-    DATA(lr_failed) = failed_bookings( abap_true ).
-    ASSIGN lr_failed->* TO <failed>.
-
-    DATA(lt_msg) = z2ui5_cl_ui5_util_context=>msg_get_rap( <failed> ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( lt_msg ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `CUSTOMERID`
-                                        act = meta_of( msg = lt_msg[ 1 ] n = `element` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `DEDUCTDISCOUNT`
-                                        act = meta_of( msg = lt_msg[ 1 ] n = `action` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true
+                                        act = lt_msg[ 1 ]-is_rap ).
 
   ENDMETHOD.
 
@@ -1592,23 +1371,6 @@ CLASS ltcl_msg_rap IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>msg_get_rap( lv_text ) ).
     cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>msg_get_rap( lt_lines ) ).
-
-  ENDMETHOD.
-
-  METHOD test_comp_str.
-
-    " a printable component by name, as text; a missing one or a structure
-    " (not printable) answers nothing instead of dumping its bytes
-    DATA(ls_nested) = VALUE ty_s_nested( inner = VALUE #( a = `1` )
-                                         c     = `three` ).
-
-    cl_abap_unit_assert=>assert_equals( exp = `three`
-                                        act = z2ui5_cl_ui5_util_context=>get_comp_str( val = ls_nested
-                                                                                      comp = `C` ) ).
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>get_comp_str( val = ls_nested
-                                                                                comp  = `INNER` ) ).
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>get_comp_str( val = ls_nested
-                                                                                comp  = `NO_SUCH` ) ).
 
   ENDMETHOD.
 

@@ -8,8 +8,9 @@ sap.ui.define(
     "sap/ui/util/Storage",
     "z2ui5/core/Lib",
     "z2ui5/core/Env",
+    "z2ui5/cc/lib",
   ],
-  (Control, Storage, Lib, Env) => {
+  (Control, Storage, Lib, Env, CcLib) => {
     "use strict";
 
     // Value equality for the stored payload. `value` is typed `any`: a plain
@@ -138,7 +139,7 @@ sap.ui.define(
       renderer: {
         apiVersion: 2,
         render(oRm, oControl) {
-          Lib.renderInvisibleSpan(oRm, oControl);
+          CcLib.renderInvisibleSpan(oRm, oControl);
           oControl._pendingRead = true;
         },
       },

@@ -35,7 +35,8 @@ Write for a developer who knows ABAP but not abap2UI5. Sections:
    never bound (they travel to the browser for nothing).
 5. **Events** - a table: event name, which control fires it
    (`_event( ... )` / `follow_up_action( ... )`), arguments, and what the
-   handler does. Include frontend-only actions (`_event_client`).
+   handler does. Include frontend-only actions (`follow_up_action( )` wired
+   in a view attribute).
 6. **The view tree** - the `z2ui5_cl_ui5_view_builder` chain redrawn as an
    indented tree of controls (namespace prefix, the bindings and events on
    each), so the nesting is visible at a glance. Popups and popovers get a

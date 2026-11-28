@@ -6,8 +6,9 @@ sap.ui.define(
     "sap/m/HBox",
     "z2ui5/core/Lib",
     "z2ui5/core/Env",
+    "z2ui5/cc/lib",
   ],
-  (Control, Button, FileUploader, HBox, Lib, Env) => {
+  (Control, Button, FileUploader, HBox, Lib, Env, CcLib) => {
     "use strict";
 
     // File picker: wraps sap.ui.unified.FileUploader plus an optional
@@ -118,11 +119,11 @@ sap.ui.define(
       // `value` holds ONE file and every upload event is one roundtrip. With
       // `multiple` the inner control hands over every selected file, and only
       // files[0] was ever read - the rest were dropped without a word. The
-      // sequential read queue is Lib.readFilesInTurn (cc/UploadSetExt uses
+      // sequential read queue is CcLib.readFilesInTurn (cc/UploadSetExt uses
       // the same one): all this control keeps is what to do with a file that
       // finished reading.
       _readFiles(selected) {
-        const files = Lib.withinFileSize(
+        const files = CcLib.withinFileSize(
           selected,
           this.getProperty("maximumFileSize"),
           (file) =>
@@ -133,7 +134,7 @@ sap.ui.define(
         );
         if (!files.length) return;
         if (!this._reader) {
-          this._reader = Lib.readFilesInTurn(
+          this._reader = CcLib.readFilesInTurn(
             this,
             "FileUploader",
             (_, result) => {

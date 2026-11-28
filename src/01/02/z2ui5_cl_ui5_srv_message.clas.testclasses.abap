@@ -276,14 +276,13 @@ CLASS ltcl_text_default IMPLEMENTATION.
 
   METHOD test_rap_row.
 
-    " t_meta is what msg_get_rap_row fills - the entry comes from a RAP
+    " is_rap is what msg_get_rap_row sets - the entry comes from a RAP
     " response row, which is a message whatever else it lacks
     cl_abap_unit_assert=>assert_equals(
         exp = z2ui5_cl_ui5_srv_message=>cs_text-error_no_text
         act = z2ui5_cl_ui5_srv_message=>text_default(
                   VALUE #( type   = `E`
-                           t_meta = VALUE #( ( n = `entity`
-                                               v = `TRAVEL` ) ) ) ) ).
+                           is_rap = abap_true ) ) ).
 
   ENDMETHOD.
 
