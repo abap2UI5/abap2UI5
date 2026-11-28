@@ -365,24 +365,13 @@
       "z2ui5_cl_ui5_app_start",
       "z2ui5_cl_ui5_user_exit"
     ],
-    "src/01/05": [
-      "z2ui5_cl_ui5_llm_claude",
-      "z2ui5_cl_ui5_llm_guide",
-      "z2ui5_cl_ui5_llm_http",
-      "z2ui5_cl_ui5_llm_local",
-      "z2ui5_cl_ui5_llm_openai",
-      "z2ui5_if_ui5_llm_http"
-    ],
     "src/02": [
       "z2ui5_cl_ui5_http_handler",
-      "z2ui5_cl_ui5_llm",
       "z2ui5_cl_ui5_test",
       "z2ui5_cl_ui5_view_builder",
-      "z2ui5_cx_ui5_llm",
       "z2ui5_if_app",
       "z2ui5_if_client",
       "z2ui5_if_ui5_exit",
-      "z2ui5_if_ui5_llm",
       "z2ui5_if_ui5_monitor"
     ],
     "src/03/01": [

@@ -1084,27 +1084,28 @@ open them; they are a frontend affair.
 
 ## 11. Calling a language model
 
-`z2ui5_if_ui5_llm` is the one seam: `chat( system t_message s_options )`
-takes a system prompt, the conversation (`role` `user`/`assistant` plus
-`content`) and model/`max_tokens`/`temperature`, and answers `text`,
-`stop_reason` and `s_usage`; every failure is `z2ui5_cx_ui5_llm` (`get_text( )`
-for the user, `retryable` for a 408/429/5xx or a timeout). Get a provider from
-`z2ui5_cl_ui5_llm`: `create_claude( )` (Messages API), `create_openai( )`
-(Chat Completions - OpenAI, Azure with `auth_header` set to `api-key`, Ollama,
-LM Studio, gateways) or `create_local( t_rule = … )`, a deterministic
-rule-based provider without HTTP for 7.02, unit tests and demos.
+The framework ships no language model client (the seam `z2ui5_if_ui5_llm`
+of 1.150.0 and 1.151.0 was removed). Install
+[abap2UI5-addons/abap-agent-runtime](https://github.com/abap2UI5-addons/abap-agent-runtime):
+`z2ui5_cl_agent_llm=>create( )` answers the model an administrator
+configured in the addon's settings app (provider, destination or key, model -
+none of it in a class), and `chat( )` takes one request - `system`, the
+conversation `t_message` (`role` `user`/`assistant` plus `content`),
+optionally a JSON `schema` - and answers `text`, `stop_reason` and `usage`.
+Every failure is `z2ui5_cx_agent_llm` (`get_text( )` for the user,
+`retryable` for a 429/5xx or a timeout); every call is audited.
 
 ```abap
-DATA(li_llm) = z2ui5_cl_ui5_llm=>create_claude( model       = ls_cfg-model
-                                                destination = ls_cfg-destination ).
-DATA(ls_answer) = li_llm->chat( system    = `Answer briefly.`
-                                t_message = mt_chat ).
+DATA(lo_llm) = z2ui5_cl_agent_llm=>create( ).
+DATA(ls_answer) = lo_llm->chat( VALUE #( purpose   = `chat`
+                                         app       = `ZCL_MY_APP`
+                                         system    = `Answer briefly.`
+                                         t_message = mt_chat ) ).
 ```
 
-- **No key, model or endpoint in the class.** Read them from your own
-  configuration and pass a destination (SM59 on Standard, a communication
-  arrangement or BTP destination on Cloud) or a URL plus key; there is no
-  default model.
+- **No key, model or endpoint in the class** - they are the addon's
+  settings. `z2ui5_cl_agent_llm=>check_configured( )` tells a view whether to
+  offer the feature at all.
 - Create the provider in the method that calls it - never keep it in an
   attribute, the app instance is serialized every roundtrip. Keep the
   conversation (`mt_chat`) as the attribute instead, and call in an event
@@ -1113,5 +1114,5 @@ DATA(ls_answer) = li_llm->chat( system    = `Answer briefly.`
   attribute is written back by the browser, so a user could rewrite the
   history - forge assistant turns, or inflate it to drive the token cost.
   Bind a display copy (`mt_chat_view`) and keep the authoritative history
-  unbound. A row with a role other than `user` / `assistant` is refused
-  (`z2ui5_cx_ui5_llm`): the system prompt is the `system` parameter.
+  unbound. The system prompt is the `system` field of the request, never a
+  row of the conversation.

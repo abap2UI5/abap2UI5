@@ -36,7 +36,7 @@ Where the rest is:
 | `docs/agents/repository-map.md` | placing a change outside `src/`; related repositories, root files, reference files |
 | `docs/agents/commands.md` | you need a command — the complete inventory, gated against `package.json` |
 | `docs/agents/ci-workflows.md` | a check went red, or you touch a workflow |
-| `docs/agents/architecture-seams.md` | touching the draft store, the serializer, the monitor, the language model seam or the exit lookup |
+| `docs/agents/architecture-seams.md` | touching the draft store, the serializer, the monitor or the exit lookup |
 | `docs/agents/decisions.md` | you want to argue with a decision below, or need the history behind one |
 | `RELEASING.md` | cutting a release (core, linter, ecosystem - in that order, each with a dry run), or removing anything public - **deprecate first, remove in a later release** (its "Deprecation policy") |
 | `docs/agents/client-api.md` | you need a signature of `z2ui5_if_client` — the generated index (`npm run client-api`), never edited |
@@ -115,10 +115,8 @@ src/
 │   ├── 01/   Draft service (z2ui5_cl_ui5_srv_draft + table z2ui5_t_01)
 │   ├── 02/   handler, client, action, frontend, app_cont, srv_bind/_event/_message/_model/_monitor, z2ui5_if_ui5_types
 │   ├── 03/   Embedded UI5 frontend — GENERATED from bundle/webapp/, never edit (rule 2)
-│   ├── 04/   Shipped apps + default exit (z2ui5_cl_ui5_app_start, _app_hi_world, _user_exit)
-│   └── 05/   Language model providers behind z2ui5_if_ui5_llm (z2ui5_cl_ui5_llm_claude, _openai, _local, _http),
-│             and z2ui5_cl_ui5_llm_guide — GENERATED from docs/agents/building-apps.md (`npm run guide-class`), never edit
-├── 02/   Layer 2: Public API — the whole contract, ten objects (rule 5)
+│   └── 04/   Shipped apps + default exit (z2ui5_cl_ui5_app_start, _app_hi_world, _user_exit)
+├── 02/   Layer 2: Public API — the whole contract, seven objects (rule 5)
 └── 03/   The service and the launchpad app — Standard ABAP only
     ├── 01/   ICF node /sap/bc/z2ui5 and its handler z2ui5_cl_ui5_icf_handler
     └── 02/   BSP Z2UI5 — GENERATED from app_source/webapp/, never edit (rule 2)
@@ -130,8 +128,7 @@ There is no `src/99` any more: the frozen legacy package left the core on 2026-1
 - **Layer 1** — the engine. `z2ui5_cl_ui5f_*` (**f**rontend) are the generated classes in `src/01/03`; the bare
   `z2ui5_cl_ui5_*` segment is everything hand-written. There is no `z2ui5_cl_app_*` object any more.
 - **Layer 2** — `z2ui5_if_app`, `z2ui5_if_client`, `z2ui5_if_ui5_exit`, `z2ui5_if_ui5_monitor`,
-  `z2ui5_cl_ui5_http_handler`, `z2ui5_cl_ui5_view_builder`, and the language model seam `z2ui5_if_ui5_llm`,
-  `z2ui5_cx_ui5_llm`, `z2ui5_cl_ui5_llm`, and the app test harness `z2ui5_cl_ui5_test` (a global `FOR TESTING` class -
+  `z2ui5_cl_ui5_http_handler`, `z2ui5_cl_ui5_view_builder`, and the app test harness `z2ui5_cl_ui5_test` (a global `FOR TESTING` class -
   test code only; it drives the real handler through `mo_app_start`, its one hook in Layer 1). Recorded symbol for symbol in
   `.github/api-snapshot.json`. **A type lives on the object that uses it** (`ty_s_get` on `z2ui5_if_client`,
   the HTTP-config types on the exit) — nothing in `src/00`–`src/02` resolves into the retired `z2ui5_if_types`.
@@ -183,9 +180,9 @@ So:
   (framework-specific logic belongs in the core `z2ui5_cl_ui5_*` classes).
 - `z2ui5_cl_ui5_util_http` and `z2ui5_cx_ui5_util_error` are vendored too — change them only when a fix or a
   caller genuinely needs it. `z2ui5_cl_ui5_util_json_fl` is framework-owned.
-- **Symbols marked `FROZEN-ONLY`** exist only for the legacy classes of abap2UI5-ext, which are
-  compiled against this class; `npm run check:frozen-only` keeps them caller-free here — do not add callers, and
-  do not remove one without that repository.
+- **A public method of it has a caller in `src/00` – `src/02`** (`npm run check:frozen-only`) — no method is
+  kept for another repository. The legacy classes of abap2UI5-ext call `z2ui5_cl_util` there; the symbols once
+  marked `FROZEN-ONLY` for them were removed on 2026-11-28.
 - **`z2ui5_cl_util*`, `z2ui5_cx_util_error`, `z2ui5_t_91` are no longer part of the core** — they ship from the
   extension repository. Never use or reintroduce them here.
 - abap2UI5 does **not** depend on abap-util at install time (abapGit has no dependency management; "clone and
@@ -470,6 +467,11 @@ again:
   `z2ui5_cl_ui5_http_handler=>_http_get_cci`, a dynamic call of `_cci_class`, the addon's class under this installation's prefix) and loaded by control, and a
   load that fails falls back to the addon's former BSP - no registry, no interface in `src/02`, and `z2ui5_ccc` stays
   a BSP. Reasoning: `docs/agents/decisions.md`.
+- **The core ships no language model client and no copy of the app guide as a class** (removed 2026-11-28:
+  `z2ui5_if_ui5_llm`, `z2ui5_cl_ui5_llm`, `z2ui5_cx_ui5_llm`, the providers of `src/01/05`,
+  `z2ui5_cl_ui5_llm_guide`). An app that calls a model uses
+  [abap2UI5-addons/abap-agent-runtime](https://github.com/abap2UI5-addons/abap-agent-runtime)
+  (`z2ui5_cl_agent_llm`). Do not bring one back; reasoning: `docs/agents/decisions.md`.
 - **No app base class and no lifecycle hooks on `z2ui5_if_app`**; the repeated dispatcher is not duplication.
 - **No named frontend-action wrappers on `z2ui5_if_client`** — `follow_up_action` stays the only API.
 - **Embedding as a reuse component goes as far as demand asked** — do not re-propose the rest as cleanup.
