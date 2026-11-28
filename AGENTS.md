@@ -114,7 +114,7 @@ src/
 ├── 01/   Layer 1: Core engine
 │   ├── 01/   Draft service (z2ui5_cl_ui5_srv_draft + table z2ui5_t_01)
 │   ├── 02/   handler, client, action, frontend, app_cont, srv_bind/_event/_message/_model/_monitor, z2ui5_if_ui5_types;
-│   │         the model's out/in/draft parts (srv_model_out/_in/_db); the GET side of the node (http_get)
+│   │         the model's out/in/draft parts (srv_mdl_out, srv_model_in, srv_model_db); the GET side of the node (http_get)
 │   ├── 03/   Embedded UI5 frontend — GENERATED from bundle/webapp/, never edit (rule 2)
 │   └── 04/   Shipped apps + default exit (z2ui5_cl_ui5_app_start, _app_hi_world, _user_exit)
 ├── 02/   Layer 2: Public API — the whole contract, eight objects (rule 5)
@@ -126,9 +126,9 @@ src/
 - **Layer 0** — self-contained utilities. `noIssues` in `abaplint.jsonc` suppresses lint for all of `src/00`.
 - **Layer 1** — the engine. `z2ui5_cl_ui5f_*` (**f**rontend) are the generated classes in `src/01/03`; the bare
   `z2ui5_cl_ui5_*` segment is everything hand-written.
-  `z2ui5_cl_ui5_srv_model` is the attribute table (dissolve, binding search); `_srv_model_out` (ABAP to JSON),
+  `z2ui5_cl_ui5_srv_model` is the attribute table (dissolve, binding search); `_srv_mdl_out` (ABAP to JSON),
   `_srv_model_in` (JSON to ABAP) and `_srv_model_db` (the draft's references) work on it and depend on it, never the
-  other way round (`cyclic_oo`) - a caller creates the part it needs: `NEW z2ui5_cl_ui5_srv_model_out( model )`.
+  other way round (`cyclic_oo`) - a caller creates the part it needs: `NEW z2ui5_cl_ui5_srv_mdl_out( model )`.
 - **Layer 2** — `z2ui5_if_app`, `z2ui5_if_client`, `z2ui5_if_ui5_exit`, `z2ui5_if_ui5_monitor`,
   `z2ui5_cl_ui5_http_handler` (a facade: request, CSRF, dispatch, POST and response; what it serves on a GET is
   `z2ui5_cl_ui5_http_get` in Layer 1), `z2ui5_cl_ui5_view_builder`, `z2ui5_cl_ui5_headless` (one POST roundtrip without

@@ -177,7 +177,7 @@ Beyond the must-know files in `AGENTS.md`, "Key Files" - consult as needed:
 | `src/01/02/z2ui5_cl_ui5_app_cont.clas.abap` | App lifecycle (create, load, serialize) |
 | `src/01/02/z2ui5_cl_ui5_srv_bind.clas.abap` | Data binding engine — a bound value to its client path, one service per render |
 | `src/01/02/z2ui5_cl_ui5_srv_model.clas.abap` | The attribute rows: dissolve and binding search - the table the three parts below work on |
-| `src/01/02/z2ui5_cl_ui5_srv_model_out.clas.abap` | Model out: the bound attributes as JSON (the fast path for flat tables, the namespaced road), the pre-main snapshot |
+| `src/01/02/z2ui5_cl_ui5_srv_mdl_out.clas.abap` | Model out: the bound attributes as JSON (the fast path for flat tables, the namespaced road), the pre-main snapshot |
 | `src/01/02/z2ui5_cl_ui5_srv_model_in.clas.abap` | Model in: the request MODEL written back - whole values, row and cell deltas, what was skipped |
 | `src/01/02/z2ui5_cl_ui5_srv_model_db.clas.abap` | The model in the draft: S-RTTI payloads of generic references, the stored rows, the restore |
 | `src/01/02/z2ui5_cl_ui5_http_get.clas.abap` | The GET side of the node: the page, the bundles, ETags and conditional GETs, the CSP hash - behind the facade `z2ui5_cl_ui5_http_handler` |

@@ -1,9 +1,9 @@
-" The writer of z2ui5_cl_ui5_srv_model_out on its own: the fast path for
+" The writer of z2ui5_cl_ui5_srv_mdl_out on its own: the fast path for
 " flat tables (attri_json_fast, json_fast_splice) and the namespaced road
 " (json_ns_text) against what ajson writes. The model as a whole - out, in
 " and the draft, every attribute form - is tested with z2ui5_cl_ui5_srv_model.
 CLASS ltcl_fast_json DEFINITION DEFERRED.
-CLASS z2ui5_cl_ui5_srv_model_out DEFINITION LOCAL FRIENDS ltcl_fast_json.
+CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION LOCAL FRIENDS ltcl_fast_json.
 
 
 " drop an initial string leaf - the filter of an omit_initial binding
@@ -321,7 +321,7 @@ CLASS ltcl_fast_json DEFINITION FINAL
     DATA mo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
     " the part under test, of mo_model - its fast path is a pure function of
     " the value, so it does not follow a model a test creates on its own
-    DATA mo_out   TYPE REF TO z2ui5_cl_ui5_srv_model_out.
+    DATA mo_out   TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
 
     METHODS setup.
 
@@ -720,7 +720,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
                  iv_path         = `/MT_LOG`
                  iv_val          = lo_app->mt_log ).
 
-    DATA(lv_act) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_act) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
 
     cl_abap_unit_assert=>assert_equals( exp = li_exp->stringify( )
                                         act = lv_act ).
@@ -760,7 +760,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
                  iv_path         = `/MV_TITLE`
                  iv_val          = lo_app->mv_title ).
 
-    DATA(lv_act) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
+    DATA(lv_act) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
 
     cl_abap_unit_assert=>assert_equals( exp = li_exp->stringify( )
                                         act = lv_act ).
@@ -794,7 +794,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
                  iv_val          = lo_app->mv_title ).
 
     cl_abap_unit_assert=>assert_equals( exp = li_exp->stringify( )
-                                        act = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ) ).
+                                        act = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ) ).
 
   ENDMETHOD.
 
@@ -804,7 +804,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
     " token first, a scalar between two tokens, the JSON of one carrying
     " what a replace( ) would read as a pattern and what looks like the
     " token that follows it - spliced text is not searched again
-    DATA ls_fast TYPE z2ui5_cl_ui5_srv_model_out=>ty_s_fast_state.
+    DATA ls_fast TYPE z2ui5_cl_ui5_srv_mdl_out=>ty_s_fast_state.
     ls_fast-uuid = `U1`.
     INSERT VALUE #( token = `z2ui5-fast-U1-1`
                     json  = `[{"A":"$& $1 \"z2ui5-fast-U1-2\""}]` ) INTO TABLE ls_fast-t_token.
@@ -814,8 +814,8 @@ CLASS ltcl_fast_json IMPLEMENTATION.
                     json  = `{"B":1}` ) INTO TABLE ls_fast-t_token.
     DATA(lv_json) = `{"C":"z2ui5-fast-U1-3","D":"z2ui5-fast-U1-1","E":"x","F":"z2ui5-fast-U1-2"}`.
 
-    z2ui5_cl_ui5_srv_model_out=>json_fast_splice( EXPORTING is_fast = ls_fast
-                                              CHANGING  cv_json     = lv_json ).
+    z2ui5_cl_ui5_srv_mdl_out=>json_fast_splice( EXPORTING is_fast = ls_fast
+                                              CHANGING  cv_json   = lv_json ).
 
     cl_abap_unit_assert=>assert_equals(
         exp = `{"C":{"B":1},"D":[{"A":"$& $1 \"z2ui5-fast-U1-2\""}],"E":"x","F":[]}`
@@ -826,11 +826,11 @@ CLASS ltcl_fast_json IMPLEMENTATION.
   METHOD splice_no_token.
 
     " nothing took the fast path: the document is not touched
-    DATA ls_fast TYPE z2ui5_cl_ui5_srv_model_out=>ty_s_fast_state.
+    DATA ls_fast TYPE z2ui5_cl_ui5_srv_mdl_out=>ty_s_fast_state.
     DATA(lv_json) = `{"A":"z2ui5-fast--1"}`.
 
-    z2ui5_cl_ui5_srv_model_out=>json_fast_splice( EXPORTING is_fast = ls_fast
-                                              CHANGING  cv_json     = lv_json ).
+    z2ui5_cl_ui5_srv_mdl_out=>json_fast_splice( EXPORTING is_fast = ls_fast
+                                              CHANGING  cv_json   = lv_json ).
 
     cl_abap_unit_assert=>assert_equals( exp = `{"A":"z2ui5-fast--1"}`
                                         act = lv_json ).
@@ -841,7 +841,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
 
     " a token the document does not hold, and one it holds twice: both are
     " a table missing from the model, and both are refused
-    DATA ls_fast TYPE z2ui5_cl_ui5_srv_model_out=>ty_s_fast_state.
+    DATA ls_fast TYPE z2ui5_cl_ui5_srv_mdl_out=>ty_s_fast_state.
     ls_fast-uuid = `U1`.
     INSERT VALUE #( token = `z2ui5-fast-U1-1`
                     json  = `[]` ) INTO TABLE ls_fast-t_token.
@@ -850,8 +850,8 @@ CLASS ltcl_fast_json IMPLEMENTATION.
 
     DATA(lv_json) = `{"A":"z2ui5-fast-U1-2"}`.
     TRY.
-        z2ui5_cl_ui5_srv_model_out=>json_fast_splice( EXPORTING is_fast = ls_fast
-                                                  CHANGING  cv_json     = lv_json ).
+        z2ui5_cl_ui5_srv_mdl_out=>json_fast_splice( EXPORTING is_fast = ls_fast
+                                                  CHANGING  cv_json   = lv_json ).
         cl_abap_unit_assert=>fail( `a lost token must be refused` ).
       CATCH z2ui5_cx_ui5_util_error INTO DATA(lx_lost).
         cl_abap_unit_assert=>assert_true( xsdbool( lx_lost->get_text( ) CS `MODEL_FAST_PATH_TOKEN_LOST` ) ).
@@ -859,8 +859,8 @@ CLASS ltcl_fast_json IMPLEMENTATION.
 
     lv_json = `{"A":"z2ui5-fast-U1-1","B":"z2ui5-fast-U1-1"}`.
     TRY.
-        z2ui5_cl_ui5_srv_model_out=>json_fast_splice( EXPORTING is_fast = ls_fast
-                                                  CHANGING  cv_json     = lv_json ).
+        z2ui5_cl_ui5_srv_mdl_out=>json_fast_splice( EXPORTING is_fast = ls_fast
+                                                  CHANGING  cv_json   = lv_json ).
         cl_abap_unit_assert=>fail( `a token written twice must be refused` ).
       CATCH z2ui5_cx_ui5_util_error INTO DATA(lx_twice).
         cl_abap_unit_assert=>assert_true( xsdbool( lx_twice->get_text( ) CS `MODEL_FAST_PATH_TOKEN_LOST` ) ).
@@ -872,7 +872,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
 
     " a token the tree cannot write (main_json_stringify marked it lost)
     " is not expected in the document - every other one still is
-    DATA ls_fast TYPE z2ui5_cl_ui5_srv_model_out=>ty_s_fast_state.
+    DATA ls_fast TYPE z2ui5_cl_ui5_srv_mdl_out=>ty_s_fast_state.
     ls_fast-uuid = `U1`.
     INSERT VALUE #( token = `z2ui5-fast-U1-1`
                     json  = `[1]`
@@ -881,8 +881,8 @@ CLASS ltcl_fast_json IMPLEMENTATION.
                     json  = `[2]` ) INTO TABLE ls_fast-t_token.
     DATA(lv_json) = `{"A":"z2ui5-fast-U1-2"}`.
 
-    z2ui5_cl_ui5_srv_model_out=>json_fast_splice( EXPORTING is_fast = ls_fast
-                                              CHANGING  cv_json     = lv_json ).
+    z2ui5_cl_ui5_srv_mdl_out=>json_fast_splice( EXPORTING is_fast = ls_fast
+                                              CHANGING  cv_json   = lv_json ).
 
     cl_abap_unit_assert=>assert_equals( exp = `{"A":[2]}`
                                         act = lv_json ).
@@ -891,8 +891,8 @@ CLASS ltcl_fast_json IMPLEMENTATION.
     " inconsistency the error is for
     lv_json = `{"A":"z2ui5-fast-U1-1","B":"z2ui5-fast-U1-2"}`.
     TRY.
-        z2ui5_cl_ui5_srv_model_out=>json_fast_splice( EXPORTING is_fast = ls_fast
-                                                  CHANGING  cv_json     = lv_json ).
+        z2ui5_cl_ui5_srv_mdl_out=>json_fast_splice( EXPORTING is_fast = ls_fast
+                                                  CHANGING  cv_json   = lv_json ).
         cl_abap_unit_assert=>fail( `a lost token in the document must be refused` ).
       CATCH z2ui5_cx_ui5_util_error INTO DATA(lx).
         cl_abap_unit_assert=>assert_true( xsdbool( lx->get_text( ) CS `MODEL_FAST_PATH_TOKEN_LOST` ) ).
@@ -963,7 +963,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
 
     DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = lo_cont->mt_attri
                                                  app   = lo_app ).
-    DATA(lv_act) = NEW z2ui5_cl_ui5_srv_model_out( lo_model )->main_json_stringify( ).
+    DATA(lv_act) = NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ).
 
     " the document the general road writes, and no token left in it
     cl_abap_unit_assert=>assert_equals( exp = tm_pop_ajson_text( lo_cont )
@@ -1013,7 +1013,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
 
     DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = lo_cont->mt_attri
                                                  app   = lo_app ).
-    DATA(lv_act) = NEW z2ui5_cl_ui5_srv_model_out( lo_model )->main_json_stringify( ).
+    DATA(lv_act) = NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ).
 
     cl_abap_unit_assert=>assert_equals( exp = tm_pop_ajson_text( lo_cont )
                                         act = lv_act ).
@@ -1038,7 +1038,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
 
     DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = lo_cont->mt_attri
                                                  app   = lo_app ).
-    DATA(lv_act) = NEW z2ui5_cl_ui5_srv_model_out( lo_model )->main_json_stringify( ).
+    DATA(lv_act) = NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ).
 
     cl_abap_unit_assert=>assert_equals( exp = tm_pop_ajson_text( lo_cont )
                                         act = lv_act ).
@@ -1072,7 +1072,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
     DATA(lv_exp) = `[{"AA_FIRST":"A1","CWM":{"VALUM":10,"XCWMAT":"X1"},"MATNR":"M1","VSO":{"R_TILT":"T1"}},` &&
                    `{"AA_FIRST":"A2","CWM":{"VALUM":20,"XCWMAT":"X2"},"MATNR":"M2","VSO":{"R_TILT":"T2"}}]`.
     cl_abap_unit_assert=>assert_equals( exp = lv_exp
-                                        act = NEW z2ui5_cl_ui5_srv_model_out( lo_model )->attri_json_fast( lo_app->mr_tab ) ).
+                                        act = NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->attri_json_fast( lo_app->mr_tab ) ).
 
     " the general road writes the same text for the same table
     DATA(li_tree) = z2ui5_cl_ui5_ajs=>create_empty( ii_custom_mapping = z2ui5_cl_ui5_util_json_fl=>mapper_upper( ) ).
@@ -1082,10 +1082,10 @@ CLASS ltcl_fast_json IMPLEMENTATION.
                   iv_path         = `/`
                   iv_val          = <tab> ).
     cl_abap_unit_assert=>assert_equals( exp = lv_exp
-                                        act = z2ui5_cl_ui5_srv_model_out=>json_ns_text( li_tree->mt_json_tree ) ).
+                                        act = z2ui5_cl_ui5_srv_mdl_out=>json_ns_text( li_tree->mt_json_tree ) ).
 
     " and the model carries it, a relative row path resolves in it
-    DATA(li_doc) = z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_model_out( lo_model )->main_json_stringify( ) ).
+    DATA(li_doc) = z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ) ).
     cl_abap_unit_assert=>assert_equals( exp = `X2`
                                         act = li_doc->get_string( |{ lt_path[ 1 ] }/2/CWM/XCWMAT| ) ).
     cl_abap_unit_assert=>assert_equals( exp = `CWM/XCWMAT`
@@ -1113,9 +1113,9 @@ CLASS ltcl_fast_json IMPLEMENTATION.
     DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = lo_cont->mt_attri
                                                  app   = lo_app ).
     " a deep row is no fast path case
-    cl_abap_unit_assert=>assert_initial( NEW z2ui5_cl_ui5_srv_model_out( lo_model )->attri_json_fast( lo_app->mr_deep ) ).
+    cl_abap_unit_assert=>assert_initial( NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->attri_json_fast( lo_app->mr_deep ) ).
 
-    DATA(lv_act) = NEW z2ui5_cl_ui5_srv_model_out( lo_model )->main_json_stringify( ).
+    DATA(lv_act) = NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ).
     cl_abap_unit_assert=>assert_false( xsdbool( lv_act CS `z2ui5-fast-` ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( lv_act CS `"/` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_act CS
@@ -1137,7 +1137,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
                   iv_path         = `/`
                   iv_val          = lt_rows ).
     cl_abap_unit_assert=>assert_equals( exp = li_tree->stringify( )
-                                        act = z2ui5_cl_ui5_srv_model_out=>json_ns_text( li_tree->mt_json_tree ) ).
+                                        act = z2ui5_cl_ui5_srv_mdl_out=>json_ns_text( li_tree->mt_json_tree ) ).
 
     DATA lt_nested TYPE ty_t_nested.
     lt_nested = VALUE #( ( id = 1 ) ( id = 2 ) ).
@@ -1146,7 +1146,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
                   iv_path         = `/`
                   iv_val          = lt_nested ).
     cl_abap_unit_assert=>assert_equals( exp = li_tree->stringify( )
-                                        act = z2ui5_cl_ui5_srv_model_out=>json_ns_text( li_tree->mt_json_tree ) ).
+                                        act = z2ui5_cl_ui5_srv_mdl_out=>json_ns_text( li_tree->mt_json_tree ) ).
 
     " and the plain table on the fast path is the text ajson writes
     cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
@@ -1182,7 +1182,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
                                        custom_filter = NEW ltcl_shp_filter( ) ) ).
     DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = lo_cont->mt_attri
                                                  app   = lo_app ).
-    DATA(lv_act) = NEW z2ui5_cl_ui5_srv_model_out( lo_model )->main_json_stringify( ).
+    DATA(lv_act) = NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ).
     cl_abap_unit_assert=>assert_true(
         act = xsdbool( lv_act CS `[{"AA_FIRST":"A1","CWM":{"VALUM":10},"MATNR":"M1"}]` )
         msg = lv_act ).
@@ -1245,7 +1245,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
                         et_path = DATA(lt_path) ).
     DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = lo_cont->mt_attri
                                                  app   = lo_app ).
-    DATA(li_out) = z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_model_out( lo_model )->main_json_stringify( ) ).
+    DATA(li_out) = z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ) ).
     DATA(li_front) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>create_empty( ) ).
     li_front->set( iv_path = lt_path[ 1 ]
                    iv_val  = li_out->slice( lt_path[ 1 ] ) ).
@@ -1290,7 +1290,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
                         et_path = DATA(lt_path) ).
     DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = lo_cont->mt_attri
                                                  app   = lo_app ).
-    DATA(li_out) = z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_model_out( lo_model )->main_json_stringify( ) ).
+    DATA(li_out) = z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ) ).
     DATA(li_front) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>create_empty( ) ).
     li_front->set( iv_path = |{ lt_path[ 2 ] }/__delta/0/ABC|
                    iv_val  = li_out->slice( |{ lt_path[ 2 ] }/1/ABC| ) ).
@@ -1355,7 +1355,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
     " and the model holds the cell there - ajson counts from 1
     DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = lo_cont->mt_attri
                                                  app   = lo_app ).
-    DATA(li_doc) = z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_model_out( lo_model )->main_json_stringify( ) ).
+    DATA(li_doc) = z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ) ).
     cl_abap_unit_assert=>assert_equals( exp = `X2`
                                         act = li_doc->get_string( |{ lv_tab }/2/CWM/XCWMAT| ) ).
 

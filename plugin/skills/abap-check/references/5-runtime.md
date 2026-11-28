@@ -259,7 +259,7 @@ leaves it out - silently for a scalar, loudly for a table on the fast path.
 UI5's `JSONModel` stops resolving at the empty segment too. Fixed at the
 name: `z2ui5_cl_ui5_srv_bind=>get_client_name` makes the namespace a segment
 of its own (`/MS_FIXVAL/CWM/XCWMAT`), and the fast path falls back to ajson
-for a path it cannot place (`z2ui5_cl_ui5_srv_model_out=>json_fast_set`,
+for a path it cannot place (`z2ui5_cl_ui5_srv_mdl_out=>json_fast_set`,
 `json_fast_check`).
 
 - **Why nothing caught it:** every fixture named its components like an

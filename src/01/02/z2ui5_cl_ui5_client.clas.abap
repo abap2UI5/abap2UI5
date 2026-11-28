@@ -517,7 +517,7 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
   METHOD z2ui5_if_client~_bind.
 
     " omit_initial wires the framework's own ajson filter into the slot the
-    " serializer evaluates (z2ui5_cl_ui5_srv_model_out->main_json_stringify), so
+    " serializer evaluates (z2ui5_cl_ui5_srv_mdl_out->main_json_stringify), so
     " an initial field stays ABSENT from the model and the control keeps its
     " own default. No TRY around the construction: the two local classes
     " have no constructor that can raise
