@@ -177,3 +177,28 @@ what it finds with `sed -i 's/[[:space:]]\+$//'` — that is all
 `npm run strip_trailing_ws` does — and add `whitespace_end` to that
 repository's abaplint config in the same pull request once the tree is clean.
 That is what turns one fix into the last one.
+
+### A BSP page loses the blanks at the end of its lines
+
+The same loss one object type further, and this one changes what the code
+DOES. A BSP page (the `<bsp>.wapa.<page>` files of an addon's own controls, or
+the frontend of `src/03/02`) is stored on the system as lines of 255
+characters, and abapGit writes them back space-padded to 255
+(`tools/bsp/lib/page.mjs`). A blank at the end of a source line is therefore
+indistinguishable from the padding, and the system serves the page without
+it. Harmless between two statements; not inside a JavaScript template
+literal or a multi-line string, where the blank before the line break is part
+of the value - and is gone on the system. Found in abap2UI5-addons/test
+(pull request 1, 2026-11): a template literal of a custom control changed on
+the way in. abap2UI5/mcp-server's dev backend serves WAPA files the same way
+since then (`bspBody`), so the local run shows what the system will.
+
+Before a page goes into a BSP:
+
+```
+grep -rnP ' +$' app/webapp && echo "a blank at the end of a line - gone on the system"
+```
+
+**Linter:** not this file's - `@abap2ui5/bsp check` (`tools/bsp/lib/check.mjs`)
+is the place for a rule that refuses a page line ending in a blank; today it
+checks line length and parse only.
