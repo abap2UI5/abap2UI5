@@ -420,9 +420,8 @@ timer_stop( )
 
 End the timer declared with timer_set( ): the browser stops it with this response, and it is not armed again when the app gets the screen back. Nothing is sent when it did not run. Appended at the END of the interface (rule 5).
 
-## Obsolete (1) — still compile, never write them in new code
+## Obsolete (0) — still compile, never write them in new code
 
-- `_event_client` — use follow_up_action( ), which is the same call in the same position now. Since follow_up_action( ) has a RETURNING parameter, a call whose result is CONSUMED - the view-attribute form `v = client->follow_up_action( val = ... t_arg = ...
 
 ## Constants
 

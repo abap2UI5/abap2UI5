@@ -135,8 +135,8 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " NavContainer navigation is an ordinary control_by_id `to` call -
     " cs_event has no NavContainer constants. Here on the XML-bound
-    " _event_client path: the app writes the method itself, and the slot is
-    " the `view` parameter
+    " wired path (follow_up_action( ) in a view attribute): the app writes
+    " the method itself, and the slot is the `view` parameter
     cl_abap_unit_assert=>assert_equals(
         exp = `.eF('CONTROL_BY_ID', 'myContainer', '', 'to', 'myPage')`
         act = lo_event->get_event_client( val   = z2ui5_if_client=>cs_event-control_by_id

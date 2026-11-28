@@ -44,8 +44,9 @@
 "!
 "! FOR TESTING: usable from test classes only, it never ships into a
 "! production call path. Not covered: what only the browser does - a
-"! frontend event (_event_client), a popup closed in the browser alone,
-"! rendering. Those need the browser, or the abap2UI5 linter's render check.
+"! wired frontend event (follow_up_action( ) in a view attribute), a popup
+"! closed in the browser alone, rendering. Those need the browser, or the
+"! abap2UI5 linter's render check.
 CLASS z2ui5_cl_ui5_test DEFINITION PUBLIC CREATE PRIVATE FOR TESTING.
 
   PUBLIC SECTION.

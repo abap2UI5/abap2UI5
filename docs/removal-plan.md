@@ -36,10 +36,19 @@ later one, the deprecation issue linked from the `BREAKING:` line - is
 
 ## 0. Already done (do not re-litigate)
 
+- [x] **`_event_client( )`** removed from `z2ui5_if_client` on 2026-11-28
+      (maintainer decision) - deprecated since 1.143.0
+      (abap2UI5/abap2UI5#2715), a second name for the wired form of
+      `follow_up_action( )`. What breaks: a call to it, and a class that
+      implements `z2ui5_if_client` itself and still has the method.
+      Migration: `follow_up_action( )` with the same arguments
+      (`npx @abap2ui5/linter src --fix`). Exception 18 in
+      `docs/agents/api-snapshot-exceptions.md`.
 - [x] **`z2ui5_cl_ui5_http_handler` closed** on 2026-11-28 (maintainer
       decision, no deprecation release): `CREATE PROTECTED`, the
-      underscore methods `_http_post`, `_http_get`, `_main`,
-      `_check_csrf_rejected` and the type `ty_s_http_res` protected,
+      underscore methods `_http_post`, `_http_get`, `_main` and the type
+      `ty_s_http_res` protected (`_check_csrf_rejected` too, and public
+      again the same day - abap2UI5-addons/connector-http calls it),
       `get_request` deleted (no caller). What breaks: code outside a
       subclass that called one of them, and every caller of `get_request`. Migration: an ICF handler calls `run( server )` or
       `factory( server )->main( )`, as `z2ui5_cl_ui5_icf_handler` does;
@@ -352,13 +361,8 @@ a `- BREAKING:` line in `changelog.txt`, and a note in the docs
       Content-Security-Policy, theme or bootstrap. Still owed: the examples
       on the Setup, Security, Style/CSS, Bootstrap-Attributes and
       Logon-Language pages of `abap2UI5/docs` write the old name.
-- [ ] **`get_request( )`** of `z2ui5_cl_ui5_http_handler` — public API with
-      no caller anywhere in this repository (the class comment at the
-      declaration says so): it reads the raw request off the server object
-      for app code that wants it outside a roundtrip. Candidate for the next
-      deliberate API revision if it stays unused.
-      - Blocker: none known in-repo; check the ecosystem (`samples`,
-        `samples-controls`, `samples-stack`) for a caller before cutting.
+- [x] **`get_request( )`** of `z2ui5_cl_ui5_http_handler` — deleted on
+      2026-11-28 with the closing of the class (§0): no caller anywhere.
 
 - [x] `check_sticky` / `check_initialized` of `z2ui5_if_app` removed — the
       state had already moved to `z2ui5_cl_ui5_app_cont`'s `mv_check_sticky` /
@@ -492,9 +496,9 @@ repository further:**
       removed 2026-11-28, after the extension redirected its calls to its own
       copies in `z2ui5_cl_util`. `check:frozen-only` keeps its other half: a
       public method of the class has a caller in `src/00` – `src/02`.
-- [ ] `npm run check:frozen` + its step in the `check_gates` workflow — kept:
-      it refuses a new `src/99`, and `MOVED_OUT` in it is the record of what
-      went where. It can go whenever that record is not wanted any more.
+- [x] `npm run check:frozen` + its step in the `check_gates` workflow —
+      **kept on purpose, not open work**: it refuses a new `src/99`, and
+      `MOVED_OUT` in it is the record of what went where.
 - [x] the `src/99` test skips in `node/setup/abap_transpile.json` — none
       left, the test classes moved with their objects
 - [x] the `/src/99/` ignore in `abap2ui5lint.jsonc` and the two known icon
@@ -654,11 +658,11 @@ rather than by guessing; each entry names the callers that exist today.
 
 ## 6. Documentation debt to clear alongside
 
-- [ ] Turn the two `"obsolete"` plain comments on the `view` parameter into
-      `"! @parameter view | …` ABAP Doc — a `"` comment is invisible in ADT
-- [ ] 26 frozen classes in `src/99` carry **no** obsolescence marker at all;
-      `z2ui5_cl_xml_view`'s ABAP Doc header even reads as the current builder.
-      Adding a header needs a one-time exception from `check:frozen`
+- [x] The two `"obsolete"` plain comments on the `view` parameter — gone
+      from `src/02` (checked 2026-11-28)
+- [x] ~~26 frozen classes in `src/99` carry no obsolescence marker~~ — not
+      this repository's any more: the classes ship from abap2UI5-ext since
+      2026-11-17, where a header is that repository's decision
 - [ ] Migrate the 51 docs pages off `z2ui5_cl_xml_view` (after the samples)
 - [ ] Keep the docs
       [Deprecations](https://abap2ui5.github.io/docs/resources/deprecations)

@@ -35,6 +35,25 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC CREATE PROTECTED.
 
     METHODS main.
 
+    " CSRF defense (on by default; an app can opt out via z2ui5_if_ui5_exit~
+    " set_config_http_post -> check_csrf_active = abap_false). Public: a
+    " node in front of the framework applies the same rule to the request
+    " the browser sent - abap2UI5-addons/connector-http, whose consumer
+    " node forwards the call without the browser's Origin. Pure and
+    " side-effect free so it is unit-testable
+    " without a server mock: the caller reads the header values off the
+    " request and passes them in. Returns abap_true only when the request is
+    " to be rejected, i.e. csrf is active AND an Origin/Referer is present
+    " AND its host authority differs from the app's own Host header.
+    CLASS-METHODS _check_csrf_rejected
+      IMPORTING
+        active        TYPE abap_bool
+        origin        TYPE clike
+        referer       TYPE clike
+        host          TYPE clike
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
   PROTECTED SECTION.
     TYPES:
       BEGIN OF ty_s_http_res,
@@ -62,22 +81,6 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC CREATE PROTECTED.
         is_req        TYPE ty_s_http_req
       RETURNING
         VALUE(result) TYPE ty_s_http_res.
-
-    " CSRF defense (on by default; an app can opt out via z2ui5_if_ui5_exit~
-    " set_config_http_post -> check_csrf_active = abap_false). Pure and
-    " side-effect free so it is unit-testable
-    " without a server mock: the caller reads the header values off the
-    " request and passes them in. Returns abap_true only when the request is
-    " to be rejected, i.e. csrf is active AND an Origin/Referer is present
-    " AND its host authority differs from the app's own Host header.
-    CLASS-METHODS _check_csrf_rejected
-      IMPORTING
-        active        TYPE abap_bool
-        origin        TYPE clike
-        referer       TYPE clike
-        host          TYPE clike
-      RETURNING
-        VALUE(result) TYPE abap_bool.
 
     CLASS-DATA so_sticky_handler TYPE REF TO z2ui5_cl_ui5_handler.
 
@@ -170,7 +173,6 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC CREATE PROTECTED.
         VALUE(result) TYPE abap_bool.
   PRIVATE SECTION.
 ENDCLASS.
-
 
 CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
   METHOD main.

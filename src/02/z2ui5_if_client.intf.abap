@@ -915,37 +915,6 @@ INTERFACE z2ui5_if_client
     RETURNING
       VALUE(result) TYPE string.
 
-  "! obsolete - use follow_up_action( ), which is the same call in the same
-  "! position now. Since follow_up_action( ) has a RETURNING parameter, a call
-  "! whose result is CONSUMED - the view-attribute form
-  "! `v = client->follow_up_action( val = ... t_arg = ... )` - takes its
-  "! IF result IS SUPPLIED branch straight to get_event_client( ), which is
-  "! this method's entire body: the identical roundtrip-free wire, byte for
-  "! byte. One method therefore both schedules a frontend action and wires
-  "! one, and this one is a second name for half of it.
-  "!
-  "! The IF result IS SUPPLIED branch comes first, so a consumed call wires
-  "! every val - cs_event-hash_routing / hash_set / hash_replace /
-  "! hash_attach_changed / app_state_set_active included. follow_up_action( )'s
-  "! CASE, which takes those backend-side navigation options as options of
-  "! the roundtrip, runs only when the result is NOT consumed (a statement
-  "! call) - a form this method never had.
-  "!
-  "! It stays in the interface so existing apps keep compiling - rename the
-  "! calls at your leisure.
-  "!
-  "! @parameter val | the frontend event, as follow_up_action( ) takes it.
-  "! @parameter view | the view slot the event's control id is resolved in
-  "!                  (cs_view).
-  "! @parameter t_arg | the positional arguments of the event.
-  METHODS _event_client
-    IMPORTING
-      val           TYPE clike
-      view          TYPE clike        DEFAULT cs_view-main
-      t_arg         TYPE string_table OPTIONAL
-    RETURNING
-      VALUE(result) TYPE string.
-
   "! Bind a public attribute of the app to the view. Returns the binding
   "! expression for a view attribute - `\{/NAME\}` - and registers val, so its
   "! value travels to the client with the response and what the user edits
@@ -1220,7 +1189,7 @@ INTERFACE z2ui5_if_client
   "! Every cs_event-* action that runs in the browser also works
   "! roundtrip-free when WIRED IN THE VIEW - all but hash_routing, hash_set,
   "! hash_replace, hash_attach_changed and app_state_set_active, which are
-  "! options of the backend's response (see _event_client( )). Write the
+  "! options of the backend's response. Write the
   "! same call where its result is consumed -
   "! `)->a( n = `press` v = client->follow_up_action( val = ... t_arg = ... ) )` -
   "! and the action runs in the browser without a server call.

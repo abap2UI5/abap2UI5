@@ -154,9 +154,10 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
         " Closing a popup IS tearing its slot down - the same call the
         " framework itself queues for a popup_destroy( ) or an app switch. The
         " two public constants stay ( an app closes its dialog with
-        " _event_client( cs_event-popup_close ), round-trip free, and that is
-        " the whole point of them ), but they are formatted as the one
-        " VIEW_SLOTS call here, so the frontend has a single teardown path
+        " follow_up_action( cs_event-popup_close ) wired in the view,
+        " round-trip free, and that is the whole point of them ), but they
+        " are formatted as the one VIEW_SLOTS call here, so the frontend has
+        " a single teardown path
         " rather than a second handler that happens to do the same thing.
         lt_arg = VALUE #( ( z2ui5_if_ui5_types=>cs_slot_action-target )
                           ( z2ui5_if_ui5_types=>cs_slot_action-destroy )

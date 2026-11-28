@@ -187,13 +187,6 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
         CATCH cx_root.
           CONTINUE.
       ENDTRY.
-      " a row from a draft written before the name travelled with it gets
-      " the name here, since the descriptor is at hand anyway; every other
-      " legacy row keeps none until a refresh creates the rows again, and
-      " the search works without it (attri_search)
-      IF lr_attri->type_name IS INITIAL.
-        lr_attri->type_name = lr_attri->o_typedescr->absolute_name.
-      ENDIF.
 
       " A reference that is BOUND on the instance the draft is restored
       " against is newer than the payload, and keeps its object: the draft

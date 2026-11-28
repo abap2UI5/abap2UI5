@@ -803,20 +803,9 @@ CLASS ltcl_00_base DEFINITION ABSTRACT
     " app AND of the attribute table, parse into fresh instances, load.
     " io_replace_app, when given, is put in as the app BEFORE the load - the
     " state of a restore against a live instance that changed meanwhile
-    " iv_legacy strips the TYPE_NAME elements from the attribute table's
-    " asXML - the shape of a legacy draft without that component
     METHODS roundtrip
       IMPORTING
-        io_replace_app TYPE REF TO ltcl_app_shapes OPTIONAL
-        iv_legacy      TYPE abap_bool OPTIONAL.
-
-    " the asXML without every <iv_tag>...</iv_tag> element
-    METHODS xml_without_tag
-      IMPORTING
-        iv_xml        TYPE string
-        iv_tag        TYPE string
-      RETURNING
-        VALUE(result) TYPE string.
+        io_replace_app TYPE REF TO ltcl_app_shapes OPTIONAL.
 
     " one row of mt_attri, by value - and by reference for a write
     METHODS row
@@ -959,10 +948,6 @@ CLASS ltcl_00_base IMPLEMENTATION.
     " which is the state every restore starts from
     DATA(lv_app_xml)   = z2ui5_cl_ui5_util_context=>xml_stringify( mo_app ).
     DATA(lv_attri_xml) = z2ui5_cl_ui5_util_context=>xml_stringify( mr_attri->* ).
-    IF iv_legacy = abap_true.
-      lv_attri_xml = xml_without_tag( iv_xml = lv_attri_xml
-                                      iv_tag = `TYPE_NAME` ).
-    ENDIF.
 
     CLEAR mo_app.
     z2ui5_cl_ui5_util_context=>xml_parse( EXPORTING xml = lv_app_xml
@@ -976,33 +961,6 @@ CLASS ltcl_00_base IMPLEMENTATION.
 
     model_renew( ).
     NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_db_load( ).
-
-  ENDMETHOD.
-
-  METHOD xml_without_tag.
-
-    " both spellings of the element: with a value, and the empty one
-    result = iv_xml.
-    DATA(lv_open)  = |<{ iv_tag }>|.
-    DATA(lv_close) = |</{ iv_tag }>|.
-    DO.
-      DATA(lv_from) = find( val = result
-                            sub = lv_open ).
-      IF lv_from < 0.
-        EXIT.
-      ENDIF.
-      DATA(lv_to) = find( val = result
-                          sub = lv_close ).
-      IF lv_to < 0 OR lv_to < lv_from.
-        EXIT.
-      ENDIF.
-      DATA(lv_end) = lv_to + strlen( lv_close ).
-      result = result(lv_from) && result+lv_end.
-    ENDDO.
-    result = replace( val  = result
-                      sub  = |<{ iv_tag }/>|
-                      with = ``
-                      occ  = 0 ).
 
   ENDMETHOD.
 
@@ -3648,7 +3606,6 @@ CLASS ltcl_05_draft DEFINITION INHERITING FROM ltcl_00_base FINAL
     METHODS dref_chain_survives      FOR TESTING RAISING cx_static_check.
     " a legacy draft whose rows carry no type name loads, binds and saves
     " like a current one
-    METHODS legacy_draft_no_type_name FOR TESTING RAISING cx_static_check.
     " the LIVE instance across two roundtrips, no draft read in between (a
     " sticky session): main( ) creates its references again - the same type,
     " and another one - and the next render, model and draft follow
@@ -4403,43 +4360,6 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     inv_search_finds_bound( ).
     inv_json_unchanged( lv_changed ).
     inv_srtti_cleared( ).
-
-  ENDMETHOD.
-
-  METHOD legacy_draft_no_type_name.
-
-    bind_all( ).
-    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_model_out( mo_model )->main_json_stringify( ).
-
-    " the asXML of the attribute table without its TYPE_NAME elements: what
-    " a draft in the table looks like across the upgrade
-    roundtrip( iv_legacy = abap_true ).
-    cl_abap_unit_assert=>assert_initial( act = row( `MV_STRING` )-type_name
-                                         msg = `the fixture still carries type names - nothing is proven` ).
-    cl_abap_unit_assert=>assert_initial( row( `MR_HANDLE_TAB->*` )-type_name ).
-    " the one kind of row the load resolves anyway - a payload row - gets
-    " its name on the way
-    cl_abap_unit_assert=>assert_not_initial( row( `MR_HANDLE_TAB` )-type_name ).
-
-    " everything but the type invariant holds: the data is back, the search
-    " finds every bound row without the prefilter, the model is the same
-    inv_rows_reachable( ).
-    inv_identity_shared( ).
-    inv_search_finds_bound( ).
-    inv_json_unchanged( lv_before ).
-    inv_srtti_cleared( ).
-
-    " the next draft of that instance: the same, the names still missing
-    " on the rows nothing re-created - a refresh is what writes them
-    roundtrip( ).
-    inv_rows_reachable( ).
-    inv_identity_shared( ).
-    inv_search_finds_bound( ).
-    inv_json_unchanged( lv_before ).
-    inv_srtti_cleared( ).
-    cl_abap_unit_assert=>assert_initial( row( `MV_STRING` )-type_name ).
-    mo_model->main_attri_refresh( ).
-    inv_all( lv_before ).
 
   ENDMETHOD.
 
