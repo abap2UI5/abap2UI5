@@ -660,8 +660,8 @@ CLASS ltcl_fast_json IMPLEMENTATION.
     " the two time stamp kinds as ajson writes them - an ISO instant in
     " UTC, never empty. Row 1 initial, row 2 a typical one, row 3 a long
     " one with a fraction. The fraction is a half and the time a whole
-    " hour on purpose: the transpiled runtime copies a packed field
-    " through a double (backlog/items/runtime-packed-copy-precision.md),
+    " hour on purpose: the transpiled runtime before 2.14.41 copies a packed
+    " field through a double (abaplint/transpiler#1962),
     " which holds exactly these and shifts most others by some hundred
     " nanoseconds - a system holds them all. Row 4 carries such a
     " fraction and is only compared, not pinned

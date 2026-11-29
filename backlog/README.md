@@ -1,5 +1,8 @@
 # backlog — the stock of things to file
 
+The public tracking issue [abaplint/abaplint#4873](https://github.com/abaplint/abaplint/issues/4873)
+mirrors the generated `ISSUE.md`; update it by pasting that file as its body.
+
 Four backlogs, one per place a finding gets filed:
 
 | | Filed against | |
@@ -10,7 +13,13 @@ Four backlogs, one per place a finding gets filed:
 | [**ABAP2UI5.md**](ABAP2UI5.md) | this repository | the framework itself |
 
 All four are **generated** from `items/*.md` — `npm run backlog`, gated by
-`npm run check:backlog`. Do not edit them.
+`npm run check:backlog`. Do not edit them. The same run writes `ISSUE.md`: the
+`open` and `filed` items whose upstream is `abaplint/*` or `open-abap/*`
+(rule ideas left out), as the body of the tracking issue above.
+
+**Standing rule:** after any change to `items/` (added, filed, merged, deleted),
+run `npm run backlog` and replace the body of abaplint/abaplint#4873 with
+`ISSUE.md` (the GitHub issue update API; the issue is the maintainer's, so it is edited as the maintainer).
 
 ## Why this exists
 
@@ -200,6 +209,7 @@ To convert one:
 3. Open it against the `upstream` in its row.
 4. Set `state: filed` and `filed: <url>`, run `npm run backlog`, commit.
 5. When it merges, **delete the item** and run `npm run backlog` again.
+6. Either way, paste the new `ISSUE.md` into abaplint/abaplint#4873.
 
 **Issue or pull request?** It depends on the target, and it is worth deciding
 before writing: for `abaplint` and `abap2UI5/linter` we can write the rule and

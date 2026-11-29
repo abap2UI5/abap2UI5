@@ -2903,11 +2903,12 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
 
     DATA lv_date TYPE d VALUE '20240229'.
     DATA lv_time TYPE t VALUE '235959'.
-    " a whole hour on purpose: the transpiled runtime copies one packed
-    " field into another through a JS double, so ajson's TIMESTAMPL for
-    " 23:59:59 came back as 23:59:58.9986304 and its to_timestamp refused
-    " the fraction - a gap of the JS runtime (a system copies exactly), not
-    " of this class; abap-check section 4, backlog runtime-packed-copy-precision
+    " a whole hour on purpose: the transpiled runtime before 2.14.41 copies
+    " one packed field into another through a JS double, so ajson's
+    " TIMESTAMPL for 23:59:59 came back as 23:59:58.9986304 and its
+    " to_timestamp refused the fraction - a gap of the JS runtime (a system
+    " copies exactly), not of this class; abap-check section 4,
+    " abaplint/transpiler#1962
     DATA lv_ts   TYPE timestamp VALUE '20240229120000'.
 
     DATA(lo_app) = typed_app( ).

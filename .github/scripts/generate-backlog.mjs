@@ -41,7 +41,7 @@
  * work out, listed in the backlog as raw stock so it is visible without
  * pretending to be ready.
  *
- *   node .github/scripts/generate-backlog.mjs          write the four pages
+ *   node .github/scripts/generate-backlog.mjs          write the four pages and ISSUE.md
  *   node .github/scripts/generate-backlog.mjs --check  fail if stale (npm run check:backlog)
  */
 import fs from 'fs';
@@ -459,6 +459,92 @@ _Generated from \`backlog/items/*.md\` and the \`**Backlog:**\` lines in
     }
   } else {
     fs.writeFileSync(out, page);
+  }
+}
+
+/* ISSUE.md - the body of abaplint/abaplint#4873, the one public issue that
+ * tracks what the ecosystem patches around in abaplint and the transpiler.
+ * It is pasted into the issue by hand (nothing here talks to GitHub), so it
+ * is generated like the pages: offline, from the items alone, and checked by
+ * `--check`. Only what is still open upstream belongs there - `open` and
+ * `filed` items whose upstream is abaplint/* or open-abap/* - because a
+ * merged item is deleted (see README), so a `filed` one is by definition
+ * still waiting. Rule ideas stay out: the issue lists defects of the tools,
+ * not wishes for new rules. */
+const ISSUE = path.join(BACKLOG, 'ISSUE.md');
+const unquote = (s) => {
+  const v = String(s ?? '').trim();
+  return /^'.*'$/.test(v) ? v.slice(1, -1).replace(/''/g, "'") : v;
+};
+const ISSUE_SYNTAX = /syntax|parser|method-parameter-not-compatible|fae-order-by-field-list|empty-key-table-key-access|literal-exceeds-target|for-variable-redeclared|call-parameter-type-conflict/;
+function issueGroup(item) {
+  if (item.meta.target === 'abaplint') {
+    if (item.id.includes('downport')) return 'downport';
+    if (item.id.includes('rename')) return 'rename';
+    if (ISSUE_SYNTAX.test(item.id)) return 'syntax';
+    return 'rules';
+  }
+  if (item.id.startsWith('runtime-')) return 'runtime';
+  if (item.id.startsWith('transpiler-')) return 'transpiler';
+  return 'core';
+}
+const ISSUE_SECTIONS = [
+  ['downport', 'abaplint: downport to 7.02'],
+  ['rename', 'abaplint: rename'],
+  ['syntax', 'abaplint: syntax check / parser'],
+  ['transpiler', 'transpiler'],
+  ['runtime', 'transpiler runtime'],
+  ['core', 'open-abap (core library, shim)'],
+];
+const ISSUE_ICON = { high: '🔴', medium: '🟠', low: '⚪' };
+{
+  const tracked = items.filter((i) => (i.meta.state === 'open' || i.meta.state === 'filed')
+    && /^(abaplint\/|open-abap\/)/.test(i.meta.upstream || targets.get(i.meta.target)?.upstream || '')
+    && issueGroup(i) !== 'rules');
+  const link = (u) => {
+    const m = /github\.com\/([^/]+\/[^/]+)\/(?:pull|issues)\/(\d+)/.exec(u || '');
+    return m ? ` – ${m[1]}#${m[2]}` : '';
+  };
+  const count = (list, state) => list.filter((i) => i.meta.state === state).length;
+  const filedFirst = (i) => (i.meta.state === 'filed' ? -1 : 1);
+  const out = [
+    'This issue tracks what the abap2UI5 ecosystem (abap2UI5, its addons, samples and abap-util) currently patches around in abaplint and the transpiler: downporting to 7.02, renaming, syntax checking, transpiling.',
+    '',
+    'Nothing here is a show stopper — every item has a workaround on the repository side. The goal is that one day all of it runs out of the box without the extra fixes. PRs come from our side, at whatever pace suits; this list is just for visibility.',
+    '',
+    '🔴 high: we patch around it today (wrong code, a missing renamer, a gate of our own) · 🟠 medium · ⚪ low. Items with a link have a PR or issue open upstream; the rest are not filed yet.',
+    '',
+    'The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, one file per item with the minimal example, the evidence and where the workaround lives) and updated here from time to time.',
+    '',
+    '| | not filed yet | filed (PR or issue) |',
+    '|---|---|---|',
+  ];
+  for (const [key, title] of ISSUE_SECTIONS) {
+    const list = tracked.filter((i) => issueGroup(i) === key);
+    out.push(`| ${title} | ${count(list, 'open')} | ${count(list, 'filed')} |`);
+  }
+  out.push(`| **total** | **${count(tracked, 'open')}** | **${count(tracked, 'filed')}** |`);
+  for (const [key, title] of ISSUE_SECTIONS) {
+    const list = tracked.filter((i) => issueGroup(i) === key)
+      .map((i) => ({ i, title: unquote(i.meta.title).replace(/\s+/g, ' ') }))
+      .sort((a, b) => PRIORITIES.indexOf(a.i.meta.priority) - PRIORITIES.indexOf(b.i.meta.priority)
+        || filedFirst(a.i) - filedFirst(b.i)
+        || a.title.localeCompare(b.title, 'en'));
+    if (!list.length) continue;
+    out.push('', `### ${title} (${list.length})`, '');
+    for (const { i, title: t } of list) {
+      out.push(`- [ ] ${ISSUE_ICON[i.meta.priority] || '⚪'} ${t}${i.meta.state === 'filed' ? link(i.meta.filed) : ''}`);
+    }
+  }
+  const body = `${out.join('\n')}\n`;
+  if (CHECK) {
+    const current = fs.existsSync(ISSUE) ? fs.readFileSync(ISSUE, 'utf8') : '';
+    if (current !== body) {
+      console.error('backlog/ISSUE.md is stale — run `npm run backlog` and commit the result.');
+      process.exit(1);
+    }
+  } else {
+    fs.writeFileSync(ISSUE, body);
   }
 }
 
