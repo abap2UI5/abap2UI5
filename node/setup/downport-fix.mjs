@@ -14,8 +14,6 @@
  * portable form of a tool the repository is entitled to assume.
  *
  * Usage:
- *   node node/setup/downport-fix.mjs syfixes
- *   node node/setup/downport-fix.mjs strip-trailing-ws
  *   node node/setup/downport-fix.mjs abaplint-path
  *   node node/setup/downport-fix.mjs downport-config
  *   node node/setup/downport-fix.mjs copy-src
@@ -68,17 +66,14 @@ function rewriteDownport(label, fn) {
 }
 
 const MODES = {
-  /* 7.02 has no CX_SY_ITAB_LINE_NOT_FOUND to raise; the downported code
-   * asserts instead. Leading space kept from the original expression so the
-   * keyword is not matched inside a longer identifier. */
-  syfixes: () =>
-    rewriteDownport("syfixes", (text) =>
-      text.replaceAll(" RAISE EXCEPTION TYPE cx_sy_itab_line_not_found", " ASSERT 1 = 0")),
-
-  /* abaplint's --fix leaves trailing whitespace behind on rewritten lines,
-   * and the 702 lint that follows rejects it. */
-  "strip-trailing-ws": () =>
-    rewriteDownport("strip-trailing-ws", (text) => text.replace(/[ \t\f\v\r]+$/gm, "")),
+  /* Two modes lived here until abaplint 2.120.125 (measured 2026-11-29, the
+   * downport output byte for byte the same without them):
+   *   syfixes            CX_SY_ITAB_LINE_NOT_FOUND -> ASSERT 1 = 0; the
+   *                      downport rule's own option tableExpressionNotFound
+   *                      in abap_702.jsonc writes that now
+   *   strip-trailing-ws  abaplint's --fix leaves no trailing blank any more;
+   *                      the last ones came from assert-bool below, which
+   *                      writes none since */
 
   /* `auto_downport` copies abap_702.jsonc over abaplint.jsonc. That config
    * is read from .github/abaplint/, so its glob reaches up two levels; at
@@ -118,7 +113,7 @@ const MODES = {
   },
 
   /* The remaining shell one-liners of the downport pipeline, for the same
-   * reason as the three modes above: `sed`, `rm -rf` and `cp -r` in
+   * reason as the modes above: `sed`, `rm -rf` and `cp -r` in
    * package.json are what kept `npm run downport` (and with it `verify`)
    * Linux-only. */
 
@@ -218,6 +213,9 @@ const MODES = {
         "    cl_abap_unit_assert=>assert_equals( exp = abap_false act = lv_x msg = `a ) b` )."],
       ["    cl_abap_unit_assert=>assert_true(\n        z2ui5_cl_util=>x( |{ a( ) }| ) ). \" ) comment",
         "    cl_abap_unit_assert=>assert_equals( exp = abap_true act =\n        z2ui5_cl_util=>x( |{ a( ) }| ) ). \" ) comment"],
+      // the arguments on the next line - no blank left before the line break
+      ["    cl_abap_unit_assert=>assert_false(\n      act = lv_x ).",
+        "    cl_abap_unit_assert=>assert_equals( exp = abap_false\n      act = lv_x )."],
       // inside a literal - generated code, not a call - stays as it is
       ["    x = `cl_abap_unit_assert=>assert_true( y ).`.", null],
     ];
@@ -390,7 +388,10 @@ function rewriteAssertBool(text) {
     const args = text.slice(open + 1, close);
     const exp = m[2].toLowerCase() === "true" ? "abap_true" : "abap_false";
     const named = ASSERT_BOOL_NAMED.test(args) ? args.replace(/^ /, "") : `act =${args}`.replace(/^act = {2,}/, "act = ");
-    out += `${text.slice(last, m.index)}${m[1]}assert_equals( exp = ${exp} ${named})`;
+    // `assert_false(` with its arguments on the next line: no blank before
+    // the line break, the downport carries no trailing whitespace
+    const sep = /^\r?\n/.test(named) ? "" : " ";
+    out += `${text.slice(last, m.index)}${m[1]}assert_equals( exp = ${exp}${sep}${named})`;
     last = close + 1;
   }
   return out + text.slice(last);

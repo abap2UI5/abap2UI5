@@ -415,10 +415,12 @@ break one of those four.
   declaration of a void type that is no READ TABLE target - the downport
   now reports it ("Cannot downport, ... is void") instead of staying silent.
   A repository that pins an older `@abaplint/cli` still needs the 7.02 form
-  for all twelve. The cast for `CX_SY_ITAB_LINE_NOT_FOUND` the `syfixes`
-  script patches is upstream already (abaplint/abaplint#3735, #3240), and
-  `syfixes` only runs when the `--fix` call before it may fail:
-  `(abaplint --fix ... || true) && npm run syfixes`.
+  for all twelve. What a downported table expression runs when no row is
+  found is the downport rule's option `tableExpressionNotFound`
+  (abaplint 2.120.125; the default raises `CX_SY_ITAB_LINE_NOT_FOUND`, which
+  7.02 does not have) - `.github/abaplint/abap_702.jsonc` sets
+  `ASSERT 1 = 0.`, which replaced the text rewrite `syfixes` (2026-11-29). A
+  repository on an older `@abaplint/cli` still rewrites the output itself.
 
 - **`ASSIGN COMPONENT name OF STRUCTURE <tab>[ n ] TO <fs>` assigns the ROW
   under the transpiler** (found 2026-11-24, `ltcl_06_fast_json->ns_*`): the
@@ -448,8 +450,8 @@ break one of those four.
 - **Two table expressions the 702 downport gets wrong** (found 2026-11-25,
   when READ TABLE and APPEND were forbidden across the repositories).
   (1) `REF #( itab[ ... ] OPTIONAL )` is lowered to `READ TABLE ...
-  ASSIGNING` + `RAISE EXCEPTION TYPE cx_sy_itab_line_not_found` (`ASSERT 1 =
-  0` after `syfixes`) - the OPTIONAL is dropped, so a row that is not found
+  ASSIGNING` + the not-found statement (`ASSERT 1 = 0`, the
+  `tableExpressionNotFound` of `abap_702.jsonc`) - the OPTIONAL is dropped, so a row that is not found
   aborts on 7.02 where the source returns an initial reference. Write
   `ASSIGN itab[ ... ] TO <fs>` and test `IS ASSIGNED` (`UNASSIGN` first in a
   loop), or `line_exists( )` before `REF #( itab[ ... ] )`. `VALUE #( itab[

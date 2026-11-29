@@ -3,7 +3,7 @@ name: test
 # The tests of this repository, in one workflow, over one transpile.
 #
 # All three test jobs run the SAME two commands before they can start:
-# `npm run downport` (copy src/, abaplint --fix the copy, strip whitespace)
+# `npm run downport` (copy src/, abaplint --fix the copy, the 7.02 checks)
 # and `npm run auto_transpile`. Identical inputs, identical output, and it
 # was happening three times on every pull request - the most expensive
 # non-browser work in the repository, paid for twice over.

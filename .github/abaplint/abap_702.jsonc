@@ -14,7 +14,14 @@
       "errorNamespace": "."
     },
     "rules": {
-      "downport": true,
+      // a downported table expression that finds no row runs this statement.
+      // abaplint's default raises CX_SY_ITAB_LINE_NOT_FOUND, which came with
+      // the table expressions in 7.40 and does not exist on 7.02. Set here
+      // since 2.120.125; until then the step `syfixes` of downport-fix.mjs
+      // rewrote the output the same way
+      "downport": {
+        "tableExpressionNotFound": "ASSERT 1 = 0."
+      },
       "begin_end_names": true,
       "check_ddic": true,
       "check_include": true,

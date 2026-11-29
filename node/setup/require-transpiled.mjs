@@ -34,7 +34,7 @@ if (!fs.existsSync(ENTRY)) {
     'node/output is not there — the unit suite runs against transpiled ABAP,\n'
     + 'and the transpiled tree is generated, not committed. Build it first:\n'
     + '\n'
-    + '    npm run downport         # copy src/, abaplint --fix the copy, strip whitespace\n'
+    + '    npm run downport         # copy src/, abaplint --fix the copy, the 7.02 checks\n'
     + '    npm run auto_transpile   # ABAP -> mjs into node/output\n'
     + '\n'
     + 'Both together take a few minutes; after that `npm run unit` is seconds,\n'

@@ -164,7 +164,7 @@ if (missing.length) {
   console.error("pack-npm: nothing to pack - the built framework is not there.\n");
   for (const m of missing) console.error(`  ${m.path.padEnd(42)} missing - produced by: ${m.by}`);
   console.error("\nBuild it first, in this order:\n");
-  console.error("    npm run downport         # copy src/, abaplint --fix the copy, strip whitespace (fetches node/deps)");
+  console.error("    npm run downport         # copy src/, abaplint --fix the copy, the 7.02 checks (fetches node/deps)");
   console.error("    npm run auto_transpile   # ABAP -> mjs into node/output\n");
   process.exit(1);
 }

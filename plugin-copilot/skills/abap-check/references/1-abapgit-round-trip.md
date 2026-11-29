@@ -173,8 +173,7 @@ grep -rnP '[ \t]+$' --include='*.abap' --include='*.xml' src/ && echo "trailing 
 (`grep -E '[ \t]+$'` does **not** work — in a POSIX bracket expression `\t` is
 a backslash and a `t`, so it matches every line ending in `t`, which is why a
 scan can come back full of hits and still have found nothing. Use `-P`.) Strip
-what it finds with `sed -i 's/[[:space:]]\+$//'` — that is all
-`npm run strip_trailing_ws` does — and add `whitespace_end` to that
+what it finds with `sed -i 's/[[:space:]]\+$//'` and add `whitespace_end` to that
 repository's abaplint config in the same pull request once the tree is clean.
 That is what turns one fix into the last one.
 
