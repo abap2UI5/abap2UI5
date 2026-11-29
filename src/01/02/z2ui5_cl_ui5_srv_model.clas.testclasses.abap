@@ -890,7 +890,6 @@ CLASS ltcl_00_base IMPLEMENTATION.
 
   METHOD bind_all.
 
-    DATA lr_tab TYPE REF TO data.
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
 
     CLEAR mt_bound.
@@ -932,10 +931,7 @@ CLASS ltcl_00_base IMPLEMENTATION.
     " S19/S20 - through the component
     bind( REF #( mo_app->ms_with_oref-o_obj->mv_inner ) ).
     ASSIGN mo_app->ms_with_dref-r_tab->* TO <tab>.
-    " into a typed variable first - the 7.02 downport declares its temporary
-    " LIKE REF TO the operand, which a generic <tab> cannot give it
-    lr_tab = REF #( <tab> ).
-    bind( lr_tab ).
+    bind( REF #( <tab> ) ).
 
   ENDMETHOD.
 
@@ -3359,10 +3355,7 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     FIELD-SYMBOLS <inner> TYPE any.
     DATA lr_inner TYPE REF TO string.
 
-    " CREATE DATA, not NEW: the downport turns a NEW of data into a CREATE
-    " OBJECT (abap-check, section 4)
-    CREATE DATA lr_inner.
-    lr_inner->* = `inner`.
+    lr_inner = NEW #( `inner` ).
     DATA(lo_app) = NEW ltcl_app_edge( ).
     lo_app->ms_withref-name = `x`.
     lo_app->ms_withref-r = lr_inner.
