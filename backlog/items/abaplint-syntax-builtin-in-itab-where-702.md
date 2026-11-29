@@ -10,6 +10,7 @@ upstream: abaplint/abaplint
 evidence:
   - 'probed 2026-11-29 with abaplint 2.120.125 and abaplint main 126de9d, syntax v702: READ TABLE ... WITH KEY and WITH TABLE KEY with to_upper( ), and condense( ... ) IS INITIAL are reported; LOOP AT it WHERE name = to_upper( x ), DELETE it WHERE ... and MODIFY it ... WHERE ... are not'
   - 'abap2UI5 main, .github/scripts/downport-operand-gate.mjs (check:downport) checks these three statements itself; its WITH KEY and predicate parts are covered by abaplint since #4432 and #4811'
+  - 'probed 2026-11-29 with abaplint 2.120.125, syntax v702: DELETE TABLE it WITH TABLE KEY name = to_upper( x ) is not reported either (READ TABLE with the same key is). abap2UI5 narrowed check:downport the same day to the WHERE of LOOP/DELETE/MODIFY and the key of DELETE TABLE; its READ TABLE key and predicate positions are gone'
 ---
 
 # A built-in function in the `WHERE` of an internal table at v702

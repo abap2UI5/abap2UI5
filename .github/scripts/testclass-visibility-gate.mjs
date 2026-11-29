@@ -2,12 +2,20 @@
 // class under test needs a `CLASS <global> DEFINITION LOCAL FRIENDS <ltcl>.`
 // statement. Without it the class pool does not compile in a real SAP system.
 //
-// Why this exists as a gate and not as prose: neither abaplint nor the
-// transpiler enforces visibility. The transpiler ignores it altogether (every
-// member becomes a plain JS property), so `npm run unit` stays green on a class
-// pool that a real system rejects with a syntax error. That is exactly how
-// `ltcl_rtti` in z2ui5_cl_ui5_util_context reached main - it called the PRIVATE
-// scan_flag_prefix( ) and had to be repaired after the fact.
+// Why this exists as a gate and not as prose: the transpiler ignores
+// visibility altogether (every member becomes a plain JS property), so `npm
+// run unit` stays green on a class pool that a real system rejects with a
+// syntax error. That is exactly how `ltcl_rtti` in z2ui5_cl_ui5_util_context
+// reached main - it called the PRIVATE scan_flag_prefix( ) and had to be
+// repaired after the fact.
+//
+// What is left to this gate: TYPES and ALIASES. abaplint's check_syntax
+// reports a PRIVATE/PROTECTED method, attribute, constant and class-data
+// reached from a test class, and honours LOCAL FRIENDS and a subclass -
+// measured on 2.120.125 (2026-11-29), a probe class carrying each. It does
+// not report a private or protected TYPE (in a method body or in the test
+// class's definition part) nor a protected ALIASES called through a
+// reference, so those two stay here and the rest left the gate that day.
 //
 // Deliberately limited to what can be decided from the source text alone:
 // static access (`zcl_x=>member`) and instance access through a variable that
@@ -15,13 +23,13 @@
 // through a helper type is out of scope - the gate must not produce findings a
 // developer cannot act on.
 //
-// A MEMBER is not only a method. `TYPES` and `ALIASES` are declarations with a
-// visibility like any other, and a test class that names a PRIVATE type
-// (`zcl_x=>ty_s_row`) needs the same LOCAL FRIENDS statement as one that calls
-// a private method - the class pool does not activate without it either. The
-// gate recorded neither until 2026-09, which left the widest hole exactly where
-// it hurts most: the incident class this gate was WRITTEN for reaches a private
-// type, so a test class of that shape passed here and failed on a real system.
+// `TYPES` and `ALIASES` are declarations with a visibility like any other,
+// and a test class that names a PRIVATE type (`zcl_x=>ty_s_row`) needs the
+// same LOCAL FRIENDS statement as one that calls a private method - the class
+// pool does not activate without it either. The gate recorded neither until
+// 2026-09, which left the widest hole exactly where it hurts most: the
+// incident class this gate was WRITTEN for reaches a private type, so a test
+// class of that shape passed here and failed on a real system.
 
 import { globSync, readFileSync } from "fs";
 import { basename, join } from "path";
@@ -32,13 +40,25 @@ const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
 const SECTIONS = { "PUBLIC SECTION": "PUBLIC", "PROTECTED SECTION": "PROTECTED", "PRIVATE SECTION": "PRIVATE" };
 
+/* The declarations abaplint does not check the visibility of - see the
+ * header. Everything else in a class definition is read past. */
+const RECORDED = new Set(["TYPES", "ALIASES"]);
+const DECLARING = /^(CLASS-METHODS|METHODS|CLASS-DATA|DATA|CONSTANTS|CLASS-EVENTS|EVENTS|TYPES|ALIASES)\b/;
+
 function parseVisibility(source) {
   // member name (lower case) -> section, for the definition part of the global class
   const members = new Map();
   let section = null;
   let inDefinition = false;
   let structDepth = 0;
-  let openChain = false;
+  // the keyword of the statement being read - a chain (`TYPES: a TYPE i,
+  // b TYPE string.`) carries it on to its continuation lines
+  let keyword = null;
+  const record = (name) => {
+    if (RECORDED.has(keyword) && section && !members.has(name.toLowerCase())) {
+      members.set(name.toLowerCase(), section);
+    }
+  };
   for (const raw of source.split("\n")) {
     const line = raw.trim().toUpperCase();
     if (!inDefinition) {
@@ -54,58 +74,34 @@ function parseVisibility(source) {
       section = SECTIONS[named];
       continue;
     }
-    /* A structured block - `TYPES: BEGIN OF ty_s_x, … END OF ty_s_x.` and the
-     * same shape for DATA/CONSTANTS. `BEGIN OF <name>` IS the member; its
-     * components are not, because they are only reachable through it. Reading
-     * them as members would put ordinary words (`NAME`, `REF`, `DATA`) into the
-     * map with the block's visibility, and an unrelated `->name` in some test
-     * class would become a finding nobody can act on. */
-    const begin = line.match(/^(?:(?:CLASS-)?(?:TYPES|DATA|CONSTANTS)\b(?:\s*:)?\s+)?BEGIN\s+OF\s+(?:ENUM\s+)?([A-Z_0-9]+)/);
-    if (begin) {
-      if (structDepth === 0 && section && !members.has(begin[1].toLowerCase())) {
-        members.set(begin[1].toLowerCase(), section);
-      }
-      structDepth += 1;
-      continue;
-    }
-    if (/^END\s+OF\b/.test(line)) {
-      if (structDepth > 0) structDepth -= 1;
-      continue;
-    }
-    if (structDepth > 0) continue;
-    /* TYPES and ALIASES are in this list for the reason the header gives: a
-     * private TYPE named by a test class is the same activation error as a
-     * private method called by one. The optional colon is what makes the FIRST
-     * element of a chain (`TYPES: ty_a TYPE i,`) a declaration here rather than
-     * a line the chained branch below has to guess at. */
-    const declared = line.match(/^(CLASS-METHODS|METHODS|CLASS-DATA|DATA|CONSTANTS|CLASS-EVENTS|EVENTS|TYPES|ALIASES)\b(?:\s*:)?\s+([A-Z_0-9]+)/);
     // the code half of the line: a period inside a trailing comment must not
-    // end a chain
+    // end a statement
     const codeLine = line.replace(/".*$/, "").trim();
-    // a chain opened on a line of its own (`METHODS:` and nothing else) -
-    // every name is on the continuation lines
-    if (/^(CLASS-METHODS|METHODS|CLASS-DATA|DATA|CONSTANTS|CLASS-EVENTS|EVENTS|TYPES|ALIASES)\s*:\s*$/.test(codeLine)) {
-      openChain = true;
-      continue;
+    const opens = DECLARING.exec(codeLine);
+    if (opens) keyword = opens[1];
+    /* A structured block - `TYPES: BEGIN OF ty_s_x, … END OF ty_s_x.` `BEGIN
+     * OF <name>` IS the member; its components are not, because they are only
+     * reachable through it. Reading them as members would put ordinary words
+     * (`NAME`, `REF`, `DATA`) into the map with the block's visibility, and an
+     * unrelated `=>name` in some test class would become a finding nobody can
+     * act on. */
+    const begin = codeLine.match(/^(?:(?:CLASS-)?(?:TYPES|DATA|CONSTANTS)\b(?:\s*:)?\s+)?BEGIN\s+OF\s+(?:ENUM\s+)?([A-Z_0-9]+)/);
+    const end = /^END\s+OF\b/.test(codeLine);
+    if (begin) {
+      if (structDepth === 0) record(begin[1]);
+      structDepth += 1;
+    } else if (end) {
+      if (structDepth > 0) structDepth -= 1;
+    } else if (structDepth === 0) {
+      /* The first element of a statement (`TYPES ty_a TYPE i` - the optional
+       * colon makes the first element of a chain one too), or a continuation
+       * line of a chain: `name TYPE ...` / the ALIASES form `name FOR
+       * intf~name`. */
+      const declared = codeLine.match(/^(?:CLASS-METHODS|METHODS|CLASS-DATA|DATA|CONSTANTS|CLASS-EVENTS|EVENTS|TYPES|ALIASES)\b(?:\s*:)?\s+([A-Z_0-9]+)/)
+        || codeLine.match(/^([A-Z_0-9]+)\s+(?:TYPE|LIKE|FOR)\b/);
+      if (declared) record(declared[1]);
     }
-    if (declared) {
-      if (!members.has(declared[2].toLowerCase())) members.set(declared[2].toLowerCase(), section);
-      // a chain (`METHODS: a, b.`) stays open until the line that ends it -
-      // its continuation lines may be bare names, which the branch below reads
-      openChain = /^[A-Z-]+\s*:/.test(codeLine) && !codeLine.endsWith(".");
-      continue;
-    }
-    // continuation line of a chained declaration: `name TYPE ...` /
-    // `name FOR TESTING` / the ALIASES form `name FOR intf~name` - or, in a
-    // METHODS: chain, the bare `name,` / `name.` that a parameterless method
-    // is declared with. The bare shape used to record nothing, so a private
-    // `METHODS: helper, other.` was invisible to this gate.
-    const chained = line.match(/^([A-Z_0-9]+)\s+(TYPE|LIKE|FOR|REDEFINITION|ABSTRACT|FINAL)\b/)
-      || (openChain ? line.match(/^([A-Z_0-9]+)\s*(?:,|\.|$)/) : null);
-    if (chained && section && !members.has(chained[1].toLowerCase())) {
-      members.set(chained[1].toLowerCase(), section);
-    }
-    if (openChain && codeLine.endsWith(".")) openChain = false;
+    if (codeLine.endsWith(".")) keyword = null;
   }
   return members;
 }
@@ -199,29 +195,29 @@ function findingsFor(globalClass, definition, source) {
  * `expect` is `local:member` per finding, sorted. */
 const SELF_TEST = [
   {
-    name: "private method, no LOCAL FRIENDS - the case this gate was written for",
-    definition: "CLASS zcl_x DEFINITION.\n  PUBLIC SECTION.\n  PRIVATE SECTION.\n    CLASS-METHODS helper.\nENDCLASS.",
-    source: "CLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t. zcl_x=>helper( ). ENDMETHOD.\nENDCLASS.",
-    expect: ["ltcl:helper"],
-  },
-  {
-    name: "the same, with the LOCAL FRIENDS statement that repairs it",
-    definition: "CLASS zcl_x DEFINITION.\n  PUBLIC SECTION.\n  PRIVATE SECTION.\n    CLASS-METHODS helper.\nENDCLASS.",
-    source: "CLASS zcl_x DEFINITION LOCAL FRIENDS ltcl.\nCLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t. zcl_x=>helper( ). ENDMETHOD.\nENDCLASS.",
-    expect: [],
-  },
-  {
-    name: "private TYPES - a type is a member, and naming one needs LOCAL FRIENDS too",
+    name: "private TYPES, no LOCAL FRIENDS - the shape of the incident class",
     definition: "CLASS zcl_x DEFINITION.\n  PUBLIC SECTION.\n  PRIVATE SECTION.\n    TYPES ty_row TYPE string.\nENDCLASS.",
     source: "CLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t. DATA lv TYPE zcl_x=>ty_row. ENDMETHOD.\nENDCLASS.",
     expect: ["ltcl:ty_row"],
+  },
+  {
+    name: "the same, with the LOCAL FRIENDS statement that repairs it",
+    definition: "CLASS zcl_x DEFINITION.\n  PUBLIC SECTION.\n  PRIVATE SECTION.\n    TYPES ty_row TYPE string.\nENDCLASS.",
+    source: "CLASS zcl_x DEFINITION LOCAL FRIENDS ltcl.\nCLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t. DATA lv TYPE zcl_x=>ty_row. ENDMETHOD.\nENDCLASS.",
+    expect: [],
+  },
+  {
+    name: "a private method is abaplint's check_syntax now, not this gate's",
+    definition: "CLASS zcl_x DEFINITION.\n  PUBLIC SECTION.\n  PRIVATE SECTION.\n    CLASS-METHODS helper.\n    DATA mv_x TYPE i.\nENDCLASS.",
+    source: "CLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t.\n    DATA(lo) = NEW zcl_x( ).\n    zcl_x=>helper( ).\n    lo->mv_x = 1.\n  ENDMETHOD.\nENDCLASS.",
+    expect: [],
   },
   {
     name: "a private BEGIN OF block: the type is the member, its components are not",
     definition: [
       "CLASS zcl_x DEFINITION.",
       "  PUBLIC SECTION.",
-      "    METHODS name.",
+      "    TYPES name TYPE string.",
       "  PRIVATE SECTION.",
       "    TYPES:",
       "      BEGIN OF ty_s_row,",
@@ -230,7 +226,7 @@ const SELF_TEST = [
       "    TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.",
       "ENDCLASS.",
     ].join("\n"),
-    source: "CLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t.\n    DATA lt TYPE zcl_x=>ty_t_row.\n    zcl_x=>name( ).\n  ENDMETHOD.\nENDCLASS.",
+    source: "CLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t.\n    DATA lt TYPE zcl_x=>ty_t_row.\n    DATA lv TYPE zcl_x=>name.\n  ENDMETHOD.\nENDCLASS.",
     expect: ["ltcl:ty_t_row"],
   },
   {
@@ -242,7 +238,7 @@ const SELF_TEST = [
   {
     name: "a private ALIASES declaration is a member as well",
     definition: "CLASS zcl_x DEFINITION.\n  PUBLIC SECTION.\n  PRIVATE SECTION.\n    ALIASES run FOR zif_x~run.\nENDCLASS.",
-    source: "CLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t. zcl_x=>run( ). ENDMETHOD.\nENDCLASS.",
+    source: "CLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t.\n    DATA(lo) = NEW zcl_x( ).\n    lo->run( ).\n  ENDMETHOD.\nENDCLASS.",
     expect: ["ltcl:run"],
   },
   {
@@ -252,10 +248,10 @@ const SELF_TEST = [
     expect: ["ltcl:ty_row"],
   },
   {
-    name: "a chained METHODS: with bare names - every name in the chain is a member",
-    definition: "CLASS zcl_x DEFINITION.\n  PUBLIC SECTION.\n  PRIVATE SECTION.\n    METHODS:\n      helper,\n      other.\nENDCLASS.",
-    source: "CLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t.\n    DATA(lo) = NEW zcl_x( ).\n    lo->helper( ).\n    lo->other( ).\n  ENDMETHOD.\nENDCLASS.",
-    expect: ["ltcl:helper", "ltcl:other"],
+    name: "the parameters of a private method are no members - a public type of the same name is fine",
+    definition: "CLASS zcl_x DEFINITION.\n  PUBLIC SECTION.\n    TYPES ty_row TYPE string.\n  PRIVATE SECTION.\n    METHODS helper\n      IMPORTING\n        ty_row TYPE string.\nENDCLASS.",
+    source: "CLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t. DATA lv TYPE zcl_x=>ty_row. ENDMETHOD.\nENDCLASS.",
+    expect: [],
   },
   {
     name: "a PUBLIC type is nobody's business here",
@@ -298,11 +294,11 @@ for (const testFile of globSync(join(ROOT, "src/**/*.clas.testclasses.abap")).so
 }
 
 if (findings.length > 0) {
-  console.log("Local test classes access non-public members without LOCAL FRIENDS:");
+  console.log("Local test classes reach non-public TYPES / ALIASES without LOCAL FRIENDS:");
   console.log("");
   for (const f of findings) {
     console.log(`  ${f.file}:${f.line}`);
-    console.log(`    ${f.local} reads ${f.visibility} ${f.member}( ) of ${f.globalClass}`);
+    console.log(`    ${f.local} reads ${f.visibility} ${f.member} of ${f.globalClass}`);
   }
   console.log("");
   const needed = new Map();

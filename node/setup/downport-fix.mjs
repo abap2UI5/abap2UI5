@@ -150,27 +150,33 @@ const MODES = {
    * and does so for a generically typed field symbol too, which a real
    * 7.02-7.4x system refuses: "The field "<TAB>" specified under LIKE either
    * does not have a type or has a generic type" - the whole class pool, test
-   * include included, fails to compile. abaplint's own v702 check_syntax
-   * passes that line (measured on 2.120.52: 0 issues over the tree that
-   * carried two of them), so ABAP_702.yaml cannot see it and neither can the
-   * source-side gates - `REF #( <tab> )` is valid at v750. This check reads
-   * the downport's OUTPUT, the only place the shape exists.
-   * Fix in src/: assign to a typed variable first (`lr = REF #( <tab> ).`
+   * include included, fails to compile. Since abaplint/abaplint#4405
+   * (2.120.72) the downport itself writes `TYPE REF TO data` for a generic
+   * source, and its v702 check_syntax, which the `abaplint --fix` step runs
+   * over the output, reports `LIKE`, `LIKE REF TO` and `LIKE LINE OF` a
+   * field symbol typed any, data, simple, clike, csequence, xsequence,
+   * numeric, decfloat or any of the generic table types - measured on
+   * 2.120.125 (2026-11-29), 66 shapes, 54 reported. The 12 it passes are the
+   * four generic elementary types with an open length, TYPE c / n / x / p,
+   * and that is all this check still reads (it read every generic type until
+   * then). It reads the downport's OUTPUT, the only place the shape exists.
+   * Fix in src/: assign to a typed variable first (`lr = REF #( <fs> ).`
    * with `lr TYPE REF TO data`), then pass the variable - the downport turns
-   * that into a plain `GET REFERENCE OF <tab> INTO lr`. */
+   * that into a plain `GET REFERENCE OF <fs> INTO lr`. */
   "check-generic-like": () => {
     const SELF_TEST = [
-      ["METHOD m.\n  FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.\n  DATA temp1 LIKE REF TO <tab>.", 1],
-      ["METHOD m.\n  FIELD-SYMBOLS <row> TYPE any.\n  DATA temp1 LIKE <row>.", 1],
-      ["METHOD m.\n  FIELD-SYMBOLS <tab> TYPE ANY TABLE.\n  DATA temp1 LIKE LINE OF <tab>.", 1],
-      // the row of a table expression, the shape a 7.02 test include failed on
-      ["METHOD m.\n  FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.\n  FIELD-SYMBOLS <temp1> LIKE LINE OF <tab>.", 1],
-      ["METHOD m.\n  FIELD-SYMBOLS <tab> TYPE STANDARD TABLE OF ty_s_row.\n  FIELD-SYMBOLS <temp1> LIKE LINE OF <tab>.", 0],
-      // a concrete type is what LIKE needs, and a component is never generic here
+      ["METHOD m.\n  FIELD-SYMBOLS <c> TYPE c.\n  DATA temp1 LIKE REF TO <c>.", 1],
+      ["METHOD m.\n  FIELD-SYMBOLS <n> TYPE n.\n  DATA temp1 LIKE <n>.", 1],
+      ["METHOD m.\n  FIELD-SYMBOLS <x> TYPE x.\n  FIELD-SYMBOLS <temp1> LIKE <x>.", 1],
+      ["METHOD m.\n  FIELD-SYMBOLS <p> TYPE p.\n  DATA temp1 LIKE REF TO <p>.", 1],
+      // abaplint's v702 check_syntax reports these - not this check's
+      ["METHOD m.\n  FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.\n  DATA temp1 LIKE REF TO <tab>.", 0],
+      ["METHOD m.\n  FIELD-SYMBOLS <row> TYPE any.\n  DATA temp1 LIKE <row>.", 0],
+      // a length makes the type complete, and a structure is never generic
+      ["METHOD m.\n  FIELD-SYMBOLS <c> TYPE c LENGTH 10.\n  DATA temp1 LIKE <c>.", 0],
       ["METHOD m.\n  FIELD-SYMBOLS <row> TYPE ty_s_row.\n  DATA temp1 LIKE REF TO <row>.", 0],
-      ["METHOD m.\n  FIELD-SYMBOLS <tab> TYPE STANDARD TABLE OF ty_s_row.\n  DATA temp1 LIKE <tab>.", 0],
       // the typed declaration in the NEXT method must not see the generic one
-      ["METHOD a.\n  FIELD-SYMBOLS <row> TYPE any.\nENDMETHOD.\nMETHOD b.\n  FIELD-SYMBOLS <row> TYPE ty_s_row.\n  DATA temp1 LIKE REF TO <row>.", 0],
+      ["METHOD a.\n  FIELD-SYMBOLS <v> TYPE c.\nENDMETHOD.\nMETHOD b.\n  FIELD-SYMBOLS <v> TYPE string.\n  DATA temp1 LIKE REF TO <v>.", 0],
     ];
     for (const [text, expected] of SELF_TEST) {
       const got = genericLikeFindings(text).length;
@@ -297,10 +303,11 @@ const MODES = {
   },
 };
 
-/* A field symbol typed generically - `TYPE any`, `TYPE data`, `TYPE STANDARD
- * TABLE`, ... - carries no static type a declaration could copy. */
-const GENERIC_FS =
-  /^TYPE\s+(?:any(?:\s+table)?|data|simple|clike|csequence|xsequence|numeric|c|n|x|p|decfloat|table|(?:standard|index|sorted|hashed)\s+table)\s*\.?$/i;
+/* A field symbol typed with an open-length elementary type - `TYPE c`, `n`,
+ * `x`, `p` - carries no complete type a declaration could copy, and is the
+ * one generic kind abaplint's v702 check_syntax does not report (see
+ * check-generic-like above). */
+const GENERIC_FS = /^TYPE\s+(?:c|n|x|p)\s*\.?$/i;
 const FS_DECL = /^\s*FIELD-SYMBOLS\s+(<\w+>)\s+(.*?)\s*$/i;
 // DATA x and FIELD-SYMBOLS <x> alike: the downport of a table expression declares
 // `FIELD-SYMBOLS <temp1> LIKE LINE OF <tab>` for the row it reads

@@ -10,6 +10,7 @@ upstream: abaplint/abaplint
 evidence:
   - 'probed 2026-11-29 with abaplint 2.120.125 and abaplint main 126de9d: for 66 declarations LIKE / LIKE LINE OF / LIKE REF TO a generically typed field symbol, check_syntax at v702 reports 54; the 12 it misses are field symbols TYPE c, n, x and p, and the downport writes DATA temp1 LIKE REF TO <c> for them'
   - 'abap2UI5 main, node/setup/downport-fix.mjs check-generic-like: the gate stays for these four types only; src has no such field symbol today'
+  - 'abap2UI5 2026-11-29: check-generic-like narrowed to field symbols TYPE c, n, x and p - the other 54 shapes are left to the check_syntax of the downport run'
 ---
 
 # `LIKE REF TO` a field symbol typed `c`, `n`, `x` or `p`

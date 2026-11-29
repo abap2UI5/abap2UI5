@@ -26,23 +26,33 @@
 //     rule of the standard config has anything to say about it, and the
 //     downport rule that rewrote it is the thing that introduced the defect.
 //   - the 702 lint (`ABAP_702.yaml`) runs over the downported branch and
-//     passed anyway - abaplint does not model which operand positions accept a
-//     built-in function at which release.
+//     passed anyway - abaplint did not model which operand positions accept a
+//     built-in function at which release (it does for two of them now, see
+//     below).
 //   - the transpiler and the unit suite run the v750 source, where it works.
 //
 // So all four checks this repository has were green on a class that could not
 // be activated. The only thing that could have caught it before a user's
 // system did is a rule about the SOURCE shape, which is what this is.
 //
-// What it reports: a built-in function call inside a WITH [TABLE] KEY operand,
-// an internal-table WHERE operand, or the operand of a predicate expression
-// (`condense( val ) IS INITIAL`, the 2026-09-16 case) - the positions an author writes
-// 7.02-ready themselves, so the downport passes them through as they stand.
+// What it reports: a built-in function call inside an internal-table WHERE
+// operand (LOOP AT / DELETE / MODIFY) or the key of DELETE TABLE ... WITH
+// TABLE KEY - positions an author writes 7.02-ready themselves, so the
+// downport passes them through as they stand, and the two abaplint's
+// check_syntax does not read at v702 (measured on 2.120.125, 2026-11-29).
 // Hoist the call into a variable on the line above - a plain assignment IS an
 // expression position at 7.02, so the variable is the entire fix.
 //
-// The THIRD position, the table-expression key of #2664 above, is no longer
-// reported. It is v740 source; what reaches a 7.02 system is whatever the
+// Two positions left this gate on 2026-11-29: the key of READ TABLE ... WITH
+// [TABLE] KEY and the operand of a predicate expression (`condense( val ) IS
+// INITIAL`, the 2026-09-16 case). abaplint's check_syntax reports both below
+// 7.40 ("cannot be a READ TABLE key operand before 7.40", "cannot be the
+// operand of IS INITIAL"), in the 702 lint `npm run downport` runs over its
+// output - which fails on them. A second, weaker reading of the same thing
+// here was a place for the two to disagree.
+//
+// The table-expression key of #2664 above left earlier and is not reported
+// either. It is v740 source; what reaches a 7.02 system is whatever the
 // downport makes of it, and since abaplint/abaplint#4272 (2.120.46, pinned
 // here at 2.120.52) that lowering hoists the call itself - the fix this gate
 // used to ask for by hand. Measured on 2.120.51: `line_exists( it[ k =
@@ -92,7 +102,8 @@ const codeOf = (text) => text.split("\n").map(stripNoise).join(" ");
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
 /* Self-test: the two positions, on statements written for them, plus the
- * shape the downport now handles itself, before the tree is scanned. This gate is green over `src/` either way - the one site it
+ * shapes the downport and abaplint now handle themselves, before the tree is
+ * scanned. This gate is green over `src/` either way - the one site it
  * ever had was repaired in the change that added it - so a position that stops
  * matching costs nothing visible and is noticed by nobody. That is not
  * hypothetical: the internal-table WHERE excluded any line carrying a `FROM`,
@@ -106,7 +117,11 @@ const SELF_TEST = [
    * source shape is safe at the pinned version. If that stops being true this
    * expectation is the wrong one, and it is the only place that would say so. */
   ["IF NOT line_exists( mt_names[ table_line = to_upper( is_node-name ) ] ).", null],
-  ["READ TABLE lt_parts WITH KEY name = to_upper( iv_name ) INTO DATA(ls_part).", "WITH KEY operand"],
+  // abaplint's check_syntax at v702 since 2.120.125 - not this gate's
+  ["READ TABLE lt_parts WITH KEY name = to_upper( iv_name ) INTO DATA(ls_part).", null],
+  ["IF val IS INITIAL OR condense( val ) IS INITIAL.", null],
+  // ... while the key of DELETE TABLE is not read there
+  ["DELETE TABLE lt_rows WITH TABLE KEY name = to_upper( iv_name ).", "DELETE TABLE key operand"],
   ["DELETE lt_param WHERE n = to_lower( iv_name ).", "internal-table WHERE operand"],
   // the two shapes the blanket FROM exclusion used to swallow
   ["MODIFY lt_rows FROM ls_row TRANSPORTING val WHERE name = to_upper( iv_name ).", "internal-table WHERE operand"],
@@ -122,35 +137,18 @@ const SELF_TEST = [
    * it was never looked at and the finding was silently lost - the bug class
    * lib/abap-statements.mjs was written to end, in the one caller that still
    * had its own loop. */
-  [`READ TABLE lt_x WITH KEY msg = |say "hi"| name = to_upper( iv_name ) INTO ls_x.`, "WITH KEY operand"],
   [`LOOP AT lt_rows INTO DATA(ls) WHERE text = |a "b" c| AND name = to_upper( iv_name ).`, "internal-table WHERE operand"],
   // the template's own text is a literal and holds no operand position
   ["DATA(lv) = |x[ name = to_upper( a ) ]|.", null],
   // an embedded expression inside a template IS code and is still scanned
-  [`READ TABLE lt_x WITH KEY name = |{ to_upper( iv_name ) }| INTO ls_x.`, "WITH KEY operand"],
-  /* The THIRD position, reported from a system's SYNTAX_CHECK on 2026-09-16:
-   * `Unexpected operator "IS"`, a SYNTAX_ERROR of the whole class pool, on a
-   * line four green checks here had passed. */
-  ["IF val IS INITIAL OR condense( val ) IS INITIAL.", "predicate-expression operand"],
-  ["IF substring( val = v off = 0 len = 1 ) IS NOT INITIAL.", "predicate-expression operand"],
+  [`LOOP AT lt_x INTO ls_x WHERE name = |{ to_upper( iv_name ) }|.`, "internal-table WHERE operand"],
   // the repaired shape - a plain assignment IS an expression position
   ["DATA(lv_body) = condense( val ).", null],
-  /* A functional METHOD call in the same position is the reading the compiler
-   * falls back to, and is correct. Fourteen of these ship across the sample
-   * repositories; reporting them would make the rule noise. */
-  ["IF client->get_event_arg( ) IS NOT INITIAL.", null],
-  /* Only the call IMMEDIATELY left of the IS is the operand: here the built-in
-   * is in a comparison and the predicate's operand is `c`. */
-  ["IF to_upper( a ) = b AND c IS INITIAL.", null],
-  // a `)` that closes a parenthesised condition closes no call
-  ["IF ( lv_a = lv_b ) IS INITIAL.", null],
-  /* The same three positions with the statement split across lines - the
-   * shape the repository actually writes, and the one a line-scoped scan
-   * could not see because the anchoring keyword and the call sat on
-   * different lines. */
-  ["READ TABLE lt_parts WITH KEY\n      name = to_upper( iv_name ) INTO DATA(ls_part).", "WITH KEY operand"],
+  /* The positions with the statement split across lines - the shape the
+   * repository actually writes, and the one a line-scoped scan could not see
+   * because the anchoring keyword and the call sat on different lines. */
   ["LOOP AT lt_rows INTO DATA(ls)\n      WHERE name = to_upper( iv_name ).", "internal-table WHERE operand"],
-  ["IF condense( val )\n   IS INITIAL.", "predicate-expression operand"],
+  ["DELETE TABLE lt_rows WITH TABLE KEY\n      name = to_upper( iv_name ).", "DELETE TABLE key operand"],
   // a comment line inside the statement is not code
   ["LOOP AT lt_rows INTO DATA(ls)\n    \" the filter\n    WHERE name = lo_app->get_name( ).", null],
 ];

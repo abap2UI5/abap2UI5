@@ -10,6 +10,7 @@ upstream: abaplint/abaplint
 evidence:
   - 'probed 2026-11-29 with abaplint 2.120.125 and abaplint main 126de9d: a private or protected method, attribute, constant and class-data used from a test class or another class is reported ("... is protected and cannot be accessed"), LOCAL FRIENDS is respected; a private TYPES used the same way is not reported'
   - 'abap2UI5 main, .github/scripts/testclass-visibility-gate.mjs and member-visibility-gate.mjs: both can be narrowed to TYPES (ALIASES not probed)'
+  - 'probed 2026-11-29 with abaplint 2.120.125: a protected ALIASES called through a reference (lo->alias( )) from a test class or another class is not reported either. abap2UI5 narrowed both gates the same day to TYPES and ALIASES'
 ---
 
 # A private `TYPES` used from outside its class
