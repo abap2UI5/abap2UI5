@@ -1333,7 +1333,6 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     FIELD-SYMBOLS <val>   TYPE any.
     FIELD-SYMBOLS <comp>  TYPE any.
     FIELD-SYMBOLS <value> TYPE any.
-    DATA lr_comp  TYPE REF TO data.
     DATA lr_value TYPE REF TO data.
     ASSIGN ir_ref->* TO <val>.
 
@@ -1348,20 +1347,17 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
       IF sy-subrc <> 0.
         CONTINUE.
       ENDIF.
-      " a typed variable, not REF #( ) in the operand: see abap-check,
-      " section 4 - the downport of a generic one
-      lr_comp = REF #( <comp> ).
       CASE z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <comp> ).
         WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
             OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
           CREATE DATA lr_value LIKE <comp>.
           ASSIGN lr_value->* TO <value>.
           <value> = <comp>.
-          INSERT VALUE #( comp  = lr_comp
+          INSERT VALUE #( comp  = REF #( <comp> )
                           value = lr_value ) INTO TABLE ct_keep.
         WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
             OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
-          json_to_abap_keep( EXPORTING ir_ref  = lr_comp
+          json_to_abap_keep( EXPORTING ir_ref  = REF #( <comp> )
                              CHANGING  ct_keep = ct_keep ).
       ENDCASE.
     ENDLOOP.

@@ -1322,16 +1322,9 @@ CLASS ltcl_test_client IMPLEMENTATION.
       END OF ty_s_row.
     TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.
 
-    " built statement by statement: the downport rewrites a VALUE table
-    " constructor into INSERTs from one shared work area without clearing it
-    " between rows, so an inline `( )` row would arrive as a copy of its
-    " predecessor instead of an all-initial line
-    DATA lt_tab TYPE ty_t_row.
-    INSERT VALUE #( title = `first`
-                    count = 1 ) INTO TABLE lt_tab.
-    INSERT INITIAL LINE INTO TABLE lt_tab.
-    INSERT VALUE #( title = `third`
-                    count = 3 ) INTO TABLE lt_tab.
+    DATA(lt_tab) = VALUE ty_t_row( ( title = `first` count = 1 )
+                                   ( )
+                                   ( title = `third` count = 3 ) ).
 
     DATA(lo_ajson) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>create_empty( ) ).
     lo_ajson->set( iv_ignore_empty = abap_false

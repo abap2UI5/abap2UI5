@@ -498,9 +498,9 @@
     "preferred_compare_operator": true,
     // PREFERRED PARAMETER is ignored unless every IMPORTING parameter is
     // optional - SLIN warns, abaplint reports it since 2.120.65
-    // (abaplint/abaplint#4357). check:atc (`preferred_param`) stays, it also
-    // reads src/99. Measured on 2.120.65: 0 findings over src, control probe
-    // fired
+    // (abaplint/abaplint#4357). Measured on 2.120.65: 0 findings over src,
+    // control probe fired. It replaced check:atc's `preferred_param`
+    // (2026-11-29); src/03, outside this config, has it in abap_service.jsonc
     "preferred_parameter_ignored": true,
     "prefix_is_current_class": {
       "severity": "Warning"

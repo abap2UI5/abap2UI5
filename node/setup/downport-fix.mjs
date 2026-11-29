@@ -14,8 +14,6 @@
  * portable form of a tool the repository is entitled to assume.
  *
  * Usage:
- *   node node/setup/downport-fix.mjs syfixes
- *   node node/setup/downport-fix.mjs strip-trailing-ws
  *   node node/setup/downport-fix.mjs abaplint-path
  *   node node/setup/downport-fix.mjs downport-config
  *   node node/setup/downport-fix.mjs copy-src
@@ -68,17 +66,14 @@ function rewriteDownport(label, fn) {
 }
 
 const MODES = {
-  /* 7.02 has no CX_SY_ITAB_LINE_NOT_FOUND to raise; the downported code
-   * asserts instead. Leading space kept from the original expression so the
-   * keyword is not matched inside a longer identifier. */
-  syfixes: () =>
-    rewriteDownport("syfixes", (text) =>
-      text.replaceAll(" RAISE EXCEPTION TYPE cx_sy_itab_line_not_found", " ASSERT 1 = 0")),
-
-  /* abaplint's --fix leaves trailing whitespace behind on rewritten lines,
-   * and the 702 lint that follows rejects it. */
-  "strip-trailing-ws": () =>
-    rewriteDownport("strip-trailing-ws", (text) => text.replace(/[ \t\f\v\r]+$/gm, "")),
+  /* Two modes lived here until abaplint 2.120.125 (measured 2026-11-29, the
+   * downport output byte for byte the same without them):
+   *   syfixes            CX_SY_ITAB_LINE_NOT_FOUND -> ASSERT 1 = 0; the
+   *                      downport rule's own option tableExpressionNotFound
+   *                      in abap_702.jsonc writes that now
+   *   strip-trailing-ws  abaplint's --fix leaves no trailing blank any more;
+   *                      the last ones came from assert-bool below, which
+   *                      writes none since */
 
   /* `auto_downport` copies abap_702.jsonc over abaplint.jsonc. That config
    * is read from .github/abaplint/, so its glob reaches up two levels; at
@@ -118,7 +113,7 @@ const MODES = {
   },
 
   /* The remaining shell one-liners of the downport pipeline, for the same
-   * reason as the three modes above: `sed`, `rm -rf` and `cp -r` in
+   * reason as the modes above: `sed`, `rm -rf` and `cp -r` in
    * package.json are what kept `npm run downport` (and with it `verify`)
    * Linux-only. */
 
@@ -155,27 +150,33 @@ const MODES = {
    * and does so for a generically typed field symbol too, which a real
    * 7.02-7.4x system refuses: "The field "<TAB>" specified under LIKE either
    * does not have a type or has a generic type" - the whole class pool, test
-   * include included, fails to compile. abaplint's own v702 check_syntax
-   * passes that line (measured on 2.120.52: 0 issues over the tree that
-   * carried two of them), so ABAP_702.yaml cannot see it and neither can the
-   * source-side gates - `REF #( <tab> )` is valid at v750. This check reads
-   * the downport's OUTPUT, the only place the shape exists.
-   * Fix in src/: assign to a typed variable first (`lr = REF #( <tab> ).`
+   * include included, fails to compile. Since abaplint/abaplint#4405
+   * (2.120.72) the downport itself writes `TYPE REF TO data` for a generic
+   * source, and its v702 check_syntax, which the `abaplint --fix` step runs
+   * over the output, reports `LIKE`, `LIKE REF TO` and `LIKE LINE OF` a
+   * field symbol typed any, data, simple, clike, csequence, xsequence,
+   * numeric, decfloat or any of the generic table types - measured on
+   * 2.120.125 (2026-11-29), 66 shapes, 54 reported. The 12 it passes are the
+   * four generic elementary types with an open length, TYPE c / n / x / p,
+   * and that is all this check still reads (it read every generic type until
+   * then). It reads the downport's OUTPUT, the only place the shape exists.
+   * Fix in src/: assign to a typed variable first (`lr = REF #( <fs> ).`
    * with `lr TYPE REF TO data`), then pass the variable - the downport turns
-   * that into a plain `GET REFERENCE OF <tab> INTO lr`. */
+   * that into a plain `GET REFERENCE OF <fs> INTO lr`. */
   "check-generic-like": () => {
     const SELF_TEST = [
-      ["METHOD m.\n  FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.\n  DATA temp1 LIKE REF TO <tab>.", 1],
-      ["METHOD m.\n  FIELD-SYMBOLS <row> TYPE any.\n  DATA temp1 LIKE <row>.", 1],
-      ["METHOD m.\n  FIELD-SYMBOLS <tab> TYPE ANY TABLE.\n  DATA temp1 LIKE LINE OF <tab>.", 1],
-      // the row of a table expression, the shape a 7.02 test include failed on
-      ["METHOD m.\n  FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.\n  FIELD-SYMBOLS <temp1> LIKE LINE OF <tab>.", 1],
-      ["METHOD m.\n  FIELD-SYMBOLS <tab> TYPE STANDARD TABLE OF ty_s_row.\n  FIELD-SYMBOLS <temp1> LIKE LINE OF <tab>.", 0],
-      // a concrete type is what LIKE needs, and a component is never generic here
+      ["METHOD m.\n  FIELD-SYMBOLS <c> TYPE c.\n  DATA temp1 LIKE REF TO <c>.", 1],
+      ["METHOD m.\n  FIELD-SYMBOLS <n> TYPE n.\n  DATA temp1 LIKE <n>.", 1],
+      ["METHOD m.\n  FIELD-SYMBOLS <x> TYPE x.\n  FIELD-SYMBOLS <temp1> LIKE <x>.", 1],
+      ["METHOD m.\n  FIELD-SYMBOLS <p> TYPE p.\n  DATA temp1 LIKE REF TO <p>.", 1],
+      // abaplint's v702 check_syntax reports these - not this check's
+      ["METHOD m.\n  FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.\n  DATA temp1 LIKE REF TO <tab>.", 0],
+      ["METHOD m.\n  FIELD-SYMBOLS <row> TYPE any.\n  DATA temp1 LIKE <row>.", 0],
+      // a length makes the type complete, and a structure is never generic
+      ["METHOD m.\n  FIELD-SYMBOLS <c> TYPE c LENGTH 10.\n  DATA temp1 LIKE <c>.", 0],
       ["METHOD m.\n  FIELD-SYMBOLS <row> TYPE ty_s_row.\n  DATA temp1 LIKE REF TO <row>.", 0],
-      ["METHOD m.\n  FIELD-SYMBOLS <tab> TYPE STANDARD TABLE OF ty_s_row.\n  DATA temp1 LIKE <tab>.", 0],
       // the typed declaration in the NEXT method must not see the generic one
-      ["METHOD a.\n  FIELD-SYMBOLS <row> TYPE any.\nENDMETHOD.\nMETHOD b.\n  FIELD-SYMBOLS <row> TYPE ty_s_row.\n  DATA temp1 LIKE REF TO <row>.", 0],
+      ["METHOD a.\n  FIELD-SYMBOLS <v> TYPE c.\nENDMETHOD.\nMETHOD b.\n  FIELD-SYMBOLS <v> TYPE string.\n  DATA temp1 LIKE REF TO <v>.", 0],
     ];
     for (const [text, expected] of SELF_TEST) {
       const got = genericLikeFindings(text).length;
@@ -218,6 +219,9 @@ const MODES = {
         "    cl_abap_unit_assert=>assert_equals( exp = abap_false act = lv_x msg = `a ) b` )."],
       ["    cl_abap_unit_assert=>assert_true(\n        z2ui5_cl_util=>x( |{ a( ) }| ) ). \" ) comment",
         "    cl_abap_unit_assert=>assert_equals( exp = abap_true act =\n        z2ui5_cl_util=>x( |{ a( ) }| ) ). \" ) comment"],
+      // the arguments on the next line - no blank left before the line break
+      ["    cl_abap_unit_assert=>assert_false(\n      act = lv_x ).",
+        "    cl_abap_unit_assert=>assert_equals( exp = abap_false\n      act = lv_x )."],
       // inside a literal - generated code, not a call - stays as it is
       ["    x = `cl_abap_unit_assert=>assert_true( y ).`.", null],
     ];
@@ -299,10 +303,11 @@ const MODES = {
   },
 };
 
-/* A field symbol typed generically - `TYPE any`, `TYPE data`, `TYPE STANDARD
- * TABLE`, ... - carries no static type a declaration could copy. */
-const GENERIC_FS =
-  /^TYPE\s+(?:any(?:\s+table)?|data|simple|clike|csequence|xsequence|numeric|c|n|x|p|decfloat|table|(?:standard|index|sorted|hashed)\s+table)\s*\.?$/i;
+/* A field symbol typed with an open-length elementary type - `TYPE c`, `n`,
+ * `x`, `p` - carries no complete type a declaration could copy, and is the
+ * one generic kind abaplint's v702 check_syntax does not report (see
+ * check-generic-like above). */
+const GENERIC_FS = /^TYPE\s+(?:c|n|x|p)\s*\.?$/i;
 const FS_DECL = /^\s*FIELD-SYMBOLS\s+(<\w+>)\s+(.*?)\s*$/i;
 // DATA x and FIELD-SYMBOLS <x> alike: the downport of a table expression declares
 // `FIELD-SYMBOLS <temp1> LIKE LINE OF <tab>` for the row it reads
@@ -390,7 +395,10 @@ function rewriteAssertBool(text) {
     const args = text.slice(open + 1, close);
     const exp = m[2].toLowerCase() === "true" ? "abap_true" : "abap_false";
     const named = ASSERT_BOOL_NAMED.test(args) ? args.replace(/^ /, "") : `act =${args}`.replace(/^act = {2,}/, "act = ");
-    out += `${text.slice(last, m.index)}${m[1]}assert_equals( exp = ${exp} ${named})`;
+    // `assert_false(` with its arguments on the next line: no blank before
+    // the line break, the downport carries no trailing whitespace
+    const sep = /^\r?\n/.test(named) ? "" : " ";
+    out += `${text.slice(last, m.index)}${m[1]}assert_equals( exp = ${exp}${sep}${named})`;
     last = close + 1;
   }
   return out + text.slice(last);

@@ -1104,10 +1104,10 @@ CLASS ltcl_msg IMPLEMENTATION.
 ENDCLASS.
 
 
-" These methods are PRIVATE - they are internals of box_resolve's path, not
-" API - so the test class needs friendship. Neither abaplint's transpiler nor
-" the unit runner enforces visibility, which is why npm run check_visibility
-" exists and why this pair has to be here rather than discovered on activation.
+" These methods are PROTECTED - they are internals of box_resolve's path, not
+" API - so the test class needs friendship. abaplint's check_syntax reports
+" the call without it; the transpiler and the unit runner do not enforce
+" visibility, so the unit run alone would not.
 CLASS ltcl_msg_rap DEFINITION DEFERRED.
 CLASS z2ui5_cl_ui5_util_context DEFINITION LOCAL FRIENDS ltcl_msg_rap.
 

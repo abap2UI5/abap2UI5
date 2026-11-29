@@ -294,8 +294,7 @@ grep -rnP '[ \t]+$' --include='*.abap' --include='*.xml' src/ && echo "trailing 
 (`grep -E '[ \t]+$'` does **not** work — in a POSIX bracket expression `\t` is
 a backslash and a `t`, so it matches every line ending in `t`, which is why a
 scan can come back full of hits and still have found nothing. Use `-P`.) Strip
-what it finds with `sed -i 's/[[:space:]]\+$//'` — that is all
-`npm run strip_trailing_ws` does — and add `whitespace_end` to that
+what it finds with `sed -i 's/[[:space:]]\+$//'` and add `whitespace_end` to that
 repository's abaplint config in the same pull request once the tree is clean.
 That is what turns one fix into the last one.
 
@@ -329,12 +328,13 @@ checks line length and parse only.
 **Gate: this repo**, and it is the section with the widest hole. The private
 `class_constructor` is `check:abapgit` — and, since 2026-08-30, `abap2ui5lint`'s
 `class-constructor-visibility` as well, which is what carries it to a consumer
-whose only gate is `npx @abap2ui5/linter`. `LOCAL FRIENDS` is
-`npm run check_visibility` and stays here: it needs the test class and the main
-class read together, which the linter does not do. Neither is an abaplint rule
-— measured against 2.120.24 with 73 rules on and a control probe (see above),
-both produce zero findings, which is why they are on the upstream shortlist
-rather than reimplemented there. Generic types on older releases are **abaplint —
+whose only gate is `npx @abap2ui5/linter`. `LOCAL FRIENDS` is abaplint's
+`check_syntax` for methods, attributes, constants and class-data, and
+`npm run check_visibility` for the `TYPES` and `ALIASES` it does not report
+(measured on 2.120.125, 2026-11-29 - the gate was narrowed to those two that
+day); it needs the test class and the main class read together, which the
+linter does not do. Against 2.120.24 neither was an abaplint finding, which is
+why both went on the upstream shortlist rather than into the linter. Generic types on older releases are **abaplint —
 `downport`, `fully_type_itabs`, `cloud_types`** where a repository enables
 them; the app-template core does, the sample repositories do not yet.
 
@@ -344,8 +344,10 @@ a `CLASS-METHODS class_constructor.` in a `PRIVATE SECTION` is *"CLASS_CONSTRUCT
 must be declared in the public section"*, and a test class calling a
 PROTECTED method of the global class without `LOCAL FRIENDS` is *"Method … is
 protected and cannot be accessed"*. So the upstream shortlist entry above is
-closed, and the two repository scripts are belt and braces for whoever pins
-an older abaplint. What is still nobody's upstream is in the `**Backlog:**`
+closed for methods and attributes; the two visibility scripts read only what
+abaplint 2.120.125 still misses - a private or protected `TYPES`, and an
+`ALIASES` called through a reference (backlog
+abaplint-syntax-private-types-access). What is still nobody's upstream is in the `**Backlog:**`
 lines below — each names an item under `backlog/items/`, written to be filed
 against abaplint, since a rule about ABAP as a language belongs there and not
 in the abap2UI5 linter (which keeps the abap2UI5-specific checks).
@@ -355,12 +357,12 @@ in the abap2UI5 linter (which keeps the abap2UI5-specific checks).
 | Trap | Rule |
 |---|---|
 | **`class_constructor` must be in the PUBLIC SECTION** | ABAP requires it; the class pool does not activate otherwise. abaplint's `constructor_visibility_public` only looks at the instance `constructor` — verified: a `CLASS-METHODS class_constructor.` in a `PRIVATE SECTION` produces no finding. This is why `z2ui5_cl_ui5_srv_message` fills `ct_box_type` lazily in `box_resolve( )` instead of in a static constructor (#2547) — see the comment on the attribute. Gated by `check:abapgit`, and by `abap2ui5lint`'s `class-constructor-visibility` |
-| **`CREATE DATA … TYPE HANDLE` takes a data object, not a method call** | `CREATE DATA lr TYPE HANDLE cl_abap_structdescr=>create( lt_comp ).` is "No method can be specified in the current position" on a system - the operand has to be a variable holding the descriptor. abaplint parses the call as an expression and the transpiler runs it, so a test class shipped this way through every gate and a user's system reported it (2026-09-02, `ltcl_app_shapes` in `z2ui5_cl_ui5_srv_model`). Gated by `check:atc` (`handle_call`): a `TYPE HANDLE` operand with a `(` in it. Upstream from abaplint 2.120.65 on (abaplint/abaplint#4356): the operand is a plain data object in the `CREATE DATA` grammar, so a call there is a `parser_error` |
-| **`->*` needs a data reference variable in front of it** | `result = row_ref( iv_name )->*.` is a syntax error on 7.50 - the dereferencing operator takes a reference variable, not the result of a functional method call or a constructor expression; hoist the reference into its own variable and dereference that. abaplint parses the chain at `syntax.version` v750 and the transpiler runs it, so the line was green through every gate here and a user on SAP_ABA 750 SP33 reported it (#2722, `ltcl_00_base~row` in `z2ui5_cl_ui5_srv_model` - the same test class `handle_call` came from). Gated by `check:atc` (`deref_call`): a `)` directly in front of a `->*`. Measured on a 7.58 system (2026-10-03): `get_ref( )->*` and `CAST ty( … )->*` are fine there, `NEW ty( … )->*` is a syntax error even there. Upstream from abaplint 2.120.66 on (abaplint/abaplint#4361): a `->*` directly after a method call is a `parser_error` below v756, and from 2.120.68 on (abaplint/abaplint#4371) `check_syntax` reports `NEW ty( … )->*` in every release |
+| **`CREATE DATA … TYPE HANDLE` takes a data object, not a method call** | `CREATE DATA lr TYPE HANDLE cl_abap_structdescr=>create( lt_comp ).` is "No method can be specified in the current position" on a system - the operand has to be a variable holding the descriptor. abaplint parses the call as an expression and the transpiler runs it, so a test class shipped this way through every gate and a user's system reported it (2026-09-02, `ltcl_app_shapes` in `z2ui5_cl_ui5_srv_model`). Gated by abaplint — `parser_error`, from 2.120.65 on (abaplint/abaplint#4356): the operand is a plain data object in the `CREATE DATA` grammar. `check:atc` (`handle_call`, a `TYPE HANDLE` operand with a `(` in it) decided it until 2026-11-29 and is gone - measured on 2.120.125 against `abaplint.jsonc` and `abap_service.jsonc` |
+| **`->*` needs a data reference variable in front of it** | `result = row_ref( iv_name )->*.` is a syntax error on 7.50 - the dereferencing operator takes a reference variable, not the result of a functional method call or a constructor expression; hoist the reference into its own variable and dereference that. abaplint parses the chain at `syntax.version` v750 and the transpiler runs it, so the line was green through every gate here and a user on SAP_ABA 750 SP33 reported it (#2722, `ltcl_00_base~row` in `z2ui5_cl_ui5_srv_model` - the same test class `handle_call` came from). Measured on a 7.58 system (2026-10-03): `get_ref( )->*` and `CAST ty( … )->*` are fine there, `NEW ty( … )->*` is a syntax error even there. Gated by abaplint, from 2.120.66 on (abaplint/abaplint#4361): a `->*` directly after a method call is a `parser_error` below v756, and from 2.120.68 on (abaplint/abaplint#4371) `check_syntax` reports `NEW ty( … )->*` in every release. `check:atc` (`deref_call`, a `)` directly in front of a `->*`) decided it until 2026-11-29 and is gone - measured on 2.120.125: a call, `REF #( … )->*` and `NEW ty( … )->*` are all reported at v750, `CAST ty( … )->*` is not (fine on the 7.58 above) |
 | **`setup( )` / `teardown( )` cannot be called directly** | *The special method "TEARDOWN" cannot be called directly.* Two test classes in abap2UI5-addons/abap-cloud-gui had `setup( )` call `teardown( )` to clear their table rows first. A 7.58 SYNTAX_CHECK refused both (2026-10-04, fixed in abap2UI5-addons/abap-cloud-gui#9). The same holds for `class_setup` / `class_teardown`. Put the shared code into a method of its own and call that from both. Upstream from abaplint 2.120.68 on (abaplint/abaplint#4372): `check_syntax` reports the call in a `FOR TESTING` class, with or without `me->`, through the class name and as `CALL METHOD` |
 | **`super->` calls only the method it stands in** | *SUPER-> can only be used to call the previous implementation of the same method.* `z2ui5_cl_rap_worklist->load_data` called `super->get_where_clause( )` to get the WHERE without its own redefinition of that method (2026-10-04, 7.58, fixed in abap2UI5-addons/rap-ext#19). Give the superclass a second, non-redefined method that returns the base value, and call that instead. Upstream from abaplint 2.120.68 on (abaplint/abaplint#4368): `check_syntax` reports it, also in a method that is no redefinition, while an alias of the same method stays allowed |
-| **A test class touching PRIVATE/PROTECTED members needs `CLASS <global> DEFINITION LOCAL FRIENDS <ltcl>.`** | Same failure mode, and it reaches users: `ltcl_rtti` got to `main` without it and had to be repaired (`cadfb7ae`), and #2146 is a user reporting a shipped test class that calls the PROTECTED `request_json_to_abap`. The transpiler makes every member a plain JS property, so `npm run unit` is green on a class pool the system rejects. Gated by `npm run check_visibility` |
-| **A PRIVATE/PROTECTED member is out of reach for every OTHER class** | *Field "MV_SESSION_STICKY" is unknown* — four times on a user's system (2026-09-23): the attribute sat in the PRIVATE SECTION of `z2ui5_cl_ui5_handler` while `z2ui5_cl_ui5_http_handler` wrote it, `z2ui5_cl_ui5_action` read it and the action's test class set it. abaplint's `check_syntax` did not check attribute visibility then and the transpiler makes every member a JS property, so `npm run check`, `npm run unit` and every gate were green; `check_visibility` only compares a test class with its OWN class under test. Make the member PUBLIC (`READ-ONLY` where only the owner writes it) — `LOCAL FRIENDS` is no fix here, it only reaches local classes of the owner's own pool. Gated by `npm run check:members`: `ref->member` resolved through a method-local declaration, a parameter or an attribute, and `class=>member`; friends, subclasses and friend interfaces are legal. Upstream from abaplint 2.120.67 on (abaplint/abaplint#4362): `check_syntax` reports a PRIVATE/PROTECTED attribute or constant of another class as well |
+| **A test class touching PRIVATE/PROTECTED members needs `CLASS <global> DEFINITION LOCAL FRIENDS <ltcl>.`** | Same failure mode, and it reaches users: `ltcl_rtti` got to `main` without it and had to be repaired (`cadfb7ae`), and #2146 is a user reporting a shipped test class that calls the PROTECTED `request_json_to_abap`. The transpiler makes every member a plain JS property, so `npm run unit` is green on a class pool the system rejects. Gated by abaplint — `check_syntax` (methods, attributes, constants, class-data; measured on 2.120.125) and `npm run check_visibility` for the `TYPES` and `ALIASES` it does not report |
+| **A PRIVATE/PROTECTED member is out of reach for every OTHER class** | *Field "MV_SESSION_STICKY" is unknown* — four times on a user's system (2026-09-23): the attribute sat in the PRIVATE SECTION of `z2ui5_cl_ui5_handler` while `z2ui5_cl_ui5_http_handler` wrote it, `z2ui5_cl_ui5_action` read it and the action's test class set it. abaplint's `check_syntax` did not check attribute visibility then and the transpiler makes every member a JS property, so `npm run check`, `npm run unit` and every gate were green; `check_visibility` only compares a test class with its OWN class under test. Make the member PUBLIC (`READ-ONLY` where only the owner writes it) — `LOCAL FRIENDS` is no fix here, it only reaches local classes of the owner's own pool. Gated by abaplint, from 2.120.67 on (abaplint/abaplint#4362): `check_syntax` reports a PRIVATE/PROTECTED method, attribute or constant of another class, friends and subclasses honoured (measured on 2.120.125). `npm run check:members` keeps the `TYPES` and `ALIASES` it does not report: `ref->member` resolved through a method-local declaration, a parameter or an attribute, and `class=>member`; friends, subclasses and friend interfaces are legal |
 | **A local type of the class pool types only the PRIVATE SECTION** | The types, classes and interfaces of `<class>.clas.locals_def.abap` (CCDEF) are read before the global class, but only its PRIVATE SECTION may use them - a PUBLIC or PROTECTED attribute, parameter or type built on one is a syntax error on the system. abaplint 2.120.75 resolves the type and reports nothing (measured 2026-10-24, v750 and ABAP Cloud), and the transpiled unit run is green. abap-cloud-gui's report2cloud met it with the globals of a report typed with its local classes - it makes them private attributes (`planLocalTypes( )`). Move the type into the public section of the global class, or the component into its PRIVATE SECTION. Upstream from abaplint 2.120.108 on (abaplint/abaplint#4572): `check_syntax` reports a type, class or interface of the class pool's locals in the PUBLIC or PROTECTED SECTION |
 
 
@@ -876,13 +878,16 @@ and points here, so a new trap is added here and nowhere else.
   (`MethodDefImporting` accepts `PREFERRED PARAMETER <field>` as part of the
   IMPORTING clause) and no rule reads it — the token appears once in the whole
   2.120.38 bundle, in the grammar. Measured on the pre-fix file: `npx abaplint`
-  green, 0 issues in 264 files. Now gated by `check:atc` (`preferred_param`),
-  which reads the IMPORTING block of every `METHODS` statement that carries the
-  addition and reports the first parameter with neither `OPTIONAL` nor
-  `DEFAULT`. Two boundaries: `WITH DEFAULT KEY` is a table type and not a
+  green, 0 issues in 264 files. Gated by `check:atc` (`preferred_param`) until
+  2026-11-29, which read the IMPORTING block of every `METHODS` statement that
+  carries the addition and reported the first parameter with neither `OPTIONAL`
+  nor `DEFAULT` - abaplint's `preferred_parameter_ignored` decides it now (see
+  below). Two boundaries: `WITH DEFAULT KEY` is a table type and not a
   parameter default, and a chained `METHODS:` is split into its elements first,
-  so the addition is read against the signature that carries it. Both are in
-  the gate's self-test, because a green run proves little on its own: the one
+  so the addition is read against the signature that carries it. Both were in
+  the gate's self-test - and both fire in `preferred_parameter_ignored` on
+  2.120.125, as do a comment between the parameters and the escaped `!val` -
+  because a green run proves little on its own: the one
   declaration the rule was written for was repaired in the same change, and the
   seven uses left in `src/` are correct ones it stays silent on (measured by
   inverting the rule - it reads all seven, the escaped `!previous` form
@@ -897,8 +902,8 @@ and points here, so a new trap is added here and nowhere else.
   2.120.65 on (abaplint/abaplint#4357): the rule `preferred_parameter_ignored`
   reports the declaration, and its quick fix declares the mandatory importing
   parameters `OPTIONAL`. It is a rule, so it reports only where a project
-  switches it on - here it is on in `abaplint.jsonc`, which leaves `src/99`
-  out, so `check:atc` keeps reading all of `src`.
+  switches it on - here it is on in `abaplint.jsonc` and, for `src/03`, which
+  that config leaves out, in `abap_service.jsonc` / `abap_service_cloud.jsonc`.
 
 **Not gated — a script cannot decide these:**
 
@@ -1329,19 +1334,22 @@ break one of those four.
   `temp1 = to_upper( x ).` plus `READ TABLE tab WITH KEY k = temp1`, so the
   table-expression shape is safe at the version this repository builds with -
   measured on it, and `check:downport` no longer reports that shape.
-  **Gate:** `npm run check:downport` over `src/` keeps the two positions an
-  author writes 7.02-ready themselves, which the downport passes through as
-  they stand: a `WITH [TABLE] KEY` operand and an internal-table `WHERE`.
-  abaplint's `check_syntax` reports the `READ TABLE … WITH [TABLE] KEY` one
-  below 7.40 as well (abaplint/abaplint#4432, merged 2026-10-12, from this
-  catalogue) from 2.120.76 on, pinned here; the `WHERE` positions
-  and the predicate operand stay this gate's alone.
+  **Gate:** abaplint's `check_syntax` at v702 reports the `READ TABLE …
+  WITH [TABLE] KEY` operand (abaplint/abaplint#4432, from this catalogue,
+  2.120.76) and the predicate operand below (#4811) - in the 702 lint of
+  `npm run downport`, which fails on them. `npm run check:downport` over
+  `src/` keeps what it does not report on 2.120.125 (measured 2026-11-29):
+  an internal-table `WHERE` of `LOOP AT` / `DELETE` / `MODIFY` and the key of
+  `DELETE TABLE … WITH TABLE KEY` (backlog
+  abaplint-syntax-builtin-in-itab-where-702).
   **A third position, same cause: the operand of a predicate expression.**
   `condense( val ) IS INITIAL` answers `Unexpected operator "IS"` on 7.02 —
   the name is only read as a function where a string expression is allowed,
   and the compiler falls back to reading it as a method call (bit us in
-  `z2ui5_cl_ui5_handler=>request_parse_body`, 2026-09-16). Same fix, same
-  gate: a variable on the line above, `npm run check:downport`.
+  `z2ui5_cl_ui5_handler=>request_parse_body`, 2026-09-16). Same fix: a
+  variable on the line above. `check:downport` decided it until 2026-11-29;
+  abaplint's v702 `check_syntax` reports it now ("cannot be the operand of IS
+  INITIAL").
 - **An object name over 25 characters breaks the namespace rename.** There is a
   fourth target, and it is easy to forget because nothing in `src/` mentions it:
   `build-rename.yaml` produces the `rename_<name>` branches for a consumer who
@@ -1364,30 +1372,32 @@ break one of those four.
   how long either is, and abaplint over `src/` is green because the name is
   legal until it is renamed. **Gate: `npm run rename`**, which `abaplint.yaml`
   runs last for exactly this reason.
-- **Never pass `REF #( <fs> )` of a generically typed field symbol as an
-  operand.** `bind( REF #( <tab> ) )` with `<tab> TYPE STANDARD TABLE` is valid
-  at v750; the downport lowers the operand-position `REF #( )` into
-  `DATA temp17 LIKE REF TO <tab>.` plus `GET REFERENCE OF <tab> INTO temp17`,
-  and a 7.02–7.4x system refuses the declaration - *"The field "<TAB>"
-  specified under LIKE either does not have a type or has a generic type"*,
-  the whole class pool with it. Found in two test classes,
-  `z2ui5_cl_ui5_srv_bind` and `z2ui5_cl_ui5_srv_model` (2026-09-23). Every
-  check was green: the source is valid, the transpiled suite runs v750, and
-  abaplint's v702 `check_syntax` over the downported tree reports 0 issues
-  on that exact line (measured on 2.120.52); from 2.120.66 on
-  (abaplint/abaplint#4363) it reports `LIKE REF TO` a generically typed
-  table, the shape a 7.58 system refuses as well. **Assign to a typed variable
-  first** - `lr_tab = REF #( <tab> ).` with `lr_tab TYPE REF TO data`, then
-  `bind( lr_tab )`; the downport turns that into a plain
-  `GET REFERENCE OF <tab> INTO lr_tab`. A typed field symbol is fine - the
-  temporary copies its type. Up to 2.120.71 the downport itself wrote the `LIKE
-  REF TO`; from 2.120.72 on (abaplint/abaplint#4405, pinned here) it writes
-  `TYPE REF TO data` for a generic source, and the gate stays as a guard. **Gate:** `npm run downport` ends with
-  `downport-fix.mjs check-generic-like`, which reads the OUTPUT (the only
-  place the shape exists) and fails on any `DATA … LIKE [REF TO | LINE OF]`
-  a field symbol the same method types generically; `test.yaml` runs it on
-  every pull request. Generic *parameters* (`val TYPE any`) in the same
-  position are not covered - no case yet.
+- **Never pass `REF #( <fs> )` of a field symbol typed `c`, `n`, `x` or `p`
+  (open length) as an operand.** `bind( REF #( <tab> ) )` with `<tab> TYPE
+  STANDARD TABLE` is valid at v750; up to abaplint 2.120.71 the downport
+  lowered the operand-position `REF #( )` into `DATA temp17 LIKE REF TO
+  <tab>.` plus `GET REFERENCE OF <tab> INTO temp17`, and a 7.02–7.4x system
+  refuses the declaration - *"The field "<TAB>" specified under LIKE either
+  does not have a type or has a generic type"*, the whole class pool with it.
+  Found in two test classes, `z2ui5_cl_ui5_srv_bind` and
+  `z2ui5_cl_ui5_srv_model` (2026-09-23), while abaplint's v702 `check_syntax`
+  over the downported tree reported 0 issues on that exact line (2.120.52).
+  From 2.120.72 on (abaplint/abaplint#4405) the downport writes `TYPE REF TO
+  data` for a generic source, and on 2.120.125 `check_syntax` reports 54 of
+  66 `LIKE` / `LIKE REF TO` / `LIKE LINE OF` shapes on a generic field
+  symbol (measured 2026-11-29) - so the two test classes pass `REF #( <tab> )`
+  directly again since that day. The 12 it misses are the field symbols
+  typed `c`, `n`, `x`, `p` without a length, for which the downport still
+  writes `LIKE REF TO` (backlog abaplint-syntax-like-ref-to-generic-cnxp):
+  for those, **assign to a typed variable first** - `lr = REF #( <c> ).` with
+  `lr TYPE REF TO data`, then pass `lr`. **Gate:** `npm run downport` -
+  its `abaplint --fix` run reports the 54 (`check_syntax`, read after the
+  fixes), and it ends with `downport-fix.mjs check-generic-like`, which reads
+  the OUTPUT and fails on any `DATA … LIKE [REF TO | LINE OF]` a field symbol
+  the same method types `c`, `n`, `x` or `p` (until 2026-11-29 it read every
+  generic type); `test.yaml` runs it on every pull request. Generic
+  *parameters* (`val TYPE any`) in the same position are not covered - no
+  case yet.
 - **Do not let an inline `DATA(…)` take its type from an offset/length
   expression.** `DATA(lv_field) = ls_attri->name+9.` made abaplint's
   `definitions_top` infer `TYPE name`, which is no DDIC type at v702, and
@@ -1628,7 +1638,9 @@ break one of those four.
   Measured: 82 import (the guide class), 311 and up do not.
   **Gate: this repo** — the downport rewrites `assert_true/false( x )` into
   `assert_equals( exp = abap_true/abap_false act = x )` (`assert-bool` in
-  `node/setup/downport-fix.mjs`, main keeps the idiomatic call), and
+  `node/setup/downport-fix.mjs`, main keeps the idiomatic call; it leaves no
+  blank before a line break, so the output needs no whitespace strip - that
+  step of the script is gone since 2026-11-29), and
   `check-702` in the same script fails `npm run downport` on a call that
   step left behind, read from the OUTPUT. The other four are abaplint's
   (measured 2026-11-27 with 2.120.120, the comment above `check-702` has
@@ -1671,10 +1683,12 @@ break one of those four.
   declaration of a void type that is no READ TABLE target - the downport
   now reports it ("Cannot downport, ... is void") instead of staying silent.
   A repository that pins an older `@abaplint/cli` still needs the 7.02 form
-  for all twelve. The cast for `CX_SY_ITAB_LINE_NOT_FOUND` the `syfixes`
-  script patches is upstream already (abaplint/abaplint#3735, #3240), and
-  `syfixes` only runs when the `--fix` call before it may fail:
-  `(abaplint --fix ... || true) && npm run syfixes`.
+  for all twelve. What a downported table expression runs when no row is
+  found is the downport rule's option `tableExpressionNotFound`
+  (abaplint 2.120.125; the default raises `CX_SY_ITAB_LINE_NOT_FOUND`, which
+  7.02 does not have) - `.github/abaplint/abap_702.jsonc` sets
+  `ASSERT 1 = 0.`, which replaced the text rewrite `syfixes` (2026-11-29). A
+  repository on an older `@abaplint/cli` still rewrites the output itself.
 
 - **`ASSIGN COMPONENT name OF STRUCTURE <tab>[ n ] TO <fs>` assigns the ROW
   under the transpiler** (found 2026-11-24, `ltcl_06_fast_json->ns_*`): the
@@ -1704,8 +1718,8 @@ break one of those four.
 - **Two table expressions the 702 downport gets wrong** (found 2026-11-25,
   when READ TABLE and APPEND were forbidden across the repositories).
   (1) `REF #( itab[ ... ] OPTIONAL )` is lowered to `READ TABLE ...
-  ASSIGNING` + `RAISE EXCEPTION TYPE cx_sy_itab_line_not_found` (`ASSERT 1 =
-  0` after `syfixes`) - the OPTIONAL is dropped, so a row that is not found
+  ASSIGNING` + the not-found statement (`ASSERT 1 = 0`, the
+  `tableExpressionNotFound` of `abap_702.jsonc`) - the OPTIONAL is dropped, so a row that is not found
   aborts on 7.02 where the source returns an initial reference. Write
   `ASSIGN itab[ ... ] TO <fs>` and test `IS ASSIGNED` (`UNASSIGN` first in a
   loop), or `line_exists( )` before `REF #( itab[ ... ] )`. `VALUE #( itab[

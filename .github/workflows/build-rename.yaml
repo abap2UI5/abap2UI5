@@ -22,7 +22,7 @@ name: build-rename
 # With 702 (default on) the same run also pushes rename_<name>_702: the
 # renamed tree put in place of src/ and run through `npm run auto_downport` -
 # the very pipeline auto_downport.yaml builds the branch 702 with (downport,
-# syfixes, the 7.02 checks, drop-bsp), so there is one way to downport, and
+# the 7.02 rewrites and checks, drop-bsp), so there is one way to downport, and
 # it does not care about the prefix as long as the 25+5 name budget holds -
 # then linted with the 702 config before it is pushed. There is no renamed
 # cloud variant: the service objects of cloud/src/03 (HTTP service, SCO2,

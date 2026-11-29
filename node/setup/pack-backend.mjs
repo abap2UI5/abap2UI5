@@ -102,7 +102,7 @@ if (missing.length) {
   console.error("pack-backend: nothing to pack - the built backend is not there.\n");
   for (const m of missing) console.error(`  ${m.path.padEnd(21)} missing - produced by: ${m.by}`);
   console.error("\nBuild it first, in this order:\n");
-  console.error("    npm run downport         # copy src/, abaplint --fix the copy, strip whitespace (fetches node/deps)");
+  console.error("    npm run downport         # copy src/, abaplint --fix the copy, the 7.02 checks (fetches node/deps)");
   console.error("    npm run auto_transpile   # ABAP -> mjs into node/output\n");
   console.error("Both together take a few minutes. Neither tree is committed (AGENTS.md, \"Build & Validation\").");
   process.exit(1);

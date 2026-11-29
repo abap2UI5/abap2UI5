@@ -130,10 +130,7 @@ CLASS ltcl_ser_app_deep IMPLEMENTATION.
     mo_child = NEW #( ).
     mo_child->mv_name = `child`.
     mo_child->mt_tags = VALUE #( ( `a` ) ( `b` ) ).
-    " CREATE DATA, not NEW #( `typed` ): the downport turns a NEW of a data
-    " reference into a CREATE OBJECT that does not parse
-    CREATE DATA mr_typed.
-    mr_typed->* = `typed`.
+    mr_typed = NEW #( `typed` ).
     CREATE DATA mr_elem TYPE string.
     ASSIGN mr_elem->* TO <elem>.
     <elem> = `generic`.
