@@ -33,6 +33,9 @@
       "implement_methods": true,
       "method_implemented_twice": true,
       "parser_error": true,
+      // the one style rule here: SLIN warns on it, and check:atc's
+      // `preferred_param` read src/03 until abaplint took it over (2026-11-29)
+      "preferred_parameter_ignored": true,
       "superclass_final": true,
       "unknown_types": true,
       "xml_bom": true,

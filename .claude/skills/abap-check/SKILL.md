@@ -354,8 +354,8 @@ in the abap2UI5 linter (which keeps the abap2UI5-specific checks).
 | Trap | Rule |
 |---|---|
 | **`class_constructor` must be in the PUBLIC SECTION** | ABAP requires it; the class pool does not activate otherwise. abaplint's `constructor_visibility_public` only looks at the instance `constructor` — verified: a `CLASS-METHODS class_constructor.` in a `PRIVATE SECTION` produces no finding. This is why `z2ui5_cl_ui5_srv_message` fills `ct_box_type` lazily in `box_resolve( )` instead of in a static constructor (#2547) — see the comment on the attribute. Gated by `check:abapgit`, and by `abap2ui5lint`'s `class-constructor-visibility` |
-| **`CREATE DATA … TYPE HANDLE` takes a data object, not a method call** | `CREATE DATA lr TYPE HANDLE cl_abap_structdescr=>create( lt_comp ).` is "No method can be specified in the current position" on a system - the operand has to be a variable holding the descriptor. abaplint parses the call as an expression and the transpiler runs it, so a test class shipped this way through every gate and a user's system reported it (2026-09-02, `ltcl_app_shapes` in `z2ui5_cl_ui5_srv_model`). Gated by `check:atc` (`handle_call`): a `TYPE HANDLE` operand with a `(` in it. Upstream from abaplint 2.120.65 on (abaplint/abaplint#4356): the operand is a plain data object in the `CREATE DATA` grammar, so a call there is a `parser_error` |
-| **`->*` needs a data reference variable in front of it** | `result = row_ref( iv_name )->*.` is a syntax error on 7.50 - the dereferencing operator takes a reference variable, not the result of a functional method call or a constructor expression; hoist the reference into its own variable and dereference that. abaplint parses the chain at `syntax.version` v750 and the transpiler runs it, so the line was green through every gate here and a user on SAP_ABA 750 SP33 reported it (#2722, `ltcl_00_base~row` in `z2ui5_cl_ui5_srv_model` - the same test class `handle_call` came from). Gated by `check:atc` (`deref_call`): a `)` directly in front of a `->*`. Measured on a 7.58 system (2026-10-03): `get_ref( )->*` and `CAST ty( … )->*` are fine there, `NEW ty( … )->*` is a syntax error even there. Upstream from abaplint 2.120.66 on (abaplint/abaplint#4361): a `->*` directly after a method call is a `parser_error` below v756, and from 2.120.68 on (abaplint/abaplint#4371) `check_syntax` reports `NEW ty( … )->*` in every release |
+| **`CREATE DATA … TYPE HANDLE` takes a data object, not a method call** | `CREATE DATA lr TYPE HANDLE cl_abap_structdescr=>create( lt_comp ).` is "No method can be specified in the current position" on a system - the operand has to be a variable holding the descriptor. abaplint parses the call as an expression and the transpiler runs it, so a test class shipped this way through every gate and a user's system reported it (2026-09-02, `ltcl_app_shapes` in `z2ui5_cl_ui5_srv_model`). Gated by abaplint — `parser_error`, from 2.120.65 on (abaplint/abaplint#4356): the operand is a plain data object in the `CREATE DATA` grammar. `check:atc` (`handle_call`, a `TYPE HANDLE` operand with a `(` in it) decided it until 2026-11-29 and is gone - measured on 2.120.125 against `abaplint.jsonc` and `abap_service.jsonc` |
+| **`->*` needs a data reference variable in front of it** | `result = row_ref( iv_name )->*.` is a syntax error on 7.50 - the dereferencing operator takes a reference variable, not the result of a functional method call or a constructor expression; hoist the reference into its own variable and dereference that. abaplint parses the chain at `syntax.version` v750 and the transpiler runs it, so the line was green through every gate here and a user on SAP_ABA 750 SP33 reported it (#2722, `ltcl_00_base~row` in `z2ui5_cl_ui5_srv_model` - the same test class `handle_call` came from). Measured on a 7.58 system (2026-10-03): `get_ref( )->*` and `CAST ty( … )->*` are fine there, `NEW ty( … )->*` is a syntax error even there. Gated by abaplint, from 2.120.66 on (abaplint/abaplint#4361): a `->*` directly after a method call is a `parser_error` below v756, and from 2.120.68 on (abaplint/abaplint#4371) `check_syntax` reports `NEW ty( … )->*` in every release. `check:atc` (`deref_call`, a `)` directly in front of a `->*`) decided it until 2026-11-29 and is gone - measured on 2.120.125: a call, `REF #( … )->*` and `NEW ty( … )->*` are all reported at v750, `CAST ty( … )->*` is not (fine on the 7.58 above) |
 | **`setup( )` / `teardown( )` cannot be called directly** | *The special method "TEARDOWN" cannot be called directly.* Two test classes in abap2UI5-addons/abap-cloud-gui had `setup( )` call `teardown( )` to clear their table rows first. A 7.58 SYNTAX_CHECK refused both (2026-10-04, fixed in abap2UI5-addons/abap-cloud-gui#9). The same holds for `class_setup` / `class_teardown`. Put the shared code into a method of its own and call that from both. Upstream from abaplint 2.120.68 on (abaplint/abaplint#4372): `check_syntax` reports the call in a `FOR TESTING` class, with or without `me->`, through the class name and as `CALL METHOD` |
 | **`super->` calls only the method it stands in** | *SUPER-> can only be used to call the previous implementation of the same method.* `z2ui5_cl_rap_worklist->load_data` called `super->get_where_clause( )` to get the WHERE without its own redefinition of that method (2026-10-04, 7.58, fixed in abap2UI5-addons/rap-ext#19). Give the superclass a second, non-redefined method that returns the base value, and call that instead. Upstream from abaplint 2.120.68 on (abaplint/abaplint#4368): `check_syntax` reports it, also in a method that is no redefinition, while an alias of the same method stays allowed |
 | **A test class touching PRIVATE/PROTECTED members needs `CLASS <global> DEFINITION LOCAL FRIENDS <ltcl>.`** | Same failure mode, and it reaches users: `ltcl_rtti` got to `main` without it and had to be repaired (`cadfb7ae`), and #2146 is a user reporting a shipped test class that calls the PROTECTED `request_json_to_abap`. The transpiler makes every member a plain JS property, so `npm run unit` is green on a class pool the system rejects. Gated by `npm run check_visibility` |
@@ -875,13 +875,16 @@ and points here, so a new trap is added here and nowhere else.
   (`MethodDefImporting` accepts `PREFERRED PARAMETER <field>` as part of the
   IMPORTING clause) and no rule reads it — the token appears once in the whole
   2.120.38 bundle, in the grammar. Measured on the pre-fix file: `npx abaplint`
-  green, 0 issues in 264 files. Now gated by `check:atc` (`preferred_param`),
-  which reads the IMPORTING block of every `METHODS` statement that carries the
-  addition and reports the first parameter with neither `OPTIONAL` nor
-  `DEFAULT`. Two boundaries: `WITH DEFAULT KEY` is a table type and not a
+  green, 0 issues in 264 files. Gated by `check:atc` (`preferred_param`) until
+  2026-11-29, which read the IMPORTING block of every `METHODS` statement that
+  carries the addition and reported the first parameter with neither `OPTIONAL`
+  nor `DEFAULT` - abaplint's `preferred_parameter_ignored` decides it now (see
+  below). Two boundaries: `WITH DEFAULT KEY` is a table type and not a
   parameter default, and a chained `METHODS:` is split into its elements first,
-  so the addition is read against the signature that carries it. Both are in
-  the gate's self-test, because a green run proves little on its own: the one
+  so the addition is read against the signature that carries it. Both were in
+  the gate's self-test - and both fire in `preferred_parameter_ignored` on
+  2.120.125, as do a comment between the parameters and the escaped `!val` -
+  because a green run proves little on its own: the one
   declaration the rule was written for was repaired in the same change, and the
   seven uses left in `src/` are correct ones it stays silent on (measured by
   inverting the rule - it reads all seven, the escaped `!previous` form
@@ -896,8 +899,8 @@ and points here, so a new trap is added here and nowhere else.
   2.120.65 on (abaplint/abaplint#4357): the rule `preferred_parameter_ignored`
   reports the declaration, and its quick fix declares the mandatory importing
   parameters `OPTIONAL`. It is a rule, so it reports only where a project
-  switches it on - here it is on in `abaplint.jsonc`, which leaves `src/99`
-  out, so `check:atc` keeps reading all of `src`.
+  switches it on - here it is on in `abaplint.jsonc` and, for `src/03`, which
+  that config leaves out, in `abap_service.jsonc` / `abap_service_cloud.jsonc`.
 
 **Not gated — a script cannot decide these:**
 

@@ -171,13 +171,16 @@ and points here, so a new trap is added here and nowhere else.
   (`MethodDefImporting` accepts `PREFERRED PARAMETER <field>` as part of the
   IMPORTING clause) and no rule reads it — the token appears once in the whole
   2.120.38 bundle, in the grammar. Measured on the pre-fix file: `npx abaplint`
-  green, 0 issues in 264 files. Now gated by `check:atc` (`preferred_param`),
-  which reads the IMPORTING block of every `METHODS` statement that carries the
-  addition and reports the first parameter with neither `OPTIONAL` nor
-  `DEFAULT`. Two boundaries: `WITH DEFAULT KEY` is a table type and not a
+  green, 0 issues in 264 files. Gated by `check:atc` (`preferred_param`) until
+  2026-11-29, which read the IMPORTING block of every `METHODS` statement that
+  carries the addition and reported the first parameter with neither `OPTIONAL`
+  nor `DEFAULT` - abaplint's `preferred_parameter_ignored` decides it now (see
+  below). Two boundaries: `WITH DEFAULT KEY` is a table type and not a
   parameter default, and a chained `METHODS:` is split into its elements first,
-  so the addition is read against the signature that carries it. Both are in
-  the gate's self-test, because a green run proves little on its own: the one
+  so the addition is read against the signature that carries it. Both were in
+  the gate's self-test - and both fire in `preferred_parameter_ignored` on
+  2.120.125, as do a comment between the parameters and the escaped `!val` -
+  because a green run proves little on its own: the one
   declaration the rule was written for was repaired in the same change, and the
   seven uses left in `src/` are correct ones it stays silent on (measured by
   inverting the rule - it reads all seven, the escaped `!previous` form
@@ -192,8 +195,8 @@ and points here, so a new trap is added here and nowhere else.
   2.120.65 on (abaplint/abaplint#4357): the rule `preferred_parameter_ignored`
   reports the declaration, and its quick fix declares the mandatory importing
   parameters `OPTIONAL`. It is a rule, so it reports only where a project
-  switches it on - here it is on in `abaplint.jsonc`, which leaves `src/99`
-  out, so `check:atc` keeps reading all of `src`.
+  switches it on - here it is on in `abaplint.jsonc` and, for `src/03`, which
+  that config leaves out, in `abap_service.jsonc` / `abap_service_cloud.jsonc`.
 
 **Not gated — a script cannot decide these:**
 
