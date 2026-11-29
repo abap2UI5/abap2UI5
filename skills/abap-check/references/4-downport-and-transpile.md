@@ -73,19 +73,22 @@ break one of those four.
   `temp1 = to_upper( x ).` plus `READ TABLE tab WITH KEY k = temp1`, so the
   table-expression shape is safe at the version this repository builds with -
   measured on it, and `check:downport` no longer reports that shape.
-  **Gate:** `npm run check:downport` over `src/` keeps the two positions an
-  author writes 7.02-ready themselves, which the downport passes through as
-  they stand: a `WITH [TABLE] KEY` operand and an internal-table `WHERE`.
-  abaplint's `check_syntax` reports the `READ TABLE … WITH [TABLE] KEY` one
-  below 7.40 as well (abaplint/abaplint#4432, merged 2026-10-12, from this
-  catalogue) from 2.120.76 on, pinned here; the `WHERE` positions
-  and the predicate operand stay this gate's alone.
+  **Gate:** abaplint's `check_syntax` at v702 reports the `READ TABLE …
+  WITH [TABLE] KEY` operand (abaplint/abaplint#4432, from this catalogue,
+  2.120.76) and the predicate operand below (#4811) - in the 702 lint of
+  `npm run downport`, which fails on them. `npm run check:downport` over
+  `src/` keeps what it does not report on 2.120.125 (measured 2026-11-29):
+  an internal-table `WHERE` of `LOOP AT` / `DELETE` / `MODIFY` and the key of
+  `DELETE TABLE … WITH TABLE KEY` (backlog
+  abaplint-syntax-builtin-in-itab-where-702).
   **A third position, same cause: the operand of a predicate expression.**
   `condense( val ) IS INITIAL` answers `Unexpected operator "IS"` on 7.02 —
   the name is only read as a function where a string expression is allowed,
   and the compiler falls back to reading it as a method call (bit us in
-  `z2ui5_cl_ui5_handler=>request_parse_body`, 2026-09-16). Same fix, same
-  gate: a variable on the line above, `npm run check:downport`.
+  `z2ui5_cl_ui5_handler=>request_parse_body`, 2026-09-16). Same fix: a
+  variable on the line above. `check:downport` decided it until 2026-11-29;
+  abaplint's v702 `check_syntax` reports it now ("cannot be the operand of IS
+  INITIAL").
 - **An object name over 25 characters breaks the namespace rename.** There is a
   fourth target, and it is easy to forget because nothing in `src/` mentions it:
   `build-rename.yaml` produces the `rename_<name>` branches for a consumer who
@@ -108,30 +111,32 @@ break one of those four.
   how long either is, and abaplint over `src/` is green because the name is
   legal until it is renamed. **Gate: `npm run rename`**, which `abaplint.yaml`
   runs last for exactly this reason.
-- **Never pass `REF #( <fs> )` of a generically typed field symbol as an
-  operand.** `bind( REF #( <tab> ) )` with `<tab> TYPE STANDARD TABLE` is valid
-  at v750; the downport lowers the operand-position `REF #( )` into
-  `DATA temp17 LIKE REF TO <tab>.` plus `GET REFERENCE OF <tab> INTO temp17`,
-  and a 7.02–7.4x system refuses the declaration - *"The field "<TAB>"
-  specified under LIKE either does not have a type or has a generic type"*,
-  the whole class pool with it. Found in two test classes,
-  `z2ui5_cl_ui5_srv_bind` and `z2ui5_cl_ui5_srv_model` (2026-09-23). Every
-  check was green: the source is valid, the transpiled suite runs v750, and
-  abaplint's v702 `check_syntax` over the downported tree reports 0 issues
-  on that exact line (measured on 2.120.52); from 2.120.66 on
-  (abaplint/abaplint#4363) it reports `LIKE REF TO` a generically typed
-  table, the shape a 7.58 system refuses as well. **Assign to a typed variable
-  first** - `lr_tab = REF #( <tab> ).` with `lr_tab TYPE REF TO data`, then
-  `bind( lr_tab )`; the downport turns that into a plain
-  `GET REFERENCE OF <tab> INTO lr_tab`. A typed field symbol is fine - the
-  temporary copies its type. Up to 2.120.71 the downport itself wrote the `LIKE
-  REF TO`; from 2.120.72 on (abaplint/abaplint#4405, pinned here) it writes
-  `TYPE REF TO data` for a generic source, and the gate stays as a guard. **Gate:** `npm run downport` ends with
-  `downport-fix.mjs check-generic-like`, which reads the OUTPUT (the only
-  place the shape exists) and fails on any `DATA … LIKE [REF TO | LINE OF]`
-  a field symbol the same method types generically; `test.yaml` runs it on
-  every pull request. Generic *parameters* (`val TYPE any`) in the same
-  position are not covered - no case yet.
+- **Never pass `REF #( <fs> )` of a field symbol typed `c`, `n`, `x` or `p`
+  (open length) as an operand.** `bind( REF #( <tab> ) )` with `<tab> TYPE
+  STANDARD TABLE` is valid at v750; up to abaplint 2.120.71 the downport
+  lowered the operand-position `REF #( )` into `DATA temp17 LIKE REF TO
+  <tab>.` plus `GET REFERENCE OF <tab> INTO temp17`, and a 7.02–7.4x system
+  refuses the declaration - *"The field "<TAB>" specified under LIKE either
+  does not have a type or has a generic type"*, the whole class pool with it.
+  Found in two test classes, `z2ui5_cl_ui5_srv_bind` and
+  `z2ui5_cl_ui5_srv_model` (2026-09-23), while abaplint's v702 `check_syntax`
+  over the downported tree reported 0 issues on that exact line (2.120.52).
+  From 2.120.72 on (abaplint/abaplint#4405) the downport writes `TYPE REF TO
+  data` for a generic source, and on 2.120.125 `check_syntax` reports 54 of
+  66 `LIKE` / `LIKE REF TO` / `LIKE LINE OF` shapes on a generic field
+  symbol (measured 2026-11-29) - so the two test classes pass `REF #( <tab> )`
+  directly again since that day. The 12 it misses are the field symbols
+  typed `c`, `n`, `x`, `p` without a length, for which the downport still
+  writes `LIKE REF TO` (backlog abaplint-syntax-like-ref-to-generic-cnxp):
+  for those, **assign to a typed variable first** - `lr = REF #( <c> ).` with
+  `lr TYPE REF TO data`, then pass `lr`. **Gate:** `npm run downport` -
+  its `abaplint --fix` run reports the 54 (`check_syntax`, read after the
+  fixes), and it ends with `downport-fix.mjs check-generic-like`, which reads
+  the OUTPUT and fails on any `DATA … LIKE [REF TO | LINE OF]` a field symbol
+  the same method types `c`, `n`, `x` or `p` (until 2026-11-29 it read every
+  generic type); `test.yaml` runs it on every pull request. Generic
+  *parameters* (`val TYPE any`) in the same position are not covered - no
+  case yet.
 - **Do not let an inline `DATA(…)` take its type from an offset/length
   expression.** `DATA(lv_field) = ls_attri->name+9.` made abaplint's
   `definitions_top` infer `TYPE name`, which is no DDIC type at v702, and
@@ -372,7 +377,9 @@ break one of those four.
   Measured: 82 import (the guide class), 311 and up do not.
   **Gate: this repo** — the downport rewrites `assert_true/false( x )` into
   `assert_equals( exp = abap_true/abap_false act = x )` (`assert-bool` in
-  `node/setup/downport-fix.mjs`, main keeps the idiomatic call), and
+  `node/setup/downport-fix.mjs`, main keeps the idiomatic call; it leaves no
+  blank before a line break, so the output needs no whitespace strip - that
+  step of the script is gone since 2026-11-29), and
   `check-702` in the same script fails `npm run downport` on a call that
   step left behind, read from the OUTPUT. The other four are abaplint's
   (measured 2026-11-27 with 2.120.120, the comment above `check-702` has
