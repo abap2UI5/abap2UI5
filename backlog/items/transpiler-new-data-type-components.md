@@ -3,10 +3,9 @@ target: open-abap
 title: 'transpiler: `NEW ty( comp = VALUE #( ... ) )` for a data type - the inner `VALUE #` is typed as the outer type: a runtime TypeError, and with a table inside the build stops'
 summary: 'since abaplint/transpiler#2030 (2.14.12) `NEW ty_s( a = 1 b = 2 )` builds the structure right; a component given as `VALUE #( ... )` still is not: in `NEW ty_box( first = VALUE #( a = 1 ) )` the inner `VALUE #` is applied to `ty_box` itself (a runtime `setField is not a function`), and when that `VALUE #` holds a table `VALUE #( ( ... ) )` the build stops with "TypeNameOrInfer, type not found: #"'
 priority: medium
-state: filed
-filed: https://github.com/abaplint/transpiler/issues/2019
+state: open
 first_seen: 2026-10-24
-checked_upstream: 2026-11-24
+checked_upstream: 2026-11-29
 upstream: abaplint/transpiler
 evidence:
   - 'found 2026-10-24 by the start measurement of report2cloud (abap2UI5-addons/abap-cloud-gui, `report2cloud:web --start`) - a converted report of the open-source web corpus builds `rs_tool-parameters-properties = NEW ty_args_descr( val1 = VALUE #( type = ... description = ... ) oper = VALUE #( ... enum = VALUE #( ( `+` ) ( `-` ) ) ) ... )` with method-local types; the build stops with "TypeNameOrInfer, type not found: #, ... locals_imp.abap line 46" and the report is left out of the measurement'
@@ -14,6 +13,8 @@ evidence:
   - 'reduced 2026-10-24, same versions - `result = NEW ty_box( first = VALUE #( a = 1 b = `x` ) ).` transpiles to `r.assign(new abap.types.DataReference(<ty_box>).setField("a", ...).setField("b", ...))`, which throws "(intermediate value).setField is not a function" when it runs; `NEW ty_box( first = VALUE #( values = VALUE #( ( `+` ) ) ) )` stops the build with "TypeNameOrInfer, type not found: #". The same component list with `VALUE ty_box( ... )` instead of `NEW` transpiles and runs right'
   - 'read 2026-10-24 in @abaplint/transpiler 2.14.5 `build/src/expressions/new_object.js` - the branch for a type that is no object reference: `const source = node.findFirstExpression(abaplint.Expressions.Source)` and `r.assign(sourceCode)`; the `ParameterListS` the statement parses for the component list is transpiled before as method parameters (`para`) and then unused'
   - 're-measured 2026-10-29 on abaplint/transpiler main ca16f9f (2.14.15) with the repository''s test harness - `NEW ty_s( a = 1 b = 2 )` now gives a ty_s with 1 and 2 (fixed by #2030, "NEW of a data type: a new data object with a copy of the value", merged 2026-10-26); `NEW ty_box( first = VALUE #( a = 1 b = `x` ) )` still throws "(intermediate value).setField is not a function", `NEW ty_box( first = VALUE #( values = VALUE #( ( `+` ) ) ) )` still stops the build with "TypeNameOrInfer, type not found: #". `new_object.ts` still traverses the `ParameterListS` as method parameters before `buildValue( )` sets the components'
+  - 're-measured 2026-11-29 with @abaplint/transpiler-cli and @abaplint/runtime 2.14.41 (the lock of abap2UI5), a class transpiled on its own: `NEW ty_box( first = VALUE #( a = 1 b = `x` ) )` still throws "(intermediate value).setField is not a function", `NEW ty_box2( first = VALUE #( values = VALUE #( ( `+` ) ( `-` ) ) ) )` still stops the build with "TypeNameOrInfer, type not found: #"'
+  - 'abaplint/transpiler#2019, where this was filed, was closed as completed on 2026-10-26 by #2030, which fixed the flat case only - the nested case has no open issue or PR (searched 2026-11-29), so the item is open again and needs a new issue'
 ---
 
 # transpiler: `NEW ty( comp = VALUE #( ... ) )` for a data type

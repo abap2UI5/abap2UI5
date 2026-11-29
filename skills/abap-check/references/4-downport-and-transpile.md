@@ -11,7 +11,7 @@ transpiled to JS (`npm run auto_transpile`), and is linted against
 `check:standard` and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
-**Backlog:** open-abap · runtime-packed-copy-precision, runtime-packed-round-half-away, core-seo-interface-implem-get-all, runtime-alpha-in-width, runtime-importing-copy-by-type-name, runtime-create-object-classic-exceptions, runtime-default-inherited-constant, core-serialize-object-identity, core-deserialize-nested-data-ref, transpiler-new-data-type-components, transpiler-case-type-without-into, transpiler-raise-resumable, transpiler-super-constructor-root-class, runtime-absolute-class-name, transpiler-ref-with-type, transpiler-let-field-symbol, core-abap-matcher-create, transpiler-void-superclass
+**Backlog:** open-abap · runtime-packed-round-half-away, core-seo-interface-implem-get-all, runtime-alpha-in-width, runtime-importing-copy-by-type-name, runtime-create-object-classic-exceptions, runtime-default-inherited-constant, core-serialize-object-identity, core-deserialize-nested-data-ref, transpiler-new-data-type-components, transpiler-raise-resumable, transpiler-super-constructor-root-class, runtime-absolute-class-name, transpiler-ref-with-type, transpiler-let-field-symbol, core-abap-matcher-create, transpiler-void-superclass
 
 - **A test guarded with `IF sy-sysid = 'ABC'. RETURN.` never runs under `npm run unit`** -
   `ABC` is the fixed `sy-sysid` of `@abaplint/runtime`, so the guard is a Node skip in
@@ -44,11 +44,12 @@ break one of those four.
   was green minutes before and after. So a unit test that fails once and
   passes on the re-run, with that stack, is this and not the change under
   test. A test that needs a clock should take a literal stamp or a whole hour
-  (those copy exactly) rather than `time_get_timestampl( )`, until the two
-  fixes land; the production sweep on the node runtime is exposed the same way,
-  about two in sixty thousand sweeps. The GET TIME STAMP half is fixed upstream
-  (abaplint/transpiler#2012, `@abaplint/runtime` 2.14.11; the lock here is still on
-  2.14.5); the copy half is backlog item runtime-packed-copy-precision.
+  (those copy exactly) rather than `time_get_timestampl( )` on a runtime
+  older than the two fixes; the production sweep on such a node runtime is
+  exposed the same way, about two in sixty thousand sweeps. Both halves are
+  fixed upstream: GET TIME STAMP with abaplint/transpiler#2012
+  (`@abaplint/runtime` 2.14.11), the copy with #1962 (2.14.41, the lock here
+  since 2026-11).
 
 - **Never put a 7.02 built-in function inside a table-expression key.** This is
   the sharpest case in this section, because all four checks were green and a
@@ -308,7 +309,10 @@ break one of those four.
   `Packed` to `this.set(value.get())`, and `get( )` is a `Number`). In a
   test, pick a value the double holds - a whole hour - and never conclude
   from a runtime run that such a copy is wrong on a system. **Gate: open** -
-  the fix belongs in the runtime.
+  the fix is in the runtime: from `@abaplint/runtime` 2.14.41
+  (abaplint/transpiler#1962, the lock here) the copy is exact; arithmetic
+  on a packed field still goes through the double (backlog item
+  runtime-packed-arithmetic-double).
 - **Text into a `d`, a `t` or an `n` converts differently in the runtime.**
   An empty string assigned to a `d` (`t`) is the initial date (time) under
   `npm run unit`; on a system it is eight (six) blanks - not `IS INITIAL`,

@@ -18,6 +18,8 @@ evidence:
   - 'custom-controls DEV 2026-11-26, maintainer decision: the four classes over 25 characters shortened (breaking) - z2ui5_cl_cci_rich_text_editor -> z2ui5_cl_cci_rich_text, _barcode_scanner -> _barcode_scan, _network_status -> _net_status, _signature_pad -> _signature; config.renameMaxLength 6 removed, npm run rename green with zxxxxxxxxx_ and /ABCDEFGH/ (70 files, 0 issues); changelog.txt and the README name the old classes to delete after the pull; a downstream app repository and docs follow the new names'
   - 'custom-controls-customer DEV 2026-11-26: npm run rename - src/01 (BSP Z2UI5_CCC, two ICF nodes) in config.renameSkip, c_ns in config.renameLiterals; 6 files, 0 issues'
   - 'the shared rename.mjs gained optional package.json options on 2026-11-26 (renameSkip, renameLiterals, renameOwn, renameSource, renameLint, renameMaxLengthWhy; the root is the nearest folder with a package.json) and went out byte-identical to every repository that has it - additive, every existing npm run rename unchanged and green'
+  - '2026-11-29: abaplint renames a BSP application (WAPA, abaplint/abaplint#4722) and an ICF node into a registered namespace with the node of the namespace (#4717, #4718) since 2.120.121 - an addon whose pin is 2.120.121 or later can take its BSP out of config.renameSkip (custom-controls, custom-controls-customer) or get the rename at all (embed-excel); the items that tracked the upstream half (abaplint-rename-wapa, abaplint-rename-sicf-namespace) are deleted'
+  - 'layout-management 2a91e97 and table-maintenance 1ac9421 (2026-11-27) pinned @abaplint/cli to 2.120.121 because the --rename of 2.120.122 to 2.120.125 writes a file above the configuration folder outside rename.output; fixed by abaplint/abaplint#4813 (merged 2026-11-29, after 2.120.125) - lift the pin with the first release after it'
 ---
 
 # Namespace rename: the addons that do not have it yet, and why
@@ -75,7 +77,7 @@ to 1.151.0 when it is tagged (or `main`), then add `rename.mjs`,
 - Not-renameable object types: a text replacement in the workflow, the way
   abap2UI5 builds its renamed BSP (`tools/bsp_rename`), or an upstream
   renamer in abaplint for the type (WAPA, FUGR, DDLS, AUTH) - one abaplint
-  item per type family: `abaplint-rename-wapa`, `abaplint-rename-function-groups`,
+  item per type family (WAPA is renamed since 2.120.121): `abaplint-rename-function-groups`,
   `abaplint-rename-cds-rap`, `abaplint-rename-authorization-objects`,
   `abaplint-rename-gateway-objects`; names over 30 characters
   `abaplint-rename-name-over-30`, literals `abaplint-rename-string-literals`.
