@@ -89,38 +89,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
     TYPES ty_t_name_value TYPE STANDARD TABLE OF ty_s_name_value WITH EMPTY KEY.
 
     TYPES:
-      BEGIN OF ty_s_token,
-        key      TYPE string,
-        text     TYPE string,
-        visible  TYPE abap_bool,
-        selkz    TYPE abap_bool,
-        editable TYPE abap_bool,
-      END OF ty_s_token.
-
-    TYPES ty_t_token TYPE STANDARD TABLE OF ty_s_token WITH EMPTY KEY.
-
-    TYPES:
-      BEGIN OF ty_s_range,
-        sign   TYPE c LENGTH 1,
-        option TYPE c LENGTH 2,
-        low    TYPE string,
-        high   TYPE string,
-      END OF ty_s_range.
-
-    TYPES ty_t_range TYPE STANDARD TABLE OF ty_s_range WITH EMPTY KEY.
-
-    TYPES:
-      BEGIN OF ty_s_filter_multi,
-        name            TYPE string,
-        t_range         TYPE ty_t_range,
-        t_token         TYPE ty_t_token,
-        t_token_added   TYPE ty_t_token,
-        t_token_removed TYPE ty_t_token,
-      END OF ty_s_filter_multi.
-
-    TYPES ty_t_filter_multi TYPE STANDARD TABLE OF ty_s_filter_multi WITH EMPTY KEY ##NEEDED.
-
-    TYPES:
       BEGIN OF ty_s_msg,
         text       TYPE string,
         id         TYPE string,
@@ -461,7 +429,7 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
     "! valid point in time. Statement for statement what
     "! z2ui5_cl_ui5_ajs's lcl_abap_to_json=>format_timestamp does, because a
     "! caller writes it into a document next to what ajson wrote
-    "! (z2ui5_cl_ui5_srv_model_out=>json_row): the two must not differ in a
+    "! (z2ui5_cl_ui5_srv_mdl_out=>json_row): the two must not differ in a
     "! single character, whatever the platform makes of an odd value
     CLASS-METHODS time_get_iso_by_stamp
       IMPORTING

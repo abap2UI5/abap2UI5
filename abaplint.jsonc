@@ -56,7 +56,7 @@
       "exclude": [
         "/src/00/03/z2ui5_cl_ui5_util_context\\.clas\\.abap$",
         "/src/01/02/z2ui5_cl_ui5_srv_model\\.clas\\.abap$",
-        "/src/01/02/z2ui5_cl_ui5_srv_model_out\\.clas\\.abap$",
+        "/src/01/02/z2ui5_cl_ui5_srv_mdl_out\\.clas\\.abap$",
         "/src/01/02/z2ui5_cl_ui5_srv_model_in\\.clas\\.abap$",
         "/src/01/02/z2ui5_cl_ui5_srv_model_db\\.clas\\.abap$",
         "/src/01/02/z2ui5_cl_ui5_app_cont\\.clas\\.abap$",

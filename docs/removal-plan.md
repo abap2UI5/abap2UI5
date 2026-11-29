@@ -4,26 +4,16 @@ Working checklist for the day the compatibility layer gets cut. Every entry says
 what it is, what replaces it, what breaks, and what has to be true before it can
 go. Nothing here is urgent; the point is that none of it gets forgotten.
 
-Counts are as of **2026-08-15**, and re-measuring is one command:
-
-```
-npm run blockers -- ../samples ../samples-controls ../samples-stack ../app-template
-```
-
-`.github/scripts/removal-blockers.mjs` counts the files naming each deprecated
-symbol under every checkout you point it at. It is not a CI gate — the sibling
-repositories are not checked out here, and making this repository's checks
-depend on four others would be worse than a stale number. It exists because the
-numbers below were measured by hand, and a hand-measured count is right on the
-day it is written: the previous revision of this file said *"samples: 336 of
-343 classes use `z2ui5_cl_xml_view`, 0 use the successor"* while `samples` had
-already been migrated in full and the true number was 0. A maintainer reading
-that would have concluded the migration had not started.
-
-**As of 2026-08-15 every blocker in sections 1 and 2 is at zero** across
-`samples`, `samples-controls`, `samples-stack` and `app-template` — 614 classes
-use `z2ui5_cl_ui5_view_builder` and none use its predecessor. What is left is
-**`docs`**, which is a separate repository and is not scanned here.
+**Every blocker is at zero and has been since 2026-08-15**: `samples`,
+`samples-controls`, `samples-stack` and `app-template` use
+`z2ui5_cl_ui5_view_builder` and none its predecessor, and `abap2UI5/docs`
+followed (§6). The script that re-measured the counts over sibling checkouts
+(`npm run blockers`) and its monthly workflow went on 2026-11-28 - every name
+it counted is removed. **Before removing anything else, count its callers
+with a code search over both organisations** (`gh api -X GET search/code -f
+q='<name> org:abap2UI5'`, the same for `abap2UI5-addons`): a hand count is
+right on the day it is written, and this file once said *"samples: 336 of 343
+classes use `z2ui5_cl_xml_view`"* while the true number was 0.
 
 **Rule of thumb for the order:** documentation, then samples, then the code. A
 removal whose replacement is still undocumented turns every upgrader into a
@@ -155,8 +145,8 @@ later one, the deprecation issue linked from the `BREAKING:` line - is
       Ecosystem count at
       removal: **0** across `samples`, `samples-controls` and `samples-stack`
       (every `->follow_up_action(` whose `val` is not a `cs_event-*`
-      constant, a legacy `_event( )` snippet included — `removal-blockers.mjs`
-      counts the shape). Gone with it: `queue_app_js`, the `js` field of
+      constant, a legacy `_event( )` snippet included — the former `removal-blockers.mjs`
+      counted the shape). Gone with it: `queue_app_js`, the `js` field of
       `ty_s_queued_action`, the `.eB(['` snippet parsing in
       `z2ui5_cl_ui5_action` that derived a nav hop's next event from such a
       snippet, `core/actions/LegacyCustomJs.js` and its generated
@@ -556,13 +546,17 @@ controls a public contract, so these break hand-written view XML. Regenerate
       handler (`press=".destroyPopup"`) - close a popup from the backend
       (`popup_destroy( )`) or with the frontend action `cs_event-popup_close`.
 
-- [ ] **Legacy app-state hash handling in `core/Router.js`** (the note in
-      `parse( )`, and the two branches in `sync( )`) — only removable if the pre-routing app-state hash is dropped
-      entirely. The two names this entry used to say to check first are
-      settled: `cs_event-clipboard_app_state` is gone and
-      `set_app_state_active( )` is now only `app_state_set_active( )`. The
-      hash itself stays — `app_state_set_active( )` writes it, and
-      `app_state_get_href( )` composes the link that restores it.
+> **Not obsolete, do not remove:** the app-state hash handling in
+> `core/Router.js` (`appStateOf( )`, the last branch of `sync( )`). This
+> entry used to list it as legacy, to go "if the pre-routing app-state hash
+> is dropped entirely". It is the implementation of
+> `app_state_set_active( )` and `app_state_get_href( )`, released API with
+> callers (2026-11-28: `samples` apps 000 and 498, `rap-ext`,
+> `embed-webcomponent`, a cookbook page of `abap2UI5/docs`). Closed on
+> 2026-11-28: the feature stays. The two names the
+> entry said to check first were settled before:
+> `cs_event-clipboard_app_state` is gone and `set_app_state_active( )` is
+> only `app_state_set_active( )`.
 
 
 ---
@@ -626,10 +620,9 @@ rather than by guessing; each entry names the callers that exist today.
         `samples-controls` went red the same day (`abaplint`: *Class
         z2ui5_cl_ui5_json not found*) because its `abaplint.jsonc` resolves the
         framework against branch `main`. **Removing anything from `src/02` means
-        running the count over every sibling first** — that is what
-        `npm run blockers -- ../samples ../samples-controls ../samples-stack ../app-template`
-        is for, and a class too young to be in the deprecated list is exactly
-        the case a hand-count misses.
+        counting its callers over every sibling first** (a code search over
+        both organisations, see the top of this file) - a class too young to
+        be on anybody's list is exactly the case a hand-count misses.
 - [x] **A DDIC object to point a dynamic type at.** `src/02` releases no table
       or structure, so a sample demonstrating
       `CREATE DATA … TYPE STANDARD TABLE OF (name)` has to name the framework's
@@ -663,7 +656,10 @@ rather than by guessing; each entry names the callers that exist today.
 - [x] ~~26 frozen classes in `src/99` carry no obsolescence marker~~ — not
       this repository's any more: the classes ship from abap2UI5-ext since
       2026-11-17, where a header is that repository's decision
-- [ ] Migrate the 51 docs pages off `z2ui5_cl_xml_view` (after the samples)
+- [x] Migrate the docs pages off `z2ui5_cl_xml_view` - done (checked
+      2026-11-28): the name is left on the Deprecations page, in the
+      changelog and in the renaming table of `abap2UI5/docs`, and its
+      `check:api-names` refuses it on any other page
 - [ ] Keep the docs
       [Deprecations](https://abap2ui5.github.io/docs/resources/deprecations)
       page in step with every box ticked here

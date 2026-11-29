@@ -64,7 +64,7 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC.
     " main( ) changed nothing; main_end clears it with every display or
     " push. No digest of the client model is kept here: the pre-main( )
     " snapshot is a copy of the bound values
-    " (z2ui5_cl_ui5_srv_model_out=>main_snapshot), cheap enough to take on every
+    " (z2ui5_cl_ui5_srv_mdl_out=>main_snapshot), cheap enough to take on every
     " roundtrip, so nothing about the client model has to survive a draft
     " except this one bit
     DATA mv_model_client_stale TYPE abap_bool.
@@ -97,14 +97,14 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC.
     DATA ms_timer_sent TYPE z2ui5_if_ui5_types=>ty_s_timer.
 
     "! the pre-main( ) snapshot of the bound values - see
-    "! z2ui5_cl_ui5_srv_model_out=>main_snapshot
+    "! z2ui5_cl_ui5_srv_mdl_out=>main_snapshot
     METHODS model_snapshot
       RETURNING
-        VALUE(result) TYPE z2ui5_cl_ui5_srv_model_out=>ty_t_snapshot.
+        VALUE(result) TYPE z2ui5_cl_ui5_srv_mdl_out=>ty_t_snapshot.
 
     METHODS model_snapshot_changed
       IMPORTING
-        snapshot      TYPE z2ui5_cl_ui5_srv_model_out=>ty_t_snapshot
+        snapshot      TYPE z2ui5_cl_ui5_srv_mdl_out=>ty_t_snapshot
       RETURNING
         VALUE(result) TYPE abap_bool.
 
@@ -456,19 +456,19 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
 
   METHOD model_json_stringify.
 
-    result = NEW z2ui5_cl_ui5_srv_model_out( create_model( ) )->main_json_stringify( ).
+    result = NEW z2ui5_cl_ui5_srv_mdl_out( create_model( ) )->main_json_stringify( ).
 
   ENDMETHOD.
 
   METHOD model_snapshot.
 
-    result = NEW z2ui5_cl_ui5_srv_model_out( create_model( ) )->main_snapshot( ).
+    result = NEW z2ui5_cl_ui5_srv_mdl_out( create_model( ) )->main_snapshot( ).
 
   ENDMETHOD.
 
   METHOD model_snapshot_changed.
 
-    result = NEW z2ui5_cl_ui5_srv_model_out( create_model( ) )->main_snapshot_changed( snapshot ).
+    result = NEW z2ui5_cl_ui5_srv_mdl_out( create_model( ) )->main_snapshot_changed( snapshot ).
 
   ENDMETHOD.
 

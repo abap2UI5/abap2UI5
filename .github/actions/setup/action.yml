@@ -57,8 +57,8 @@ runs:
         cache: ${{ inputs.cache == 'true' && inputs.save-cache == 'true' && 'npm' || '' }}
         # BOTH lockfiles. `cache: npm` keys on the root package-lock.json
         # alone, and three workflows (UI5_2X, check_app2abap, autofix) also run
-        # `npm --prefix bundle ci` over a 449 KB bundle/package-lock.json holding
-        # @ui5/cli, ui5-linter, prettier and eslint. Keyed on the root lock
+        # `npm --prefix bundle ci` over a bundle/package-lock.json of its own holding
+        # ui5-linter, prettier and eslint. Keyed on the root lock
         # only, an app-lock bump reused a stale cache and a root-lock bump
         # threw the app install away with it - wrong in both directions.
         cache-dependency-path: |

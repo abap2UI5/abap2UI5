@@ -4,7 +4,7 @@
 "! Holds the fast path for flat tables (attri_json_fast, json_fast_splice)
 "! and the namespaced road (json_ns_*). Part of z2ui5_cl_ui5_srv_model,
 "! which creates it and owns the attribute table it reads.
-CLASS z2ui5_cl_ui5_srv_model_out DEFINITION PUBLIC CREATE PUBLIC.
+CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
 
   PUBLIC SECTION.
 
@@ -328,7 +328,7 @@ CLASS z2ui5_cl_ui5_srv_model_out DEFINITION PUBLIC CREATE PUBLIC.
 ENDCLASS.
 
 
-CLASS z2ui5_cl_ui5_srv_model_out IMPLEMENTATION.
+CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
 
   METHOD constructor.
 

@@ -192,9 +192,9 @@ function assertNoLossInSpecialFile(content, className, relPath) {
 }
 
 // Both sides are re-minified with the same settings, so anything that is only
-// formatting disappears and only a changed program survives as a difference
-// (ported from tools/app2bsp/preload.js). `evaluate` folds constant
-// expressions identically on both sides, so the two prints are comparable.
+// formatting disappears and only a changed program survives as a difference.
+// `evaluate` folds constant expressions identically on both sides, so the
+// two prints are comparable.
 function assertSameProgram(before, after, relPath) {
   const collapse = (code, label) => {
     const result = terser.minify_sync(code, {

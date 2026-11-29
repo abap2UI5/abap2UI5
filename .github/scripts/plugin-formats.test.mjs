@@ -9,8 +9,7 @@
  * its source byte for byte and is a YAML error that makes Claude Code,
  * Copilot or the `skills` CLI drop the skill without a word. So every
  * frontmatter block goes through a real YAML parser (js-yaml, a
- * devDependency of its own - until 2026-11 it was only hoisted through
- * @ui5/cli), every JSON file through JSON.parse, and
+ * devDependency of its own), every JSON file through JSON.parse, and
  * the fields each format requires are checked against what its reference
  * says:
  *

@@ -65,14 +65,14 @@ test("a page is 255-character lines, no newline after the last", () => {
 
 test("the path mapping is the format the UI5 repository writes", () => {
   // the checked-in page abap2UI5 has delivered for years, for the files it lists
-  const shipped = readFileSync(join(repo, "tools/app2bsp/static_files/z2ui5.wapa.ui5repositorypathmapping.xml"), "utf8");
+  const shipped = readFileSync(join(repo, "tools/bsp/test/reference/z2ui5.wapa.ui5repositorypathmapping.xml"), "utf8");
   const files = [...shipped.matchAll(/internal_rep_path = "([^"]+)"/g)].map((m) => m[1]);
   assert.equal(toPage(pathMapping(files)), shipped);
 });
 
 test("the ICF node file names are abapGit's", () => {
   const shipped = [
-    ...readdirSync(join(repo, "tools/app2bsp/static_files")),
+    ...readdirSync(join(repo, "tools/bsp/test/reference")),
     ...readdirSync(join(repo, "src/03/01")),
   ].filter((file) => file.endsWith(".sicf.xml"));
   for (const url of ["/sap/bc/ui5_ui5/sap/z2ui5/", "/sap/bc/bsp/sap/z2ui5/", "/sap/bc/z2ui5/"]) {

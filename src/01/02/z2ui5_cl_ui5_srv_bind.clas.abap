@@ -230,7 +230,7 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
 
       IF iv_val = lr_ref_in.
         " a namespaced column (`/CWM/XCWMAT`) sits below an object of its
-        " namespace in the row (z2ui5_cl_ui5_srv_model_out=>json_ns_text): its
+        " namespace in the row (z2ui5_cl_ui5_srv_mdl_out=>json_ns_text): its
         " leading slash goes, the namespace is a level of the path
         result = |{ iv_name }/{ ms_config-tab_index - 1 }/{ shift_left( val   = lv_comp_name
                                                                           sub = `/` ) }|.
@@ -412,7 +412,7 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     " UI5's JSONModel stops walking at it (the binding reads MS_ROW itself),
     " and ajson files the node under a path no parent walks, so the value
     " never reaches the document (and a bound table raises
-    " MODEL_FAST_PATH_TOKEN_LOST, z2ui5_cl_ui5_srv_model_out=>json_fast_set).
+    " MODEL_FAST_PATH_TOKEN_LOST, z2ui5_cl_ui5_srv_mdl_out=>json_fast_set).
     " The namespace becomes a segment of its own - `/MS_ROW/ABC/FIELD`,
     " one path the frontend, ajson and the delta read all resolve alike
     DO.
