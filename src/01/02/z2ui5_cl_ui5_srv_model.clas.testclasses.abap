@@ -523,7 +523,7 @@ CLASS ltcl_app_shapes IMPLEMENTATION.
                     type = CAST #( cl_abap_datadescr=>describe_by_data( mt_std ) ) ) INTO TABLE lt_nested_comp.
     " a variable as the handle: a method call in this position is a syntax
     " error on a system ("No method can be specified in the current
-    " position"), which neither abaplint nor the transpiler model
+    " position") and a parser_error of abaplint; the transpiler runs it
     DATA(lo_nested) = cl_abap_structdescr=>create( lt_nested_comp ).
     CREATE DATA mr_handle_nested TYPE HANDLE lo_nested.
     ASSIGN mr_handle_nested->* TO <row>.
