@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
+- Tooling: npm run syfixes and npm run strip_trailing_ws are gone - abaplint 2.120.125 writes ASSERT 1 = 0 for a downported table expression that finds no row (tableExpressionNotFound in .github/abaplint/abap_702.jsonc) and leaves no trailing blank; check:atc lost handle_call, deref_call and preferred_param, check:downport, check_visibility, check:members and the downport's check-generic-like read only what abaplint does not report yet
 * The out part of the model service, new and unreleased, is named z2ui5_cl_ui5_srv_mdl_out: with "model" spelled out the name had 26 characters and could not take a namespace prefix (znamespace_ made 31, the limit is 30), so npm run rename and the rename_<name> branches failed
 - Tooling: npm run blockers and the monthly removal-blockers workflow are gone - every name they counted is removed; the stub pages docs/governance.md and docs/when-to-use.md, which only said where the text moved, went too
 - Tooling: tools/app2bsp (the BSP generator of the former abap2UI5/frontend branches, without a caller since 2026-11-17) and the devDependency @ui5/cli it alone used are gone - the root lockfile holds 210 packages instead of 602 and its npm ci prints no deprecation warning; z2ui5_cl_ui5_util_context lost the six filter types (ty_s_token, ty_t_token, ty_s_range, ty_t_range, ty_s_filter_multi, ty_t_filter_multi) nothing named since their methods left
