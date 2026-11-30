@@ -38,7 +38,9 @@ later one, the deprecation issue linked from the `BREAKING:` line - is
       decision, no deprecation release): `CREATE PROTECTED`, the
       underscore methods `_http_post`, `_http_get`, `_main` and the type
       `ty_s_http_res` protected (`_check_csrf_rejected` too, and public
-      again the same day - abap2UI5-addons/connector-http calls it),
+      again the same day - abap2UI5-addons/connector-http calls it; `_main`
+      and `ty_s_http_res` public again on 2026-11-30 -
+      abap2UI5-addons/connector-rfc calls them from its function module),
       `get_request` deleted (no caller). What breaks: code outside a
       subclass that called one of them, and every caller of `get_request`. Migration: an ICF handler calls `run( server )` or
       `factory( server )->main( )`, as `z2ui5_cl_ui5_icf_handler` does;

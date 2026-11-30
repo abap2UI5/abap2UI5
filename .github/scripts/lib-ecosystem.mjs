@@ -62,13 +62,13 @@ const REPOS = [
    * scripts at once, and how one of them shipped for ten days against a class
    * that exists nowhere. They are source repositories with contributors, so
    * the rule is theirs too. */
-  { org: 'abap2UI5-addons', repo: 'popups' },
-  { org: 'abap2UI5-addons', repo: 'se16n' },
-  { org: 'abap2UI5-addons', repo: 'sql-console' },
-  { org: 'abap2UI5-addons', repo: 'table-content-loader' },
-  { org: 'abap2UI5-addons', repo: 'table-maintenance' },
-  { org: 'abap2UI5-addons', repo: 'layout-management' },
-  { org: 'abap2UI5-addons', repo: 'range-filter' },
+  { org: 'abap2UI5-addons', repo: 'legacy-popups' },
+  { org: 'abap2UI5-addons', repo: 'legacy-se16n' },
+  { org: 'abap2UI5-addons', repo: 'app-sql-console' },
+  { org: 'abap2UI5-addons', repo: 'legacy-table-content-loader' },
+  { org: 'abap2UI5-addons', repo: 'legacy-table-maintenance' },
+  { org: 'abap2UI5-addons', repo: 'legacy-layout-management' },
+  { org: 'abap2UI5-addons', repo: 'legacy-range-filter' },
   { org: 'abap2UI5-addons', repo: 'lock-manager' },
   { org: 'abap2UI5-addons', repo: 'custom-controls' },
   { org: 'abap2UI5-addons', repo: 'rap-ext' },
@@ -80,14 +80,18 @@ const REPOS = [
   /* Added 2026-10-10: two source repositories with a package.json that no
    * gate read. http-connector publishes from `standard`, not `main`, so its
    * entry names the branch the raw read takes. launchpad-kpi has no
-   * package.json, the config-management case above. */
-  { org: 'abap2UI5-addons', repo: 'http-connector', branch: 'standard' },
-  { org: 'abap2UI5-addons', repo: 'rfc-connector' },
+   * package.json, the config-management case above. Renamed 2026-11:
+   * http-connector -> connector-http, rfc-connector -> connector-rfc,
+   * sql-console -> app-sql-console, admin-cockpit -> app-admin-cockpit and
+   * the six legacy addons (popups, se16n, ...) -> legacy-<name>; the raw
+   * reads take the current names. */
+  { org: 'abap2UI5-addons', repo: 'connector-http', branch: 'standard' },
+  { org: 'abap2UI5-addons', repo: 'connector-rfc' },
   /* Added 2026-10-11, once their main met the rule: abap-agent-runtime and
    * admin-cockpit got .nvmrc and a `test` script (abap-agent-runtime#9,
    * admin-cockpit#21), abap-cloud-gui got .nvmrc (abap-cloud-gui#13). */
   { org: 'abap2UI5-addons', repo: 'abap-agent-runtime' },
-  { org: 'abap2UI5-addons', repo: 'admin-cockpit' },
+  { org: 'abap2UI5-addons', repo: 'app-admin-cockpit' },
   { org: 'abap2UI5-addons', repo: 'abap-cloud-gui' },
 ].map((e) => (typeof e === 'string' ? { org: 'abap2UI5', repo: e } : e));
 
