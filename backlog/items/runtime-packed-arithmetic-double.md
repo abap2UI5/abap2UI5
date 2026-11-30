@@ -3,8 +3,9 @@ target: open-abap
 title: 'runtime: + - * DIV MOD on a packed field go through a JS double - a TIMESTAMPL + ''0.0000001'' answers .1235968, p MOD 100 answers 0'
 summary: '`operators/add.ts` (and mul, div, DIV, MOD) have branches for Integer, Integer8, Float and DecFloat34 but none for `Packed`, so a packed operand falls through to `new Float().set(parse(left) + parse(right))` - a 21-digit `timestampl` loses its last six digits in every arithmetic statement, not only in the copy that abaplint/transpiler#1962 fixes; `20261014103400.1234567 + ''0.0000001''` answers `.1235968`, `p MOD 100` answers `0.0000000`, `p * 1` changes the value'
 priority: high
-state: filed
+state: done
 filed: https://github.com/abaplint/transpiler/pull/2013
+done: 2026-11-30
 first_seen: 2026-10-22
 upstream: abaplint/transpiler
 evidence:
@@ -15,7 +16,7 @@ evidence:
   - 'abaplint/transpiler#1962 (open on 2026-10-22) adds the `Packed`-to-`Packed` copy branch in `Packed.set( )` and rescales typed assignments; the operators are untouched by it. Searched the tracker 2026-10-22 for packed arithmetic / DIV / MOD: nothing'
   - 'prepared 2026-10-22 as `oblomov-dev/fork-transpiler` branch `fix/packed-arithmetic-exact` (6af00ba) on abaplint/transpiler main 53a708f: the change plus tests, green in the package suites and the transpiler''s integration tests; the fourteen prepared branches merged together transpile open-abap-core main 239b817 and pass its whole unit suite (1172 tests); abap2UI5 itself, downported and transpiled with that stack (`node/setup/abap_transpile.json`, open-abap-core pinned at 9c1271b with the compare_tables correction), passes `npm run unit` in full (1558 tests).'
   - 'filed 2026-10-22 as abaplint/transpiler#2013, open on 2026-10-23; the branch merges cleanly onto main after #2012, #2015, #2016 and #2018'
-checked_upstream: 2026-10-29
+checked_upstream: 2026-11-30
 ---
 
 # runtime: arithmetic on a packed field goes through a JS double
