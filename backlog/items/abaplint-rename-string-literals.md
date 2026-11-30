@@ -15,6 +15,7 @@ evidence:
   - 'custom-controls-customer 65f5b4b: z2ui5_cl_ccc.clas.abap:25/27 CONSTANTS c_ns VALUE `z2ui5_ccc`, c_ns_uri VALUE `z2ui5_ccc.cc` - the resource root of its BSP, reported by the rename''s literal check'
   - 'gh search 2026-11-26: abaplint/abaplint#4719 "rename: optionally rename the old names in string literals" open (2026-11-25); no release carries it'
   - 'DEV of samples, samples-controls and samples-stack, 2026-11-26: the overview apps no longer carry class-name literals - their catalogues write the class without z2ui5_ and own_prefix( ) puts the installation''s prefix in front at runtime (samples 135, samples-controls 676 via its generator, samples-stack 59). What #4719 is still needed for, listed in package.json config.renameLiterals and printed on every npm run rename: samples z2ui5_cl_smp_app_104 (starts its sub-apps 105/112 by name and calls Z2UI5_IF_APP~MAIN dynamically - the dynamic instantiation is the lesson) and 105 (shows its own name), 7 literals; custom-controls c_ns (its library class) and two demo texts; custom-controls-customer z2ui5_cl_ccc=>c_ns'
+  - 'abap2UI5-addons/abap-agent-runtime, 2026-11-30: about a dozen user-visible texts named objects as literals (e.g. "app Z2UI5_CL_AGENT_APP_ADMIN" in z2ui5_cl_agent_mcp); rewritten to derive the names at runtime (abap-agent-runtime #43)'
 ---
 
 # rename: optionally rename the old names in string literals

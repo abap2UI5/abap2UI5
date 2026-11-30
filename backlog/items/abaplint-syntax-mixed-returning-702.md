@@ -10,6 +10,7 @@ evidence:
   - 'a utility library downported to 7.02 with abaplint --fix (downport, check_syntax at v702) carried a method declared with CHANGING and RETURNING and called functionally; its 7.02 lint, unit tests and syntax check passed, the 7.02 branch did not activate. Found by a consumer that lints its vendored copy at v702 with parser_702_chaining'
   - 'probed 2026-11-30 with abaplint 2.120.125, syntax v702, one class: METHODS m EXPORTING e TYPE i RETURNING VALUE(r) TYPE i, the same with CHANGING, and the calls x = m( IMPORTING e = y ) and x = m( CHANGING c = y ) - check_syntax and parser_error report nothing, downport --fix changes nothing. mix_returning reports the declarations, parser_702_chaining the calls'
   - 'abap2UI5 main enabled parser_702_chaining in abaplint.jsonc at v750, where the rule is inactive (only v702 and v700); it now runs in .github/abaplint/abap_702.jsonc together with mix_returning'
+  - 'abap2UI5-addons/app-admin-cockpit z2ui5_cl_cockpit_wire, methods read_exchange and mark_pressed: RETURNING next to EXPORTING, and a functional call passing EXPORTING/CHANGING (reported by parser_702_chaining); lint and check:702 were green, only the downport in npm run unit failed. Fixed 2026-11-30 (app-admin-cockpit #47)'
 ---
 
 # `RETURNING` next to `EXPORTING` or `CHANGING` at v702
