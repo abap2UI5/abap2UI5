@@ -359,7 +359,7 @@ const SHARED = [
   {
     file: '.github/shared/update-deps.mjs',
     consumers: [
-      'samples-controls', 'headless-frontend',
+      'samples', 'samples-controls', 'headless-frontend',
       'abap2UI5-addons/abap-agent-runtime', 'abap2UI5-addons/abap-cloud-gui',
       'abap2UI5-addons/abap2UI5-addons.github.io', 'abap2UI5-addons/admin-cockpit',
       'abap2UI5-addons/config-management', 'abap2UI5-addons/custom-controls',
