@@ -702,7 +702,59 @@ typed rules skip it, which hid the second shape on the first try).
   in a method with `&&`. `check_syntax` reports the joined length from
   abaplint/abaplint#4823 on (merged 2026-11-27, not yet in a release).
 
-**Backlog:** abaplint · abaplint-method-parameter-not-compatible
+The first of the two is `check_syntax` since abaplint/abaplint#4793 (merged
+2026-11-30, in 2.120.127): *"The type "p LENGTH 8 DECIMALS 2" of "iv_y" is not
+compatible with the type "f" of "y", passed by reference"* - measured the same
+day on the shape of the next section. A repository on an older abaplint still
+lets it through.
+
+### Seven activation errors from one pull of abap-util (2026-11-30)
+
+One pull of abap-util, business-api and pdf-forms into a system, all green in
+CI (abaplint at v750, v702 and ABAP Cloud, the transpiled unit tests). Each
+shape was measured afterwards against abaplint **2.120.127** with every rule on
+(`abaplint --default`) and a control finding firing; only the first is caught
+there. Fixed in abap-util/abap-util#147, #148, abap-util/business-api#22 and
+abap2UI5-addons/pdf-forms#15, #16.
+
+- **A by-reference formal `TYPE f` given a `p`.** `text_draw( y = element-y )`,
+  `y TYPE f`, `element-y TYPE p LENGTH 8 DECIMALS 2` - *not compatible*. Pass
+  `CONV f( element-y )`. `check_syntax` reports it from 2.120.127 on (above).
+- **`PARAMETER-TABLE` / `EXCEPTION-TABLE` take a variable.**
+  `CALL METHOD (cls)=>(meth) PARAMETER-TABLE VALUE abap_parmbind_tab( ... )` and
+  `CALL FUNCTION fm ... EXCEPTION-TABLE VALUE abap_func_excpbind_tab( ... )` -
+  *"." or "EXCEPTION-TABLE ..." expected after "VALUE"*. Build the table in a
+  variable first. Six sites in two repositories.
+- **A component named `space` in a `CONSTANTS` structure.** *"," expected after
+  "STRING"*, *Compilation was canceled* - and the same two errors for every
+  class that uses the constant, reported at the line of the declaring class.
+  Five classes failed for one component name. Renamed (`spacer`); the value
+  stayed, so nothing stored changed.
+- **`NUMBER = USER` on a field symbol `TYPE any`** - *Format directive "NUMBER"
+  cannot be applied to the embedded expression*. The option is checked
+  against the static type; type the field symbol `TYPE p` (or `numeric`).
+- **`TABLES` takes a standard table** - also in a dynamic `CALL FUNCTION lv_fm`,
+  whose module the check does not need: *"<ROWS>" is not a "STANDARD TABLE"*
+  for a field symbol `TYPE ANY TABLE`. Assign a second one `TYPE STANDARD TABLE`.
+- **`d` is not a `csequence`** - `cl_abap_dyn_prg=>quote( iv_date )`: *The type
+  "D" ... is not compatible with the type "CSEQUENCE"*. `csequence` is `c` and
+  `string`; pass `CONV string( )`.
+- **A private type in a test class's definition** - *Access to private type
+  "TY_T_FM_PARAM" is not allowed* for `METHODS interface RETURNING VALUE(result)
+  TYPE zcl=>ty_private`, although `LOCAL FRIENDS` was there: after the
+  definition, and the friendship counts from its statement on. Declare the
+  test class `DEFINITION DEFERRED` and the friendship before its definition.
+  abaplint misses private `TYPES` altogether, and `check_visibility` misses
+  this shape too: it reads the uses in the implementation, not the signatures
+  of the definition.
+
+And three field names that only a system can check, since business-api has no
+dependency with the logistics types (they are void, section 6): `RL03T-ALTME`
+(the unit of a transfer order is `LTAP-ALTME`), `BAPIHUITMUNPACK-LOWER_LEVEL_EXID`
+(`UNPACK_EXID`), `BAPI_MARA-GROSS_WT` (the gross weight is `BAPI_MARM-GROSS_WT`,
+per unit of measure). No rule can help there; only an activation can.
+
+**Backlog:** abaplint · abaplint-syntax-dynamic-call-table-expression, abaplint-syntax-component-named-space, abaplint-syntax-format-option-generic-operand, abaplint-syntax-tables-parameter-standard-table, abaplint-syntax-date-to-csequence, abaplint-syntax-private-types-access
 
 ### Do not depend on DDIC objects that are not everywhere
 
@@ -735,6 +787,25 @@ decide. The rest is **open** by construction: SLIN and ATC run in a system,
 and no gate outside one can stand in for them.
 
 **Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-get-reference-obsolete, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-literal-exceeds-target, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-abapdoc-empty-documentation, abaplint-abapdoc-html-tag-namespaced, abaplint-modify-key-only-table, abaplint-conv-generic-formal-fixed-type, abaplint-replacement-object-tables, abaplint-select-from-itab-key
+
+### The warnings of the same pull (2026-11-30)
+
+The pull of section 2's 2026-11-30 entry also brought some thirty warnings. Three
+kinds are abaplint rules that the two repositories simply had off - measured
+on 2.120.127, each fires on the shape: `abapdoc_html_tag` (`<b>`, `<NAME/>`,
+`ENQUEUE_<name>` in ABAP Doc - write `&lt;`), `sort_empty_key` (`SORT lt` on a
+table `WITH EMPTY KEY` - `SORT lt BY table_line`) and `strict_sql` (`INTO`
+before `WHERE` in a dynamic SELECT, *Possible runtime error: INTO/APPENDING
+clause should be at the end*). abap2UI5 has all three on; a repository that
+vendors from abap-util should too.
+
+The rest no rule decides yet: a POSIX `regex =` in `replace( )` (*deprecated*),
+a literal that is no valid date in `CONV d( )`, a WHERE operand typed unlike
+the key component (*To optimize the loop ...*), `result = CONV string(
+<xstring call> )` into a string target (*Redundant conversion*), and the
+replacement-object tables, kept on purpose where a repository serves ECC.
+
+**Backlog:** abaplint · abaplint-regex-posix-function, abaplint-invalid-date-literal, abaplint-where-operand-type-mismatch, abaplint-redundant-conversion-gaps, abaplint-replacement-object-tables
 
 Partly gated by `npm run check:atc`
 (`.github/scripts/extended-check-gate.mjs`). Prose was tried first and did not
