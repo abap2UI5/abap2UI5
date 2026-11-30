@@ -911,7 +911,12 @@ reasoning:
   available as a GitHub Action and inside the VS Code extension.
 - **[mcp-server](https://github.com/abap2UI5/mcp-server)** gives MCP-capable agents
   the full loop without a SAP system: `capabilities` → `deploy_app` →
-  `build_backend` → `run_app` (headless screenshot + errors).
+  `build_backend` → `run_app` (headless screenshot + errors); `verify_app`
+  is that loop in one call. **With the server connected, run the app before
+  handing it over and fire every event it handles once** - `app_start` and
+  `app_act` do it over the app's own JSON protocol and answer with the next
+  screen as data. A green lint says the view is right, not what an event
+  does.
 - **Need a UI5 fact - which properties a control has, what an aggregation is
   called?** SAP's own [UI5 MCP server](https://github.com/UI5/mcp-server)
   gives an agent the official UI5 API documentation, next to the abap2UI5

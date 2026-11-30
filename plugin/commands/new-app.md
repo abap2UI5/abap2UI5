@@ -109,11 +109,28 @@ Repeat until clean:
 and column there, nothing in the wrong place, nothing collapsed or empty
 that should not be. Fix and re-run.
 
-Optional, when the user wants the running app: `verify_app` (validate,
-deploy, build, boot) or `deploy_app` -> `build_backend` -> `run_app`, and
-`interact_app` to drive an event.
+## 5. Run it and fire every event
 
-## 5. Finish with the gates
+With the MCP server connected this step is not optional. The view checks of
+step 4 say nothing about what an event does.
+
+- `verify_app` - validate, deploy, build and boot in one call, stopping at
+  the first stage that fails (`deploy_app` -> `build_backend` -> `run_app`
+  are its stages). No SAP system is needed.
+- Then fire **every event the class handles** once and check the result:
+  `app_start { app }` answers with the screen as data (fields, actions,
+  tables, messages), `app_act { session, values, event, args, row }` fills
+  fields, fires the event by name and answers with the next screen. Follow
+  each flow to its end - a delete with a confirmation is the press, the
+  question and both answers. `interact_app` does the same by clicking in a
+  headless browser, for what only a rendered page shows.
+- An event that does not do what the request says is a bug in the class:
+  fix it and run again.
+
+Without the MCP server, or when the build fails for a reason outside the
+class, skip the step and say so in the report, with the events nobody fired.
+
+## 6. Finish with the gates
 
 - Run `/abap2ui5:check` on the new class (abaplint + the linter, or
   `npm run check` in an app-template project) and get it green.
@@ -122,5 +139,6 @@ deploy, build, boot) or `deploy_app` -> `build_backend` -> `run_app`, and
   are unsure about on 1.71. MCP `pitfalls` lists both catalogues.
 
 Report: the files written, the sample it was based on, the gate result, what
-the screenshot shows, and anything the request asked for that the app does
+the screenshot shows, which events were fired in the running app and which
+were not, and anything the request asked for that the app does
 not do yet.
