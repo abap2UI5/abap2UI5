@@ -475,7 +475,6 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     ENDIF.
     " a flag, nothing else: whatever is not the JSON true reads as false
     result-s_front-check_timer = lo_ajson->get_boolean( lv_front && `/TIMER` ).
-    result-s_front-check_timer_taken = lo_ajson->get_boolean( lv_front && `/TIMER_TAKEN` ).
 
     DATA(lv_config) = lv_front && `/CONFIG`.
     IF lo_ajson->exists( lv_config ) = abap_true.
@@ -1018,17 +1017,6 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
 
     IF ms_request-s_front-id IS NOT INITIAL.
       mo_action = mo_action->factory_by_frontend( ).
-      " a START_TIMER / STOP_TIMER wired in the view took the timer over in
-      " the browser, without a roundtrip: the declaration of timer_set( ) -
-      " and the record that it was sent - go, as they do when the app
-      " queues the same action itself (z2ui5_cl_ui5_client=>
-      " z2ui5_if_client~follow_up_action). Without it the backend believed
-      " the declared timer still ran and never armed it again, not even
-      " for a later timer_set( ) with the same values
-      IF ms_request-s_front-check_timer_taken = abap_true AND mo_action->mo_app IS BOUND.
-        CLEAR: mo_action->mo_app->ms_timer,
-               mo_action->mo_app->ms_timer_sent.
-      ENDIF.
 
     " an app-state bookmark is a first start too when the URL names no
     " app: app_state_get_href keeps the page's own query, and a session

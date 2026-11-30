@@ -3554,27 +3554,6 @@ test.describe("START_TIMER repeat and STOP_TIMER", () => {
     expect(state.timers).toEqual({});
   });
 
-  test("a wired START_TIMER / STOP_TIMER marks the slot taken, a response's own does not", () => {
-    const { FrontendAction, state, oController } = loadRepeat();
-    oController.eF = (...args) => FrontendAction.execute(oController, args);
-    state.timerTaken = 0;
-
-    // a follow-up action of the response: the backend sent it, it knows
-    FrontendAction.runCustom(["START_TIMER", "POLL", "10", "", "X"], oController);
-    FrontendAction.runCustom(["STOP_TIMER"], oController);
-    expect(state.timerTaken).toBe(0);
-    expect(state.inResponseActions).toBe(false);
-
-    // wired in the view: no roundtrip, so the next request has to say it.
-    // A generation - every takeover counts up, so one made while the
-    // request reporting the last went out survives that request's success
-    // (Server._confirmTimerTaken, serverLocation.spec.js)
-    FrontendAction.execute(oController, ["STOP_TIMER"]);
-    expect(state.timerTaken).toBe(1);
-    FrontendAction.execute(oController, ["START_TIMER", "POLL", "10", "", "X"]);
-    expect(state.timerTaken).toBe(2);
-  });
-
   test("STOP_TIMER also cancels a one-shot timer, and a tick waiting for a roundtrip", () => {
     const { FrontendAction, state, timers, ebCalls, oController } =
       loadRepeat();

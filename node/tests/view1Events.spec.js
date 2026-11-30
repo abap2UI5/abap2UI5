@@ -2347,6 +2347,24 @@ test.describe("eB busy guard with check_queue_last (queued last event)", () => {
       expect(roundtrips).toEqual([]);
     });
 
+    // the backend tears POPUP / POPOVER down on every app switch; one a
+    // response of another APP left open is left as it is, and its events
+    // go out to the app answering - no rule read out of the class name
+    // (protocol frontend check slots.app-change)
+    test("a popup another app's response left open still sends its events", () => {
+      const { ctrl, state, roundtrips, logged, slot } = loadForQueue();
+      state.slotApp.MAIN = "ZCL_A";
+      state.slotApp.POPUP = "ZCL_A";
+      state.oResponse = { ID: "D_OTHER", APP: "ZCL_OTHER" };
+      slot.key = "POPUP";
+
+      ctrl.eB(PLAIN);
+
+      expect(roundtrips).toHaveLength(1);
+      expect(roundtrips[0].ID).toBe("D_OTHER");
+      expect(logged).toEqual([]);
+    });
+
     test("once the caller answers again its page is its own", () => {
       const { ctrl, state, roundtrips } = popupAppAnswering();
       state.oResponse = { ID: "D_BACK", APP: "ZCL_CALLER" };

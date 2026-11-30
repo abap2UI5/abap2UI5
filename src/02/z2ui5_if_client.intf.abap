@@ -1691,10 +1691,12 @@ INTERFACE z2ui5_if_client
   "! next tick comes the full delay after the event's response.
   "!
   "! The imperative actions keep working next to it, and the last statement
-  "! wins: a follow_up_action( ) with cs_event-start_timer or stop_timer -
-  "! queued from a handler or wired in the view, where the next request
-  "! reports it - takes the timer over for this app and drops the declaration (call
-  "! timer_set( ) again to hand it back). timer_stop( ) ends the declared
+  "! wins: a follow_up_action( ) with cs_event-start_timer or stop_timer
+  "! queued from a handler takes the timer over for this app and drops the
+  "! declaration (call timer_set( ) again to hand it back). One wired in the
+  "! view runs in the browser alone - protocol 3 has no field to report it,
+  "! so the declaration stays and is sent again only when the app gets the
+  "! screen back or the declaration changes. timer_stop( ) ends the declared
   "! timer only. One timer per app, as for START_TIMER. Appended at the END
   "! of the interface (rule 5).
   "!

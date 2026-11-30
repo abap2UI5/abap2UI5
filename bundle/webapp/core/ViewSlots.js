@@ -168,8 +168,20 @@ sap.ui.define(
     // MAIN still showing the caller) an event of the caller's page went
     // into the popup app's draft, which ignored it - the event was lost.
     // The same owner rule the model push applies (actions/Slots
-    // updateModelIfRequired).
-    function foreignApp(ctx, key, app = getViewApp(ctx, key)) {
+    // updateModelIfRequired) - for the slots that stay behind a popup app:
+    // MAIN and its nested views. A POPUP / POPOVER is not read by its
+    // filler: the backend tears both down on every app switch, and one a
+    // response of another APP left open was left open on purpose - the
+    // frontend leaves it as it is and its events go out to the app
+    // answering, reading no rule out of the class name (protocol
+    // spec/response.md#view-slots, frontend check slots.app-change). An
+    // event that names its app is held against it whatever slot runs it.
+    function foreignApp(ctx, key, app) {
+      if (app === undefined) {
+        // a standalone slot is the one opened as a fragment (POPUP, POPOVER)
+        if (slots.some((s) => s.key === key && s.fragmentId)) return undefined;
+        app = getViewApp(ctx, key);
+      }
       const answering = ctx?.state?.oResponse?.APP;
       return app && answering && app !== answering ? app : undefined;
     }

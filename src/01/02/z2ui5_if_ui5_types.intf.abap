@@ -364,19 +364,19 @@ INTERFACE z2ui5_if_ui5_types
       o_model    TYPE REF TO z2ui5_if_ui5_ajs,
       model_path TYPE string,
       BEGIN OF s_front,
-        id                TYPE string,
-        t_event_arg       TYPE string_table,
-        event             TYPE string,
+        id             TYPE string,
+        t_event_arg    TYPE string_table,
+        event          TYPE string,
         " the launchpad ComponentData AS THE REQUEST CARRIED IT - bound on
         " the page load's first roundtrip only. On an event roundtrip it
         " stays unbound: the session keeps the data as a string
         " (ty_s_session-comp_data), and z2ui5_cl_ui5_client=>get( ) parses
         " that on demand instead of the handler parsing it per roundtrip
-        o_comp_data       TYPE REF TO z2ui5_if_ui5_ajs,
-        origin            TYPE string,
-        pathname          TYPE string,
-        search            TYPE string,
-        hash              TYPE string,
+        o_comp_data    TYPE REF TO z2ui5_if_ui5_ajs,
+        origin         TYPE string,
+        pathname       TYPE string,
+        search         TYPE string,
+        hash           TYPE string,
         " what the hash asks an app START to restore, as the frontend parsed
         " it (core/Router.js startRoute): the class and draft of a route
         " '#/app/<CLASS>/<DRAFT>', or the draft of an app-state link
@@ -391,17 +391,12 @@ INTERFACE z2ui5_if_ui5_types
         " ms (core/Server.js, MS_CLIENT_PREV) - for the roundtrip monitor
         " only (z2ui5_if_ui5_monitor=>ty_s_roundtrip-ms_client_prev); 0
         " when the request carries none or an unreadable one
-        ms_client_prev    TYPE i,
+        ms_client_prev TYPE i,
         " the request is a START_TIMER tick (core/actions/ViewOps.js, wire
         " S_FRONT.TIMER) - the one kind of roundtrip that may answer with
         " the draft it continued when main( ) changed nothing
         " (z2ui5_cl_ui5_handler=>main_end_reuse)
-        check_timer       TYPE abap_bool,
-        " a START_TIMER / STOP_TIMER wired in a view took the browser's timer
-        " slot over since the last request (core/actions/ViewOps.js, wire
-        " S_FRONT.TIMER_TAKEN) - the declaration of timer_set( ) the backend
-        " believes runs is dropped (z2ui5_cl_ui5_handler=>main_begin)
-        check_timer_taken TYPE abap_bool,
+        check_timer    TYPE abap_bool,
         BEGIN OF s_device,
           system      TYPE string,
           orientation TYPE string,

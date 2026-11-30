@@ -144,9 +144,6 @@ sap.ui.define(
     function runCustom(item, oController) {
       const args = parseAction(item);
       if (!args) return undefined;
-      const state = oController?.ctx?.state;
-      const outer = state?.inResponseActions;
-      if (state) state.inResponseActions = true;
       try {
         return oController.eF(...resolveBoundArgs(oController, args));
       } catch (e) {
@@ -155,8 +152,6 @@ sap.ui.define(
         // action of the response failed, and the custom JS it was named
         // after has not existed since 2026-09-22
         Lib.logError(`FrontendAction: custom action '${args[0]}' failed`, e);
-      } finally {
-        if (state) state.inResponseActions = outer;
       }
       return undefined;
     }

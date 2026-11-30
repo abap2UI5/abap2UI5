@@ -3667,10 +3667,6 @@ CLASS ltcl_07_timer DEFINITION FINAL INHERITING FROM ltcl_00_base
     " an unchanged tick of the declared timer still answers the draft it
     " continued
     METHODS tick_reuses_draft         FOR TESTING RAISING cx_static_check.
-    " a START_TIMER / STOP_TIMER wired in the view took the slot over
-    " (S_FRONT.TIMER_TAKEN): the declaration goes, and the same timer_set( )
-    " arms it again
-    METHODS wired_takeover_drops      FOR TESTING RAISING cx_static_check.
 
     METHODS count_in
       IMPORTING
@@ -3913,41 +3909,6 @@ CLASS ltcl_07_timer IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = lv_first
                                         act = lo_second->ms_response-s_front-id
                                         msg = `an unchanged tick answers the draft it continued` ).
-
-  ENDMETHOD.
-
-  METHOD wired_takeover_drops.
-
-    DATA(lo_start) = started_with( NEW ltcl_app_timer( ) ).
-
-    " without the report, the same declaration is not sent again
-    DATA(lo_same) = event_on( iv_id    = lo_start->ms_response-s_front-id
-                              iv_event = `SAME` ).
-    cl_abap_unit_assert=>assert_equals( exp = 0
-                                        act = count_in( iv_text = lo_same->mv_response
-                                                        iv_sub  = c_any ) ).
-
-    " a wired STOP_TIMER ended it in the browser: the request says so, and
-    " the same declaration arms it again
-    DATA(lo_taken) = NEW z2ui5_cl_ui5_handler(
-        val = `{"value":{"S_FRONT":{"ID":"` && lo_same->ms_response-s_front-id &&
-              `","EVENT":"SAME","TIMER_TAKEN":true}}}` ).
-    lo_taken->main_begin( ).
-    lo_taken->main_loop( ).
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = count_in( iv_text = lo_taken->mv_response
-                                                        iv_sub  = c_armed ) ).
-
-    " a report and no new declaration: nothing armed, nothing stopped - the
-    " browser's slot is the wired action's
-    DATA(lo_quiet) = NEW z2ui5_cl_ui5_handler(
-        val = `{"value":{"S_FRONT":{"ID":"` && lo_taken->ms_response-s_front-id &&
-              `","EVENT":"NONE","TIMER_TAKEN":true}}}` ).
-    lo_quiet->main_begin( ).
-    lo_quiet->main_loop( ).
-    cl_abap_unit_assert=>assert_equals( exp = 0
-                                        act = count_in( iv_text = lo_quiet->mv_response
-                                                        iv_sub  = c_any ) ).
 
   ENDMETHOD.
 
