@@ -269,7 +269,7 @@ write the right-hand side:
 | `z2ui5_cl_xml_view=>factory( )->shell( )->page( )` | `z2ui5_cl_ui5_view_builder` as above — the legacy fluent builder (one method per control) is frozen and since 1.151.0 only exists where [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext) is installed |
 | `_bind_edit( )`, `view_model_update( )` | `_bind( )`; delete the update call (§4) |
 | a `check_initialized` flag | `client->check_on_init( )` (§2) |
-| `client->get( )-event`, `get( )-t_event_arg` | `client->get_event( )`, `client->get_event_arg( )` (§5) |
+| `client->get( )-event`, `get( )-t_event_arg` | `client->get_event( )`, `client->get_event_arg( )` (§5) - the fields still exist, and `get( )-t_event_arg` is the way to the whole list at once; for one argument the call is the idiom |
 | `_event_client( )` | `follow_up_action( )` (§5) |
 | `nav_app_leave( client->get_app( client->get( )-s_draft-id_prev_app_stack ) )` | `client->nav_app_leave( )` (§7) |
 | `z2ui5_cl_pop_to_confirm` and the other `z2ui5_cl_pop_*` | `client->message_box_display( )` for a question, `client->popup_display( )` for a dialog of your own (§6) |
@@ -329,12 +329,22 @@ reasoning:
   `` DATA(page) = view->ele( `Shell` … `` once, then `page->ele( … )` per
   subtree, each its own statement. A subtree that drifts past the right-hand
   side of the screen is telling you to split it.
+- **A subtree may be built by a method of the class.** Every verb returns
+  `REF TO z2ui5_cl_ui5_view_builder`, so a node is an ordinary parameter:
+  `METHODS column_add IMPORTING parent TYPE REF TO z2ui5_cl_ui5_view_builder items TYPE string.`
+  and the method goes on with `parent->ele( … )`. `_bind( )` is called with
+  the attribute itself, so a method that renders the same subtree for
+  several attributes takes the finished binding string -
+  `column_add( parent = board items = client->_bind( t_open ) )`.
 - **A blank line opens a block, and nothing else gets one** — the one part no
   gate checks. There are two blocks: the content of a control that carries
   attributes (a blank after its last `a( )`, before its first child), and a
   run of `tag`s (a blank before the first, none between them). No blank
   between a control and its own `a( )`s, none after a bare `ele` whose first
-  child is another `ele`; a blank before every `end`, none after one.
+  child is another `ele`; a blank before the first `end` of a run, none
+  between two `end`s. What follows an `end` gets a blank only when it opens a
+  block of its own - the run of `tag`s after the `end( )`s in the template
+  of §2 does.
 - Long text or binding values split with `&&` — an `.abap` line is capped at
   255 characters.
 
@@ -362,6 +372,16 @@ reasoning:
   the view, and user input is written back into the attribute
   before your event handler runs. Use it for everything, display-only
   included (`_bind_edit`, its former alias, is removed — write `_bind`).
+- **A component of a structure binds directly**: `client->_bind( s_order-customer )`
+  becomes the path `/S_ORDER/CUSTOMER`, a nested one likewise. No flat
+  attribute per field is needed for a detail dialog or a form.
+- **A date goes through `valueFormat`.** A `DatePicker` shows the date in the
+  user's locale and writes it back in the format its `valueFormat` names, and
+  that has to match the ABAP type behind the binding: `yyyy-MM-dd` for an
+  attribute `TYPE d` (the shape a `d` travels in) or a `string`, `yyyyMMdd`
+  for a `string` that goes into a range or a `WHERE` unchanged. Bound to a
+  `string`, what the user typed arrives as typed - an empty, impossible or
+  free-text date included - so the check is yours, in ABAP.
 - Inside a bound aggregation (a table/list template), child properties bind
   **relative to the row** with braces on the upper-cased field name:
   `` `{PRODUCT}` ``. A camelCase ABAP field `supplierName` becomes
@@ -907,6 +927,13 @@ reasoning:
   moved - `removed-api`) and can render the view headless:
   `npx --yes @abap2ui5/linter my_app.clas.abap` — also
   available as a GitHub Action and inside the VS Code extension.
+- **The [browser playground](https://abap2ui5.github.io/browser-playground/)**
+  runs one app class in the browser with no SAP system and nothing
+  installed: paste the class, it compiles and starts. It carries the
+  framework's own tables and no business data, so a class with demo data
+  built in `model_init( )` runs there and one that `SELECT`s from a business
+  table does not. For a user without Node or an editor it is the way to see
+  the app - name it when you hand a class over.
 - **[mcp-server](https://github.com/abap2UI5/mcp-server)** gives MCP-capable agents
   the full loop without a SAP system: `capabilities` → `deploy_app` →
   `build_backend` → `run_app` (headless screenshot + errors); `verify_app`
