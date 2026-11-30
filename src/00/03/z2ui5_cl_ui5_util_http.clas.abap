@@ -20,10 +20,11 @@ CLASS z2ui5_cl_ui5_util_http DEFINITION PUBLIC.
       END OF ty_s_http_res.
 
     " Outbound-HTTP utility surface vendored from abap-util for APP code and
-    " kept in the catalog sync. client_call has a caller outside this
-    " repository: the consumer side of abap2UI5-addons/http-connector
-    " forwards every request through it, which is also why it takes a query.
-    " Dropping or narrowing either of the two breaks that addon.
+    " kept in the catalog sync. No addon calls client_call: the consumer
+    " side of abap2UI5-addons/connector-http forwards with its own
+    " cl_http_client (by name) and uses only the server half of this class -
+    " factory, get_req_info (with the raw query), get_header_field,
+    " set_cdata, set_header_field, set_status - as connector-rfc does.
     " client_request is the general form below, which client_call wraps
     CLASS-METHODS client_create
       IMPORTING
@@ -1072,10 +1073,14 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     result-body     = get_cdata( ).
     result-method   = get_method( ).
     result-path     = get_header_field( `~path` ).
-    result-t_params = z2ui5_cl_ui5_util_context=>url_param_get_tab( lv_uri ).
     IF lv_uri CS `?`.
       result-query = substring_after( val = lv_uri
                                       sub = `?` ).
+      " the parameters of the query only: a URI without `?` is all path,
+      " and url_param_get_tab read `/sap/bc/z2ui5` as a parameter of that
+      " name. The `?` goes back in front, so a later one inside a value
+      " (`title=why?`) is not taken for the start of the query
+      result-t_params = z2ui5_cl_ui5_util_context=>url_param_get_tab( |?{ result-query }| ).
     ENDIF.
 
   ENDMETHOD.

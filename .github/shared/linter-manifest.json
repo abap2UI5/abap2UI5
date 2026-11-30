@@ -133,6 +133,7 @@
       ],
       "events": [
         "fileSizeExceed",
+        "typeMissmatch",
         "upload"
       ],
       "base": "sap/ui/core/Control",

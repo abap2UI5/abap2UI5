@@ -657,6 +657,24 @@ test.describe("CROSS_APP_NAV_GET_LINKS", () => {
     expect(errors()).toEqual([]);
   });
 
+  // the result runs on the MAIN controller - it names the app that asked,
+  // as a box's answer does (View1.eB, ViewSlots.foreignApp)
+  test("the result names the app that asked for it", async () => {
+    const { handlers, events, oController, state } = setup();
+    state.oResponse = { APP: "ZCL_POP" };
+
+    handlers.CROSS_APP_NAV_GET_LINKS(oController, [
+      "CROSS_APP_NAV_GET_LINKS",
+      { semanticObject: "BusinessPartner" },
+      undefined,
+      "LINKS",
+    ]);
+    state.oResponse = { APP: "ZCL_CALLER" };
+    await tick();
+
+    expect(events[0][0]).toEqual(["LINKS", { app: "ZCL_POP" }]);
+  });
+
   // decodeURIComponent throws on a lone "%" - it took the whole answer,
   // every other link included, into the getLinks catch
   test("a parameter that is no valid percent-encoding is kept as it stands", async () => {

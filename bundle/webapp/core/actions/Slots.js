@@ -89,9 +89,12 @@ sap.ui.define(
     // dialog changed MAIN's data behind its bindings. The copy is
     // structuredClone where the browser has it, else a JSON round trip -
     // exact either way, the data came out of response.json( ). Cost: one
-    // copy of the model per push into an OPEN standalone slot, paid only
-    // while a dialog is open; MAIN and the nested views keep sharing one
-    // root model by design (UI5 propagation, see _pickModelForRoundtrip).
+    // copy of the model per push into a FILLED standalone slot - paid while
+    // a POPUP / POPOVER fragment sits in its slot, which includes one the
+    // user closed in the browser (a click outside the popover, Escape on
+    // the dialog) until the backend closes or replaces it; MAIN and the
+    // nested views keep sharing one root model by design (UI5 propagation,
+    // see _pickModelForRoundtrip).
     function dataForSlot(slotKey, data) {
       if (!data || Lib.isRootModelSlot(slotKey)) return data;
       if (typeof structuredClone === "function") return structuredClone(data);
@@ -243,27 +246,39 @@ sap.ui.define(
     async function loadSlotFragment(ctx, slotKey, fragmentId, xml, seq) {
       const oModel = createViewModel(ctx, slotKey);
       applyStoredSizeLimit(ctx, slotKey, oModel);
-      // the libraries the fragment names, as their preload bundles - one
-      // request per library instead of one per control (Env, there) - and
-      // the custom controls it names
-      await loadViewResources(ctx, xml);
-      // UI5 1.71 to 1.82 process a fragment synchronously - the controls it
-      // needs must be loaded before, or they are eval'd (Lib, there). After
-      // the line above on purpose: a custom control is required here by its
-      // module id, which only its bundle registers
-      await Env.preloadFragmentModules(xml);
-      // under the component as owner, so every control of the fragment
-      // resolves its context (Context.of) - UI5 carries the owner into
-      // the async processing itself
-      const oFragment = await Context.runAsOwner(ctx, () =>
-        Fragment.load({
-          definition: xml,
-          controller: ViewSlots.getController(ctx, slotKey),
-          id: ViewSlots.ownId(ctx, fragmentId),
-        }),
-      );
+      let oFragment;
+      try {
+        // the libraries the fragment names, as their preload bundles - one
+        // request per library instead of one per control (Env, there) - and
+        // the custom controls it names
+        await loadViewResources(ctx, xml);
+        // UI5 1.71 to 1.82 process a fragment synchronously - the controls
+        // it needs must be loaded before, or they are eval'd (Lib, there).
+        // After the line above on purpose: a custom control is required
+        // here by its module id, which only its bundle registers
+        await Env.preloadFragmentModules(xml);
+        // under the component as owner, so every control of the fragment
+        // resolves its context (Context.of) - UI5 carries the owner into
+        // the async processing itself
+        oFragment = await Context.runAsOwner(ctx, () =>
+          Fragment.load({
+            definition: xml,
+            controller: ViewSlots.getController(ctx, slotKey),
+            id: ViewSlots.ownId(ctx, fragmentId),
+          }),
+        );
+      } catch (e) {
+        // the model never reached a fragment - nothing else would free it
+        oModel.destroy();
+        throw e;
+      }
+      // The model was created up front and is no aggregation of the
+      // fragment: a discarded build destroys both, as displayView's
+      // discardBuild does - the fragment alone left the model (its data
+      // copy and its change tracker) behind.
       if (!Lib.isAlive(ctx.state.oApp) || isSuperseded(ctx, seq)) {
         oFragment.destroy();
+        oModel.destroy();
         return null;
       }
       oFragment.setModel(oModel);
@@ -944,6 +959,36 @@ sap.ui.define(
       });
     }
 
+    // The table a model path reaches by row index, and the index -
+    // { table: "/T", row: "3" } for "/T/3/F" -
+    // when its number of rows differs between `before` and `after` (or it
+    // is no table any more); undefined when every table on the path kept
+    // its length, and for a path that goes through no table at all. The
+    // first such table counts: an inner table of a reshaped outer one is
+    // somebody else's anyway.
+    function reshapedTable(path, before, after) {
+      const segments = String(path).split("/").filter(Boolean);
+      let old = before;
+      let now = after;
+      for (let i = 0; i < segments.length; i++) {
+        if (old === null || typeof old !== "object") return undefined;
+        if (Array.isArray(old) && /^\d+$/.test(segments[i])) {
+          if (!Array.isArray(now) || now.length !== old.length) {
+            return {
+              table: `/${segments.slice(0, i).join("/")}`,
+              row: segments[i],
+            };
+          }
+        }
+        old = old[segments[i]];
+        now =
+          now !== null && typeof now === "object"
+            ? now[segments[i]]
+            : undefined;
+      }
+      return undefined;
+    }
+
     // Push the response's model into one slot, if it is open at all.
     function updateModelIfRequired(ctx, slotKey) {
       const oView = ViewSlots.getView(ctx, slotKey);
@@ -997,17 +1042,39 @@ sap.ui.define(
         // set here is by definition unsent. Re-applied through setProperty,
         // which fires no propertyChange - the paths stay pending and travel
         // with this slot's own next roundtrip.
+        //
+        // ... except an edit addressed by a table ROW INDEX (/T/3/F) whose
+        // table the response reshaped: the index names a position, not a
+        // record. A popover of the same app that deleted row 1 answers with
+        // the table shifted by one, and the edit typed into row 3 was written
+        // into what is now another record's row - and, still pending, went
+        // out with MAIN's next event as that record's change. A table whose
+        // length changed between the data the edit was made on and the new
+        // data drops the edit (unsent, and said so); one of the same length
+        // keeps it, as before - an index that still counts the same rows is
+        // the one cheap identity there is (the rows themselves arrive as new
+        // objects with every response).
         const pending = tracked._z2ui5ChangedPaths;
+        const next = dataForSlot(slotKey, ctx.state.oResponse?.OVIEWMODEL);
         const keep = [];
         if (pending?.size) {
+          const before = tracked.getData();
           for (const path of pending) {
+            const reshaped = reshapedTable(path, before, next);
+            if (reshaped) {
+              pending.delete(path);
+              Lib.logError(
+                `updateModel: the unsent edit of ${path} in ${slotKey} is discarded - the response changed the number of rows of ${reshaped.table}, so row ${reshaped.row} is no longer the row it was typed into`,
+              );
+              continue;
+            }
             const value = tracked.getProperty(path);
             // an unreadable path has nothing to re-apply; dropped HERE so
             // the batch below ends on a write that exists
             if (value !== undefined) keep.push([path, value]);
           }
         }
-        tracked.setData(dataForSlot(slotKey, ctx.state.oResponse?.OVIEWMODEL));
+        tracked.setData(next);
         // Batched: JSONModel#setProperty ends in checkUpdate, and without
         // the async flag every call sweeps ALL bindings synchronously - a
         // dialog with N unsent fields paid N sweeps on top of setData's.

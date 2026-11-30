@@ -1734,8 +1734,10 @@ break one of those four.
   from a runtime run that such a copy is wrong on a system. **Gate: open** -
   the fix is in the runtime: from `@abaplint/runtime` 2.14.41
   (abaplint/transpiler#1962, the lock here) the copy is exact; arithmetic
-  on a packed field still goes through the double (backlog item
-  runtime-packed-arithmetic-double).
+  on a packed field is exact from abaplint/transpiler#2013 (merged
+  2026-11-30, in the first runtime release after 2.14.41) - until the lock
+  has it, the `set_value_timestampl` skip in `node/setup/abap_transpile.json`
+  stays.
 - **Text into a `d`, a `t` or an `n` converts differently in the runtime.**
   An empty string assigned to a `d` (`t`) is the initial date (time) under
   `npm run unit`; on a system it is eight (six) blanks - not `IS INITIAL`,
@@ -1961,6 +1963,16 @@ runs on it still: `page( )` and `button( )` are not reconstructed.
 
 The rest needs a running system with real data and is written down here
 precisely because no gate will catch it.
+
+- **A table assignment that makes a unique key a duplicate is a runtime error,
+  not an exception.** `<sorted_or_hashed> = <standard>` raises the
+  non-handleable `ITAB_DUPLICATE_KEY` when two rows meet on a unique primary
+  key (ABAP keyword documentation, "Conversion Rules for Internal Tables") -
+  `CATCH cx_root` around it never runs on a system, while the transpiled
+  runtime throws something catchable and the unit test passes. Found
+  2026-11-30 in `z2ui5_cl_ui5_srv_model_in=>delta_apply_keyed` before it
+  shipped. Fill the target row by row with `INSERT ... INTO TABLE` and test
+  `sy-subrc` (4 on a duplicate) instead.
 
 - **A syntax error is not an exception — `CATCH cx_root` does not stop it.**
   A class with a syntax error that is loaded at run time ends the request with

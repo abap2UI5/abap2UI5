@@ -233,8 +233,13 @@ sap.ui.define(
         data.isSourceView = key === "SOURCE";
         data.isJourney = key === "JOURNEY";
         data.recordJourney = Journey.isRecording(ctx);
+        // Only while the error still holds the app (responseError set
+        // the flag): once a Retry or a restart got it going again, the
+        // recorded closure re-sent a request that had already run.
         data.hasRetry =
-          key === "ERROR" && typeof ctx.state.lastError?.onRetry === "function";
+          key === "ERROR" &&
+          ctx.state.terminated === true &&
+          typeof ctx.state.lastError?.onRetry === "function";
         data.recordPayloads = Recorder.isRecordingPayloads();
         data.openOnError = Console.isAlertOnError();
         // Refreshed per selection, not only on open: a timer or a late
@@ -485,18 +490,28 @@ sap.ui.define(
       // The Error view's actions mirror the ErrorView overlay: re-run the
       // captured request, restart, or log out (reusing ErrorView's own
       // restart and logout so that logic stays in one place).
+      // Both take the error popup down first (ErrorView.closeErrorDialog):
+      // left standing behind the tools, its own Retry re-sent the request a
+      // second time. The Retry only while the error still holds the app -
+      // the same test that shows the button (renderTab, hasRetry).
       onErrorRetry() {
-        const onRetry = this.ctx.state.lastError?.onRetry;
+        const ctx = this.ctx;
+        const onRetry = ctx.state.terminated
+          ? ctx.state.lastError?.onRetry
+          : null;
         // Retrying re-runs the request, so don't bounce back to the error
         // popup.
         this.reopenErrorOnClose = false;
         this.close();
-        if (typeof onRetry === "function") onRetry();
+        if (typeof onRetry !== "function") return;
+        ErrorView.closeErrorDialog(ctx);
+        onRetry();
       },
       // ErrorView's restart: a reload, or in place for an embedded app
       onErrorRestart() {
         this.reopenErrorOnClose = false;
         this.close();
+        ErrorView.closeErrorDialog(this.ctx);
         ErrorView.restart(this.ctx);
       },
       onErrorLogout() {

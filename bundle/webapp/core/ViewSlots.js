@@ -157,6 +157,23 @@ sap.ui.define(
       return ctx.state.slotApp;
     }
 
+    // The app an event of a slot belongs to - `app` when the dispatcher
+    // knows it (a shortcut, a timer tick, a box's answer: actions/Shortcuts,
+    // actions/ViewOps, actions/ControlCall), the app that filled the slot
+    // otherwise - when that is NOT the app the last response came from;
+    // undefined when it is, or when either is unknown. A request names no
+    // app, only the draft of the response it follows (View1.eB, oBody.ID),
+    // so the backend runs an event in whatever app answered last: while a
+    // popup app answers (nav_app_call to an app that opens only a dialog,
+    // MAIN still showing the caller) an event of the caller's page went
+    // into the popup app's draft, which ignored it - the event was lost.
+    // The same owner rule the model push applies (actions/Slots
+    // updateModelIfRequired).
+    function foreignApp(ctx, key, app = getViewApp(ctx, key)) {
+      const answering = ctx?.state?.oResponse?.APP;
+      return app && answering && app !== answering ? app : undefined;
+    }
+
     // The token of the response that built the view a slot holds
     // (oResponse.TOKEN), undefined once it was torn down.
     function getViewToken(ctx, key) {
@@ -402,6 +419,7 @@ sap.ui.define(
       getView,
       getViewXml,
       getViewApp,
+      foreignApp,
       getViewToken,
       setView,
       getController,

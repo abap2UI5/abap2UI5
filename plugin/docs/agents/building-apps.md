@@ -831,13 +831,16 @@ reasoning:
   reload/bookmark/shared link restores the exact state;
   `client->app_state_get_href( )` returns the absolute, FLP-safe link to
   that state for the app to copy, show, mail or render as a QR code.
-  The matching `cs_event` constants for `follow_up_action( )` wires:
-  `hash_set` / `hash_replace` (the same two writes as frontend actions),
+  The matching `cs_event` constants for `follow_up_action( )`:
+  `hash_set` / `hash_replace` (the same two writes),
   `hash_back` (one history step back with an optional fallback hash),
   `hash_attach_changed` (registers a backend event that fires when the hash
   changes under the app — Back/Forward, a manual edit; app-owned routing
   with `hash_routing` off), `hash_routing` (the routing modes above) and
-  `app_state_set_active`. `hash_routing`, `hash_attach_changed` and
+  `app_state_set_active`. Only `hash_back` can be WIRED in a view
+  (`v = client->follow_up_action( ... )`); the other five are options of
+  the backend's response and work only as a statement in a handler - wired,
+  the frontend logs an unknown action and writes nothing. `hash_routing`, `hash_attach_changed` and
   `app_state_set_active` are mutually exclusive — each claims the whole app
   hash.
 

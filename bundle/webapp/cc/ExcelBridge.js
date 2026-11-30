@@ -389,11 +389,16 @@ sap.ui.define(
         this._subscribing = false;
         this._selectionTimer = null;
         this._lastAddress = "";
+        // the cancel functions of the OnWritten / OnRead / OnError events
+        // still waiting for a roundtrip in flight (_fireWhenIdle)
+        this._pendingFires = new Set();
       },
 
       exit() {
         clearTimeout(this._selectionTimer);
         this._cancelSelectionFire?.();
+        for (const cancel of this._pendingFires || []) cancel();
+        this._pendingFires?.clear();
         this._unsubscribe();
       },
 
@@ -413,21 +418,44 @@ sap.ui.define(
       // while Office.js is missing precisely so a host page that loads it
       // late is still found, and a latch set on the first rendering meant
       // `available` stayed false for the life of the control.
+      // Its answer is written either way: a binding that came in true (a
+      // model value of an earlier run, an app's optimistic default) kept
+      // the Excel buttons visible in an Office host that is not Excel.
       _probe() {
         const w = /** @type {any} */ (window);
         if (!w.Office) return;
         this._probed = true;
         excel().then((Excel) => {
-          if (!Excel || Lib.isDestroyed(this)) return;
-          if (!this.getProperty("available")) {
-            this.setProperty("available", true, true);
+          if (Lib.isDestroyed(this)) return;
+          const available = Boolean(Excel);
+          if (this.getProperty("available") !== available) {
+            this.setProperty("available", available, true);
           }
         });
       },
 
       _fail(message, code) {
         if (Lib.isDestroyed(this)) return;
-        this.fireOnError({ message, code: code || "" });
+        this._fireWhenIdle(() =>
+          this.fireOnError({ message, code: code || "" }),
+        );
+      },
+
+      // OnWritten, OnRead and OnError come whenever Excel answered - a
+      // roundtrip that started meanwhile (a push, a timer tick, the press
+      // that queued the operation) met them with its busy guard and eB
+      // dropped them. Each waits for that roundtrip instead (CcLib.
+      // fireWhenIdle); unlike the selection, none replaces another - a
+      // write and a read queued together are both reported, in order.
+      _fireWhenIdle(fire) {
+        let cancel = null;
+        let fired = false;
+        cancel = CcLib.fireWhenIdle(this, () => {
+          fired = true;
+          if (cancel) this._pendingFires.delete(cancel);
+          fire();
+        });
+        if (!fired) this._pendingFires.add(cancel);
       },
 
       _limit() {
@@ -520,11 +548,10 @@ sap.ui.define(
             range.load("address");
             await context.sync();
             if (Lib.isDestroyed(this)) return;
-            this.fireOnWritten({
-              address: Lib.toText(range.address),
-              rowCount,
-              columnCount,
-            });
+            const address = Lib.toText(range.address);
+            this._fireWhenIdle(() =>
+              this.fireOnWritten({ address, rowCount, columnCount }),
+            );
           });
         });
       },
@@ -575,7 +602,9 @@ sap.ui.define(
         if (Lib.isDestroyed(this)) return;
         this.setProperty("selection", rows, true);
         this.setProperty("selectionAddress", address, true);
-        this.fireOnRead({ address, rowCount, columnCount });
+        this._fireWhenIdle(() =>
+          this.fireOnRead({ address, rowCount, columnCount }),
+        );
       },
 
       // Subscribed exactly while selectionChange is on and the control

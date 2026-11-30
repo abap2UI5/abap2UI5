@@ -53,6 +53,13 @@ CLASS z2ui5_cl_ui5_action DEFINITION PUBLIC.
         VALUE(result) TYPE string.
 
   PROTECTED SECTION.
+    "! whether the session is stateful at the END of this roundtrip: what a
+    "! set_session_stateful( ) of this request switched it to, else what the
+    "! request found (z2ui5_cl_ui5_handler->mv_session_sticky)
+    METHODS check_sticky_at_end
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
     METHODS prepare_app_stack
       IMPORTING
         val           TYPE z2ui5_if_ui5_types=>ty_s_next-o_app_leave
@@ -449,6 +456,16 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD check_sticky_at_end.
+
+    IF ms_next-s_stateful-switched = abap_true.
+      result = xsdbool( ms_next-s_stateful-active = 1 ).
+      RETURN.
+    ENDIF.
+    result = mo_handler->mv_session_sticky.
+
+  ENDMETHOD.
+
   METHOD prepare_app_stack.
 
     " The leaving app's declarative timer (client->timer_set) ends with the
@@ -471,8 +488,9 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " reached the root again. After the save on purpose: for a call of
     " itself the instance IS the caller's, and the save writes the caller's
     " id back onto it
-    IF check_call = abap_true AND val->id_draft IS NOT INITIAL
-        AND check_draft_on_stack( val->id_draft ) = abap_true.
+    DATA(lv_on_stack) = xsdbool( check_call = abap_true AND val->id_draft IS NOT INITIAL
+                                 AND check_draft_on_stack( val->id_draft ) = abap_true ).
+    IF lv_on_stack = abap_true.
       CLEAR val->id_draft.
     ENDIF.
 
@@ -497,6 +515,14 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
       " session that outlived it) running as a fresh instance
       TRY.
           result->mo_app = z2ui5_cl_ui5_app_cont=>db_load_by_app( val ).
+          " the draft's sticky flag holds only while the session is
+          " stateful, as on the two other loads (factory_by_frontend,
+          " factory_first_start): a callee that switched the session off
+          " before its leave brought a caller back that still said sticky -
+          " no draft written, a handler kept in an ending session, and the
+          " next click a NO_DRAFT_ENTRY
+          result->mo_app->mv_check_sticky = xsdbool( result->mo_app->mv_check_sticky = abap_true
+                                                     AND check_sticky_at_end( ) = abap_true ).
           result->mv_stack_loaded = abap_true.
         CATCH cx_root.
           result->mo_app->mo_app = val.
@@ -549,6 +575,13 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     IF lv_minted = abap_true AND result->mo_app->mo_app = mo_app->mo_app.
       result->mo_app->ms_timer = mo_app->ms_timer.
     ENDIF.
+    " ... and an instance that already ran (nav_app_call( me ), a caller
+    " called back) is no first roundtrip in its new container either:
+    " check_on_init( ) is true once per INSTANCE (z2ui5_if_client), and the
+    " fresh container started with the latch down - the init block ran
+    " again and reset the app's data and the user's input
+    result->mo_app->mv_check_initialized = xsdbool( result->mo_app->mv_check_initialized = abap_true
+                                                    OR lv_on_stack = abap_true ).
 
     " ... unless the app asked to keep its MESSAGES (nav_app_call/
     " nav_app_leave with keep_messages): a "Saved." toast or an error box

@@ -35,26 +35,14 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC CREATE PROTECTED.
 
     METHODS main.
 
-    " CSRF defense (on by default; an app can opt out via z2ui5_if_ui5_exit~
-    " set_config_http_post -> check_csrf_active = abap_false). Public: a
-    " node in front of the framework applies the same rule to the request
-    " the browser sent - abap2UI5-addons/connector-http, whose consumer
-    " node forwards the call without the browser's Origin. Pure and
-    " side-effect free so it is unit-testable
-    " without a server mock: the caller reads the header values off the
-    " request and passes them in. Returns abap_true only when the request is
-    " to be rejected, i.e. csrf is active AND an Origin/Referer is present
-    " AND its host authority differs from the app's own Host header.
-    CLASS-METHODS _check_csrf_rejected
-      IMPORTING
-        active        TYPE abap_bool
-        origin        TYPE clike
-        referer       TYPE clike
-        host          TYPE clike
-      RETURNING
-        VALUE(result) TYPE abap_bool.
-
-  PROTECTED SECTION.
+    " One roundtrip for a caller that holds no ICF server object: the
+    " request comes in as a structure, the response goes out as one, and
+    " any exception is already a 500 in it. Public, with its result type:
+    " abap2UI5-addons/connector-rfc runs every request it receives through
+    " the function module Z2UI5_FM_RFC_CONNECTOR with it - an RFC carries
+    " no if_http_server, so run( ) and factory( )->main( ) do not fit
+    " (maintainer decision 2026-11-28 closed the class; this is the same
+    " exception as _check_csrf_rejected below)
     TYPES:
       BEGIN OF ty_s_http_res,
         body          TYPE string,
@@ -66,6 +54,36 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC CREATE PROTECTED.
         END OF s_stateful,
       END OF ty_s_http_res.
 
+    CLASS-METHODS _main
+      IMPORTING
+        is_req        TYPE ty_s_http_req
+      RETURNING
+        VALUE(result) TYPE ty_s_http_res.
+
+    " CSRF defense (on by default; an app can opt out via z2ui5_if_ui5_exit~
+    " set_config_http_post -> check_csrf_active = abap_false). Public: a
+    " node in front of the framework applies the same rule to the request
+    " the browser sent - the consumer nodes of abap2UI5-addons/
+    " connector-http and connector-rfc, which forward the call without
+    " the browser's Origin. Pure and
+    " side-effect free so it is unit-testable
+    " without a server mock: the caller reads the header values off the
+    " request and passes them in. Returns abap_true only when the request is
+    " to be rejected, i.e. csrf is active AND an Origin/Referer is present
+    " AND its host authority differs from the app's own one - the Host
+    " header, or X-Forwarded-Host when the exit trusts it
+    " (check_trust_forwarded_host, see check_csrf_rejected_request).
+    CLASS-METHODS _check_csrf_rejected
+      IMPORTING
+        active        TYPE abap_bool
+        origin        TYPE clike
+        referer       TYPE clike
+        host          TYPE clike
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+  PROTECTED SECTION.
+
     CLASS-METHODS _http_post
       IMPORTING
         is_req        TYPE ty_s_http_req
@@ -73,12 +91,6 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC CREATE PROTECTED.
         VALUE(result) TYPE ty_s_http_res.
 
     CLASS-METHODS _http_get
-      RETURNING
-        VALUE(result) TYPE ty_s_http_res.
-
-    CLASS-METHODS _main
-      IMPORTING
-        is_req        TYPE ty_s_http_req
       RETURNING
         VALUE(result) TYPE ty_s_http_res.
 
@@ -670,7 +682,7 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     " init_context( ) that raises - _dispatch( ) has its own.
     TRY.
         z2ui5_cl_ui5_user_exit=>init_context( is_req ).
-        CLEAR: z2ui5_cl_ui5_http_get=>ss_config_http_get, z2ui5_cl_ui5_http_get=>sv_config_http_get_set.
+        CLEAR: z2ui5_cl_ui5_http_get=>ss_config_http_get, z2ui5_cl_ui5_http_get=>sv_config_http_get_set, z2ui5_cl_ui5_http_get=>sv_if_none_match.
 
         result = _dispatch( is_req ).
 

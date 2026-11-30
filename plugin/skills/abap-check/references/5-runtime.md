@@ -21,6 +21,16 @@ runs on it still: `page( )` and `button( )` are not reconstructed.
 The rest needs a running system with real data and is written down here
 precisely because no gate will catch it.
 
+- **A table assignment that makes a unique key a duplicate is a runtime error,
+  not an exception.** `<sorted_or_hashed> = <standard>` raises the
+  non-handleable `ITAB_DUPLICATE_KEY` when two rows meet on a unique primary
+  key (ABAP keyword documentation, "Conversion Rules for Internal Tables") -
+  `CATCH cx_root` around it never runs on a system, while the transpiled
+  runtime throws something catchable and the unit test passes. Found
+  2026-11-30 in `z2ui5_cl_ui5_srv_model_in=>delta_apply_keyed` before it
+  shipped. Fill the target row by row with `INSERT ... INTO TABLE` and test
+  `sy-subrc` (4 on a duplicate) instead.
+
 - **A syntax error is not an exception — `CATCH cx_root` does not stop it.**
   A class with a syntax error that is loaded at run time ends the request with
   the runtime error `SYNTAX_ERROR`, a short dump. No `TRY` around the call

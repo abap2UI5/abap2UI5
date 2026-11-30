@@ -183,14 +183,36 @@ test.describe("HTTP status outside 2xx", () => {
     });
     expect(env.ctx.router.failedDraft).toBe("D1");
 
-    // an event roundtrip names its draft by ID - nothing to mark
+    // an event roundtrip names its draft by S_FRONT.ID - nothing to mark.
+    // roundtrip has deleted oBody.ID by the time readHttp runs, so the
+    // app-start test must read S_FRONT; a ROUTE next to an ID proves it does
     const event = load();
     await answer(event, response({ ok: false, status: 500, text: "dump" }), {
-      ID: "D2",
-      S_FRONT: { EVENT: "SAVE" },
+      S_FRONT: { ID: "D2", EVENT: "SAVE", ROUTE: { APP: "ZCL_X", DRAFT: "D1" } },
     });
     expect(event.ctx.router.failedDraft ?? "").toBe("");
   });
+
+  test("a 4xx on an app start marks the draft as well", async () => {
+    const env = load();
+    await answer(env, response({ ok: false, status: 400, text: "bad" }), {
+      S_FRONT: { ROUTE: { APP: "ZCL_X", DRAFT: "D1" } },
+    });
+    expect(env.ctx.router.failedDraft).toBe("D1");
+  });
+
+  for (const status of [502, 503, 504]) {
+    test(`a ${status} on an app start leaves the draft unmarked`, async () => {
+      // the gateway or the dispatcher answered, transient and not about the
+      // draft: the Retry or Restart after a backend restart must still ask
+      // for it, not start the route's class fresh
+      const env = load();
+      await answer(env, response({ ok: false, status, text: "gateway" }), {
+        S_FRONT: { ROUTE: { APP: "ZCL_X", DRAFT: "D1" } },
+      });
+      expect(env.ctx.router.failedDraft ?? "").toBe("");
+    });
+  }
 
   test("an empty error body falls back to the status code", async () => {
     const env = load();
@@ -625,6 +647,49 @@ test.describe("the Retry and the browser-navigation marks", () => {
     env.errors[0].options.onRetry();
     expect(env.ctx.state.navFromHash).toBe(true);
     expect(env.ctx.state.navDirection).toBe("forward");
+  });
+});
+
+// The Retry closure is also recorded on state.lastError (ErrorView.show),
+// where the developer tools' Error view offers it again - and it outlived
+// the retry: pressed a second time it re-sent the OLD body with the OLD
+// draft id, after the retried roundtrip had already run the event.
+test.describe("the Retry runs once", () => {
+  test("a second call re-sends nothing", async () => {
+    const env = load();
+    await answer(env, response({ ok: false, status: 503, text: "gateway" }));
+    const { onRetry } = env.errors[0].options;
+    env.ctx.state.terminated = true;
+    onRetry();
+    expect(env.fetches).toHaveLength(2);
+    // the retried roundtrip came back fine; the app is live again
+    env.ctx.state.terminated = false;
+    env.ctx.state.isBusy = false;
+    onRetry();
+    expect(env.fetches).toHaveLength(2);
+    expect(env.ctx.state.isBusy).toBe(false);
+  });
+
+  test("and takes itself off the recorded error", async () => {
+    const env = load();
+    await answer(env, response({ ok: false, status: 503, text: "gateway" }));
+    const { onRetry } = env.errors[0].options;
+    // what ErrorView.show records for the developer tools
+    env.ctx.state.lastError = { title: "t", text: "gateway", onRetry };
+    onRetry();
+    expect(env.ctx.state.lastError.onRetry).toBe(null);
+    // the error itself stays readable in the Error view
+    expect(env.ctx.state.lastError.text).toBe("gateway");
+  });
+
+  test("a newer error's Retry is left alone", async () => {
+    const env = load();
+    await answer(env, response({ ok: false, status: 503, text: "gateway" }));
+    const { onRetry } = env.errors[0].options;
+    const newer = () => {};
+    env.ctx.state.lastError = { title: "t", text: "other", onRetry: newer };
+    onRetry();
+    expect(env.ctx.state.lastError.onRetry).toBe(newer);
   });
 });
 

@@ -70,6 +70,18 @@ CLASS z2ui5_cl_ui5_srv_model DEFINITION PUBLIC CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE REF TO data.
 
+    "! Is the attribute behind this row name a READ-ONLY attribute of the
+    "! object it belongs to (the app, or an object reached through `->`)?
+    "! The framework reaches it from outside its class, so it holds a
+    "! write-protected data object there - a write through it is the runtime
+    "! error MOVE_TO_LIT_NOTALLOWED_NODATA, which no CATCH stops. The data a
+    "! read-only REFERENCE points to (`MR_X->*`) is no such attribute
+    METHODS check_attri_read_only
+      IMPORTING
+        iv_name       TYPE clike
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
     METHODS dissolve.
 
     TYPES:
@@ -103,6 +115,15 @@ CLASS z2ui5_cl_ui5_srv_model DEFINITION PUBLIC CREATE PUBLIC.
         VALUE(result) TYPE abap_bool.
 
   PROTECTED SECTION.
+    " check_attri_read_only: the READ-ONLY attribute names of one owner
+    " object (the app: an empty owner), asked once per instance
+    TYPES:
+      BEGIN OF ty_s_read_only,
+        owner TYPE string,
+        names TYPE string_table,
+      END OF ty_s_read_only.
+    DATA mt_read_only TYPE HASHED TABLE OF ty_s_read_only WITH UNIQUE KEY owner.
+
     " how many REFERENCE hops (`->`) a dissolved name may carry - the bound
     " that ends a cyclic object graph (an attribute pointing back at its
     " owner). Structure nesting (`-`) is finite by itself and not counted
@@ -440,7 +461,7 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
       " The name is the row's own STRING (type_name), written when the row
       " was created: the descriptor it came from is an object reference
       " that does not survive the draft, and re-resolving it for every row
-        " of a restored draft would cost one dynamic ASSIGN and one RTTI call
+      " of a restored draft would cost one dynamic ASSIGN and one RTTI call
       " per row on every load - for a prefilter. A row without a name (a
       " draft that carries no such component) skips the prefilter, not the
       " row: the data-reference compare below still decides
@@ -976,4 +997,61 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
     ENDLOOP.
 
   ENDMETHOD.
+
+  METHOD check_attri_read_only.
+
+    DATA lo_owner TYPE REF TO object.
+    FIELD-SYMBOLS <owner> TYPE any.
+
+    DATA(lv_name) = CONV string( iv_name ).
+    DATA(lv_owner) = ``.
+    DATA(lv_cut) = find( val = lv_name
+                         sub = `->`
+                         occ = -1 ).
+    IF lv_cut >= 0.
+      lv_owner = substring( val = lv_name
+                            len = lv_cut ).
+      lv_name  = substring( val = lv_name
+                            off = lv_cut + 2 ).
+    ENDIF.
+    " a component of a structure is protected with its attribute
+    SPLIT lv_name AT `-` INTO lv_name DATA(lv_rest) ##NEEDED.
+    IF lv_name IS INITIAL OR lv_name(1) = `*`.
+      RETURN.
+    ENDIF.
+
+    ASSIGN mt_read_only[ owner = lv_owner ] TO FIELD-SYMBOL(<known>). "#EC CI_SORTSEQ
+    IF <known> IS NOT ASSIGNED.
+      INSERT VALUE #( owner = lv_owner ) INTO TABLE mt_read_only ASSIGNING <known>.
+      TRY.
+          IF lv_owner IS INITIAL.
+            lo_owner = mo_app.
+          ELSE.
+            " the owner may as well be a data reference (`MR_X->*-...`):
+            " only an object reference has attributes of its own
+            DATA(lr_owner) = attri_get_val_ref( lv_owner ).
+            ASSIGN lr_owner->* TO <owner>.
+            IF <owner> IS ASSIGNED
+                AND z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <owner> )
+                    = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
+              lo_owner = <owner>.
+            ENDIF.
+          ENDIF.
+          IF lo_owner IS BOUND.
+            DATA(lt_attri) = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_oref( lo_owner ).
+            LOOP AT lt_attri INTO DATA(ls_attri).
+              IF ls_attri-is_read_only = abap_true.
+                INSERT CONV string( ls_attri-name ) INTO TABLE <known>-names.
+              ENDIF.
+            ENDLOOP.
+          ENDIF.
+        CATCH cx_root ##NO_HANDLER.
+          " no owner to ask - nothing is known read-only, as before
+      ENDTRY.
+    ENDIF.
+
+    result = xsdbool( line_exists( <known>-names[ table_line = to_upper( lv_name ) ] ) ). "#EC CI_SORTSEQ
+
+  ENDMETHOD.
+
 ENDCLASS.

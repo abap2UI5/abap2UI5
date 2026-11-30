@@ -65,6 +65,13 @@ sap.ui.define(
     // test anybody reads; the recording stops taking steps and says so.
     const MAX_STEPS = 200;
 
+    // Journeys kept between two Clears. Each start pushes one, and a
+    // developer toggling the recorder through a long session grew the list
+    // without bound - every step holding its model delta and the screen's
+    // ids. Past this many the oldest journey goes, the way Recorder's
+    // MAX_RECORDS rings the history; the overview says how many went.
+    const MAX_JOURNEYS = 20;
+
     // How many ids, and how many events when a view carries no ids, the
     // exported class asserts per step. Enough to tell the screens apart,
     // few enough that a renamed button does not fail every method.
@@ -88,7 +95,9 @@ sap.ui.define(
     // The per-context record, `ctx.devtools.journey`:
     //   recording   true while the hook is registered
     //   journeys    every recording since the last Clear, oldest first:
-    //               { app, startedAt, steps, overflow }
+    //               { app, startedAt, steps, overflow }, at most
+    //               MAX_JOURNEYS
+    //   dropped     journeys the cap pushed out since the last Clear
     //   hook        the onAfterRendering callback while recording, else null
     function journeyOf(ctx) {
       return ctx?.devtools?.journey || null;
@@ -97,7 +106,12 @@ sap.ui.define(
     function ensure(ctx) {
       if (!ctx?.devtools) return null;
       if (!ctx.devtools.journey) {
-        ctx.devtools.journey = { recording: false, journeys: [], hook: null };
+        ctx.devtools.journey = {
+          recording: false,
+          journeys: [],
+          dropped: 0,
+          hook: null,
+        };
       }
       return ctx.devtools.journey;
     }
@@ -271,6 +285,10 @@ sap.ui.define(
         overflow: false,
       };
       rec.journeys.push(journey);
+      while (rec.journeys.length > MAX_JOURNEYS) {
+        rec.journeys.shift();
+        rec.dropped += 1;
+      }
       rec.recording = true;
       if (ctx.state?.responseData) {
         const step = readStep(ctx.state.oBody, ctx.state.responseData);
@@ -302,7 +320,10 @@ sap.ui.define(
     function clear(ctx) {
       stop(ctx);
       const rec = journeyOf(ctx);
-      if (rec) rec.journeys = [];
+      if (rec) {
+        rec.journeys = [];
+        rec.dropped = 0;
+      }
     }
 
     function getJourneys(ctx) {
@@ -778,6 +799,13 @@ sap.ui.define(
         lines.push("(no journey recorded yet)");
         return lines.join("\n");
       }
+      const dropped = journeyOf(ctx)?.dropped || 0;
+      if (dropped) {
+        lines.push(
+          `(${dropped} older journey(s) dropped - at most ${MAX_JOURNEYS} are kept)`,
+          "",
+        );
+      }
       journeys.forEach((journey, i) => {
         const secrets = journeySecrets(journey);
         lines.push(
@@ -817,6 +845,7 @@ sap.ui.define(
       // exposed for the unit specs
       _internals: {
         MAX_STEPS,
+        MAX_JOURNEYS,
         MAX_ASSERT_IDS,
         MAX_DELTA_CHARS,
         readStep,

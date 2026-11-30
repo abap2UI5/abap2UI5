@@ -50,6 +50,9 @@ function loadDeveloperTools({
   logoutCalls,
   restartCalls,
   reopenCalls,
+  closeErrorCalls,
+  // responseError's flag: the error still holds the app
+  terminated = false,
   fragment,
   windowStub,
   recorder,
@@ -63,7 +66,7 @@ function loadDeveloperTools({
   extraSandbox = {},
   storage = {},
 } = {}) {
-  const ctx = specContext({ responseData, oBody, lastError });
+  const ctx = specContext({ responseData, oBody, lastError, terminated });
   // The slot registry is the developer tools' only source for what a slot
   // holds: the live instance and the XML it was filled with - of the one
   // context, so the stubs answer for any.
@@ -85,6 +88,7 @@ function loadDeveloperTools({
     handleLogout: (c) => logoutCalls?.push(c),
     restart: (c) => restartCalls?.push(c),
     reopenErrorDialog: (c) => reopenCalls?.push(c),
+    closeErrorDialog: (c) => closeErrorCalls?.push(c),
   };
   // The roundtrip recorder owns the History / diff views; the registry
   // only renders the text it returns. Its own behaviour is covered by
@@ -439,6 +443,7 @@ test.describe("Error view", () => {
         text: "backend dump...",
         onRetry: () => {},
       },
+      terminated: true,
     });
     const { oEvent, modelData } = fakeSelectEvent("ERROR");
     DeveloperTools.onViewSelect(oEvent);
@@ -469,13 +474,39 @@ test.describe("Error view", () => {
     expect(modelData.hasRetry).toBe(false);
   });
 
-  test("onErrorRetry runs the captured retry action", () => {
+  test("onErrorRetry takes the error popup down and runs the captured retry action", () => {
     let retried = 0;
-    const { DeveloperTools } = loadDeveloperTools({
+    const closeErrorCalls = [];
+    const { DeveloperTools, ctx } = loadDeveloperTools({
       lastError: { title: "x", text: "y", onRetry: () => (retried += 1) },
+      terminated: true,
+      closeErrorCalls,
     });
+    DeveloperTools.close = () => {};
     DeveloperTools.onErrorRetry();
     expect(retried).toBe(1);
+    // the popup's own Retry would otherwise re-send it a second time
+    expect(closeErrorCalls).toEqual([ctx]);
+  });
+
+  // A Retry that got the app going again, or a restart, leaves the closure
+  // on lastError: pressed in the tools later it re-sent the OLD body with
+  // the OLD draft id, and the backend ran the event twice.
+  test("no Retry once the app is live again", () => {
+    let retried = 0;
+    const closeErrorCalls = [];
+    const { DeveloperTools } = loadDeveloperTools({
+      lastError: { title: "x", text: "y", onRetry: () => (retried += 1) },
+      terminated: false,
+      closeErrorCalls,
+    });
+    DeveloperTools.close = () => {};
+    const { oEvent, modelData } = fakeSelectEvent("ERROR");
+    DeveloperTools.onViewSelect(oEvent);
+    expect(modelData.hasRetry).toBe(false);
+    DeveloperTools.onErrorRetry();
+    expect(retried).toBe(0);
+    expect(closeErrorCalls).toEqual([]);
   });
 
   test("onErrorLogout delegates to ErrorView.handleLogout with its context", () => {
@@ -492,9 +523,11 @@ test.describe("Error view", () => {
   // embedded app, whose page is the host's
   test("onErrorRestart closes the tools and delegates to ErrorView.restart", () => {
     const restartCalls = [];
+    const closeErrorCalls = [];
     const { DeveloperTools, ctx } = loadDeveloperTools({
       lastError: { title: "x", text: "y", onRetry: null },
       restartCalls,
+      closeErrorCalls,
     });
     let closed = 0;
     DeveloperTools.close = () => (closed += 1);
@@ -502,6 +535,8 @@ test.describe("Error view", () => {
     DeveloperTools.onErrorRestart();
     expect(restartCalls).toEqual([ctx]);
     expect(closed).toBe(1);
+    // the error popup goes with the restart - its Retry would re-send
+    expect(closeErrorCalls).toEqual([ctx]);
     // no bounce back to the error popup of the app that is restarting
     expect(DeveloperTools.reopenErrorOnClose).toBe(false);
   });

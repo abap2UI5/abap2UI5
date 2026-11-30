@@ -251,13 +251,13 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     " raising get_instance), and gi_me stays unbound so the next request
     " asks again instead of caching the failure.
     TRY.
-        DATA lo_exit TYPE REF TO object.
-        CREATE OBJECT lo_exit TYPE (iv_class_name).
-
-        " the cast asks the object rather than the class list: a class the
-        " lookup named that does not implement the interface after all fails
-        " here, closed, like every other class that cannot be used
-        gi_user_exit ?= lo_exit.
+        " typed by the interface, not created generically and cast: the
+        " extended check flags a generic CREATE OBJECT followed by a cast as
+        " insecure object creation. A class the lookup named that does not
+        " implement the interface after all fails here
+        " (CX_SY_CREATE_OBJECT_ERROR), closed, like every other class that
+        " cannot be used
+        CREATE OBJECT gi_user_exit TYPE (iv_class_name).
       CATCH cx_root INTO DATA(lx).
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
@@ -273,9 +273,12 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    " a lookup that raised is no answer - shown as such, not as "no exit
+    " installed" (the start page's system popup reads this)
     TRY.
         result = exit_class_lookup( ).
-      CATCH cx_root ##NO_HANDLER.
+      CATCH cx_root.
+        result = `(lookup failed)`.
     ENDTRY.
 
   ENDMETHOD.

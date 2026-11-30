@@ -2072,6 +2072,19 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
         exp = lv_id_plain
         act = CAST z2ui5_if_app( lo_handler->mo_action->mo_app->mo_app )->id_draft ).
 
+    " a sticky roundtrip that handed out a link to its own state
+    " (app_state_get_href keeps the id) saves the draft the link names
+    lo_handler = NEW #( val = `` ).
+    lo_handler->mo_action->mo_app->mo_app          = NEW ltcl_app_noop( ).
+    lo_handler->mo_action->mo_app->ms_draft-id     = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
+    lo_handler->mo_action->mo_app->mv_check_sticky = abap_true.
+    DATA(lv_id_link) = lo_handler->mo_action->mo_app->ms_draft-id.
+    lo_handler->mo_action->mo_app->draft_keep( lv_id_link ).
+
+    lo_handler->main_end( ).
+
+    cl_abap_unit_assert=>assert_true( lo_draft->check_exists( lv_id_link ) ).
+
   ENDMETHOD.
 
   METHOD test_nav_mode_resent.
@@ -2354,6 +2367,7 @@ CLASS ltcl_app_call_self DEFINITION FINAL.
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
     DATA mv_text TYPE string.
+    DATA mv_inits TYPE i.
   PROTECTED SECTION.
   PRIVATE SECTION.
 ENDCLASS.
@@ -2363,6 +2377,9 @@ CLASS ltcl_app_call_self IMPLEMENTATION.
 
   METHOD z2ui5_if_app~main.
     IF client->check_on_init( ).
+      mv_inits = mv_inits + 1.
+    ENDIF.
+    IF client->check_on_navigated( ).
       client->view_display( `<mvc:View><Text text="` && client->_bind( mv_text ) && `"/></mvc:View>` ).
     ELSEIF client->check_on_event( `SELF` ).
       client->nav_app_call( me ).
@@ -2564,6 +2581,12 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     cl_abap_unit_assert=>assert_differs( exp = lo_self->ms_response-s_front-id
                                          act = lo_self->mo_action->mo_app->ms_draft-id_prev_app_stack
                                          msg = `the called draft's stack points at itself` ).
+    " the same instance in a new container is no first roundtrip: its init
+    " block ran once, on the start
+    cl_abap_unit_assert=>assert_equals(
+        exp = 1
+        act = CAST ltcl_app_call_self( lo_self->mo_action->mo_app->mo_app )->mv_inits
+        msg = `check_on_init( ) was true again after nav_app_call( me )` ).
 
     DATA(lo_back) = event_on( iv_id    = lo_self->ms_response-s_front-id
                               iv_event = `BACK` ).
@@ -3644,6 +3667,10 @@ CLASS ltcl_07_timer DEFINITION FINAL INHERITING FROM ltcl_00_base
     " an unchanged tick of the declared timer still answers the draft it
     " continued
     METHODS tick_reuses_draft         FOR TESTING RAISING cx_static_check.
+    " a START_TIMER / STOP_TIMER wired in the view took the slot over
+    " (S_FRONT.TIMER_TAKEN): the declaration goes, and the same timer_set( )
+    " arms it again
+    METHODS wired_takeover_drops      FOR TESTING RAISING cx_static_check.
 
     METHODS count_in
       IMPORTING
@@ -3889,6 +3916,41 @@ CLASS ltcl_07_timer IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD wired_takeover_drops.
+
+    DATA(lo_start) = started_with( NEW ltcl_app_timer( ) ).
+
+    " without the report, the same declaration is not sent again
+    DATA(lo_same) = event_on( iv_id    = lo_start->ms_response-s_front-id
+                              iv_event = `SAME` ).
+    cl_abap_unit_assert=>assert_equals( exp = 0
+                                        act = count_in( iv_text = lo_same->mv_response
+                                                        iv_sub  = c_any ) ).
+
+    " a wired STOP_TIMER ended it in the browser: the request says so, and
+    " the same declaration arms it again
+    DATA(lo_taken) = NEW z2ui5_cl_ui5_handler(
+        val = `{"value":{"S_FRONT":{"ID":"` && lo_same->ms_response-s_front-id &&
+              `","EVENT":"SAME","TIMER_TAKEN":true}}}` ).
+    lo_taken->main_begin( ).
+    lo_taken->main_loop( ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = count_in( iv_text = lo_taken->mv_response
+                                                        iv_sub  = c_armed ) ).
+
+    " a report and no new declaration: nothing armed, nothing stopped - the
+    " browser's slot is the wired action's
+    DATA(lo_quiet) = NEW z2ui5_cl_ui5_handler(
+        val = `{"value":{"S_FRONT":{"ID":"` && lo_taken->ms_response-s_front-id &&
+              `","EVENT":"NONE","TIMER_TAKEN":true}}}` ).
+    lo_quiet->main_begin( ).
+    lo_quiet->main_loop( ).
+    cl_abap_unit_assert=>assert_equals( exp = 0
+                                        act = count_in( iv_text = lo_quiet->mv_response
+                                                        iv_sub  = c_any ) ).
+
+  ENDMETHOD.
+
 ENDCLASS.
 
 
@@ -3908,6 +3970,8 @@ CLASS ltcl_app_harness DEFINITION FINAL.
       END OF ty_s_row.
     TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.
     DATA mt_tab      TYPE ty_t_row.
+    " the same rows behind a generic reference - the node /MR_TAB/*
+    DATA mr_tab      TYPE REF TO data.
     DATA mv_count    TYPE i.
     DATA mv_flag     TYPE abap_bool.
     DATA mv_restored TYPE abap_bool.
@@ -3926,6 +3990,9 @@ CLASS ltcl_app_harness IMPLEMENTATION.
   METHOD z2ui5_if_app~main.
     IF client->check_on_init( ).
       mt_tab = VALUE #( ( name = `one` ) ( name = `two` ) ).
+      CREATE DATA mr_tab TYPE ty_t_row.
+      ASSIGN mr_tab->* TO FIELD-SYMBOL(<ref_tab>).
+      <ref_tab> = mt_tab.
       view_display( client ).
     ELSEIF client->check_on_navigated( ).
       mv_restored = abap_true.
@@ -3937,6 +4004,7 @@ CLASS ltcl_app_harness IMPLEMENTATION.
 
   METHOD view_display.
     client->view_display( |<mvc:View><Table items="{ client->_bind( mt_tab ) }"/>| &&
+                          |<Table items="{ client->_bind( mr_tab ) }"/>| &&
                           |<CheckBox selected="{ client->_bind( mv_flag ) }"/>| &&
                           |<Button press="{ client->_event( `COUNT` ) }"/></mvc:View>| ).
   ENDMETHOD.
@@ -3972,10 +4040,31 @@ CLASS ltcl_08_harness DEFINITION FINAL
     METHODS timer_set_repeats FOR TESTING RAISING cx_static_check.
     METHODS called_app_leaves FOR TESTING RAISING cx_static_check.
     METHODS sticky_keeps_instance FOR TESTING RAISING cx_static_check.
+    " a cell of a table behind a data reference travels as the browser
+    " sends it: the __delta on the node /MR_TAB/*
+    METHODS cell_edit_behind_ref FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
 
 CLASS ltcl_08_harness IMPLEMENTATION.
+
+  METHOD cell_edit_behind_ref.
+
+    DATA(lo_test) = z2ui5_cl_ui5_test=>start( NEW ltcl_app_harness( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `two`
+                                        act = lo_test->model( `/MR_TAB/*/1/NAME` ) ).
+
+    lo_test->set_model( path = `/MR_TAB/*/1/NAME`
+                        val  = `zwei` )->event( `NONE` ).
+    DATA(lo_app) = CAST ltcl_app_harness( lo_test->app( ) ).
+    FIELD-SYMBOLS <tab> TYPE ltcl_app_harness=>ty_t_row.
+    ASSIGN lo_app->mr_tab->* TO <tab>.
+    cl_abap_unit_assert=>assert_equals( exp = `zwei`
+                                        act = <tab>[ 2 ]-name ).
+    cl_abap_unit_assert=>assert_equals( exp = `one`
+                                        act = <tab>[ 1 ]-name ).
+
+  ENDMETHOD.
 
   METHOD cell_edit_reaches_app.
 

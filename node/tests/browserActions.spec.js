@@ -926,6 +926,20 @@ test("CLIPBOARD_COPY of a JSON argument copies the JSON text", () => {
   expect(copied).toEqual(['{"id":1,"name":"x"}', '["a","b"]', "plain text"]);
 });
 
+// An empty text arrives as no argument (the backend trims trailing empty
+// args) - writeText( undefined ) copied the literal "undefined"
+test("CLIPBOARD_COPY of an empty text copies the empty string", () => {
+  const { handlers, Lib } = load();
+  const copied = [];
+  Lib.copyToClipboard = (v) => copied.push(v);
+
+  handlers.CLIPBOARD_COPY(null, ["CLIPBOARD_COPY"]);
+  handlers.CLIPBOARD_COPY(null, ["CLIPBOARD_COPY", null]);
+  handlers.CLIPBOARD_COPY(null, ["CLIPBOARD_COPY", ""]);
+
+  expect(copied).toEqual(["", "", ""]);
+});
+
 // The document title names the PAGE: a component that owns it sets it, an
 // embedded one the host did not hand the page to (state.ownsPage false,
 // Component.init) leaves the host's title as it is. SET_FAVICON asks the
