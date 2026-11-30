@@ -8,20 +8,21 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 | | backlog | open | done |
 |---|---|---|---|
-| abaplint: downport to 7.02 | 13 | 1 | 4 |
+| abaplint: downport to 7.02 | 14 | 1 | 4 |
 | abaplint: rename | 8 | 3 | 3 |
 | abaplint: syntax check / parser | 15 | 2 | 7 |
 | transpiler | 8 | 3 | 3 |
-| transpiler runtime | 10 | 3 | 2 |
+| transpiler runtime | 12 | 3 | 2 |
 | open-abap (core library, shim) | 8 | 1 | 0 |
-| **total** | **62** | **13** | **19** |
+| **total** | **65** | **13** | **19** |
 
-### abaplint: downport to 7.02 (14, 4 done)
+### abaplint: downport to 7.02 (15, 4 done)
 
 - [ ] 🔴 downport: a CAST or CONV in a COND result is run before the IF, also when its branch is not taken · found 2026-11-29
 - [ ] 🔴 downport: ASSIGN COMPONENT ... OF STRUCTURE itab[ ... ] drops the component and assigns the row · found 2026-11-29
 - [ ] 🔴 downport: report the objects and statements that have no 7.02 form (EML, behavior pools, CDS, RAP) · found 2026-11-26
 - [ ] 🔴 The 702 downport drops @ from an Open SQL host variable - a variable named like a column then compares the column with itself · found 2026-11-29
+- [ ] 🔴 The 702 downport hoists a table expression out of a WHILE condition - unguarded and read once · found 2026-11-30
 - [ ] 🔴 The 702 downport of a chained table expression itab[ i ]-sub[ k ] loses the inner key · found 2026-11-29
 - [ ] 🟠 The 702 downport leaves a CATCH cx_sy_itab_line_not_found standing around the table expression it lowers – abaplint/abaplint#1372 · found 2026-11-30
 - [ ] 🟠 The 702 downport evaluates a line_exists( ) in a WHILE condition once, before the loop · found 2026-11-29
@@ -98,7 +99,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] transpiler: an option that refuses WRITE '@KERNEL …' outside allow-listed objects - today any ABAP file can emit raw JavaScript into the host – abaplint/transpiler#2034 · found 2026-10-22, fixed 2026-11-27
 - [x] transpiler: `CASE TYPE OF` with a `WHEN TYPE` without `INTO` crashes the build - "Traverse, node undefined" – abaplint/transpiler#2156 · found 2026-10-24, fixed 2026-11-21
 
-### transpiler runtime (13, 2 done)
+### transpiler runtime (15, 2 done)
 
 - [ ] 🟠 runtime: i overflows silently - 2147483647 + 1 answers 2147483648 and a 1e10 packed value fits into an i, where a system raises CX_SY_ARITHMETIC_OVERFLOW / CX_SY_CONVERSION_OVERFLOW – abaplint/transpiler#2014 · found 2026-10-22
 - [ ] 🟠 runtime: no DecFloat16 type - a DATA … TYPE decfloat16 transpiles to abap.types.typeTodoDecFloat16Type and fails at load time – abaplint/transpiler#963 · found 2026-10-22
@@ -109,6 +110,8 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🟠 runtime: `SYST` is no type by name - `CREATE DATA ... TYPE ('SYST')` and `describe_by_name( 'SYST' )` fail although `sy` is there · found 2026-10-22
 - [ ] 🟠 runtime: a dynamic LOOP … WHERE (lv_cond) is run through JS eval( ) - the condition text is executable JavaScript · found 2026-10-22
 - [ ] 🟠 runtime: a number assigned to a packed field rounds a negative half towards zero - `p = -10 + -5 / 10` (DECIMALS 0) is -10, not -11 · found 2026-11-11
+- [ ] 🟠 runtime: RTTI leaves abap_attrdescr-is_read_only empty, and a READ-ONLY attribute is writable from outside · found 2026-11-30
+- [ ] ⚪ runtime: a data reference moved into a REF TO object through a generic field symbol is accepted, and RTTI on it ends in a JavaScript TypeError · found 2026-11-30
 - [ ] ⚪ runtime: an absolute type name of a local class (`\CLASS-POOL=ZCL_X\CLASS=LCL`) is not found - describe_by_name( ) and CALL METHOD (name)=>(m) fail · found 2026-10-24
 - [ ] ⚪ runtime: replace( val sub with occ = 1 ) replaces nothing - only occ = 0 and no occ at all are handled · found 2026-11-14
 - [ ] ⚪ runtime: RTTI and conversions dispatch on constructor.name - a minified bundle (keepNames off) describes an abap.types.String as whatever the minifier called it, and CONVT_NO_NUMBER follows · found 2026-10-22

@@ -1,0 +1,35 @@
+---
+target: open-abap
+title: 'runtime: a data reference moved into a REF TO object through a generic field symbol is accepted, and RTTI on it ends in a JavaScript TypeError'
+summary: 'lo_obj = <fs> where <fs> holds a REF TO data is a runtime error on a system; transpiled the assignment succeeds and the next describe_by_object_ref( lo_obj ) throws TypeError: Cannot read properties of undefined - no ABAP exception, CATCH cx_root does not stop it'
+priority: low
+state: open
+first_seen: 2026-11-30
+checked_upstream: 2026-11-30
+upstream: abaplint/transpiler
+evidence:
+  - 'abap2UI5 2026-11-30, first version of z2ui5_cl_ui5_srv_model=>check_attri_read_only: the owner of a row name (`MR_X->*-...` is a data reference) was assigned to a REF TO object through a generic field symbol inside TRY ... CATCH cx_root; the transpiled unit suite (ltcl_07_alias_dref->dref_below_alias_kept) stopped with TypeError: Cannot read properties of undefined (reading ''get'') at cl_abap_classdescr._construct <- describe_by_object_ref <- rtti_get_t_attri_by_oref, @abaplint/runtime of the abap2UI5 pin. Fixed in the source by asking the type kind (oref) before the assignment'
+---
+
+# runtime: a `REF TO data` in a `REF TO object`
+
+```abap
+DATA lr_data TYPE REF TO data.
+CREATE DATA lr_data TYPE string.
+FIELD-SYMBOLS <any> TYPE any.
+ASSIGN lr_data TO <any>.
+DATA lo_obj TYPE REF TO object.
+TRY.
+    lo_obj = <any>.
+    " system:     runtime error (a data reference is no object reference)
+    " transpiled: accepted
+    cl_abap_typedescr=>describe_by_object_ref( lo_obj ).
+    " transpiled: TypeError in cl_abap_classdescr._construct - a JS error,
+    "             no ABAP exception, the CATCH below does not run
+  CATCH cx_root.
+ENDTRY.
+```
+
+Two differences in one: the move is not refused, and the RTTI call on the
+result fails outside ABAP's exception model. Either one alone would have shown
+the mistake as an ABAP error.

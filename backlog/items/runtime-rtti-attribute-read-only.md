@@ -1,0 +1,36 @@
+---
+target: open-abap
+title: 'runtime: RTTI leaves abap_attrdescr-is_read_only empty, and a READ-ONLY attribute is writable from outside'
+summary: 'cl_abap_objectdescr=>attributes never fills is_read_only, and a dynamic ASSIGN of a READ-ONLY public attribute from outside its class yields a writable field symbol - code that guards the write (a system ends it with MOVE_TO_LIT_NOTALLOWED_NODATA) cannot be tested in the transpiled build'
+priority: medium
+state: open
+first_seen: 2026-11-30
+checked_upstream: 2026-11-30
+upstream: open-abap/open-abap-core
+evidence:
+  - 'read 2026-11-30 in open-abap-core 370c4b5, src/rtti/cl_abap_objectdescr.clas.abap add_attributes: is_interface, is_constant and is_class are set from the kernel metadata, is_read_only is not (it is never written in the class)'
+  - 'abap2UI5 2026-11-30, z2ui5_cl_ui5_srv_model=>check_attri_read_only (#3129): asks the app''s RTTI for READ-ONLY attributes so the model write-back traces an edit instead of writing through a write-protected field symbol (MOVE_TO_LIT_NOTALLOWED_NODATA on a system, not catchable). Its unit test read_only_traced returns early when the runtime answers is_read_only = space - the transpiled suite cannot exercise the guard'
+---
+
+# runtime: `is_read_only` of an attribute is never filled
+
+```abap
+CLASS lcl DEFINITION.
+  PUBLIC SECTION.
+    DATA mv_ro TYPE string READ-ONLY.
+ENDCLASS.
+
+DATA(lo) = CAST cl_abap_classdescr( cl_abap_typedescr=>describe_by_object_ref( NEW lcl( ) ) ).
+" system:     lo->attributes[ name = 'MV_RO' ]-is_read_only = 'X'
+" transpiled: space
+```
+
+`add_attributes` in `cl_abap_objectdescr` copies `is_constant` and `is_class`
+from the kernel's `ATTRIBUTES` metadata, not `is_read_only`. The transpiler
+would have to emit the flag into that metadata as well.
+
+The write side behaves differently too: on a system a dynamic
+`ASSIGN ('LO->MV_RO') TO <fs>` from outside the class gives a write-protected
+field symbol (a write is `MOVE_TO_LIT_NOTALLOWED_NODATA`); transpiled it is
+writable. Both together mean a framework that guards such writes cannot test
+the guard in the transpiled build.
