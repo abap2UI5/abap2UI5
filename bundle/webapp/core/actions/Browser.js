@@ -30,14 +30,16 @@ sap.ui.define(
     // arguments, srv_event get_event_client_ajson), and writeText( ) of an
     // object put "[object Object]" on the clipboard: an app's "copy as
     // JSON" button copied that. Written back as JSON text it is the data
-    // the app sent.
+    // the app sent. An EMPTY text arrives as no argument at all (the
+    // backend drops a trailing empty t_arg entry), and writeText( undefined )
+    // put the literal "undefined" on the clipboard - null and undefined copy
+    // the empty string.
     function evClipboardCopy(oController, args) {
       const value = args[1];
-      Lib.copyToClipboard(
-        value !== null && typeof value === "object"
-          ? JSON.stringify(value)
-          : value,
-      );
+      let text = value;
+      if (value === null || value === undefined) text = "";
+      else if (typeof value === "object") text = JSON.stringify(value);
+      Lib.copyToClipboard(text);
     }
 
     // A data: URL carrying active HTML combined with an attacker-chosen

@@ -188,6 +188,45 @@ test("recursion stops at the depth cap instead of running away", () => {
   expect(() => Lib.normalizeEventArgs([nested])).not.toThrow();
 });
 
+test("a control past the depth cap still travels as its projection", () => {
+  // handed through as it was, the control's circular graph made
+  // JSON.stringify in Server.readHttp throw - the fatal overlay for an event
+  // (a real control's parent link is an own field - JSON.stringify walks it)
+  const deep = control("__tooDeep", { key: "X" });
+  deep.oParent = { aggregation: [deep] };
+  // five arrays: the control itself is the first value past the cap
+  let nested = deep;
+  for (let i = 0; i < 5; i++) nested = [nested];
+  expect(() => JSON.stringify(nested)).toThrow();
+  const result = Lib.normalizeEventArgs([nested]);
+  expect(() => JSON.stringify(result)).not.toThrow();
+  let inner = result[0];
+  while (Array.isArray(inner)) inner = inner[0];
+  expect(inner).toEqual({ ID: "__tooDeep", key: "X" });
+});
+
+test("past the depth cap plain data goes through, what cannot serialize is null", () => {
+  // deep plain data an app hands over is untouched; a container holding a
+  // control (or a cycle) that deep is not walked any more - it becomes null
+  const plain = { A: { B: { C: { D: { E: { F: [1, "x"] } } } } } };
+  const [same] = Lib.normalizeEventArgs([plain]);
+  expect(same).toBe(plain);
+
+  const cyclic = { name: "loop" };
+  cyclic.self = cyclic;
+  const holder = {
+    A: { B: { C: { D: { E: { ctl: [control("__c", {})], cyclic } } } } },
+  };
+  const [result] = Lib.normalizeEventArgs([holder]);
+  expect(() => JSON.stringify(result)).not.toThrow();
+  expect(result.A.B.C.D.E).toBe(null);
+  // a Date that deep still travels as its local day
+  const dated = { A: { B: { C: { D: { E: new Date(2018, 6, 9) } } } } };
+  expect(Lib.normalizeEventArgs([dated])[0].A.B.C.D.E).toBe(
+    "2018-07-09T00:00:00",
+  );
+});
+
 test("a fresh top-level array is returned - Server.roundtrip shifts it", () => {
   const args = ["A", "B"];
   const result = Lib.normalizeEventArgs(args);

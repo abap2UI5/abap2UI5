@@ -340,6 +340,18 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     " itself (the omit_initial filter would see a window instead of the
     " table)
     IF ms_config-window <= 0.
+      " ... and the other order: a window bound in this render, then the
+      " same table with omit_initial or json. adopt_new_options took the
+      " option over, and the serializer's filter road (which runs before
+      " the window's) wrote the table without its /__WINDOW/ - the browser
+      " fell back to a plain list for the rest of the session
+      IF mr_attri->bind = abap_true AND mr_attri->window_size > 0
+          AND ( ms_config-custom_filter IS BOUND OR ms_config-check_json = abap_true ).
+        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+          EXPORTING
+            val = |Binding Error - '{ mr_attri->name }' is bound with window_bind_tab( ); | &&
+                  |omit_initial and json do not apply to a window.|.
+      ENDIF.
       RETURN.
     ENDIF.
 

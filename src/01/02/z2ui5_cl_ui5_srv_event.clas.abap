@@ -198,6 +198,14 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
                                 sub  = `}`
                                 with = ``
                                 occ  = 0 ).
+        " ... and the `$` of the expression-binding spelling ${/MT_TAB}, which
+        " the follow_up_action doc teaches for a bound argument: `$/MT_TAB`
+        " was taken for a raw argument and written unquoted into the view's
+        " handler, which UI5 could not parse - the press never fired
+        IF strlen( lv_bind_path ) > 1 AND lv_bind_path(1) = `$`.
+          lv_bind_path = substring( val = lv_bind_path
+                                    off = 1 ).
+        ENDIF.
         lt_arg = VALUE #( ( CONV string( view ) )
                           ( VALUE #( t_arg[ 1 ] OPTIONAL ) )
                           ( lv_bind_path ) ).

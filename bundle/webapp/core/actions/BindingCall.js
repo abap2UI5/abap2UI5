@@ -135,6 +135,14 @@ sap.ui.define(
         ]);
       },
       sort(binding, [path, descending, group]) {
+        // No path -> clear the sort, as empty values clear the filter. An
+        // empty path arrives as no argument at all (the backend drops a
+        // trailing empty t_arg entry), and new Sorter( undefined ) sorted
+        // by nothing while still counting as a sort.
+        if (isEmpty(path)) {
+          binding.sort();
+          return;
+        }
         binding.sort([
           new Sorter(
             path,

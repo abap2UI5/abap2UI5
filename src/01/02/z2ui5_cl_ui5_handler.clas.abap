@@ -475,6 +475,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     ENDIF.
     " a flag, nothing else: whatever is not the JSON true reads as false
     result-s_front-check_timer = lo_ajson->get_boolean( lv_front && `/TIMER` ).
+    result-s_front-check_timer_taken = lo_ajson->get_boolean( lv_front && `/TIMER_TAKEN` ).
 
     DATA(lv_config) = lv_front && `/CONFIG`.
     IF lo_ajson->exists( lv_config ) = abap_true.
@@ -933,7 +934,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     DATA(lv_url) = context_info_cap( context_info_url_safe( ms_request-s_front-pathname && ms_request-s_front-search ) ).
 
     " app_start is client-controlled and is reflected into the error body:
-    " the same class-name-safe strip as z2ui5_cl_ui5_action=>factory_first_start
+    " the same class-name-safe strip (app_start_safe) z2ui5_cl_ui5_action=>app_create
     " applies, so a crafted value cannot smuggle markup into the response
     DATA(lv_app_start) = z2ui5_cl_ui5_action=>app_start_safe( ms_request-s_control-app_start ).
 
@@ -1017,6 +1018,17 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
 
     IF ms_request-s_front-id IS NOT INITIAL.
       mo_action = mo_action->factory_by_frontend( ).
+      " a START_TIMER / STOP_TIMER wired in the view took the timer over in
+      " the browser, without a roundtrip: the declaration of timer_set( ) -
+      " and the record that it was sent - go, as they do when the app
+      " queues the same action itself (z2ui5_cl_ui5_client=>
+      " z2ui5_if_client~follow_up_action). Without it the backend believed
+      " the declared timer still ran and never armed it again, not even
+      " for a later timer_set( ) with the same values
+      IF ms_request-s_front-check_timer_taken = abap_true AND mo_action->mo_app IS BOUND.
+        CLEAR: mo_action->mo_app->ms_timer,
+               mo_action->mo_app->ms_timer_sent.
+      ENDIF.
 
     " an app-state bookmark is a first start too when the URL names no
     " app: app_state_get_href keeps the page's own query, and a session
@@ -1417,14 +1429,16 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     ELSEIF mo_action->mo_app->mv_check_sticky = abap_false.
       mo_action->mo_app->db_save( ).
     ELSEIF mo_action->mo_app->mv_nav_mode = z2ui5_if_client=>cs_nav_mode-keep
-        OR mo_action->mo_app->mv_app_state_active = abap_true.
+        OR mo_action->mo_app->mv_app_state_active = abap_true
+        OR line_exists( mo_action->mo_app->mt_draft_keep[ table_line = mo_action->mo_app->ms_draft-id ] ). "#EC CI_SORTSEQ
       " a sticky app whose route (KEEP) or app-state link carries this
       " draft id: the id is written into the URL and into copied links
       " either way, and without a saved draft every Back/Forward, reload or
       " shared link landed in factory_first_start's CATCH - "bookmarked app
       " state expired" and a fresh app. The draft is saved for exactly
-      " these two modes; a sticky app that asked for neither keeps skipping
-      " the serialization. The save is a COMMIT WORK AND WAIT (srv_draft),
+      " these two modes, and for a roundtrip that handed out a link to its
+      " own state (app_state_get_href puts this id on mt_draft_keep) - a
+      " sticky app that did none of it keeps skipping the serialization. The save is a COMMIT WORK AND WAIT (srv_draft),
       " and so is the one prepare_app_stack does on every nav hop: a LUW the
       " sticky app keeps open across roundtrips ends on these paths, and
       " the locks it holds go with it. Decided to stay so (decisions.md,

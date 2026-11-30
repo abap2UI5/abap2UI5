@@ -485,6 +485,15 @@ sap.ui.define(
       // the finally of _processAfterRendering, skipped the queued event and
       // the parked hash behind it, and turned a rendered screen into the
       // fatal "App Terminated" overlay.
+      //
+      // An await is a window a NEWER response can land in (a Back/Forward
+      // restore, or a parallel request, answered while SET_ODATA_MODEL was
+      // loading its client): from then on the screen is that response's,
+      // and the remaining actions of this one - a SET_FOCUS, a scroll, a
+      // timer - would act on it. They stop there; the newer response runs
+      // its own. The check is the response RECORD, not the request stamp:
+      // a request merely dispatched leaves this screen standing, and its
+      // actions still belong to it (see _processAfterRendering).
       async _runPendingActions(oResponse) {
         const actions = oResponse?._pendingActions;
         if (oResponse) oResponse._pendingActions = null;
@@ -502,6 +511,7 @@ sap.ui.define(
               );
             }
             if (!Lib.isControllerAlive(this)) return;
+            if (oResponse !== this.ctx.state.oResponse) return;
           }
         }
       },
@@ -570,9 +580,7 @@ sap.ui.define(
       // evaluation and the event is lost - use slotValue( ) below for the
       // read, which is the case this exists for and cannot throw.
       slotById(sSlot, sId) {
-        const control = sSlot
-          ? ViewSlots.byId(this.ctx, sSlot, sId)
-          : ViewSlots.resolveById(this.ctx, sId);
+        const control = this._slotControl(sSlot, sId);
         if (!control) {
           Lib.logError(
             `slotById: no control '${sId}' in slot '${sSlot || "(any)"}'`,
@@ -580,6 +588,16 @@ sap.ui.define(
           return null;
         }
         return control;
+      },
+
+      // The resolution behind slotById / slotValue. The slot name is
+      // matched case-insensitively - ViewSlots keys are upper case, and
+      // CONTROL_BY_ID (ControlCall.resolveControl) and the shortcut scopes
+      // already take 'popup' for POPUP; here a lower-case name used to miss.
+      _slotControl(sSlot, sId) {
+        return sSlot
+          ? ViewSlots.byId(this.ctx, String(sSlot).toUpperCase(), sId)
+          : ViewSlots.resolveById(this.ctx, sId);
       },
 
       // The null-safe READ behind slotById: resolve, call a no-argument
@@ -605,9 +623,7 @@ sap.ui.define(
       // and answered like a method the control does not have.
       slotValue(sSlot, sId, sMethod) {
         try {
-          const control = sSlot
-            ? ViewSlots.byId(this.ctx, sSlot, sId)
-            : ViewSlots.resolveById(this.ctx, sId);
+          const control = this._slotControl(sSlot, sId);
           if (!control) {
             Lib.logError(
               `slotValue: no control '${sId}' in slot '${sSlot || "(any)"}'`,
@@ -695,9 +711,8 @@ sap.ui.define(
         // roundtrip for the broken session - answered with a second
         // overlay, or with a screen behind the modal one.
         if (this.ctx.state.terminated) return;
-        const { useMainModel, queueLast, noBusy, timer } = Lib.eventOptions(
-          args[0],
-        );
+        const { useMainModel, queueLast, noBusy, timer, app } =
+          Lib.eventOptions(args[0]);
 
         // No navigator.onLine gate here: a browser reports "offline" for a
         // host without a default route (a VPN-only adapter, an intranet
@@ -780,6 +795,32 @@ sap.ui.define(
             }
           }
           if (!noBusy) showBusy(this.ctx, 0);
+          return;
+        }
+
+        // The event has to belong to the app that answered last: the request
+        // names no app, only that response's draft (oBody.ID below), and the
+        // backend runs it in that draft's app. While a popup app answers
+        // (nav_app_call to an app that opens only a dialog) MAIN, its nested
+        // views and a dialog of its own still show the CALLER, and their
+        // events - a control, a Websocket push, a table's window request -
+        // run on THEIR slot's controller. Sent, they reached the popup app,
+        // which does not know them: the event was lost. The popup app's own
+        // events come from the slot it filled, and what the framework fires
+        // for it on the MAIN controller (a shortcut, a timer tick, a box's
+        // answer) says so in its `app` flag. Asked here, behind the busy
+        // guard, so a kept event is asked again when it goes out
+        // (_dispatchQueuedEvent). Once the popup app has left, the caller
+        // answers again and its page is its own once more.
+        const foreign = ViewSlots.foreignApp(
+          this.ctx,
+          ViewSlots.keyOfController(this),
+          app,
+        );
+        if (foreign) {
+          Lib.logError(
+            `eB: the event '${args[0][0]}' belongs to ${foreign}, which is not the app answering (${this.ctx.state.oResponse.APP}) - not sent. It is the screen of an app that called the one answering now; its events work again once that app has returned`,
+          );
           return;
         }
 

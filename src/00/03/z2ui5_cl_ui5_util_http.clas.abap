@@ -1073,10 +1073,14 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     result-body     = get_cdata( ).
     result-method   = get_method( ).
     result-path     = get_header_field( `~path` ).
-    result-t_params = z2ui5_cl_ui5_util_context=>url_param_get_tab( lv_uri ).
     IF lv_uri CS `?`.
       result-query = substring_after( val = lv_uri
                                       sub = `?` ).
+      " the parameters of the query only: a URI without `?` is all path,
+      " and url_param_get_tab read `/sap/bc/z2ui5` as a parameter of that
+      " name. The `?` goes back in front, so a later one inside a value
+      " (`title=why?`) is not taken for the start of the query
+      result-t_params = z2ui5_cl_ui5_util_context=>url_param_get_tab( |?{ result-query }| ).
     ENDIF.
 
   ENDMETHOD.

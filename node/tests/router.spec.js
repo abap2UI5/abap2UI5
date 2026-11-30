@@ -73,6 +73,9 @@ function loadRouter({ state: stateOverrides = {}, hash = "", href } = {}) {
         logError: (msg, e) => errors.push({ msg, e }),
         isControllerAlive: (o) => !!(o && !o.destroyed),
       },
+      // the real slot registry: the hash listener asks it who owns MAIN
+      // (ViewSlots.foreignApp), off the context's own records
+      "z2ui5/core/ViewSlots": loadModule("core/ViewSlots.js").module,
     },
     sandbox: {
       window: {
@@ -103,6 +106,7 @@ function loadRouter({ state: stateOverrides = {}, hash = "", href } = {}) {
     backs,
     errors,
     listeners,
+    location,
     inits: () => inits,
     setHash: (h) => {
       current = h;
@@ -702,17 +706,21 @@ test("a hash change during a roundtrip is parked and delivered when it lands", (
   // the busy guard in View1.eB drops an ordinary event while a roundtrip is
   // in flight; the hash used to be adopted BEFORE the dispatch, so Back
   // during a click left the URL on Page2 and the app on Page1 for good
-  const { Router, state } = loadRouter({ state: { navRouting: false } });
+  const { Router, state, location } = loadRouter({
+    state: { navRouting: false },
+  });
   const fired = [];
   state.oController = { eB: (a) => fired.push(a) };
   Router.sync({ setHashEvent: "HASH_CHANGED", id: "D1" });
   state.isBusy = true;
+  location.hash = "#/Page2";
   Router.onHashChanged("/Page2");
   expect(fired).toEqual([]);
   expect(state.appHash).toBe("");
   expect(state.pendingAppHash).toBe("/Page2");
   // a second change while still busy replaces the first - the browser is
   // standing on the second one
+  location.hash = "#/Page3";
   Router.onHashChanged("/Page3");
   expect(state.pendingAppHash).toBe("/Page3");
   // nothing to deliver while still busy
@@ -728,6 +736,172 @@ test("a hash change during a roundtrip is parked and delivered when it lands", (
   // idempotent - a second delivery finds nothing parked
   Router.dispatchPendingAppHash();
   expect(fired).toEqual([["HASH_CHANGED"]]);
+});
+
+// The listener runs on the MAIN controller, and its event goes out under the
+// draft of the response that came last. While a popup app answers (the
+// listener's app called it with nav_app_call, MAIN still shows the caller)
+// that draft is the popup app's: the event ran there and was ignored, and
+// appHash moved on - the caller never learnt of the change. Parked instead,
+// as during a roundtrip, until the caller answers again.
+test("a hash change while a popup app answers waits for the caller to answer again", () => {
+  const { Router, state, location } = loadRouter({
+    state: { navRouting: false },
+  });
+  const fired = [];
+  state.oController = { eB: (a) => fired.push(a) };
+  state.slotApp.MAIN = "ZCL_CALLER";
+  state.oResponse = { ID: "D1", APP: "ZCL_CALLER" };
+  Router.sync({ setHashEvent: "HASH_CHANGED", id: "D1" });
+  // the caller opened a popup app
+  state.oResponse = { ID: "D2", APP: "ZCL_POP" };
+  location.hash = "#/Page2";
+  Router.onHashChanged("/Page2");
+  expect(fired).toEqual([]);
+  expect(state.appHash).toBe("");
+  expect(state.pendingAppHash).toBe("/Page2");
+  // the popup app answers again (an event of its dialog): still parked
+  Router.dispatchPendingAppHash();
+  expect(fired).toEqual([]);
+  expect(state.pendingAppHash).toBe("/Page2");
+  // the popup app left - the caller answers, and gets the change
+  state.oResponse = { ID: "D3", APP: "ZCL_CALLER" };
+  Router.dispatchPendingAppHash();
+  expect(fired).toEqual([["HASH_CHANGED"]]);
+  expect(state.appHash).toBe("/Page2");
+  expect(state.pendingAppHash).toBe(null);
+});
+
+test("a hash change of a single app goes out as before", () => {
+  const { Router, state } = loadRouter({ state: { navRouting: false } });
+  const fired = [];
+  state.oController = { eB: (a) => fired.push(a) };
+  state.slotApp.MAIN = "ZCL_A";
+  state.oResponse = { ID: "D1", APP: "ZCL_A" };
+  Router.sync({ setHashEvent: "HASH_CHANGED", id: "D1" });
+  Router.onHashChanged("/Page2");
+  expect(fired).toEqual([["HASH_CHANGED"]]);
+  expect(state.pendingAppHash).toBe(null);
+});
+
+test("a parked change the user undid during the roundtrip fires nothing", () => {
+  // Back then Forward while busy: the browser stands where the app already
+  // is. The early return for "no change" left the parked Back in place -
+  // the roundtrip's end fired a spurious event for a page the user is not
+  // on, and appHash then disagreed with the browser
+  const { Router, state, location } = loadRouter({
+    state: { navRouting: false },
+  });
+  const fired = [];
+  state.oController = { eB: (a) => fired.push(a) };
+  location.hash = "#/Page2";
+  Router.sync({ setHashEvent: "HASH_CHANGED", id: "D1" });
+  expect(state.appHash).toBe("/Page2");
+  state.isBusy = true;
+  location.hash = "#/Page1";
+  Router.onHashChanged("/Page1");
+  expect(state.pendingAppHash).toBe("/Page1");
+  location.hash = "#/Page2";
+  Router.onHashChanged("/Page2");
+  expect(state.pendingAppHash).toBe(null);
+  state.isBusy = false;
+  Router.dispatchPendingAppHash();
+  expect(fired).toEqual([]);
+  expect(state.appHash).toBe("/Page2");
+  // the next real Back is a change again and is delivered
+  location.hash = "#/Page1";
+  Router.onHashChanged("/Page1");
+  expect(fired).toEqual([["HASH_CHANGED"]]);
+  expect(state.appHash).toBe("/Page1");
+});
+
+test("a parked change is delivered as the hash the browser stands on now", () => {
+  // the parked string is only a mark that something changed: what reaches
+  // the app is where the browser is when the roundtrip lands
+  const { Router, state, location } = loadRouter({
+    state: { navRouting: false },
+  });
+  const fired = [];
+  state.oController = { eB: (a) => fired.push(a) };
+  Router.sync({ setHashEvent: "HASH_CHANGED", id: "D1" });
+  state.isBusy = true;
+  location.hash = "#/Page2";
+  Router.onHashChanged("/Page2");
+  // the browser moved on without a hashChanged reaching the router yet
+  location.hash = "#/Page4";
+  state.isBusy = false;
+  Router.dispatchPendingAppHash();
+  expect(fired).toEqual([["HASH_CHANGED"]]);
+  expect(state.appHash).toBe("/Page4");
+  // undone back to the known value before it landed: nothing fires
+  state.isBusy = true;
+  location.hash = "#/Page5";
+  Router.onHashChanged("/Page5");
+  location.hash = "#/Page4";
+  state.isBusy = false;
+  Router.dispatchPendingAppHash();
+  expect(fired).toEqual([["HASH_CHANGED"]]);
+  expect(state.pendingAppHash).toBe(null);
+});
+
+test("a re-registration in the response does not swallow a parked hash change", () => {
+  // apps re-register the listener on every render (setHashEvent on each
+  // response). applyHashEvent used to adopt the hash the browser stands on
+  // every time - with a Back parked during the roundtrip, that was the
+  // parked hash, so dispatchPendingAppHash saw "no change" and the Back was
+  // lost: URL on Page1, app still on Page2
+  const { Router, state, location } = loadRouter({
+    state: { navRouting: false },
+  });
+  const fired = [];
+  state.oController = { eB: (a) => fired.push(a) };
+  Router.sync({ setHashEvent: "HASH_CHANGED", id: "D1" });
+  state.isBusy = true;
+  location.hash = "#/Page1";
+  Router.onHashChanged("/Page1");
+  expect(state.pendingAppHash).toBe("/Page1");
+  // the in-flight response re-registers the same event
+  Router.sync({ setHashEvent: "HASH_CHANGED", id: "D2" });
+  expect(state.appHash).toBe("");
+  state.isBusy = false;
+  Router.dispatchPendingAppHash();
+  expect(fired).toEqual([["HASH_CHANGED"]]);
+  expect(state.appHash).toBe("/Page1");
+});
+
+test("a changed registration keeps a parked change and fires the new event", () => {
+  const { Router, state, location } = loadRouter({
+    state: { navRouting: false },
+  });
+  const fired = [];
+  state.oController = { eB: (a) => fired.push(a) };
+  Router.sync({ setHashEvent: "HASH_CHANGED", id: "D1" });
+  state.isBusy = true;
+  location.hash = "#/Page1";
+  Router.onHashChanged("/Page1");
+  Router.sync({ setHashEvent: "ROUTE_CHANGED", id: "D2" });
+  expect(state.appHash).toBe("");
+  state.isBusy = false;
+  Router.dispatchPendingAppHash();
+  expect(fired).toEqual([["ROUTE_CHANGED"]]);
+});
+
+test("a re-registration without a parked change keeps the known value", () => {
+  // appHash already follows every write and dispatch while the listener
+  // lives; only a NEW registration adopts the live hash
+  const { Router, state, location } = loadRouter({
+    state: { navRouting: false },
+  });
+  const fired = [];
+  state.oController = { eB: (a) => fired.push(a) };
+  Router.sync({ setHashEvent: "HASH_CHANGED", id: "D1" });
+  location.hash = "#/Page9";
+  Router.sync({ setHashEvent: "HASH_CHANGED", id: "D2" });
+  expect(state.appHash).toBe("");
+  // a new event name is a new registration: it adopts
+  Router.sync({ setHashEvent: "OTHER", id: "D3" });
+  expect(state.appHash).toBe("/Page9");
+  expect(fired).toEqual([]);
 });
 
 test("a hash change under the fatal overlay sends nothing and parks nothing", () => {
@@ -901,6 +1075,44 @@ test("navBack counts the entries behind the browser, not every push", () => {
 // browser - it has to follow the entries the browser really has, in both
 // directions: a push the browser never made must not count, a push it made
 // must.
+test("a jump over several entries moves the count by every entry it stepped over", () => {
+  // two pushes on a cold deep link, then the history menu of the button
+  // two entries back: both pushed entries are in front of the browser now.
+  // Counted as one step, one push stayed, and hash_back went
+  // history.back( ) off the page instead of taking its fallback
+  const { Router, state, writes, backs } = loadRouter({
+    state: { navRouting: false },
+  });
+  state.oController = { eB: () => {} };
+  Router.onHashChanged("/detail/1");
+  Router.sync({ setHashEvent: "HASH_CHANGED", id: "D1" });
+  Router.sync({ setPushState: "/detail/2", id: "D2" });
+  Router.sync({ setPushState: "/detail/3", id: "D3" });
+  expect(state.hashPushCount).toBe(2);
+  Router.onHashChanged("/detail/1");
+  expect(state.hashPushCount).toBe(0);
+  Router.navBack("/list");
+  expect(backs).toEqual([]);
+  expect(writes.at(-1)).toEqual({ op: "replace", hash: "list", guard: "D1" });
+});
+
+test("a jump forward over several entries counts every entry, and back is clamped", () => {
+  const { Router, state } = loadRouter({ state: { navRouting: false } });
+  state.oController = { eB: () => {} };
+  Router.onHashChanged("/detail/1");
+  Router.sync({ setHashEvent: "HASH_CHANGED", id: "D1" });
+  Router.sync({ setPushState: "/detail/2", id: "D2" });
+  Router.sync({ setPushState: "/detail/3", id: "D3" });
+  Router.onHashChanged("/detail/1");
+  expect(state.hashPushCount).toBe(0);
+  Router.onHashChanged("/detail/3");
+  expect(state.hashPushCount).toBe(2);
+  // a count that lost track (a leave popped a push) never goes below 0
+  state.hashPushCount = 1;
+  Router.onHashChanged("/detail/1");
+  expect(state.hashPushCount).toBe(0);
+});
+
 test("a push of the hash the browser already stands on counts nothing", () => {
   // hasher's setHash leaves an unchanged hash alone - no history entry. It
   // used to be counted, and the next navBack went history.back( ) off the

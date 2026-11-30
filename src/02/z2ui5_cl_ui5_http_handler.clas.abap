@@ -70,7 +70,9 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC CREATE PROTECTED.
     " without a server mock: the caller reads the header values off the
     " request and passes them in. Returns abap_true only when the request is
     " to be rejected, i.e. csrf is active AND an Origin/Referer is present
-    " AND its host authority differs from the app's own Host header.
+    " AND its host authority differs from the app's own one - the Host
+    " header, or X-Forwarded-Host when the exit trusts it
+    " (check_trust_forwarded_host, see check_csrf_rejected_request).
     CLASS-METHODS _check_csrf_rejected
       IMPORTING
         active        TYPE abap_bool
@@ -680,7 +682,7 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     " init_context( ) that raises - _dispatch( ) has its own.
     TRY.
         z2ui5_cl_ui5_user_exit=>init_context( is_req ).
-        CLEAR: z2ui5_cl_ui5_http_get=>ss_config_http_get, z2ui5_cl_ui5_http_get=>sv_config_http_get_set.
+        CLEAR: z2ui5_cl_ui5_http_get=>ss_config_http_get, z2ui5_cl_ui5_http_get=>sv_config_http_get_set, z2ui5_cl_ui5_http_get=>sv_if_none_match.
 
         result = _dispatch( is_req ).
 

@@ -112,11 +112,11 @@ CLASS ltcl_test_frontend IMPLEMENTATION.
 
   METHOD test_box_default_type.
 
-    " the default type `information` is no MessageBox display method - it maps
-    " to show( ) with the Information title
+    " the default type `information` is MessageBox.information( ) - its icon
+    " and its own translated title
     mo_cut->msg_box( `Hello` ).
 
-    cl_abap_unit_assert=>assert_equals( exp = `["MESSAGE_BOX","show","Hello",{"title":"Information"}]`
+    cl_abap_unit_assert=>assert_equals( exp = `["MESSAGE_BOX","information","Hello"]`
                                         act = queued( ) ).
 
   ENDMETHOD.

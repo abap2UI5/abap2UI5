@@ -747,7 +747,10 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
                                         act = z2ui5_cl_ui5_user_exit=>gv_exit_class_known ).
     " and the public question goes back to the repository while nothing
     " is latched - never to a remembered empty answer
-    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_ui5_user_exit=>gv_exit_class
+    " - and a lookup that raised says so instead of "no exit"
+    cl_abap_unit_assert=>assert_equals( exp = COND string( WHEN lv_answered = abap_true
+                                                           THEN z2ui5_cl_ui5_user_exit=>gv_exit_class
+                                                           ELSE `(lookup failed)` )
                                         act = z2ui5_cl_ui5_user_exit=>get_user_exit_class( ) ).
 
     " the next get_instance( ) asks again while nothing is latched - not

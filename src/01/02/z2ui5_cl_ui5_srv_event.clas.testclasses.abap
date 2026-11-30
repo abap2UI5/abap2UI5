@@ -763,6 +763,18 @@ CLASS ltcl_test IMPLEMENTATION.
                              val      = z2ui5_if_client=>cs_event-bind_element
                              t_arg    = VALUE #( ( `` ) ( `{/MT_TAB}` ) ) ) ).
 
+    " the expression-binding spelling ${/MT_TAB}: the path without its `$`,
+    " quoted in a view handler like any other path
+    cl_abap_unit_assert=>assert_equals(
+        exp = `["BIND_ELEMENT","MAIN","3","/MT_TAB"]`
+        act = ltcl_json=>of( io_event = lo_event
+                             val      = z2ui5_if_client=>cs_event-bind_element
+                             t_arg    = VALUE #( ( `3` ) ( `${/MT_TAB}` ) ) ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `.eF('BIND_ELEMENT', 'MAIN', '3', '/MT_TAB')`
+        act = lo_event->get_event_client( val   = z2ui5_if_client=>cs_event-bind_element
+                                          t_arg = VALUE #( ( `3` ) ( `${/MT_TAB}` ) ) ) ).
+
   ENDMETHOD.
 
   METHOD json_view_param.

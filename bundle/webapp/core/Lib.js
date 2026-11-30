@@ -1007,10 +1007,10 @@ sap.ui.define(
     // Copy on write: an array or plain object is copied only when something
     // inside it changed, so plain data - the backend event array in args[0],
     // an app's own structure - reaches the wire as the very object it was,
-    // and every wire that worked before is untouched. Past MAX_ARG_DEPTH a
-    // value is handed through as it is (as before), and a reference back to
-    // one of its own ancestors - a cycle, which JSON.stringify would throw on
-    // - becomes null.
+    // and every wire that worked before is untouched. Past MAX_ARG_DEPTH
+    // nothing is walked any more (see projectBeyondDepth), and a reference
+    // back to one of its own ancestors - a cycle, which JSON.stringify would
+    // throw on - becomes null.
     const MAX_ARG_DEPTH = 4;
 
     // A UI5 object of the given type, asked of its own isA( ) - the one test
@@ -1185,9 +1185,30 @@ sap.ui.define(
       return result;
     }
 
+    // Past MAX_ARG_DEPTH: nothing is walked, but what is handed on still has
+    // to serialize. The value used to go through as it was - a control that
+    // deep (a DateRange in a list in a parameter map) made JSON.stringify in
+    // Server.readHttp throw, and the whole event ended in the fatal overlay.
+    // A control becomes its projection (flat, it walks nothing); a Date or a
+    // primitive its value as above; any other object goes through as it is
+    // when it serializes - deep plain data an app hands over - and as null
+    // when it does not (a cycle, an event, a binding context, data with a
+    // control inside).
+    function projectBeyondDepth(value) {
+      if (isManagedObject(value)) return projectControl(value);
+      const projected = projectValue(value);
+      if (projected === null || typeof projected !== "object") return projected;
+      try {
+        JSON.stringify(projected);
+        return projected;
+      } catch {
+        return null;
+      }
+    }
+
     function normalizeEventArg(value, depth, ancestors) {
       const level = depth || 0;
-      if (level > MAX_ARG_DEPTH) return value;
+      if (level > MAX_ARG_DEPTH) return projectBeyondDepth(value);
       if (isEvent(value)) return projectEvent(value, level, ancestors);
       if (isManagedObject(value)) return projectControl(value);
       if (isContext(value)) return projectContext(value, level, ancestors);
@@ -1205,7 +1226,13 @@ sap.ui.define(
     // or an empty one for the bare ['NAME']. Never the caller's own object,
     // and always one with every key, so the reader destructures without
     // a guard. `timer` is set by no wire: it marks the tick of START_TIMER
-    // (actions/ViewOps), which dispatches through eB like a wire does. Until protocol 3 the flags were positions [3] to [5] of the
+    // (actions/ViewOps), which dispatches through eB like a wire does.
+    // `app` is set by no wire either: the app a framework dispatcher fires
+    // the event for (a shortcut, a timer tick, a box's answer - they all run
+    // on the MAIN controller, whatever app registered them), which View1.eB
+    // holds against the app answering (ViewSlots.foreignApp). It never
+    // reaches the backend - Server.roundtrip sends the name of the array
+    // only. Until protocol 3 the flags were positions [3] to [5] of the
     // array; such a wire - a view written by hand against the old shape -
     // is reported once per call and read as flagless, which is what an old
     // frontend made of an unknown position too.
@@ -1214,6 +1241,7 @@ sap.ui.define(
       queueLast: false,
       noBusy: false,
       timer: false,
+      app: undefined,
     });
     function eventOptions(aEvent) {
       const opt = aEvent?.[1];
@@ -1223,6 +1251,7 @@ sap.ui.define(
           queueLast: Boolean(opt.queueLast),
           noBusy: Boolean(opt.noBusy),
           timer: Boolean(opt.timer),
+          app: typeof opt.app === "string" && opt.app ? opt.app : undefined,
         };
       }
       if (Array.isArray(aEvent) && aEvent.slice(3).some(Boolean)) {

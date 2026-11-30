@@ -44,6 +44,20 @@ CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
     "! record that owns it (ty_s_model_skip-row_parent); 0 at the top level.
     "! iv_base is the __delta node inside io_delta - the rows are its
     "! members, addressed by their full path. No sub-tree is sliced off
+    "! the row delta of a SORTED or HASHED table: applied to a standard copy
+    "! in the table's own order (the order the model wrote the array in) and
+    "! written back as a whole - a key the edit makes a duplicate is refused
+    "! and traced, the table kept as it was
+    METHODS delta_apply_keyed
+      IMPORTING
+        io_delta      TYPE REF TO z2ui5_if_ui5_ajs
+        iv_base       TYPE string
+        iv_table      TYPE string
+        iv_row_parent TYPE i DEFAULT 0
+        ir_tab        TYPE REF TO data
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
     METHODS delta_apply_nodes
       IMPORTING
         io_delta      TYPE REF TO z2ui5_if_ui5_ajs
@@ -238,6 +252,16 @@ CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
       RAISING
         z2ui5_cx_ui5_ajs_error.
 
+    "! the sorted / hashed table half of json_ns_to_abap: rebuilt row by
+    "! row from the array, each row through json_to_abap( )
+    METHODS json_ns_to_abap_keyed
+      IMPORTING
+        io_json TYPE REF TO z2ui5_if_ui5_ajs
+        iv_path TYPE string
+        ir_ref  TYPE REF TO data
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
     "! the structure half of json_ns_to_abap
     METHODS json_ns_to_abap_struc
       IMPORTING
@@ -408,6 +432,16 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
         CONTINUE.
       ENDIF.
 
+      " a READ-ONLY attribute is write-protected from here - a write is a
+      " runtime error no CATCH stops. Traced like a refused value: the app
+      " keeps its value and learns the edit did not arrive
+      IF mo_model->check_attri_read_only( lr_attri->name ) = abap_true.
+        whole_value_trace( io_model = model
+                           iv_path  = lv_node
+                           iv_name  = lr_attri->name ).
+        CONTINUE.
+      ENDIF.
+
       TRY.
           IF model->exists( |{ lv_node }/__delta| ) = abap_true.
             delta_apply_to_table( io_val_front = model
@@ -434,6 +468,59 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD delta_apply_keyed.
+
+    FIELD-SYMBOLS <keyed> TYPE ANY TABLE.
+    FIELD-SYMBOLS <old>   TYPE ANY TABLE.
+    FIELD-SYMBOLS <std>   TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <line>  TYPE any.
+    DATA lr_line TYPE REF TO data.
+    DATA lr_std  TYPE REF TO data.
+    DATA lr_old  TYPE REF TO data.
+
+    " a __delta on what is no table at all (a malformed request, a cell
+    " of another kind) - traced like a row no table can take
+    ASSIGN ir_tab->* TO FIELD-SYMBOL(<any>).
+    IF <any> IS NOT ASSIGNED
+        OR z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <any> )
+           <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
+      delta_skip_nodes( io_delta      = io_delta
+                        iv_base       = iv_base
+                        iv_table      = iv_table
+                        iv_row_parent = iv_row_parent ).
+      RETURN.
+    ENDIF.
+    ASSIGN ir_tab->* TO <keyed>.
+    CREATE DATA lr_line LIKE LINE OF <keyed>.
+    ASSIGN lr_line->* TO <line>.
+    CREATE DATA lr_std LIKE STANDARD TABLE OF <line>.
+    ASSIGN lr_std->* TO <std>.
+    CREATE DATA lr_old LIKE <keyed>.
+    ASSIGN lr_old->* TO <old>.
+    " LOOP order - the order the array was written in, row for row
+    <std> = <keyed>.
+    <old> = <keyed>.
+
+    delta_apply_nodes( EXPORTING io_delta      = io_delta
+                                 iv_base       = iv_base
+                                 iv_table      = iv_table
+                                 iv_row_parent = iv_row_parent
+                       CHANGING  ct_tab        = <std> ).
+
+    TRY.
+        <keyed> = <std>.
+      CATCH cx_root.
+        " an edited key that another row already has: the table stays as
+        " it was, and the edit is traced like any other refused cell
+        <keyed> = <old>.
+        delta_skip_nodes( io_delta      = io_delta
+                          iv_base       = iv_base
+                          iv_table      = iv_table
+                          iv_row_parent = iv_row_parent ).
+    ENDTRY.
+
+  ENDMETHOD.
+
   METHOD delta_apply_to_table.
 
     TRY.
@@ -445,12 +532,10 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " a SORTED or HASHED table: the frontend has no notion of the table
     " kind and ships the same 0-based row delta, but a row edit through an
     " index is not a write this shape allows (a key write on a sorted
-    " table is a runtime error, a hashed table has no index at all). A
-    " bare RETURN here would make the edit vanish - the browser keeps
-    " showing what the user typed and nothing records that the backend
-    " refused it. So every cell lands in t_model_skipped, and the app can
-    " react (or bind a standard table, which the whole-table path writes
-    " back).
+    " table is a runtime error, a hashed table has no index at all). The
+    " delta goes into a standard copy instead and the copy back into the
+    " table (delta_apply_keyed) - until 2026-11 every cell was refused and
+    " traced, and the edits of a bound sorted table never arrived.
     " Decided by RTTI, not by the ASSIGN below: on a system an ASSIGN of a
     " sorted table to a TYPE STANDARD TABLE field symbol is the runtime
     " error ASSIGN_TYPE_CONFLICT, not sy-subrc 4 - the transpiler answers
@@ -463,9 +548,10 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     DATA(lv_delta) = |{ iv_path }/__delta|.
 
     IF z2ui5_cl_ui5_util_context=>rtti_check_table_standard( lr_ref_d ) = abap_false.
-      delta_skip_nodes( io_delta = io_val_front
-                        iv_base  = lv_delta
-                        iv_table = iv_name ).
+      delta_apply_keyed( io_delta = io_val_front
+                         iv_base  = lv_delta
+                         iv_table = iv_name
+                         ir_tab   = lr_ref_d ).
       RETURN.
     ENDIF.
 
@@ -498,6 +584,8 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
 
     FIELD-SYMBOLS <work_row> TYPE any.
     DATA lr_work_row TYPE REF TO data.
+    DATA lo_row_type  TYPE REF TO object.
+    DATA lo_prev_type TYPE REF TO object.
     DATA lr_target   TYPE REF TO data.
     DATA lt_col_kind TYPE ty_t_col_kind.
 
@@ -548,11 +636,18 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
         CONTINUE.
       ENDIF.
       IF lv_ref_rows = abap_true.
-        " the target, and a work row of ITS type for the old values - a
-        " typed reference points every row at the same type, so the column
-        " kinds remembered in lt_col_kind still hold
+        " the target, and a work row of ITS type for the old values. A typed
+        " reference points every row at the same type, so both are made
+        " once; a generic REF TO data may point the next row elsewhere, and
+        " then the column kinds remembered in lt_col_kind no longer hold
+        " (a standard table there is a sorted one here: ASSIGN_TYPE_CONFLICT)
         ASSIGN lr_target->* TO <delta_row>.
-        CREATE DATA lr_work_row LIKE <delta_row>.
+        lo_row_type = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data( <delta_row> ).
+        IF lo_row_type <> lo_prev_type.
+          CLEAR lt_col_kind.
+          CREATE DATA lr_work_row LIKE <delta_row>.
+          lo_prev_type = lo_row_type.
+        ENDIF.
       ENDIF.
       delta_apply_row( EXPORTING io_delta      = io_delta
                                  iv_row_path   = lv_row_path
@@ -961,12 +1056,13 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
                                              iv_row_parent = is_cell-row
                                    CHANGING  ct_tab        = <sub_tab> ).
               ELSE.
-                " a nested SORTED/HASHED table - same refusal, same trace
-                " (see delta_apply_to_table)
-                delta_skip_nodes( io_delta      = io_delta
-                                  iv_base       = lv_sub_delta
-                                  iv_table      = |{ is_cell-name }-{ is_cell-field }|
-                                  iv_row_parent = is_cell-row ).
+                " a nested SORTED/HASHED table - through a standard copy,
+                " as at the top (delta_apply_keyed)
+                delta_apply_keyed( io_delta      = io_delta
+                                   iv_base       = lv_sub_delta
+                                   iv_table      = |{ is_cell-name }-{ is_cell-field }|
+                                   iv_row_parent = is_cell-row
+                                   ir_tab        = ir_comp ).
               ENDIF.
             ELSE.
               " a REPLACE, not a merge: to_abap clears <comp> before it
@@ -1378,11 +1474,18 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
                              ir_ref  = ir_ref ).
       RETURN.
     ENDIF.
+    IF lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
+      RETURN.
+    ENDIF.
     " a sorted or hashed table is not in the order of the array - only a
     " standard table is matched row by row (and decided by RTTI before the
-    " typed ASSIGN, abap-check section 5)
-    IF lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table
-        OR z2ui5_cl_ui5_util_context=>rtti_check_table_standard( ir_ref ) = abap_false.
+    " typed ASSIGN, abap-check section 5); the others are rebuilt. Left
+    " alone they kept every namespaced column initial: to_abap( ) skips
+    " the object `ABC` of `/ABC/FIELD`, and nothing else fills it
+    IF z2ui5_cl_ui5_util_context=>rtti_check_table_standard( ir_ref ) = abap_false.
+      json_ns_to_abap_keyed( io_json = io_json
+                             iv_path = iv_path
+                             ir_ref  = ir_ref ).
       RETURN.
     ENDIF.
     ASSIGN ir_ref->* TO <tab>.
@@ -1392,6 +1495,30 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
                        iv_path = |{ iv_path }/{ sy-tabix }|
                        ir_ref  = REF #( <row> ) ).
     ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD json_ns_to_abap_keyed.
+
+    FIELD-SYMBOLS <tab>  TYPE ANY TABLE.
+    FIELD-SYMBOLS <line> TYPE any.
+    DATA lr_line TYPE REF TO data.
+
+    IF io_json->get_node_type( iv_path ) <> z2ui5_if_ui5_ajs_types=>node_type-array.
+      RETURN.
+    ENDIF.
+    ASSIGN ir_ref->* TO <tab>.
+    " by index, not by members( ): ajson sorts those as text (`10` before
+    " `2`), and a hashed table keeps the order it is filled in
+    DATA(lv_count) = lines( io_json->members( iv_path ) ).
+    CLEAR <tab>.
+    DO lv_count TIMES.
+      CREATE DATA lr_line LIKE LINE OF <tab>.
+      ASSIGN lr_line->* TO <line>.
+      json_to_abap( io_json = io_json->slice( |{ iv_path }/{ sy-index }| )
+                    ir_ref  = lr_line ).
+      INSERT <line> INTO TABLE <tab>.
+    ENDDO.
 
   ENDMETHOD.
 
@@ -1425,6 +1552,12 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
         CONTINUE.
       ENDIF.
 
+      " a namespaced reference is taken from the wire as little as a plain
+      " one (json_to_abap_member): json_to_abap_keep puts it back, and
+      " scalar_apply refused it - every edit of a sibling was traced
+      IF lr_comp->type->kind = z2ui5_cl_ui5_util_context=>cv_typedescr_kind_ref.
+        CONTINUE.
+      ENDIF.
       lv_sub = |{ iv_path }/{ lv_ns }/{ lv_field }|.
       DATA(lv_node_type) = io_json->get_node_type( lv_sub ).
       " a member that is not there stays initial, as to_abap leaves a

@@ -248,7 +248,6 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
       CHANGING
         cv_json TYPE string.
 
-    "! one elementary cell as JSON text - the rendering ajson writes for
     "! Whether the text of a number has more significant digits than the 15
     "! a double keeps - what a browser's JSON.parse makes of it
     CLASS-METHODS json_number_lossy
@@ -280,6 +279,7 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
       RAISING
         z2ui5_cx_ui5_ajs_error.
 
+    "! one elementary cell as JSON text - the rendering ajson writes for
     "! the json_kind of its column (see json_row)
     CLASS-METHODS json_cell
       IMPORTING
@@ -540,6 +540,12 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
                 iv_val          = <val> ).
 
     ajson = ajson->filter( ir_attri->custom_filter ).
+    " a wide number is quoted on this road as on every other one - a node
+    " the filter dropped answers an empty node type and is skipped
+    json_quote_lossy_attri( io_json  = ajson
+                            iv_path  = ``
+                            ir_attri = ir_attri
+                            ir_ref   = ir_ref ).
 
     " the filter keeps the upper-case names, so a namespaced component is
     " grouped like on every other road (json_ns_text)
@@ -1065,6 +1071,7 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
     FIELD-SYMBOLS <comp> TYPE any.
     FIELD-SYMBOLS <tab>  TYPE ANY TABLE.
     DATA lv_name TYPE string.
+    DATA lv_index TYPE i.
     ASSIGN ir_ref->* TO <val>.
 
     CASE io_json->get_node_type( iv_path ).
@@ -1108,11 +1115,15 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
             <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
           RETURN.
         ENDIF.
-        " ajson numbers the items in the order the table is read, from 1
+        " ajson numbers the items in the order the table is read, from 1 -
+        " counted here: sy-tabix is 0 in a LOOP over a hashed table, and
+        " every row of one was looked up at /0, which does not exist
         ASSIGN ir_ref->* TO <tab>.
+        lv_index = 0.
         LOOP AT <tab> ASSIGNING FIELD-SYMBOL(<row>).
+          lv_index = lv_index + 1.
           json_quote_lossy( io_json = io_json
-                            iv_path = |{ iv_path }/{ sy-tabix }|
+                            iv_path = |{ iv_path }/{ lv_index }|
                             ir_ref  = REF #( <row> ) ).
         ENDLOOP.
 

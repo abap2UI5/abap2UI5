@@ -144,6 +144,8 @@ CLASS ltcl_app_ns DEFINITION FINAL CREATE PUBLIC.
     DATA mr_tab  TYPE REF TO data.
     DATA mr_row  TYPE REF TO data.
     DATA mr_deep TYPE REF TO data.
+    " the flat rows again, in a SORTED table keyed by MATNR
+    DATA mr_sorted TYPE REF TO data.
     METHODS build.
     " one cell of a row, by component name
     CLASS-METHODS cell
@@ -204,6 +206,15 @@ CLASS ltcl_app_ns IMPLEMENTATION.
     ASSIGN mr_row->* TO <cell>.
     ASSIGN <tab>[ 1 ] TO FIELD-SYMBOL(<first>).
     <cell> = <first>.
+
+    DATA(lo_sorted) = cl_abap_tabledescr=>create( p_line_type  = lo_row
+                                                  p_table_kind = cl_abap_tabledescr=>tablekind_sorted
+                                                  p_unique     = abap_true
+                                                  p_key        = VALUE #( ( name = `MATNR` ) ) ).
+    CREATE DATA mr_sorted TYPE HANDLE lo_sorted.
+    FIELD-SYMBOLS <sorted> TYPE ANY TABLE.
+    ASSIGN mr_sorted->* TO <sorted>.
+    <sorted> = <tab>.
 
     " the deep rows: a key, a namespaced column and a namespaced table of
     " the flat rows above
@@ -379,6 +390,8 @@ CLASS ltcl_fast_json DEFINITION FINAL
     METHODS ns_delta_applied         FOR TESTING RAISING cx_static_check.
     METHODS ns_whole_value_applied   FOR TESTING RAISING cx_static_check.
     METHODS ns_deep_whole_applied    FOR TESTING RAISING cx_static_check.
+    " a SORTED table sent whole keeps and takes its namespaced columns
+    METHODS ns_sorted_whole_applied  FOR TESTING RAISING cx_static_check.
     METHODS ns_cell_bind_path        FOR TESTING RAISING cx_static_check.
 
     " the app of the ns_* tests with its three values bound
@@ -1276,6 +1289,48 @@ CLASS ltcl_fast_json IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `M2`
                                         act = ltcl_app_ns=>cell( is_row  = <row_2>
                                                                  iv_name = `MATNR` ) ).
+    cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
+
+  ENDMETHOD.
+
+  METHOD ns_sorted_whole_applied.
+
+    DATA lt_path TYPE string_table.
+    DATA(lo_app) = NEW ltcl_app_ns( ).
+    lo_app->build( ).
+    DATA(lo_cont) = NEW z2ui5_cl_ui5_app_cont( ).
+    lo_cont->mo_app = lo_app.
+    INSERT NEW z2ui5_cl_ui5_srv_bind( lo_cont )->main( val     = lo_app->mr_sorted
+                                                        config = VALUE #( path_only = abap_true ) ) INTO TABLE lt_path.
+    DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = lo_cont->mt_attri
+                                                 app   = lo_app ).
+    DATA(li_out) = z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ) ).
+    DATA(li_front) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>create_empty( ) ).
+    li_front->set( iv_path = lt_path[ 1 ]
+                   iv_val  = li_out->slice( lt_path[ 1 ] ) ).
+    li_front->set( iv_path = |{ lt_path[ 1 ] }/1/CWM/XCWMAT|
+                   iv_val  = `whole` ).
+    NEW z2ui5_cl_ui5_srv_model_in( lo_model )->main_json_to_attri( li_front ).
+
+    FIELD-SYMBOLS <tab> TYPE SORTED TABLE.
+    ASSIGN lo_app->mr_sorted->* TO <tab>.
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( <tab> ) ).
+    LOOP AT <tab> ASSIGNING FIELD-SYMBOL(<row>).
+      IF sy-tabix = 1.
+        cl_abap_unit_assert=>assert_equals( exp = `whole`
+                                            act = ltcl_app_ns=>cell( is_row  = <row>
+                                                                     iv_name = `/CWM/XCWMAT` ) ).
+      ELSE.
+        " a column nobody edited is kept, not wiped
+        cl_abap_unit_assert=>assert_equals( exp = `X2`
+                                            act = ltcl_app_ns=>cell( is_row  = <row>
+                                                                     iv_name = `/CWM/XCWMAT` ) ).
+        cl_abap_unit_assert=>assert_equals( exp = `T2`
+                                            act = ltcl_app_ns=>cell( is_row  = <row>
+                                                                     iv_name = `/VSO/R_TILT` ) ).
+      ENDIF.
+    ENDLOOP.
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
   ENDMETHOD.

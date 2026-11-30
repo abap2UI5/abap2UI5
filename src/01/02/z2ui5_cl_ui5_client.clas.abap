@@ -132,9 +132,14 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
         RETURN.
 
       WHEN z2ui5_if_client=>cs_event-app_state_set_active.
-        " an empty argument list switches it ON - a single space is how an
-        " app switches it off again, since an empty t_arg cannot say `false`
-        mo_action->ms_next-s_nav-set_app_state_active = xsdbool( lv_arg <> ` ` ).
+        " an empty argument list switches it ON, and so does a first
+        " argument `X` (abap_true) - anything else switches it off: abap_false
+        " in a string_table is the EMPTY string, which the former test
+        " `lv_arg <> ` `` read as ON. The single space an app wrote for
+        " `false` before still means off
+        mo_action->ms_next-s_nav-set_app_state_active = xsdbool( lines( t_arg ) = 0
+                                                                 OR to_upper( condense( lv_arg ) ) = `X`
+                                                                 OR to_upper( condense( lv_arg ) ) = `TRUE` ).
         " and remember it on the app, so main_end can re-assert it on the
         " next response (see z2ui5_cl_ui5_app_cont->mv_app_state_active)
         mo_action->mo_app->mv_app_state_active = mo_action->ms_next-s_nav-set_app_state_active.
@@ -360,8 +365,10 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
 
   METHOD z2ui5_if_client~nav_app_call.
 
-    mo_action->ms_next-o_app_call = app.
+    " validated first: a NAV_APP_TARGET_NOT_BOUND an app catches must not
+    " leave an earlier valid call overwritten with the unbound target
     result = nav_app_set_id( app ).
+    mo_action->ms_next-o_app_call = app.
 
     " after nav_app_set_id( ), which raises for an unbound target: a call
     " that does not happen must not replace the tag. Written on the CALLER's
@@ -377,7 +384,19 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     IF app IS NOT SUPPLIED.
       TRY.
           app = z2ui5_if_client~get_app( mo_action->mo_app->ms_draft-id_prev_app_stack ).
-        CATCH cx_root.
+        CATCH cx_root INTO DATA(lx_prev).
+          " a caller draft that is there and does not restore (its class
+          " changed under it) is no expiry: told as one, the cause - which
+          " attribute, which source position - was lost and the stack dropped
+          IF mo_action->mo_app->ms_draft-id_prev_app_stack IS NOT INITIAL
+              AND z2ui5_cl_ui5_srv_draft=>get_instance( )->check_exists(
+                      mo_action->mo_app->ms_draft-id_prev_app_stack ) = abap_true.
+            RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+              EXPORTING
+                val      = |APP_STATE_RESTORE_ERROR - the draft { mo_action->mo_app->ms_draft-id_prev_app_stack } | &&
+                           |of the calling app exists but could not be restored|
+                previous = lx_prev.
+          ENDIF.
           " the caller's hop-time draft was purged by cleanup( ) while THIS
           " app stayed in use (every click refreshes this app's row, never
           " the one saved at the hop, and any cold start sweeps the old
@@ -392,6 +411,8 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
       ENDTRY.
     ENDIF.
 
+    " validated first, as in nav_app_call
+    result = nav_app_set_id( app ).
     mo_action->ms_next-o_app_leave = app.
     mo_action->ms_next-next_event  = event.
     mo_action->ms_next-keep_messages = keep_messages.
@@ -401,8 +422,6 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     IF r_data IS SUPPLIED.
       mo_action->ms_next-r_data = z2ui5_cl_ui5_util_context=>conv_copy_ref_data( r_data ).
     ENDIF.
-
-    result = nav_app_set_id( app ).
 
   ENDMETHOD.
 
@@ -634,8 +653,8 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
   METHOD z2ui5_if_client~app_state_set_active.
 
     " same field the cs_event-app_state_set_active branch of follow_up_action
-    " writes - only that path needs the single-space encoding to squeeze
-    " `false` through a string argument; a typed abap_bool does not
+    " writes - that path reads its string argument (`X` on, anything else
+    " off); a typed abap_bool needs no reading
     mo_action->ms_next-s_nav-set_app_state_active = val.
     " and remember it on the app, so main_end can re-assert it on the next
     " response (see z2ui5_cl_ui5_app_cont->mv_app_state_active)
@@ -681,9 +700,9 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
 
   METHOD z2ui5_if_client~set_session_stateful.
 
-    IF mo_action->mo_app->mv_check_sticky = val.
-      RETURN.
-    ENDIF.
+    " no early return on the container's own flag: after a hop the called
+    " app runs in a fresh container whose flag is down even in a stateful
+    " session, and its switch-off was ignored - the session stayed pinned
     mo_action->ms_next-s_stateful-active = COND #( WHEN val = abap_true THEN 1 ELSE 0 ).
     mo_action->mo_app->mv_check_sticky = val.
 

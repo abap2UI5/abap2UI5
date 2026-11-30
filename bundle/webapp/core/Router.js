@@ -32,8 +32,8 @@
 // travels under the wire value SET_NAV_ROUTING - the name the hash_* family
 // was renamed from, kept so no app's queued action had to move).
 sap.ui.define(
-  ["sap/ui/core/routing/HashChanger", "z2ui5/core/Lib"],
-  (HashChanger, Lib) => {
+  ["sap/ui/core/routing/HashChanger", "z2ui5/core/Lib", "z2ui5/core/ViewSlots"],
+  (HashChanger, Lib, ViewSlots) => {
     "use strict";
 
     const APP_ROUTE_PREFIX = "/app/";
@@ -262,7 +262,8 @@ sap.ui.define(
     }
 
     // Move along the trail to the hash the browser now stands on and answer
-    // which way that was: "back", "forward", or "" - for the echo of a
+    // which way that was, and how far: { direction, steps } - the direction
+    // "back", "forward", or "" (steps 0) - for the echo of a
     // write (no move), and for a hash that is nowhere on the trail: a
     // manual edit or a bookmark, which the browser adds as a new entry, so
     // the trail does too. The NEAREST occurrence decides, the neighbours
@@ -273,30 +274,33 @@ sap.ui.define(
       const r = ctx.router;
       const h = appHashNormalized(sHash);
       const pos = r.trailPos;
-      if (r.trail[pos] === h) return "";
+      const none = { direction: "", steps: 0 };
+      if (r.trail[pos] === h) return none;
       const prev = pos > 0 && r.trail[pos - 1] === h;
       const next = r.trail[pos + 1] === h;
       if (prev) {
         r.trailPos = pos - 1;
-        return next ? "" : "back";
+        return next ? none : { direction: "back", steps: 1 };
       }
       if (next) {
         r.trailPos = pos + 1;
-        return "forward";
+        return { direction: "forward", steps: 1 };
       }
-      // a longer jump (history.go(-2), the history menu of the button)
+      // a longer jump (history.go(-2), the history menu of the button):
+      // the browser stepped over every entry in between, so the step
+      // distance - not one - is what the history depth changed by
       const before = pos > 0 ? r.trail.lastIndexOf(h, pos - 1) : -1;
       if (before >= 0) {
         r.trailPos = before;
-        return "back";
+        return { direction: "back", steps: pos - before };
       }
       const after = r.trail.indexOf(h, pos + 1);
       if (after >= 0) {
         r.trailPos = after;
-        return "forward";
+        return { direction: "forward", steps: after - pos };
       }
       trailWrite(ctx, h, false);
-      return "";
+      return none;
     }
 
     // A hash write of sync( ) comes in two flavours: a PUSH adds a history
@@ -361,17 +365,21 @@ sap.ui.define(
       // Every change moves the trail - the echoes of our own writes too,
       // which move nothing - so the NEXT Back/Forward is read against where
       // the browser really stands, whatever this one turns out to be.
-      const direction = trailMove(ctx, sNewHash);
+      const { direction, steps } = trailMove(ctx, sNewHash);
 
       // A Back steps off a pushed entry, a Forward onto one again - so the
       // count navBack reads is the number of in-app entries BEHIND the
       // browser, not the number ever pushed. Counting pushes only made the
       // second in-app Back of a cold deep link call history.back( ) and
-      // leave the page, the exact case its fallback exists for.
+      // leave the page, the exact case its fallback exists for. A jump over
+      // several entries (the history menu of the button) moves the count by
+      // every entry it stepped over - by one, a jump two back past both
+      // pushes left one counted, and hash_back left the page instead of
+      // taking its fallback.
       if (direction === "back") {
-        state.hashPushCount = Math.max(0, state.hashPushCount - 1);
+        state.hashPushCount = Math.max(0, state.hashPushCount - steps);
       } else if (direction === "forward") {
-        state.hashPushCount += 1;
+        state.hashPushCount += steps;
       }
 
       // Routing is opt-in per app (cs_event-hash_routing); until one
@@ -433,17 +441,28 @@ sap.ui.define(
     // hash as a real route through the HashChanger (see sync) and the
     // cleanup leaves the hash alone. The value is the event name; a blank
     // (single space) unregisters, empty means "no change" - the same
-    // encoding app_state_set_active uses. View1 clears it on an app switch
-    // (a response naming another app), AppState.reset( ) on the teardown.
+    // encoding app_state_set_active uses. View1 clears it when a response
+    // replaces the app that owns MAIN (View1._replacesMainOwner - not on a
+    // response that merely names another app, such as a popup app), and
+    // AppState.resetApp (Context.resetApp) / Context.destroy drop it with
+    // the rest of the app state on a reset or teardown.
     // Applies with routing OFF only - a routed app's hash belongs to the
     // router, not to the app.
     function applyHashEvent(ctx, mOptions) {
       if (!mOptions.setHashEvent) return;
       const state = ctx.state;
-      const sEvent = String(mOptions.setHashEvent).trim();
-      state.hashEvent = sEvent || null;
-      // adopt the hash the browser stands on as the app's known value, so
-      // the first CHANGE - not the registration's own render - dispatches
+      const sEvent = String(mOptions.setHashEvent).trim() || null;
+      const bChanged = state.hashEvent !== sEvent;
+      state.hashEvent = sEvent;
+      // Adopt the hash the browser stands on as the app's known value, so
+      // the first CHANGE - not the registration's own render - dispatches.
+      // Only for a NEW registration: apps re-register on every render, and
+      // appHash already follows every write and dispatch while the listener
+      // lives. Adopting on a re-registration took a Back parked during the
+      // roundtrip (pendingAppHash) for the known value, so
+      // dispatchPendingAppHash saw "no change" and the Back was lost. A
+      // parked change is never adopted - it is still to be dispatched.
+      if (!bChanged || state.pendingAppHash != null) return;
       state.appHash = appHashNormalized(getRawHash());
     }
 
@@ -461,7 +480,14 @@ sap.ui.define(
       // parked either - the overlay's Retry / Restart decide what comes next
       if (state.terminated) return;
       const appHash = appHashNormalized(sNewHash);
-      if (appHash === state.appHash) return;
+      // Back where the app already is: whatever was parked meanwhile has
+      // been undone (Back then Forward during a roundtrip) - kept, it
+      // fired a spurious event at the roundtrip's end and then made the
+      // app's known value disagree with the next real change.
+      if (appHash === state.appHash) {
+        state.pendingAppHash = null;
+        return;
+      }
       const controller = state.oController;
       if (!Lib.isControllerAlive(controller)) return;
       // A roundtrip in flight: View1.eB drops an ordinary event on its busy
@@ -471,7 +497,16 @@ sap.ui.define(
       // enough). Park it instead; the roundtrip's end delivers it through
       // dispatchPendingAppHash. Only the LAST change matters: a browser
       // that went Back twice meanwhile lands on the second.
-      if (state.isBusy) {
+      //
+      // Parked the same way while the app that answered last is not the one
+      // on MAIN - a popup app the listener's app called (nav_app_call to an
+      // app that opens only a dialog): the request names no app, so the
+      // event ran in the popup app's draft, which ignored it, and appHash
+      // moved on - the caller never learnt of the change. Parked, it goes
+      // out at the end of the response the caller answers with again
+      // (View1._processAfterRendering, dispatchPendingAppHash re-parks it
+      // for as long as the popup app answers).
+      if (state.isBusy || ViewSlots.foreignApp(ctx, "MAIN")) {
         state.pendingAppHash = sNewHash;
         return;
       }
@@ -481,13 +516,15 @@ sap.ui.define(
     }
 
     // The write side of the parking above: called once a roundtrip has
-    // landed (View1._processAfterRendering, after isBusy went false).
+    // landed (View1._processAfterRendering, after isBusy went false). It
+    // delivers the hash the browser stands on NOW, not the parked string:
+    // a change that was undone meanwhile is not replayed - the parked value
+    // only says that something changed.
     function dispatchPendingAppHash(ctx) {
       const state = ctx.state;
-      const pending = state.pendingAppHash;
-      if (pending == null) return;
+      if (state.pendingAppHash == null) return;
       state.pendingAppHash = null;
-      dispatchAppHashChange(ctx, pending);
+      dispatchAppHashChange(ctx, getRawHash());
     }
 
     // ------------------------------------------------------------------
