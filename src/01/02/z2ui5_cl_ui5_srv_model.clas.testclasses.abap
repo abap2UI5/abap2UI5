@@ -199,6 +199,8 @@ CLASS ltcl_app_edge DEFINITION FINAL
     DATA mt_hash    TYPE ty_t_wide_hash.
     " bound with a filter - the omit_initial road
     DATA ms_omit    TYPE ty_s_wide.
+    " write-protected from outside the class - the framework must not write
+    DATA mv_ro      TYPE string READ-ONLY.
 ENDCLASS.
 
 
@@ -1994,8 +1996,9 @@ CLASS ltcl_04_model_in DEFINITION INHERITING FROM ltcl_00_base FINAL
     METHODS delta_typed_cells        FOR TESTING RAISING cx_static_check.
     " what the trace of a refused cell says
     METHODS delta_trace              FOR TESTING RAISING cx_static_check.
-    " a table kind that takes no row delta
-    METHODS delta_sorted_refused     FOR TESTING RAISING cx_static_check.
+    " a sorted table takes its row delta through a standard copy; a key
+    " made a duplicate is refused and traced
+    METHODS delta_sorted_applied     FOR TESTING RAISING cx_static_check.
     " a row index past the table's end, top level and nested
     METHODS delta_row_past_end       FOR TESTING RAISING cx_static_check.
     " a structure cell is written as a whole value - a replace, not a merge
@@ -2047,6 +2050,8 @@ CLASS ltcl_04_model_in DEFINITION INHERITING FROM ltcl_00_base FINAL
     " the same for the rows of a hashed table (sy-tabix is 0 in its LOOP)
     " and for a value bound with omit_initial (the filtered road)
     METHODS wide_numbers_hash_omit   FOR TESTING RAISING cx_static_check.
+    " a READ-ONLY attribute takes no value from the browser: traced, kept
+    METHODS read_only_traced         FOR TESTING RAISING cx_static_check.
     " a numeric text takes digits only, and no more than it has places
     METHODS delta_numc_refused       FOR TESTING RAISING cx_static_check.
 
@@ -2697,30 +2702,38 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD delta_sorted_refused.
+  METHOD delta_sorted_applied.
 
     DATA(lo_app) = typed_app( ).
     INSERT VALUE #( name = `Monitor` price = '299.00' ) INTO TABLE lo_app->mt_sorted.
     DATA(lo_model) = typed_model( lo_app ).
 
-    " a sorted table takes no row delta - every cell of it is traced, the
-    " table untouched (decided by RTTI: the ASSIGN to a standard-table field
+    " a key and a non-key cell of the one row: written, the table re-sorted
+    " by the new key (decided by RTTI: the ASSIGN to a standard-table field
     " symbol is a runtime error on a system)
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"PRICE":"1250.00","NAME":"Screen"}}}` )
                                                 iv_name      = `MT_SORTED` ).
-    cl_abap_unit_assert=>assert_equals( exp = CONV decfloat34( '299.00' )
+    cl_abap_unit_assert=>assert_equals( exp = CONV decfloat34( '1250.00' )
                                         act = CONV decfloat34( lo_app->mt_sorted[ 1 ]-price ) ).
-    cl_abap_unit_assert=>assert_equals( exp = 2
-                                        act = lines( lo_model->mt_skipped ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `MT_SORTED`
-                                        act = lo_model->mt_skipped[ 1 ]-name ).
-    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lo_model->mt_skipped[ field = `PRICE` value = `1250.00` ] ) ) ). "#EC CI_SORTSEQ
+    cl_abap_unit_assert=>assert_equals( exp = `Screen`
+                                        act = lo_app->mt_sorted[ 1 ]-name ).
+    cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
-    " the same for the fixture's sorted table, through the model path
+    " the fixture's sorted table, through the model path: a cell of the
+    " first row in the order the model wrote it
     bind( REF #( mo_app->mt_sorted ) ).
     NEW z2ui5_cl_ui5_srv_model_in( mo_model )->main_json_to_attri( delta( `{"MT_SORTED":{"__delta":{"0":{"COL2":1}}}}` ) ).
-    cl_abap_unit_assert=>assert_equals( exp                                  = 9
-                                                                         act = mo_app->mt_sorted[ 1 ]-col2 ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = mo_app->mt_sorted[ 1 ]-col2 ).
+    cl_abap_unit_assert=>assert_initial( mo_model->mt_skipped ).
+
+    " the key of the first row made the second row's: refused, traced, the
+    " table as it was
+    NEW z2ui5_cl_ui5_srv_model_in( mo_model )->main_json_to_attri( delta( `{"MT_SORTED":{"__delta":{"0":{"COL1":"y"}}}}` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( mo_app->mt_sorted ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `x`
+                                        act = mo_app->mt_sorted[ 1 ]-col1 ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( mo_model->mt_skipped ) ).
 
@@ -2896,10 +2909,10 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     " written
     cl_abap_unit_assert=>assert_equals( exp = CONV decfloat34( '300' )
                                         act = CONV decfloat34( lo_app->mt_tab[ 3 ]-price ) ).
-    " the nested standard table took its cell, the nested sorted one did not
+    " the nested standard table took its cell, the nested sorted one too
     cl_abap_unit_assert=>assert_equals( exp = 9
                                         act = lo_app->mt_tab[ 4 ]-t_pos[ 1 ]-qty ).
-    cl_abap_unit_assert=>assert_equals( exp = 1
+    cl_abap_unit_assert=>assert_equals( exp = 5
                                         act = lo_app->mt_tab[ 5 ]-t_sorted[ 1 ]-qty ).
     " a cell the delta did not name is untouched, and no row came or went
     cl_abap_unit_assert=>assert_equals( exp = 2
@@ -2907,18 +2920,13 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 6
                                         act = lines( lo_app->mt_tab ) ).
 
-    " exactly the two refusals are traced, each naming its cell
-    cl_abap_unit_assert=>assert_equals( exp = 2
+    " exactly the one refusal is traced, naming its cell
+    cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( lo_model->mt_skipped ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lo_model->mt_skipped[ name  = `MT_TAB`
                                                                                  row   = 3
                                                                                  field = `PRICE`
                                                                                  value = `1,250.00` ] ) ) ). "#EC CI_SORTSEQ
-    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lo_model->mt_skipped[ name       = `MT_TAB-T_SORTED`
-                                                                                 row        = 1
-                                                                                 row_parent = 5
-                                                                                 field      = `QTY`
-                                                                                 value      = `5` ] ) ) ). "#EC CI_SORTSEQ
 
   ENDMETHOD.
 
@@ -3535,6 +3543,27 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
                                         act = |{ lo_app->ms_wide-changed_at }| ).
     cl_abap_unit_assert=>assert_equals( exp = `20240115123045.1234567`
                                         act = |{ lo_app->ms_flat-changed_at }| ).
+
+  ENDMETHOD.
+
+  METHOD read_only_traced.
+
+    DATA(lo_app) = NEW ltcl_app_edge( ).
+    DATA(lo_model) = edge_model( lo_app ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->mv_ro )
+               iv_name  = `/MV_RO` ).
+
+    cl_abap_unit_assert=>assert_false( lo_model->check_attri_read_only( `MV_BIG` ) ).
+    " the transpiled runtime's RTTI leaves is_read_only empty (and does not
+    " protect the attribute either) - the rest is what a system checks
+    IF lo_model->check_attri_read_only( `MV_RO` ) = abap_false.
+      RETURN.
+    ENDIF.
+
+    NEW z2ui5_cl_ui5_srv_model_in( lo_model )->main_json_to_attri( delta( `{"MV_RO":"typed"}` ) ).
+    cl_abap_unit_assert=>assert_initial( lo_app->mv_ro ).
+    cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lo_model->mt_skipped[ name = `MV_RO` ] ) ) ). "#EC CI_SORTSEQ
 
   ENDMETHOD.
 

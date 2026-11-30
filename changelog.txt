@@ -11,6 +11,9 @@ Legend
 
 unreleased
 ----------
+! A bound SORTED or HASHED table takes its row deltas: they go into a standard copy in the table's order and back into the table - every cell was refused and traced before; a key edited into a duplicate is still refused and traced, the table kept
+! message_box_display( ) with the default type `information` is MessageBox.information( ) - with its icon and UI5's translated title, like a box built from an information message; it was a plain show( ) titled "Information"
+* A READ-ONLY attribute of an app is no longer written from the browser (that was a runtime error no CATCH stops): the edit is traced in t_model_skipped; a READ-ONLY data reference raises APP_SERIALIZATION_ERROR at the draft save instead of the same runtime error
 * window_bind_tab( ) and a later _bind( omit_initial / json ) of the same table in one render is refused like the other order - the window silently became a plain list; BIND_ELEMENT takes the ${/MT_TAB} spelling (the handler did not parse)
 * set_session_stateful( abap_false ) from a called app takes effect - it was ignored, the session stayed pinned; a sticky caller restored by a leave keeps its flag only while the session stays stateful (its next click was a 410)
 * nav_app_leave( ) to a caller draft that exists but does not restore raises APP_STATE_RESTORE_ERROR with the cause instead of "Previous app state expired"; nav_app_call / nav_app_leave with an unbound target no longer overwrite an earlier valid hop

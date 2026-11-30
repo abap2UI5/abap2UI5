@@ -754,10 +754,9 @@ INTERFACE z2ui5_if_client
   "!
   "! @parameter text | what to show - a text, or any of the shapes above.
   "! @parameter type | the kind of box, which decides icon and default title:
-  "!                  `information` (the default - a plain box titled
-  "!                  Information, without an icon; pass `icon` for one),
-  "!                  `warning`, `error`, `success`, `confirm`, `alert` or
-  "!                  `show`. Messages in
+  "!                  `information` (the default), `warning`, `error`,
+  "!                  `success`, `confirm`, `alert` or `show` (a plain box
+  "!                  without an icon). Messages in
   "!                  `text` bring their own type and this one is not read;
   "!                  with nothing to show at all, `error` is the one type
   "!                  that still opens a box (see above).

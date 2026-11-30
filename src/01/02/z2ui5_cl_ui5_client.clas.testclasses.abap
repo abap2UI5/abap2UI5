@@ -324,7 +324,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
     li_client->message_box_display( `Hello World` ).
 
     cl_abap_unit_assert=>assert_equals(
-        exp = `["MESSAGE_BOX","show","Hello World",{"title":"Information"}]`
+        exp = `["MESSAGE_BOX","information","Hello World"]`
         act = mo_action->ms_next-s_action-t_custom[ 1 ]-o_json->stringify( ) ).
 
   ENDMETHOD.
@@ -362,9 +362,8 @@ CLASS ltcl_test_client IMPLEMENTATION.
     li_client->message_box_display( lt_row ).
 
     cl_abap_unit_assert=>assert_equals(
-        exp = `["MESSAGE_BOX","show","Table with 1 entry",` &&
-              `{"details":"<ol><li><ul><li><strong>CARRID</strong>: LH</li></ul></li></ol>",` &&
-              `"title":"Information"}]`
+        exp = `["MESSAGE_BOX","information","Table with 1 entry",` &&
+              `{"details":"<ol><li><ul><li><strong>CARRID</strong>: LH</li></ul></li></ol>"}]`
         act = mo_action->ms_next-s_action-t_custom[ 1 ]-o_json->stringify( ) ).
 
   ENDMETHOD.

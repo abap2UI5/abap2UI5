@@ -105,8 +105,8 @@ CLASS z2ui5_cl_ui5_srv_message IMPLEMENTATION.
 
       " MessageBox display methods are lowercase (show, error, warning, ...)
       " and the type arrives however an app spelled it, so it is lowercased
-      " right here - `Information` gets the same show-mapping and default
-      " title as `information` (box_format_msg lower-cases its own)
+      " right here - `Information` is `information` (box_format_msg
+      " lower-cases its own)
       DATA(lv_type) = to_lower( type ).
 
       IF result-skip = abap_true.
@@ -123,15 +123,12 @@ CLASS z2ui5_cl_ui5_srv_message IMPLEMENTATION.
         result = VALUE #( text = cs_text-failed ).
       ENDIF.
 
+      " `information` is MessageBox.information( ) - its icon and its own
+      " (translated) title, like a box built from an information message.
+      " Until 2026-11 it was a plain show( ) titled Information: no icon,
+      " while the doc of message_box_display promised the type decides it
       result-type  = lv_type.
       result-title = title.
-
-      IF result-type = `information`.
-        result-type = `show`.
-        IF result-title IS INITIAL.
-          result-title = `Information`.
-        ENDIF.
-      ENDIF.
     ENDIF.
 
     " the details the app passed fill the slot the resolver left empty -
