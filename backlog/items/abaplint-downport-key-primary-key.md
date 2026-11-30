@@ -3,10 +3,11 @@ target: abaplint
 title: 'The 702 downport of itab[ KEY primary_key COMPONENTS ... ] writes a READ TABLE that does not compile'
 summary: 'a table expression naming the primary key explicitly is lowered to READ TABLE ... WITH KEY KEY primary_key ... (2.120.120) or READ TABLE ... COMPONENTS ... (main after 2.120.122) - neither compiles on 7.02'
 priority: medium
-state: filed
+state: done
 filed: https://github.com/abaplint/abaplint/pull/4822
+done: 2026-11-29
 first_seen: 2026-11-25
-checked_upstream: 2026-11-27
+checked_upstream: 2026-11-30
 upstream: abaplint/abaplint
 evidence:
   - 'abap-util and abap2UI5, 2026-11-25, while READ TABLE ... WITH TABLE KEY was rewritten to table expressions: itab[ KEY primary_key COMPONENTS name = x ] came out of the downport as READ TABLE itab WITH KEY KEY primary_key name = x ..., which the 702 lint reports'

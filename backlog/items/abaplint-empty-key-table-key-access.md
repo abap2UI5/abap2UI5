@@ -3,10 +3,11 @@ target: abaplint
 title: 'Report READ / DELETE / MODIFY TABLE itab FROM wa on a table WITH EMPTY KEY'
 summary: 'DELETE TABLE lt FROM ls. on a table WITH EMPTY KEY removes the first row each time, since there is no key to compare - found at runtime, nothing reports it; sort_empty_key covers SORT and DELETE ADJACENT DUPLICATES only'
 priority: medium
-state: filed
+state: done
 filed: https://github.com/abaplint/abaplint/pull/4817
+done: 2026-11-29
 first_seen: 2026-11-27
-checked_upstream: 2026-11-27
+checked_upstream: 2026-11-30
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5-addons/popups 7746a51, 2026-11, the data element search popup: "DELETE TABLE ... FROM on a table WITH EMPTY KEY, which removes the first line each time - only odd languages survived"; found at runtime with CI green (the commit is a squash, the shape below is rebuilt from its text and the comment in the source)'

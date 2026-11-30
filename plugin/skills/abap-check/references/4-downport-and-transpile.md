@@ -97,9 +97,13 @@ break one of those four.
   `^z2ui5(.*)$` → `<namespace>$1`. The placeholder the PR gate renames to,
   `znamespace`, is the **worst case the workflow allows** — 10 characters, five
   more than `z2ui5` — so an object name of 27 characters becomes 32 and ABAP's
-  30-character limit refuses it. abaplint stops the whole rename with a bare
-  `Error: Name not allowed` and no file name, so the message does not say which
-  object it choked on; the line above it in the output does.
+  30-character limit refuses it. abaplint up to 2.120.126 stops the whole
+  rename with a bare `Error: Name not allowed` and no file name, so the message
+  does not say which object it choked on; the line above it in the output does.
+  From abaplint/abaplint#4810 on (merged 2026-11-29, after 2.120.126) it
+  checks every new name before renaming anything and lists each one that is
+  too long, with type, old and new name and the limit; there is still no
+  option to shorten one (backlog item abaplint-rename-name-over-30).
   **Every object name in `src/` must be 25 characters or less.** The rule is
   written down in `.github/abaplint/rename.jsonc`'s own header — and it is worth
   reading that file before adding an object, because the only place the budget
@@ -473,10 +477,26 @@ break one of those four.
   COMPONENTS ... ]` comes out as `READ TABLE ... WITH KEY KEY primary_key
   ...`, which does not compile - name the components without the key name
   (they cover the unique key, the read is the same) or keep `READ TABLE ...
-  WITH TABLE KEY`. Reproduced with abaplint 2.120.120. (1) is fixed upstream
-  by abaplint/abaplint#4820 (merged 2026-11-27, `line_index( )` is 0 when the
-  row is not found); (2) is backlog item `abaplint-downport-key-primary-key`,
-  filed as abaplint/abaplint#4822 - the downport's own lint catches it.
+  WITH TABLE KEY` on a release without the fix. Reproduced with abaplint
+  2.120.120. (1) is fixed upstream by abaplint/abaplint#4820 (merged
+  2026-11-27, `line_index( )` is 0 when the row is not found); (2) by
+  abaplint/abaplint#4822 (merged 2026-11-29, after 2.120.126): `KEY
+  primary_key` becomes the free key `WITH KEY k = 1`, `KEY sec COMPONENTS`
+  becomes `WITH KEY sec COMPONENTS`, and `KEY sec INDEX 1` keeps its key as
+  `INDEX 1 USING KEY sec` - until the pin takes it, the downport's own lint
+  catches the broken form.
+
+- **A text literal row of `VALUE` downported to `INSERT '<literal>' INTO
+  TABLE`** (found 2026-11-26). `lt_src = VALUE #( ( '<h2>Menu</h2>' ) )` for
+  a table of `c LENGTH 255` came out as `INSERT '<h2>Menu</h2>' INTO TABLE
+  temp2.` up to 2.120.125, and the v702 `check_syntax` refuses it on purpose
+  ("Types not compatible": an insert through the table key does not convert
+  the literal, `VALUE` does). Fixed in 2.120.126 (abaplint/abaplint#4816):
+  the literal is assigned to the row work area, which is inserted.
+  abap2UI5-addons/abap-cloud-gui still exempts its two generated samples
+  `z2ui5_cl_cgui_r2c_25` / `_40` from its 7.02 gate (`noIssues` in
+  `.github/abaplint/abap_702.jsonc`, since `fbed492`) - it can go once its
+  lock is on 2.120.126 or later (2.120.125 on 2026-11-30).
 
 - **Two the split of `z2ui5_cl_ui5_srv_model` ran into (2026-11-28)**, when its
   out, in and draft parts moved into classes of their own. (1) **A dynamic

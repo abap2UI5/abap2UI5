@@ -690,7 +690,10 @@ typed rules skip it, which hid the second shape on the first try).
   table-maintenance's `z2ui5_cl_tm_pop` - *"The type "N(6)" of "DFIES->LENG"
   is not compatible with the type "STRING" of "V""*, three times (`3751aca`).
   Pass a string: `v = |{ CONV i( dfies->leng ) }|` (the `CONV i` also drops
-  the leading zeros of the NUMC).
+  the leading zeros of the NUMC). `check_syntax` reports both shapes from
+  abaplint/abaplint#4793 on (merged 2026-11-30, after 2.120.126): a data
+  object passed to a by-reference IMPORTING parameter of a complete,
+  incompatible elementary type.
 - **Literals joined with `&` are one literal, and a literal holds 255
   characters.** A `CONSTANTS c_view TYPE string VALUE` of eleven short
   backquoted parts joined with `&` in the test classes of
@@ -823,7 +826,7 @@ called on the wrong system.
 decide. The rest is **open** by construction: SLIN and ATC run in a system,
 and no gate outside one can stand in for them.
 
-**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-get-reference-obsolete, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-literal-exceeds-target, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-abapdoc-empty-documentation, abaplint-abapdoc-html-tag-namespaced, abaplint-modify-key-only-table, abaplint-conv-generic-formal-fixed-type, abaplint-replacement-object-tables, abaplint-select-from-itab-key
+**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-literal-exceeds-target, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-abapdoc-empty-documentation, abaplint-abapdoc-html-tag-namespaced, abaplint-modify-key-only-table, abaplint-conv-generic-formal-fixed-type, abaplint-replacement-object-tables, abaplint-select-from-itab-key
 
 ### The warnings of the same pull (2026-11-30)
 
@@ -1084,7 +1087,13 @@ and points here, so a new trap is added here and nowhere else.
   nothing. No script here could decide it: the key is in the table's type,
   which can be a returning parameter typed in another class. Gated by
   abaplint — `sort_empty_key` (abaplint/abaplint#4419), on in
-  `abaplint.jsonc` since the 2.120.75 pin.
+  `abaplint.jsonc` since the 2.120.75 pin. **The same empty key, a worse
+  result:** `DELETE TABLE lt FROM ls.` on a table `WITH EMPTY KEY` removes
+  the first row each time (`READ TABLE … FROM` reads it, `MODIFY TABLE …
+  FROM` changes it) - there is no key to compare. Found at runtime with CI
+  green in `abap2UI5-addons/popups` `7746a51` (2026-11). `sort_empty_key`
+  reports the three from abaplint/abaplint#4817 on (option
+  `tableKeyAccess`, on by default; merged 2026-11-29, after 2.120.126).
 - **`DATA( )` from a generic parameter** (`DATA(lv) = val` with
   `val TYPE clike`) is "the fixed type STRING is used for the generic type
   CLIKE": the inline declaration has to pick a type, and SLIN objects to the
@@ -1101,9 +1110,12 @@ and points here, so a new trap is added here and nowhere else.
   let the original exception travel on, use `CLEANUP` instead of
   catch-and-re-raise; it runs on the way to the outer handler and touches
   nothing (`z2ui5_cl_ui5_http_handler=>_http_post`, found by a user's system
-  2026-09-02). Not gated: whether the re-raise leaves the method depends on the
-  enclosing TRY blocks, and the same statement inside an outer `CATCH cx_root`
-  is fine (`z2ui5_cl_ui5_srv_model_in=>main_json_to_attri`).
+  2026-09-02). Not gated here yet: whether the re-raise leaves the method
+  depends on the enclosing TRY blocks, and the same statement inside an outer
+  `CATCH cx_root` is fine (`z2ui5_cl_ui5_srv_model_in=>main_json_to_attri`).
+  abaplint's `uncaught_exception` takes the static type of the variable in
+  `RAISE EXCEPTION <variable>` from abaplint/abaplint#4824 (merged after
+  2.120.126); other sources (`me->mx`, a method call) it does not follow.
 
 - **`SELECT` without a `WHERE` clause** wants `"#EC CI_NOWHERE`
   (`z2ui5_cl_ui5_srv_draft=>count_entries_total`, `43515c97`). Whether the
@@ -1250,9 +1262,14 @@ and points here, so a new trap is added here and nowhere else.
   across `src`.
 
 - **`GET REFERENCE OF … INTO x` is the old spelling; write `x = REF #( … )`.**
-  Same pull request, same reason — it is not released for ABAP Cloud, and
-  nothing on this side reports it: `check:cloud` and the transpiled unit run
-  are both green with it in place.
+  Same pull request, same reason — it is deprecated in ABAP for Cloud
+  Development (a syntax warning, it activates), and `check:cloud` and the
+  transpiled unit run were both green with it in place. abaplint reports it
+  from abaplint/abaplint#4827 on (merged 2026-11-30, after 2.120.126):
+  `obsolete_statement`, option `getReference`, under `syntax.version` Cloud
+  only and without a quick fix. `check:cloud` here does not run
+  `obsolete_statement`; the statements left in `src/` are in the vendored
+  mirrors (`src/00/01`) and the frozen package (`src/99`).
 
   The three in `z2ui5_cl_ui5_srv_model` (the alias re-wiring on the load,
   `attri_get_val_ref`) were rewritten in 2026-09 - and two of them came
@@ -1499,9 +1516,13 @@ break one of those four.
   `^z2ui5(.*)$` → `<namespace>$1`. The placeholder the PR gate renames to,
   `znamespace`, is the **worst case the workflow allows** — 10 characters, five
   more than `z2ui5` — so an object name of 27 characters becomes 32 and ABAP's
-  30-character limit refuses it. abaplint stops the whole rename with a bare
-  `Error: Name not allowed` and no file name, so the message does not say which
-  object it choked on; the line above it in the output does.
+  30-character limit refuses it. abaplint up to 2.120.126 stops the whole
+  rename with a bare `Error: Name not allowed` and no file name, so the message
+  does not say which object it choked on; the line above it in the output does.
+  From abaplint/abaplint#4810 on (merged 2026-11-29, after 2.120.126) it
+  checks every new name before renaming anything and lists each one that is
+  too long, with type, old and new name and the limit; there is still no
+  option to shorten one (backlog item abaplint-rename-name-over-30).
   **Every object name in `src/` must be 25 characters or less.** The rule is
   written down in `.github/abaplint/rename.jsonc`'s own header — and it is worth
   reading that file before adding an object, because the only place the budget
@@ -1875,10 +1896,26 @@ break one of those four.
   COMPONENTS ... ]` comes out as `READ TABLE ... WITH KEY KEY primary_key
   ...`, which does not compile - name the components without the key name
   (they cover the unique key, the read is the same) or keep `READ TABLE ...
-  WITH TABLE KEY`. Reproduced with abaplint 2.120.120. (1) is fixed upstream
-  by abaplint/abaplint#4820 (merged 2026-11-27, `line_index( )` is 0 when the
-  row is not found); (2) is backlog item `abaplint-downport-key-primary-key`,
-  filed as abaplint/abaplint#4822 - the downport's own lint catches it.
+  WITH TABLE KEY` on a release without the fix. Reproduced with abaplint
+  2.120.120. (1) is fixed upstream by abaplint/abaplint#4820 (merged
+  2026-11-27, `line_index( )` is 0 when the row is not found); (2) by
+  abaplint/abaplint#4822 (merged 2026-11-29, after 2.120.126): `KEY
+  primary_key` becomes the free key `WITH KEY k = 1`, `KEY sec COMPONENTS`
+  becomes `WITH KEY sec COMPONENTS`, and `KEY sec INDEX 1` keeps its key as
+  `INDEX 1 USING KEY sec` - until the pin takes it, the downport's own lint
+  catches the broken form.
+
+- **A text literal row of `VALUE` downported to `INSERT '<literal>' INTO
+  TABLE`** (found 2026-11-26). `lt_src = VALUE #( ( '<h2>Menu</h2>' ) )` for
+  a table of `c LENGTH 255` came out as `INSERT '<h2>Menu</h2>' INTO TABLE
+  temp2.` up to 2.120.125, and the v702 `check_syntax` refuses it on purpose
+  ("Types not compatible": an insert through the table key does not convert
+  the literal, `VALUE` does). Fixed in 2.120.126 (abaplint/abaplint#4816):
+  the literal is assigned to the row work area, which is inserted.
+  abap2UI5-addons/abap-cloud-gui still exempts its two generated samples
+  `z2ui5_cl_cgui_r2c_25` / `_40` from its 7.02 gate (`noIssues` in
+  `.github/abaplint/abap_702.jsonc`, since `fbed492`) - it can go once its
+  lock is on 2.120.126 or later (2.120.125 on 2026-11-30).
 
 - **Two the split of `z2ui5_cl_ui5_srv_model` ran into (2026-11-28)**, when its
   out, in and draft parts moved into classes of their own. (1) **A dynamic
@@ -2361,7 +2398,7 @@ fix.
   ASSERT in a test class are gated by abaplint's `unit_test_assertions` from
   2.120.109 (abaplint/abaplint#4583).
 
-**Backlog:** abaplint · abaplint-stale-sy-fields, abaplint-loop-target-misuse, abaplint-char-numeric-comparison, abaplint-literal-exceeds-target, abaplint-timestampl-to-timestamp, abaplint-string-offset-unguarded, abaplint-possibly-unbound-reference, abaplint-value-duplicate-unique-key, abaplint-caught-never-raised, abaplint-reraise-cx-root-undeclared, abaplint-catch-handling, abaplint-unused-returning-value, abaplint-duplicate-code, abaplint-variable-scope, abaplint-sql-without-where, abaplint-inner-join-text-table, abaplint-fae-duplicate-rows, abaplint-commit-in-select-loop, abaplint-wildcard-mismatch, abaplint-call-parameter-type-conflict, abaplint-control-level-restricted-loop, abaplint-rap-forbidden-statement, abaplint-unit-test-assertions, abaplint-unit-test-side-effects, abaplint-assert-in-production, abaplint-truncating-char-assignment
+**Backlog:** abaplint · abaplint-stale-sy-fields, abaplint-loop-target-misuse, abaplint-char-numeric-comparison, abaplint-literal-exceeds-target, abaplint-timestampl-to-timestamp, abaplint-string-offset-unguarded, abaplint-possibly-unbound-reference, abaplint-value-duplicate-unique-key, abaplint-caught-never-raised, abaplint-catch-handling, abaplint-unused-returning-value, abaplint-duplicate-code, abaplint-variable-scope, abaplint-sql-without-where, abaplint-inner-join-text-table, abaplint-fae-duplicate-rows, abaplint-commit-in-select-loop, abaplint-wildcard-mismatch, abaplint-call-parameter-type-conflict, abaplint-control-level-restricted-loop, abaplint-rap-forbidden-statement, abaplint-unit-test-assertions, abaplint-unit-test-side-effects, abaplint-assert-in-production, abaplint-truncating-char-assignment
 
 ### Activation — the system refuses these, `check_syntax` does not yet
 
@@ -2380,10 +2417,13 @@ component with `=` joined by AND (#4549); and `RAISE EXCEPTION` or `THROW` in a 
 function module that declares classic `EXCEPTIONS` - even for a CX_NO_CHECK
 ("Old exceptions and class-based exceptions cannot be used at the same
 time", #4547, in 2.120.121); raise it in a method of its own, from which it
-passes through. Still open:
+passes through. A data object passed to a by-reference IMPORTING parameter of
+an incompatible complete type is reported by `check_syntax` from #4793, and
+GET REFERENCE under the Cloud language version by `obsolete_statement`
+(option `getReference`) from #4827 - both merged 2026-11-30, after 2.120.126.
+Still open:
 
-- An SAP API or addition the configured release does not have; GET REFERENCE
-  under the Cloud language version.
+- An SAP API or addition the configured release does not have.
 
 **Backlog:** abaplint · abaplint-release-api-availability
 

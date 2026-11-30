@@ -10,17 +10,5 @@
     "repos": [
       "abap2UI5"
     ]
-  },
-  "abaplint-get-reference-obsolete": {
-    "describe": "GET REFERENCE OF, with the REF constructor as the negative",
-    "ran": "2026-09-19",
-    "checkouts": [
-      "abap2UI5"
-    ],
-    "sites": 25,
-    "negatives": 118,
-    "repos": [
-      "abap2UI5"
-    ]
   }
 }

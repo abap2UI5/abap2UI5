@@ -3,9 +3,11 @@ target: abaplint
 title: 'obsolete_statement: report the deprecated GET REFERENCE under the Cloud language version'
 summary: 'GET REFERENCE OF ... INTO is deprecated in ABAP for Cloud Development (a syntax warning, it activates) and has the released equivalent REF #( ) - abaplint under syntax.version Cloud says nothing; a parser error would be wrong, a warning-level option of obsolete_statement fits'
 priority: low
-state: filed
+state: done
 filed: https://github.com/abaplint/abaplint/pull/4827
+done: 2026-11-30
 first_seen: 2026-09-19
+checked_upstream: 2026-11-30
 upstream: abaplint/abaplint
 evidence:
   - abap2UI5, 2026-08/09 — the cloud-readiness pass that turned bare Open SQL literals into host expressions (#2657) also had to find every `GET REFERENCE OF` by hand: `npm run check:cloud` (abaplint with the Cloud language version) and the transpiled unit run were both green with the three in `z2ui5_cl_ui5_srv_model` in place; abap-check §3 carries the case
@@ -13,7 +15,6 @@ evidence:
   - measured 2026-09-19 on abaplint 2.120.52, `syntax.version` Cloud, `check_syntax` on: `GET REFERENCE OF lv INTO lr` in an isolated class produces no finding. The grammar has the statement as `verNotLang(LanguageVersion.KeyUser)` — excluded for KeyUser only, not for Cloud
   - 'filed 2026-11-27 as abaplint/abaplint#4825 (the statement excluded for Cloud in the grammar, a parser error) and closed the same day: the SAP cheat sheet for ABAP for Cloud Development (SAP-samples/abap-cheat-sheets, 19_ABAP_for_Cloud_Development.md) marks MOVE and DESCRIBE TABLE as "Invalid statement" and GET REFERENCE OF as "Deprecated statement" - it activates with a warning. What is left: a finding of warning level under Cloud only, e.g. an option of obsolete_statement'
   - 'filed 2026-11-27 as abaplint/abaplint#4827 (syntax 3/4, in place of #4825): option getReference of obsolete_statement, reported only with language version Cloud, no quick fix'
-checked_upstream: 2026-11-27
 ---
 
 # Report `GET REFERENCE OF … INTO` under the Cloud language version

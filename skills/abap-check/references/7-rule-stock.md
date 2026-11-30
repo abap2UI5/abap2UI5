@@ -75,7 +75,7 @@ fix.
   ASSERT in a test class are gated by abaplint's `unit_test_assertions` from
   2.120.109 (abaplint/abaplint#4583).
 
-**Backlog:** abaplint · abaplint-stale-sy-fields, abaplint-loop-target-misuse, abaplint-char-numeric-comparison, abaplint-literal-exceeds-target, abaplint-timestampl-to-timestamp, abaplint-string-offset-unguarded, abaplint-possibly-unbound-reference, abaplint-value-duplicate-unique-key, abaplint-caught-never-raised, abaplint-reraise-cx-root-undeclared, abaplint-catch-handling, abaplint-unused-returning-value, abaplint-duplicate-code, abaplint-variable-scope, abaplint-sql-without-where, abaplint-inner-join-text-table, abaplint-fae-duplicate-rows, abaplint-commit-in-select-loop, abaplint-wildcard-mismatch, abaplint-call-parameter-type-conflict, abaplint-control-level-restricted-loop, abaplint-rap-forbidden-statement, abaplint-unit-test-assertions, abaplint-unit-test-side-effects, abaplint-assert-in-production, abaplint-truncating-char-assignment
+**Backlog:** abaplint · abaplint-stale-sy-fields, abaplint-loop-target-misuse, abaplint-char-numeric-comparison, abaplint-literal-exceeds-target, abaplint-timestampl-to-timestamp, abaplint-string-offset-unguarded, abaplint-possibly-unbound-reference, abaplint-value-duplicate-unique-key, abaplint-caught-never-raised, abaplint-catch-handling, abaplint-unused-returning-value, abaplint-duplicate-code, abaplint-variable-scope, abaplint-sql-without-where, abaplint-inner-join-text-table, abaplint-fae-duplicate-rows, abaplint-commit-in-select-loop, abaplint-wildcard-mismatch, abaplint-call-parameter-type-conflict, abaplint-control-level-restricted-loop, abaplint-rap-forbidden-statement, abaplint-unit-test-assertions, abaplint-unit-test-side-effects, abaplint-assert-in-production, abaplint-truncating-char-assignment
 
 ### Activation — the system refuses these, `check_syntax` does not yet
 
@@ -94,10 +94,13 @@ component with `=` joined by AND (#4549); and `RAISE EXCEPTION` or `THROW` in a 
 function module that declares classic `EXCEPTIONS` - even for a CX_NO_CHECK
 ("Old exceptions and class-based exceptions cannot be used at the same
 time", #4547, in 2.120.121); raise it in a method of its own, from which it
-passes through. Still open:
+passes through. A data object passed to a by-reference IMPORTING parameter of
+an incompatible complete type is reported by `check_syntax` from #4793, and
+GET REFERENCE under the Cloud language version by `obsolete_statement`
+(option `getReference`) from #4827 - both merged 2026-11-30, after 2.120.126.
+Still open:
 
-- An SAP API or addition the configured release does not have; GET REFERENCE
-  under the Cloud language version.
+- An SAP API or addition the configured release does not have.
 
 **Backlog:** abaplint · abaplint-release-api-availability
 

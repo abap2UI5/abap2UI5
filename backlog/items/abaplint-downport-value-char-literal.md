@@ -3,10 +3,11 @@ target: abaplint
 title: 'The 702 downport of VALUE #( ( ''lit'' ) ) writes INSERT ''lit'' INTO TABLE, which does not convert the literal'
 summary: 'the 7.02 downport turns VALUE #( ( ''literal'' ) ) for a table of c LENGTH n (or of string) into INSERT ''literal'' INTO TABLE, and check_syntax reports that as "Types not compatible" - on purpose, an insert through the table key does not convert; abap-cloud-gui''s 7.02 gate exempts two generated samples until the downport writes something else'
 priority: high
-state: filed
+state: done
 filed: https://github.com/abaplint/abaplint/pull/4816
+done: 2026-11-29
 first_seen: 2026-11-26
-checked_upstream: 2026-11-27
+checked_upstream: 2026-11-30
 upstream: abaplint/abaplint
 evidence:
   - 'abap-cloud-gui DEV 2bc0afe, npm run check:702 with @abaplint/cli 2.120.120 (downport + syfixes + .github/abaplint/abap_702.jsonc): src/03/z2ui5_cl_cgui_r2c_25.clas.abap:65-66 and z2ui5_cl_cgui_r2c_40.clas.abap:58-60 - check_syntax "Types not compatible"; the same sources were clean with 2.120.92'

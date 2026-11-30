@@ -80,7 +80,9 @@ to 1.151.0 when it is tagged (or `main`), then add `rename.mjs`,
   item per type family (WAPA is renamed since 2.120.121): `abaplint-rename-function-groups`,
   `abaplint-rename-cds-rap`, `abaplint-rename-authorization-objects`,
   `abaplint-rename-gateway-objects`; names over 30 characters
-  `abaplint-rename-name-over-30`, literals `abaplint-rename-string-literals`.
+  `abaplint-rename-name-over-30` (abaplint names every one from #4810 on, merged
+  after 2.120.126; an option to shorten them is still open), literals
+  `abaplint-rename-string-literals`.
 - Names over 25 characters: shortened, with a README note which old objects to
   delete after the pull - or a lower `config.renameMaxLength` in package.json
   (rename.mjs reads it), which limits the name the whole installation can be

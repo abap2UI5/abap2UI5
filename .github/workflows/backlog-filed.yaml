@@ -8,9 +8,9 @@ name: backlog-filed
 # somebody remembering the command (the failure mode the script's own header
 # describes: "pending merge" for six days after the PR had merged).
 #
-# A report, not a gate, like coverage.yaml: it deletes nothing and fails
-# nothing over its findings - removing a shipped item is the same human step
-# as creating one. The whole output is the job summary, which is where a
+# A report, not a gate, like coverage.yaml: it changes nothing and fails
+# nothing over its findings - marking a shipped item `done` is the same human
+# step as creating one. The whole output is the job summary, which is where a
 # monthly run is actually read. `workflow_dispatch` is there for the check
 # that cannot wait for the 4th.
 
@@ -53,7 +53,7 @@ jobs:
           {
             echo "## \`npm run backlog:filed\` - what happened to every filed backlog item"
             echo
-            echo "Run on $(date -u +%Y-%m-%d). A MERGED row means: delete the item and run \`npm run backlog\`."
+            echo "Run on $(date -u +%Y-%m-%d). A MERGED row means: set \`state: done\` with its \`done:\` date and run \`npm run backlog\`."
             echo
             echo '```'
             cat filed.txt
