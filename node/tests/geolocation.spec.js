@@ -15,7 +15,8 @@ function load({ navigator } = {}) {
   const errors = [];
   // The real Lib so toText/isDestroyed are the shipped ones; only logError
   // is replaced to capture the messages.
-  const Lib = { ...loadLib().Lib, logError: (m) => errors.push(m) };
+  const { Lib: realLib, state } = loadLib();
+  const Lib = { ...realLib, logError: (m) => errors.push(m) };
   const { module: Geolocation } = loadModule("cc/Geolocation.js", {
     deps: {
       "z2ui5/core/Env": classEnv,
@@ -58,7 +59,7 @@ function load({ navigator } = {}) {
     return inst;
   }
 
-  return { makeInstance, errors };
+  return { makeInstance, errors, state };
 }
 
 // A geolocation API stub that records the getCurrentPosition calls so the
@@ -243,4 +244,57 @@ test("a zero, negative or infinite timeout falls back to the default", () => {
   makeInstance({ timeout: "Infinity" }).onAfterRendering();
 
   expect(calls.map((c) => c.opts.timeout)).toEqual([5000, 5000, 5000]);
+});
+
+// The position arrives whenever the device answers. A roundtrip that started
+// meanwhile (a push, a timer tick) met `finished` with its busy guard and eB
+// dropped it - the position never reached the backend.
+test("a position answering while a roundtrip is in flight fires once it landed", async () => {
+  const { calls, navigator } = geoApi();
+  const { makeInstance, state } = load({ navigator });
+  const inst = makeInstance();
+  inst.onAfterRendering();
+
+  state.isBusy = true;
+  calls[0].ok({ coords: { longitude: 8.4, latitude: 49 } });
+  expect(inst._props.longitude).toBe("8.4");
+  expect(inst.finished).toBe(0);
+
+  // the roundtrip lands: hooks first, then the busy flag clears
+  for (const fn of [...state.onRoundtripEnd]) fn();
+  state.isBusy = false;
+  await new Promise((r) => setTimeout(r, 0));
+  expect(inst.finished).toBe(1);
+});
+
+test("an error answering while a roundtrip is in flight fires once it landed", async () => {
+  const { calls, navigator } = geoApi();
+  const { makeInstance, state } = load({ navigator });
+  const inst = makeInstance();
+  inst.onAfterRendering();
+
+  state.isBusy = true;
+  calls[0].err({ code: 3, message: "Timeout expired" });
+  expect(inst.errorEvents).toEqual([]);
+
+  for (const fn of [...state.onRoundtripEnd]) fn();
+  state.isBusy = false;
+  await new Promise((r) => setTimeout(r, 0));
+  expect(inst.errorEvents).toEqual([{ code: "3", message: "Timeout expired" }]);
+});
+
+test("exit() drops an event still waiting for a roundtrip", async () => {
+  const { calls, navigator } = geoApi();
+  const { makeInstance, state } = load({ navigator });
+  const inst = makeInstance();
+  inst.onAfterRendering();
+
+  state.isBusy = true;
+  calls[0].ok({ coords: { longitude: 8.4 } });
+  inst.exit();
+
+  for (const fn of [...state.onRoundtripEnd]) fn();
+  state.isBusy = false;
+  await new Promise((r) => setTimeout(r, 0));
+  expect(inst.finished).toBe(0);
 });

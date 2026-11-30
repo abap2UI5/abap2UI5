@@ -100,7 +100,7 @@ sap.ui.define(
             typeof v === "number" && !Number.isFinite(v) ? "" : Lib.toText(v);
           this.setProperty(prop, text, true);
         }
-        this.fireFinished();
+        this._fireWhenIdle(() => this.fireFinished());
       },
 
       // Reading the position failed (1 = permission denied, 2 = position
@@ -113,10 +113,22 @@ sap.ui.define(
         Lib.logError(
           `Geolocation error (${error.code}) on ${this.getId()}: ${error.message}`,
         );
-        this.fireError({
-          code: String(error.code),
-          message: error.message,
-        });
+        this._fireWhenIdle(() =>
+          this.fireError({
+            code: String(error.code),
+            message: error.message,
+          }),
+        );
+      },
+
+      // The position arrives at an arbitrary time after the request: a
+      // roundtrip in flight then (a push, a timer tick, the user's own
+      // press) dropped the event on View1.eB's busy guard - it waits for
+      // that one instead. One request, one answer: a newer one replaces a
+      // wait still pending.
+      _fireWhenIdle(fire) {
+        this._cancelFire?.();
+        this._cancelFire = CcLib.fireWhenIdle(this, fire);
       },
 
       init() {
@@ -125,6 +137,8 @@ sap.ui.define(
 
       exit() {
         this._pendingGeolocate = false;
+        this._cancelFire?.();
+        this._cancelFire = null;
       },
 
       onAfterRendering() {

@@ -160,6 +160,9 @@ sap.ui.define(
     //   actionCount  follow-up actions it queued (the entries of its ACTIONS)
     //   rendered     false for a roundtrip that never reached the render phase
     //   request / response   Tier 2 payload references, null when not kept
+    //   respPayloadBytes  the kept response measured here, for the budget
+    //                only, when respBytes is unknown (measureResponse);
+    //                never persisted or exported
 
     // Absolute form of the backend endpoint, so it can be compared against
     // the absolute names Resource Timing reports. Recomputed per call: the
@@ -362,12 +365,15 @@ sap.ui.define(
       return out;
     }
 
-    // Measured weight of a record's retained payloads. Sizes that were not
-    // measured count as 0 - the budget then errs towards keeping more, which
-    // is the harmless direction for a diagnostic buffer.
+    // Measured weight of a record's retained payloads. A response Resource
+    // Timing could not size (respBytes null) counts with the size
+    // measureResponse took of it instead; only what could not be measured at
+    // all counts as 0 - the budget then errs towards keeping more, which is
+    // the harmless direction for a diagnostic buffer.
     function recordBytes(record) {
       if (!record.request && !record.response) return 0;
-      return (record.reqBytes || 0) + (record.respBytes || 0);
+      const resp = record.respBytes ?? record.respPayloadBytes;
+      return (record.reqBytes || 0) + (resp || 0);
     }
 
     // Drop payloads from the oldest records until the retained set fits the
@@ -441,6 +447,23 @@ sap.ui.define(
       }
     }
 
+    // Size of a kept response that Resource Timing could not size: no entry
+    // paired with the render, or a cross-origin backend without
+    // Timing-Allow-Origin, which reports a decodedBodySize of 0 (read as
+    // unknown). Without it such a response counted as 0 bytes against
+    // PAYLOAD_BUDGET_BYTES and a history of large responses was never
+    // evicted. Paid only with payload recording on, and only where the
+    // browser had no number - the re-serialization is close to the
+    // decoded body, which is all a budget needs.
+    function measureResponse(response) {
+      if (!response) return null;
+      try {
+        return Lib.byteLength(JSON.stringify(response));
+      } catch {
+        return null;
+      }
+    }
+
     // Completes one roundtrip: called once the response has been processed
     // and its view is rendered (the onAfterRendering callback array, which
     // View1._processAfterRendering runs at the end of every roundtrip -
@@ -458,6 +481,7 @@ sap.ui.define(
         const sFront = response?.S_FRONT;
         const keepPayloads = isRecordingPayloads();
         const reqBytes = measureRequest(ctx, state.oBody);
+        const respBytes = net?.bytes ?? null;
 
         pushRecord(rec, {
           ts: new Date().toISOString(),
@@ -466,7 +490,11 @@ sap.ui.define(
           idReceived: sFront?.ID || "",
           app: sFront?.APP || "",
           reqBytes: reqBytes,
-          respBytes: net?.bytes ?? null,
+          respBytes,
+          respPayloadBytes:
+            keepPayloads && respBytes === null
+              ? measureResponse(response)
+              : null,
           backendMs: net ? Math.round(net.end - net.start) : null,
           renderMs: net ? Math.round(tRendered - net.end) : null,
           totalMs: net ? Math.round(tRendered - net.start) : null,
@@ -497,6 +525,7 @@ sap.ui.define(
       const copy = { ...record };
       delete copy.request;
       delete copy.response;
+      delete copy.respPayloadBytes;
       return copy;
     }
 

@@ -212,6 +212,31 @@ test.describe("recording", () => {
     expect(h.Journey.buildAbapUnit(h.ctx)).toContain("stopped taking steps");
   });
 
+  test("the journey cap keeps the newest journeys, and the overview says so", () => {
+    const h = loadJourney();
+    const max = h.Journey._internals.MAX_JOURNEYS;
+    for (let i = 0; i < max + 3; i++) {
+      h.Journey.start(h.ctx);
+      h.roundtrip({ event: `E${i}`, response: response() });
+      h.Journey.stop(h.ctx);
+    }
+    const journeys = h.Journey.getJourneys(h.ctx);
+    expect(journeys).toHaveLength(max);
+    // the three oldest went, the newest is the last one recorded (step 1
+    // of each is the screen it started on, the event is the last step)
+    const lastEvent = (journey) => journey.steps[journey.steps.length - 1].event;
+    expect(lastEvent(journeys[0])).toBe("E3");
+    expect(lastEvent(journeys[max - 1])).toBe(`E${max + 2}`);
+    expect(h.Journey.formatJourney(h.ctx)).toContain(
+      "3 older journey(s) dropped",
+    );
+    // Clear starts the count over
+    h.Journey.clear(h.ctx);
+    h.Journey.start(h.ctx);
+    h.roundtrip({ event: "AGAIN", response: response() });
+    expect(h.Journey.formatJourney(h.ctx)).not.toContain("dropped");
+  });
+
   test("a malformed roundtrip is taken as it is and never reaches the app", () => {
     const h = loadJourney();
     h.Journey.start(h.ctx);

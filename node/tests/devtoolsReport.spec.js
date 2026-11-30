@@ -32,6 +32,7 @@ function loadReport({
   recording = false,
   copied = [],
   logged = [],
+  sandbox = {},
 } = {}) {
   // the component context the report is about (core/Context.js) - the
   // builders take it first and the registry renders its state
@@ -42,6 +43,7 @@ function loadReport({
       "z2ui5/core/Lib": {
         copyToClipboard: (text) => copied.push(text),
         logError: (message, e) => logged.push({ message, e }),
+        isDestroyed: () => false,
       },
       "z2ui5/core/ViewSlots": {
         getView: (_ctx, key) => views[key],
@@ -82,6 +84,7 @@ function loadReport({
           return {};
         }
       },
+      ...sandbox,
     },
   });
   return { Report: module, ctx, copied, logged };
@@ -202,6 +205,106 @@ test.describe("buildMarkdown", () => {
     const md = Report.buildMarkdown(ctx, "CLASS zcl_demo DEFINITION.");
     expect(md).toContain("<summary>ABAP SOURCE</summary>");
     expect(md).toContain("```abap");
+  });
+
+  test("a body with backtick runs of its own gets a longer fence", () => {
+    const { Report, ctx } = loadReport();
+    // a line of three backticks used to close the block mid-section, and
+    // the rest of the report rendered as Markdown
+    const source = "DATA(x) = |a|.\n```\n`````\nCLASS zcl_demo DEFINITION.";
+    const md = Report.buildMarkdown(ctx, source);
+    const lines = md.split("\n");
+    const open = lines.indexOf("``````abap");
+    expect(open).toBeGreaterThan(-1);
+    // the body travels whole, and the same six backticks close it
+    expect(lines.slice(open + 1, open + 5).join("\n")).toBe(source);
+    expect(lines[open + 5]).toBe("``````");
+  });
+
+  test("a body without backticks keeps the three-backtick fence", () => {
+    const { Report, ctx } = loadReport();
+    const md = Report.buildMarkdown(ctx, "CLASS zcl_demo DEFINITION.");
+    expect(md).toContain("```abap\nCLASS zcl_demo DEFINITION.\n```\n");
+  });
+});
+
+test.describe("openDialog", () => {
+  // sap.m stand-ins that hand the built dialog back to the spec
+  function dialogHarness() {
+    const built = { area: null, buttons: [] };
+    class TextArea {
+      constructor() {
+        this.value = "";
+        built.area = this;
+      }
+      setValue(v) {
+        this.value = v;
+      }
+      getValue() {
+        return this.value;
+      }
+    }
+    class Button {
+      constructor(settings) {
+        this.settings = settings;
+        this.text = settings.text;
+        built.buttons.push(this);
+      }
+      getText() {
+        return this.text;
+      }
+      setText(t) {
+        this.text = t;
+      }
+      press() {
+        return this.settings.press({ getSource: () => this });
+      }
+    }
+    class Dialog {
+      open() {}
+      close() {}
+      destroy() {}
+    }
+    const downloads = [];
+    const sandbox = {
+      sap: {
+        ui: { require: (_names, cb) => cb(Dialog, TextArea, Button) },
+      },
+      // the label restore and the URL release must not outlive the spec
+      setTimeout: () => 0,
+      clearTimeout: () => {},
+      Blob: class {
+        constructor(parts) {
+          downloads.push(parts.join(""));
+        }
+      },
+      URL: { createObjectURL: () => "blob:x", revokeObjectURL: () => {} },
+      document: {
+        createElement: () => ({ click() {}, remove() {} }),
+        body: { appendChild() {} },
+      },
+    };
+    const button = (text) => built.buttons.find((b) => b.text === text);
+    return { built, sandbox, downloads, button };
+  }
+
+  test("Copy and Download Report take what the area holds, edits included", async () => {
+    const h = dialogHarness();
+    const copied = [];
+    const logged = [];
+    const { Report, ctx } = loadReport({ copied, logged, sandbox: h.sandbox });
+    Report.openDialog(ctx, "ZCL_DEMO", "");
+    // seeded with the export ...
+    expect(h.built.area.getValue()).toContain("ENV REPORT");
+    // ... and edited by the developer before it leaves the browser
+    h.built.area.setValue("only what I chose to send");
+
+    await h.button("Copy").press();
+    expect(copied).toEqual(["only what I chose to send"]);
+
+    h.button("Download Report").press();
+    expect(h.downloads).toEqual(["only what I chose to send"]);
+    expect(logged).toEqual([]);
   });
 });
 

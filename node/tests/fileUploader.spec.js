@@ -523,3 +523,50 @@ test("the inner control's fileSizeExceed is forwarded as this control's", () => 
 
   expect(exceeded).toEqual([{ fileName: "big.mp4", fileSize: 400 }]);
 });
+
+// The same for fileType: the inner control rejects a file of another
+// ending itself (resets the input, fires typeMissmatch and no change) - the
+// selection vanished and the app heard nothing.
+test("the inner control's typeMissmatch is forwarded as this control's", () => {
+  const { makeInstance, render } = load();
+  const inst = makeInstance({ fileType: "csv" });
+  const mismatched = [];
+  inst.fireTypeMissmatch = (p) => mismatched.push(p);
+  render(inst);
+
+  inst.oFileUploader.settings.typeMissmatch({
+    getParameter: (name) => ({ fileName: "data.xlsx", fileType: "xlsx" })[name],
+  });
+  inst.oFileUploader.settings.typeMissmatch({
+    getParameter: (name) =>
+      ({ fileName: "a.bin", mimeType: "application/octet-stream" })[name],
+  });
+
+  expect(mismatched).toEqual([
+    { fileName: "data.xlsx", fileType: "xlsx", mimeType: "" },
+    { fileName: "a.bin", fileType: "", mimeType: "application/octet-stream" },
+  ]);
+});
+
+// The browser fires no change for the file the input already holds:
+// choosing the same file again (after a failed upload, or the file edited
+// meanwhile) did nothing at all. The inner control clears its input on
+// each click with sameFilenameAllowed (a property 1.71 already has).
+test("the inner uploader allows the same file name again, in both modes", () => {
+  const { makeInstance, render } = load();
+  for (const checkDirectUpload of [false, true]) {
+    const inst = makeInstance({ checkDirectUpload });
+    render(inst);
+    expect(inst.oFileUploader.settings.sameFilenameAllowed).toBe(true);
+    expect(inst.oFileUploader.settings.uploadOnChange).toBe(false);
+  }
+});
+
+test("the metadata declares typeMissmatch next to fileSizeExceed", () => {
+  const { makeInstance } = load();
+  const inst = makeInstance();
+  const events = Object.getPrototypeOf(inst).metadata?.events;
+  expect(Object.keys(events || {})).toEqual(
+    expect.arrayContaining(["fileSizeExceed", "typeMissmatch", "upload"]),
+  );
+});

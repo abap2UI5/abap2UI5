@@ -138,20 +138,30 @@ sap.ui.define(["z2ui5/core/Lib", "z2ui5/core/Context"], (Lib, Context) => {
 
   // Shared tokenUpdate handling for the multi-input extensions: map the
   // added/removed UI5 tokens to plain objects and store them in the
-  // control's addedTokens/removedTokens properties.
+  // control's addedTokens/removedTokens properties. Both lists are read
+  // whatever `type` says: the event carries both in every release from
+  // 1.71 on (the one that does not apply empty), and picking one by `type`
+  // dropped the other half of an update that carried both, and read the
+  // wrong list for any type other than "removed".
   function applyTokenUpdate(control, oEvent) {
-    const isRemoved = oEvent.getParameter("type") === "removed";
-    const rawList =
-      oEvent.getParameter(isRemoved ? "removedTokens" : "addedTokens") || [];
-    const tokens = rawList.map((item) => ({
-      KEY: item.getKey(),
-      TEXT: item.getText(),
-    }));
+    const toPlain = (list) =>
+      Array.from(list || []).map((item) => ({
+        KEY: item.getKey(),
+        TEXT: item.getText(),
+      }));
     // suppressed invalidation: both callers render nothing
     // (Lib.EMPTY_RENDERER), and the binding write the backend reads
     // happens either way
-    control.setProperty("addedTokens", isRemoved ? [] : tokens, true);
-    control.setProperty("removedTokens", isRemoved ? tokens : [], true);
+    control.setProperty(
+      "addedTokens",
+      toPlain(oEvent.getParameter("addedTokens")),
+      true,
+    );
+    control.setProperty(
+      "removedTokens",
+      toPlain(oEvent.getParameter("removedTokens")),
+      true,
+    );
   }
 
   // The files of a selection that are not over `maxMegabytes` - 0, a

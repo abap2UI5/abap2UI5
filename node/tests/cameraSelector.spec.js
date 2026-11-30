@@ -42,6 +42,12 @@ function load({ mediaDevices } = {}) {
     setText(text) {
       this.text = text;
     }
+    getKey() {
+      return this.key;
+    }
+    getText() {
+      return this.text;
+    }
   }
 
   const { module: CameraSelector } = loadModule("cc/CameraSelector.js", {
@@ -59,7 +65,23 @@ function load({ mediaDevices } = {}) {
     const inst = new CameraSelector();
     inst.items = [];
     inst.addItem = (item) => inst.items.push(item);
-    inst.destroyItems = () => (inst.items = []);
+    inst.getItems = () => inst.items;
+    inst.destroyCalls = 0;
+    inst.destroyItems = () => {
+      inst.destroyCalls++;
+      inst.items = [];
+    };
+    inst.selectedKey = "";
+    inst.getSelectedKey = () => inst.selectedKey;
+    inst.setSelectedKey = (key) => (inst.selectedKey = key);
+    // ComboBoxBase.loadItems sets the flag and fires loadItems; only
+    // onItemsLoaded clears it again
+    inst.bProcessingLoadItemsEvent = false;
+    inst.itemsLoadedCalls = 0;
+    inst.onItemsLoaded = () => {
+      inst.itemsLoadedCalls++;
+      inst.bProcessingLoadItemsEvent = false;
+    };
     inst.loadItemsHandlers = [];
     inst.attachLoadItems = (fn) => inst.loadItemsHandlers.push(fn);
     inst._destroyed = false;
@@ -176,4 +198,107 @@ test("cameras listed before the permission are skipped, and the list is re-read 
   expect(inst.items.map((i) => [i.key, i.text, i.parsed])).toEqual([
     ["cam1", "Cam {front}", false],
   ]);
+});
+
+// addItem does not answer the loadItems event the way insertItem does: the
+// ComboBoxBase kept bProcessingLoadItemsEvent set for good, so loadItems
+// never fired again, its queued callbacks never ran and the busy indicator
+// stuck. Every read that answers a loadItems hands it back.
+test("a loadItems event is answered with onItemsLoaded, whatever the read found", async () => {
+  let devices = [{ kind: "videoinput", deviceId: "", label: "" }];
+  let fail = false;
+  const { makeInstance } = load({
+    mediaDevices: {
+      enumerateDevices: async () => {
+        if (fail) throw new Error("not allowed");
+        return devices;
+      },
+    },
+  });
+  const inst = makeInstance();
+  inst.init();
+  await tick();
+  // init's read answered no loadItems event - nothing to hand back
+  expect(inst.itemsLoadedCalls).toBe(0);
+
+  // the dropdown opens: ComboBoxBase sets the flag and fires loadItems
+  inst.bProcessingLoadItemsEvent = true;
+  for (const fn of inst.loadItemsHandlers) fn();
+  await tick();
+  expect(inst.items).toHaveLength(0);
+  expect(inst.bProcessingLoadItemsEvent).toBe(false);
+  expect(inst.itemsLoadedCalls).toBe(1);
+
+  // so the next open fires loadItems again and finds the granted camera
+  devices = [{ kind: "videoinput", deviceId: "cam1", label: "Cam" }];
+  inst.bProcessingLoadItemsEvent = true;
+  for (const fn of inst.loadItemsHandlers) fn();
+  await tick();
+  expect(inst.items.map((i) => i.key)).toEqual(["cam1"]);
+  expect(inst.itemsLoadedCalls).toBe(2);
+
+  // a failing read answers it too
+  fail = true;
+  inst.bProcessingLoadItemsEvent = true;
+  for (const fn of inst.loadItemsHandlers) fn();
+  await tick();
+  expect(inst.bProcessingLoadItemsEvent).toBe(false);
+  expect(inst.itemsLoadedCalls).toBe(3);
+});
+
+test("a destroyed control does not answer the loadItems event", async () => {
+  let resolveDevices;
+  const { makeInstance } = load({
+    mediaDevices: {
+      enumerateDevices: () =>
+        new Promise((resolve) => (resolveDevices = resolve)),
+    },
+  });
+  const inst = makeInstance();
+  inst.bProcessingLoadItemsEvent = true;
+  inst.init();
+  inst._destroyed = true;
+  resolveDevices([{ kind: "videoinput", deviceId: "cam1", label: "Cam" }]);
+  await tick();
+  expect(inst.itemsLoadedCalls).toBe(0);
+});
+
+// Every open reads the list again; an unchanged list must not destroy the
+// items (which clears the selected key) and build the same ones again.
+test("an unchanged camera list keeps its items; a changed one is rebuilt with the selection kept", async () => {
+  let devices = [
+    { kind: "videoinput", deviceId: "cam1", label: "Front" },
+    { kind: "videoinput", deviceId: "cam2", label: "Back" },
+  ];
+  const { makeInstance } = load({
+    mediaDevices: { enumerateDevices: async () => devices },
+  });
+  const inst = makeInstance();
+  inst.init();
+  await tick();
+  expect(inst.destroyCalls).toBe(1);
+  const first = inst.items;
+  inst.selectedKey = "cam2";
+
+  for (const fn of inst.loadItemsHandlers) fn();
+  await tick();
+  expect(inst.destroyCalls).toBe(1);
+  expect(inst.items).toBe(first);
+  expect(inst.selectedKey).toBe("cam2");
+
+  // a label that changes (e.g. after the permission) counts as a change
+  devices = [
+    { kind: "videoinput", deviceId: "cam1", label: "Front" },
+    { kind: "videoinput", deviceId: "cam2", label: "Back (USB)" },
+    { kind: "videoinput", deviceId: "cam3", label: "" },
+  ];
+  for (const fn of inst.loadItemsHandlers) fn();
+  await tick();
+  expect(inst.destroyCalls).toBe(2);
+  expect(inst.items.map((i) => [i.key, i.text])).toEqual([
+    ["cam1", "Front"],
+    ["cam2", "Back (USB)"],
+    ["cam3", "cam3"],
+  ]);
+  expect(inst.selectedKey).toBe("cam2");
 });
