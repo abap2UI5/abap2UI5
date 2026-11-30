@@ -382,6 +382,14 @@ sap.ui.define([], () => {
       // (The error log is not here: Lib.logError's ring is page-wide.)
       timers: Object.create(null),
       timerRepeat: null,
+      // the response's own follow-up actions are running (FrontendAction.
+      // runCustom) - a START_TIMER / STOP_TIMER outside of them was wired
+      // in a view and ran without a roundtrip
+      inResponseActions: false,
+      // such a wired START_TIMER / STOP_TIMER took the timer slot over: the
+      // next request says so (S_FRONT.TIMER_TAKEN), and the backend drops
+      // the declaration of timer_set( ) it would otherwise think is running
+      timerTaken: false,
       shortcuts: Object.create(null),
       lastScrolled: {},
       odataClients: new Set(),

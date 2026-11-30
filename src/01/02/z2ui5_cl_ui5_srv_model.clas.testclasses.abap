@@ -115,6 +115,21 @@ CLASS ltcl_app_conv IMPLEMENTATION.
 ENDCLASS.
 
 
+" a filter that keeps every node - the omit_initial road of mdl_out
+" (json_custom_set) without dropping what a test asserts on
+CLASS ltcl_keep_all DEFINITION FINAL FOR TESTING.
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_ui5_ajs_filter.
+ENDCLASS.
+
+
+CLASS ltcl_keep_all IMPLEMENTATION.
+  METHOD z2ui5_if_ui5_ajs_filter~keep_node.
+    rv_keep = abap_true.
+  ENDMETHOD.
+ENDCLASS.
+
+
 " the edges of a binding: a structure written as one value (its dates, its
 " references), a table of references to rows, and numbers with more digits
 " than a double keeps - on every road the model goes out by
@@ -160,6 +175,7 @@ CLASS ltcl_app_edge DEFINITION FINAL
         ratio      TYPE f,
       END OF ty_s_wide.
     TYPES ty_t_wide TYPE STANDARD TABLE OF ty_s_wide WITH EMPTY KEY.
+    TYPES ty_t_wide_hash TYPE HASHED TABLE OF ty_s_wide WITH UNIQUE KEY name.
     TYPES:
       BEGIN OF ty_s_deep,
         s_wide TYPE ty_s_wide,
@@ -179,6 +195,10 @@ CLASS ltcl_app_edge DEFINITION FINAL
     " a deep value - the general road, walked
     DATA ms_deep    TYPE ty_s_deep.
     DATA mv_big     TYPE decfloat34.
+    " a hashed table - the general road, whose rows are not read by index
+    DATA mt_hash    TYPE ty_t_wide_hash.
+    " bound with a filter - the omit_initial road
+    DATA ms_omit    TYPE ty_s_wide.
 ENDCLASS.
 
 
@@ -2024,6 +2044,9 @@ CLASS ltcl_04_model_in DEFINITION INHERITING FROM ltcl_00_base FINAL
     " a number with more digits than a double keeps goes out as text on
     " every road, and comes back unchanged with the edit of a sibling
     METHODS wide_numbers_quoted      FOR TESTING RAISING cx_static_check.
+    " the same for the rows of a hashed table (sy-tabix is 0 in its LOOP)
+    " and for a value bound with omit_initial (the filtered road)
+    METHODS wide_numbers_hash_omit   FOR TESTING RAISING cx_static_check.
     " a numeric text takes digits only, and no more than it has places
     METHODS delta_numc_refused       FOR TESTING RAISING cx_static_check.
 
@@ -3512,6 +3535,44 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
                                         act = |{ lo_app->ms_wide-changed_at }| ).
     cl_abap_unit_assert=>assert_equals( exp = `20240115123045.1234567`
                                         act = |{ lo_app->ms_flat-changed_at }| ).
+
+  ENDMETHOD.
+
+  METHOD wide_numbers_hash_omit.
+
+    DATA ls_wide TYPE ltcl_app_edge=>ty_s_wide.
+
+    DATA(lo_app) = NEW ltcl_app_edge( ).
+    wide_fill( CHANGING cs_wide = ls_wide ).
+    INSERT ls_wide INTO TABLE lo_app->mt_hash.
+    ls_wide-name = `b`.
+    INSERT ls_wide INTO TABLE lo_app->mt_hash.
+    wide_fill( CHANGING cs_wide = lo_app->ms_omit ).
+    DATA(lo_model) = edge_model( lo_app ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->mt_hash )
+               iv_name  = `/MT_HASH` ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->ms_omit )
+               iv_name  = `/MS_OMIT` ).
+    DATA(lr_omit) = lo_model->main_attri_search( REF #( lo_app->ms_omit ) ).
+    lr_omit->custom_filter = NEW ltcl_keep_all( ).
+
+    DATA(lo_out) = delta( NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ) ).
+
+    DATA(lt_quoted) = VALUE string_table( ( `/MT_HASH/1/CHANGED_AT` )
+                                          ( `/MT_HASH/2/CHANGED_AT` )
+                                          ( `/MS_OMIT/CHANGED_AT` ) ).
+    LOOP AT lt_quoted INTO DATA(lv_path).
+      cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_ui5_ajs_types=>node_type-string
+                                          act = lo_out->get_node_type( lv_path )
+                                          msg = lv_path ).
+      cl_abap_unit_assert=>assert_equals( exp = `20240115123045.1234567`
+                                          act = lo_out->get_string( lv_path )
+                                          msg = lv_path ).
+    ENDLOOP.
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_ui5_ajs_types=>node_type-number
+                                        act = lo_out->get_node_type( `/MS_OMIT/PRICE` ) ).
 
   ENDMETHOD.
 

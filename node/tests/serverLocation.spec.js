@@ -193,6 +193,20 @@ test("the previous roundtrip's duration travels as MS_CLIENT_PREV", () => {
   expect(measured.bodies[0].S_FRONT.MS_CLIENT_PREV).toBe(312);
 });
 
+// A START_TIMER / STOP_TIMER wired in a view took the timer slot over
+// without a roundtrip (actions/ViewOps markTimerTaken): the next request
+// says so once, and the backend drops the timer_set( ) declaration it
+// believes runs.
+test("a wired timer takeover travels once as TIMER_TAKEN", () => {
+  const { Server, bodies } = loadServer({ timerTaken: true });
+
+  Server.roundtrip({ ID: "DRAFT1" });
+  Server.roundtrip({ ID: "DRAFT1" });
+
+  expect(bodies[0].S_FRONT.TIMER_TAKEN).toBe(true);
+  expect(bodies[1].S_FRONT.TIMER_TAKEN).toBeUndefined();
+});
+
 // What the hash asks an app start to restore travels PARSED: the router is
 // the one reader of the hash's structure (Router.startRoute, handed over on
 // ctx.router by Router.init), and the backend takes the values as they are.

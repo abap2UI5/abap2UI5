@@ -183,11 +183,12 @@ test.describe("HTTP status outside 2xx", () => {
     });
     expect(env.ctx.router.failedDraft).toBe("D1");
 
-    // an event roundtrip names its draft by ID - nothing to mark
+    // an event roundtrip names its draft by S_FRONT.ID - nothing to mark.
+    // roundtrip has deleted oBody.ID by the time readHttp runs, so the
+    // app-start test must read S_FRONT; a ROUTE next to an ID proves it does
     const event = load();
     await answer(event, response({ ok: false, status: 500, text: "dump" }), {
-      ID: "D2",
-      S_FRONT: { EVENT: "SAVE" },
+      S_FRONT: { ID: "D2", EVENT: "SAVE", ROUTE: { APP: "ZCL_X", DRAFT: "D1" } },
     });
     expect(event.ctx.router.failedDraft ?? "").toBe("");
   });

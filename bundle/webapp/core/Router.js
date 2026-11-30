@@ -433,17 +433,28 @@ sap.ui.define(
     // hash as a real route through the HashChanger (see sync) and the
     // cleanup leaves the hash alone. The value is the event name; a blank
     // (single space) unregisters, empty means "no change" - the same
-    // encoding app_state_set_active uses. View1 clears it on an app switch
-    // (a response naming another app), AppState.reset( ) on the teardown.
+    // encoding app_state_set_active uses. View1 clears it when a response
+    // replaces the app that owns MAIN (View1._replacesMainOwner - not on a
+    // response that merely names another app, such as a popup app), and
+    // AppState.resetApp (Context.resetApp) / Context.destroy drop it with
+    // the rest of the app state on a reset or teardown.
     // Applies with routing OFF only - a routed app's hash belongs to the
     // router, not to the app.
     function applyHashEvent(ctx, mOptions) {
       if (!mOptions.setHashEvent) return;
       const state = ctx.state;
-      const sEvent = String(mOptions.setHashEvent).trim();
-      state.hashEvent = sEvent || null;
-      // adopt the hash the browser stands on as the app's known value, so
-      // the first CHANGE - not the registration's own render - dispatches
+      const sEvent = String(mOptions.setHashEvent).trim() || null;
+      const bChanged = state.hashEvent !== sEvent;
+      state.hashEvent = sEvent;
+      // Adopt the hash the browser stands on as the app's known value, so
+      // the first CHANGE - not the registration's own render - dispatches.
+      // Only for a NEW registration: apps re-register on every render, and
+      // appHash already follows every write and dispatch while the listener
+      // lives. Adopting on a re-registration took a Back parked during the
+      // roundtrip (pendingAppHash) for the known value, so
+      // dispatchPendingAppHash saw "no change" and the Back was lost. A
+      // parked change is never adopted - it is still to be dispatched.
+      if (!bChanged || state.pendingAppHash != null) return;
       state.appHash = appHashNormalized(getRawHash());
     }
 

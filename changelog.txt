@@ -11,6 +11,14 @@ Legend
 
 unreleased
 ----------
+* Wide numbers (int8, decfloat, packed beyond a double) in the rows of a bound HASHED table and in a value bound with omit_initial go out as text like everywhere else - the browser no longer rounds them, and an edit of a sibling no longer writes the rounded value back
+* A sticky app (set_session_stateful) saves the draft of a roundtrip that hands out app_state_get_href( ) - the link no longer opens "app state expired" and a fresh app
+* follow_up_action( cs_event-app_state_set_active ) with abap_false in t_arg switches the app-state hash off; it switched it on
+* check_on_init( ) is false after nav_app_call( me ) and when a callee calls its caller back - the instance's init block no longer runs a second time and resets its data
+* A START_TIMER / STOP_TIMER wired in a view drops the timer_set( ) declaration, as the same action queued from a handler does: the next request reports it (S_FRONT.TIMER_TAKEN), so a later timer_set( ) arms the timer again
+* The URL parameters handed to the exit (is_context-t_params) come from the query only - a request URI without one no longer yields its path as a parameter
+* _main( ) resets the conditional-GET validator with the rest of the per-request GET state, as main( ) does
+* Frontend: a Back/Forward during a roundtrip of an app that registers hash_attach_changed on every render is delivered once the response lands (it was dropped); a POPOVER/POPUP-scoped shortcut stops shadowing the page's once its popover or dialog was closed in the browser; slotById( ) / slotValue( ) take the slot name in any case
 * The utility copies take abap-util's fixes: xml_parse raises z2ui5_cx_ui5_util_error for XML that does not fit its target (it ended in CX_SY_NO_HANDLER); the HTTP client names the exception create_by_* raised (DESTINATION_NOT_FOUND, PLUGIN_NOT_ACTIVE, ...) instead of a general text, reads the status before the body - a non-UTF-8 error page keeps its 404 or 500 - and sends the method in upper case; z2ui5_cx_ui5_util_error takes the text of a BAPIRET2 row or table handed over as val
 - Tooling: npm run syfixes and npm run strip_trailing_ws are gone - abaplint 2.120.125 writes ASSERT 1 = 0 for a downported table expression that finds no row (tableExpressionNotFound in .github/abaplint/abap_702.jsonc) and leaves no trailing blank; check:atc lost handle_call, deref_call and preferred_param, check:downport, check_visibility, check:members and the downport's check-generic-like read only what abaplint does not report yet
 * The out part of the model service, new and unreleased, is named z2ui5_cl_ui5_srv_mdl_out: with "model" spelled out the name had 26 characters and could not take a namespace prefix (znamespace_ made 31, the limit is 30), so npm run rename and the rename_<name> branches failed

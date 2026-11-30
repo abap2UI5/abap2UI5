@@ -51,10 +51,6 @@ CLASS z2ui5_cl_ui5_srv_model_db DEFINITION PUBLIC CREATE PUBLIC.
 
     METHODS main_attri_db_load_resolve.
 
-    " Is anything the VIEW reads stored under this attribute - the attribute
-    " itself, or one of its dissolved descendants at ANY depth (the bound row
-    " below a struct alias sits two levels down)? Decides how loud a failed
-    " restore is (main_attri_db_load_resolve).
     "! whether main_attri_db_rows stores the row - see there
     METHODS check_attri_stored
       IMPORTING
@@ -63,6 +59,10 @@ CLASS z2ui5_cl_ui5_srv_model_db DEFINITION PUBLIC CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE abap_bool.
 
+    " Is anything the VIEW reads stored under this attribute - the attribute
+    " itself, or one of its dissolved descendants at ANY depth (the bound row
+    " below a struct alias sits two levels down)? Decides how loud a failed
+    " restore is (main_attri_db_load_resolve).
     METHODS check_attri_bound
       IMPORTING
         iv_name       TYPE string

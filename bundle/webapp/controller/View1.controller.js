@@ -570,9 +570,7 @@ sap.ui.define(
       // evaluation and the event is lost - use slotValue( ) below for the
       // read, which is the case this exists for and cannot throw.
       slotById(sSlot, sId) {
-        const control = sSlot
-          ? ViewSlots.byId(this.ctx, sSlot, sId)
-          : ViewSlots.resolveById(this.ctx, sId);
+        const control = this._slotControl(sSlot, sId);
         if (!control) {
           Lib.logError(
             `slotById: no control '${sId}' in slot '${sSlot || "(any)"}'`,
@@ -580,6 +578,16 @@ sap.ui.define(
           return null;
         }
         return control;
+      },
+
+      // The resolution behind slotById / slotValue. The slot name is
+      // matched case-insensitively - ViewSlots keys are upper case, and
+      // CONTROL_BY_ID (ControlCall.resolveControl) and the shortcut scopes
+      // already take 'popup' for POPUP; here a lower-case name used to miss.
+      _slotControl(sSlot, sId) {
+        return sSlot
+          ? ViewSlots.byId(this.ctx, String(sSlot).toUpperCase(), sId)
+          : ViewSlots.resolveById(this.ctx, sId);
       },
 
       // The null-safe READ behind slotById: resolve, call a no-argument
@@ -605,9 +613,7 @@ sap.ui.define(
       // and answered like a method the control does not have.
       slotValue(sSlot, sId, sMethod) {
         try {
-          const control = sSlot
-            ? ViewSlots.byId(this.ctx, sSlot, sId)
-            : ViewSlots.resolveById(this.ctx, sId);
+          const control = this._slotControl(sSlot, sId);
           if (!control) {
             Lib.logError(
               `slotValue: no control '${sId}' in slot '${sSlot || "(any)"}'`,

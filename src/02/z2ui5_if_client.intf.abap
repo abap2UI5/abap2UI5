@@ -396,7 +396,8 @@ INTERFACE z2ui5_if_client
   "! in one roundtrip cancel out - the state at the END of the roundtrip is what
   "! the server gets. Pair every switch on with a switch off on every exit path.
   "! The framework still writes the draft of a stateful app when the URL
-  "! carries the app (hash routing, app state) and on every nav_app_call( ) /
+  "! carries the app (hash routing, app state), on a roundtrip that hands
+  "! out app_state_get_href( ), and on every nav_app_call( ) /
   "! nav_app_leave( ), and that write is a COMMIT WORK: a LUW the app keeps
   "! open across roundtrips does not survive those paths.
   "!
@@ -1683,8 +1684,9 @@ INTERFACE z2ui5_if_client
   "! next tick comes the full delay after the event's response.
   "!
   "! The imperative actions keep working next to it, and the last statement
-  "! wins: a follow_up_action( ) with cs_event-start_timer or stop_timer
-  "! takes the timer over for this app and drops the declaration (call
+  "! wins: a follow_up_action( ) with cs_event-start_timer or stop_timer -
+  "! queued from a handler or wired in the view, where the next request
+  "! reports it - takes the timer over for this app and drops the declaration (call
   "! timer_set( ) again to hand it back). timer_stop( ) ends the declared
   "! timer only. One timer per app, as for START_TIMER. Appended at the END
   "! of the interface (rule 5).

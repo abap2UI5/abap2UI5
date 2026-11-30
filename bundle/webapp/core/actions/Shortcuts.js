@@ -142,6 +142,12 @@ sap.ui.define(
         : true;
     }
 
+    function slotOpen(ctx, key) {
+      const view = ViewSlots.getView(ctx, key);
+      if (!view) return false;
+      return typeof view.isOpen === "function" ? !!view.isOpen() : true;
+    }
+
     function shortcutEntry(ctx, combo) {
       // own entries only - see the registration for why a prototype name
       // must not be looked up on the registry object
@@ -160,8 +166,16 @@ sap.ui.define(
       // action - the MAIN one. A POPUP-scoped Ctrl+S sent the MAIN model,
       // and what the user had typed into the dialog never reached the
       // backend, where the dialog's own Save button would have sent it.
+      //
+      // A slot counts while its view is there AND open. POPUP and POPOVER
+      // hold the fragment's root (a sap.m.Dialog / Popover): one closed in
+      // the browser - a click outside the popover, Escape on the dialog -
+      // stays in its slot until the backend closes or replaces it, and its
+      // shortcut used to keep shadowing the page's. isOpen() decides where
+      // the view has it, as for a control scope (scopeControlOpen); a view
+      // without it (MAIN, a nested XMLView) is open while it is there.
       for (const key of SHORTCUT_SLOTS) {
-        if (scopes[key] && ViewSlots.getView(ctx, key)) {
+        if (scopes[key] && slotOpen(ctx, key)) {
           const own = ViewSlots.getController(ctx, key);
           return own ? { ...scopes[key], controller: own } : scopes[key];
         }

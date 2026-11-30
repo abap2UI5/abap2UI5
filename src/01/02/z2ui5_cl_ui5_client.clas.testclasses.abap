@@ -99,6 +99,8 @@ CLASS ltcl_test_client DEFINITION FINAL
     METHODS test_get_event            FOR TESTING RAISING cx_static_check.
     METHODS test_get_event_arg        FOR TESTING RAISING cx_static_check.
     METHODS test_app_state_set_active FOR TESTING RAISING cx_static_check.
+    " the follow_up_action form: abap_false in t_arg switches it OFF
+    METHODS test_app_state_follow_up  FOR TESTING RAISING cx_static_check.
     METHODS test_omit_initial_paths   FOR TESTING RAISING cx_static_check.
     METHODS test_omit_initial_keeps_rows FOR TESTING RAISING cx_static_check.
     METHODS test_omit_initial_decimals FOR TESTING RAISING cx_static_check.
@@ -1694,6 +1696,35 @@ CLASS ltcl_test_client IMPLEMENTATION.
     " and remembered on the app, so main_end can re-assert it next roundtrip
     cl_abap_unit_assert=>assert_equals( exp = abap_true
                                         act = mo_action->mo_app->mv_app_state_active ).
+
+  ENDMETHOD.
+
+  METHOD test_app_state_follow_up.
+
+    DATA li_client TYPE REF TO z2ui5_if_client.
+
+    li_client ?= mo_client.
+    li_client->follow_up_action( z2ui5_if_client=>cs_event-app_state_set_active ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true
+                                        act = mo_action->ms_next-s_nav-set_app_state_active ).
+
+    li_client->follow_up_action( val   = z2ui5_if_client=>cs_event-app_state_set_active
+                                 t_arg = VALUE #( ( CONV #( abap_false ) ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false
+                                        act = mo_action->ms_next-s_nav-set_app_state_active ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false
+                                        act = mo_action->mo_app->mv_app_state_active ).
+
+    li_client->follow_up_action( val   = z2ui5_if_client=>cs_event-app_state_set_active
+                                 t_arg = VALUE #( ( CONV #( abap_true ) ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true
+                                        act = mo_action->ms_next-s_nav-set_app_state_active ).
+
+    " the single space of the former encoding still switches it off
+    li_client->follow_up_action( val   = z2ui5_if_client=>cs_event-app_state_set_active
+                                 t_arg = VALUE #( ( ` ` ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false
+                                        act = mo_action->ms_next-s_nav-set_app_state_active ).
 
   ENDMETHOD.
 

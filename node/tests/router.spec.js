@@ -103,6 +103,7 @@ function loadRouter({ state: stateOverrides = {}, hash = "", href } = {}) {
     backs,
     errors,
     listeners,
+    location,
     inits: () => inits,
     setHash: (h) => {
       current = h;
@@ -728,6 +729,66 @@ test("a hash change during a roundtrip is parked and delivered when it lands", (
   // idempotent - a second delivery finds nothing parked
   Router.dispatchPendingAppHash();
   expect(fired).toEqual([["HASH_CHANGED"]]);
+});
+
+test("a re-registration in the response does not swallow a parked hash change", () => {
+  // apps re-register the listener on every render (setHashEvent on each
+  // response). applyHashEvent used to adopt the hash the browser stands on
+  // every time - with a Back parked during the roundtrip, that was the
+  // parked hash, so dispatchPendingAppHash saw "no change" and the Back was
+  // lost: URL on Page1, app still on Page2
+  const { Router, state, location } = loadRouter({
+    state: { navRouting: false },
+  });
+  const fired = [];
+  state.oController = { eB: (a) => fired.push(a) };
+  Router.sync({ setHashEvent: "HASH_CHANGED", id: "D1" });
+  state.isBusy = true;
+  location.hash = "#/Page1";
+  Router.onHashChanged("/Page1");
+  expect(state.pendingAppHash).toBe("/Page1");
+  // the in-flight response re-registers the same event
+  Router.sync({ setHashEvent: "HASH_CHANGED", id: "D2" });
+  expect(state.appHash).toBe("");
+  state.isBusy = false;
+  Router.dispatchPendingAppHash();
+  expect(fired).toEqual([["HASH_CHANGED"]]);
+  expect(state.appHash).toBe("/Page1");
+});
+
+test("a changed registration keeps a parked change and fires the new event", () => {
+  const { Router, state, location } = loadRouter({
+    state: { navRouting: false },
+  });
+  const fired = [];
+  state.oController = { eB: (a) => fired.push(a) };
+  Router.sync({ setHashEvent: "HASH_CHANGED", id: "D1" });
+  state.isBusy = true;
+  location.hash = "#/Page1";
+  Router.onHashChanged("/Page1");
+  Router.sync({ setHashEvent: "ROUTE_CHANGED", id: "D2" });
+  expect(state.appHash).toBe("");
+  state.isBusy = false;
+  Router.dispatchPendingAppHash();
+  expect(fired).toEqual([["ROUTE_CHANGED"]]);
+});
+
+test("a re-registration without a parked change keeps the known value", () => {
+  // appHash already follows every write and dispatch while the listener
+  // lives; only a NEW registration adopts the live hash
+  const { Router, state, location } = loadRouter({
+    state: { navRouting: false },
+  });
+  const fired = [];
+  state.oController = { eB: (a) => fired.push(a) };
+  Router.sync({ setHashEvent: "HASH_CHANGED", id: "D1" });
+  location.hash = "#/Page9";
+  Router.sync({ setHashEvent: "HASH_CHANGED", id: "D2" });
+  expect(state.appHash).toBe("");
+  // a new event name is a new registration: it adopts
+  Router.sync({ setHashEvent: "OTHER", id: "D3" });
+  expect(state.appHash).toBe("/Page9");
+  expect(fired).toEqual([]);
 });
 
 test("a hash change under the fatal overlay sends nothing and parks nothing", () => {

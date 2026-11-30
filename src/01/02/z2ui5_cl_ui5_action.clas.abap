@@ -471,8 +471,9 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " reached the root again. After the save on purpose: for a call of
     " itself the instance IS the caller's, and the save writes the caller's
     " id back onto it
-    IF check_call = abap_true AND val->id_draft IS NOT INITIAL
-        AND check_draft_on_stack( val->id_draft ) = abap_true.
+    DATA(lv_on_stack) = xsdbool( check_call = abap_true AND val->id_draft IS NOT INITIAL
+                                 AND check_draft_on_stack( val->id_draft ) = abap_true ).
+    IF lv_on_stack = abap_true.
       CLEAR val->id_draft.
     ENDIF.
 
@@ -549,6 +550,13 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     IF lv_minted = abap_true AND result->mo_app->mo_app = mo_app->mo_app.
       result->mo_app->ms_timer = mo_app->ms_timer.
     ENDIF.
+    " ... and an instance that already ran (nav_app_call( me ), a caller
+    " called back) is no first roundtrip in its new container either:
+    " check_on_init( ) is true once per INSTANCE (z2ui5_if_client), and the
+    " fresh container started with the latch down - the init block ran
+    " again and reset the app's data and the user's input
+    result->mo_app->mv_check_initialized = xsdbool( result->mo_app->mv_check_initialized = abap_true
+                                                    OR lv_on_stack = abap_true ).
 
     " ... unless the app asked to keep its MESSAGES (nav_app_call/
     " nav_app_leave with keep_messages): a "Saved." toast or an error box

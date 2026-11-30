@@ -25,7 +25,10 @@
     },
     {
       "copy": "src/00/03/z2ui5_cl_ui5_util_http.clas.abap",
-      "master": "src/zabaputil_cl_util_util_http.clas.abap"
+      "master": "src/zabaputil_cl_util_util_http.clas.abap",
+      "settled": {
+        "get_req_info": "reads the parameters from the query only - the master hands the whole request URI to url_param_get_tab, which takes a URI without `?` for a query and returns its path as a parameter; to be synced back to abap-util"
+      }
     },
     {
       "copy": "src/00/03/z2ui5_cx_ui5_util_error.clas.abap",

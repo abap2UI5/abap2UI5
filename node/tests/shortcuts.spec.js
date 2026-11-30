@@ -238,6 +238,38 @@ test.describe("scope precedence", () => {
     expect(fired).toEqual([["EDIT_POPOVER"], ["EDIT_POPUP"], ["EDIT_MAIN"]]);
   });
 
+  test("a popover or dialog closed in the browser stops shadowing the page", () => {
+    // a click outside the popover / Escape on the dialog closes it without
+    // a roundtrip - the fragment root stays in its slot until the backend
+    // closes it, and its shortcut used to keep winning over the page's
+    let popoverOpen = true;
+    let popupOpen = true;
+    const views = {
+      MAIN: {},
+      POPUP: { isOpen: () => popupOpen },
+      POPOVER: { isOpen: () => popoverOpen },
+    };
+    const { register, press, fired } = load({ views });
+    register("F2", "EDIT_MAIN", "MAIN");
+    register("F2", "EDIT_POPUP", "POPUP");
+    register("F2", "EDIT_POPOVER", "POPOVER");
+
+    press("F2");
+    popoverOpen = false;
+    press("F2");
+    popupOpen = false;
+    press("F2");
+    // opened again (control_by_id open on the kept fragment)
+    popoverOpen = true;
+    press("F2");
+    expect(fired).toEqual([
+      ["EDIT_POPOVER"],
+      ["EDIT_POPUP"],
+      ["EDIT_MAIN"],
+      ["EDIT_POPOVER"],
+    ]);
+  });
+
   test("a control scope counts as open by visibility when it cannot open", () => {
     const controls = { panel: { getVisible: () => false } };
     const { register, press, fired } = load({ controls });

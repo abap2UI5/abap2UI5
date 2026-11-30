@@ -2094,6 +2094,16 @@ test.describe("slotById (a control in a named slot)", () => {
     restore();
   });
 
+  test("the slot name is case-insensitive, like CONTROL_BY_ID and shortcuts", () => {
+    const editor = { id: "imageEditor", getText: () => "t" };
+    const { controller, restore } = withSlotStub((slot, id) =>
+      slot === "POPUP" && id === "imageEditor" ? editor : undefined,
+    );
+    expect(controller.slotById("popup", "imageEditor")).toBe(editor);
+    expect(controller.slotValue("Popup", "imageEditor", "getText")).toBe("t");
+    restore();
+  });
+
   test("an empty slot searches every open one, like cs_view-main", () => {
     const anywhere = { id: "x" };
     const { controller, restore } = withSlotStub(

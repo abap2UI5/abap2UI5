@@ -132,9 +132,14 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
         RETURN.
 
       WHEN z2ui5_if_client=>cs_event-app_state_set_active.
-        " an empty argument list switches it ON - a single space is how an
-        " app switches it off again, since an empty t_arg cannot say `false`
-        mo_action->ms_next-s_nav-set_app_state_active = xsdbool( lv_arg <> ` ` ).
+        " an empty argument list switches it ON, and so does a first
+        " argument `X` (abap_true) - anything else switches it off: abap_false
+        " in a string_table is the EMPTY string, which the former test
+        " `lv_arg <> ` `` read as ON. The single space an app wrote for
+        " `false` before still means off
+        mo_action->ms_next-s_nav-set_app_state_active = xsdbool( lines( t_arg ) = 0
+                                                                 OR to_upper( condense( lv_arg ) ) = `X`
+                                                                 OR to_upper( condense( lv_arg ) ) = `TRUE` ).
         " and remember it on the app, so main_end can re-assert it on the
         " next response (see z2ui5_cl_ui5_app_cont->mv_app_state_active)
         mo_action->mo_app->mv_app_state_active = mo_action->ms_next-s_nav-set_app_state_active.
@@ -634,8 +639,8 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
   METHOD z2ui5_if_client~app_state_set_active.
 
     " same field the cs_event-app_state_set_active branch of follow_up_action
-    " writes - only that path needs the single-space encoding to squeeze
-    " `false` through a string argument; a typed abap_bool does not
+    " writes - that path reads its string argument (`X` on, anything else
+    " off); a typed abap_bool needs no reading
     mo_action->ms_next-s_nav-set_app_state_active = val.
     " and remember it on the app, so main_end can re-assert it on the next
     " response (see z2ui5_cl_ui5_app_cont->mv_app_state_active)

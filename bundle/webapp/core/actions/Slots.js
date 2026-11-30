@@ -89,9 +89,12 @@ sap.ui.define(
     // dialog changed MAIN's data behind its bindings. The copy is
     // structuredClone where the browser has it, else a JSON round trip -
     // exact either way, the data came out of response.json( ). Cost: one
-    // copy of the model per push into an OPEN standalone slot, paid only
-    // while a dialog is open; MAIN and the nested views keep sharing one
-    // root model by design (UI5 propagation, see _pickModelForRoundtrip).
+    // copy of the model per push into a FILLED standalone slot - paid while
+    // a POPUP / POPOVER fragment sits in its slot, which includes one the
+    // user closed in the browser (a click outside the popover, Escape on
+    // the dialog) until the backend closes or replaces it; MAIN and the
+    // nested views keep sharing one root model by design (UI5 propagation,
+    // see _pickModelForRoundtrip).
     function dataForSlot(slotKey, data) {
       if (!data || Lib.isRootModelSlot(slotKey)) return data;
       if (typeof structuredClone === "function") return structuredClone(data);

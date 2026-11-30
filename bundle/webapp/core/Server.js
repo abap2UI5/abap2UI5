@@ -109,6 +109,9 @@ sap.ui.define(
     //         "TIMER": true,               // a START_TIMER tick - only then; an
     //                                      // unchanged tick may be answered
     //                                      // with the ID it continued
+    //         "TIMER_TAKEN": true,         // a wired START_TIMER / STOP_TIMER
+    //                                      // took the timer over since the
+    //                                      // last request - only then
     //         "MS_CLIENT_PREV": 312,       // the previous roundtrip's duration
     //                                      // as the browser saw it, in ms -
     //                                      // for the backend's roundtrip
@@ -338,6 +341,13 @@ sap.ui.define(
         // the draft it continued when the app changed nothing
         if (oBody.TIMER) sFront.TIMER = true;
         delete oBody.TIMER;
+        // a START_TIMER / STOP_TIMER wired in a view took the timer slot
+        // over since the last request (actions/ViewOps markTimerTaken) -
+        // the backend drops the timer_set( ) declaration it believes runs
+        if (state.timerTaken) {
+          sFront.TIMER_TAKEN = true;
+          state.timerTaken = false;
+        }
         // A request that names no draft starts an app, and what the hash
         // asks it to restore - a route's class and draft, the draft of an
         // app-state link - travels PARSED, as ROUTE: the router is the one
@@ -651,8 +661,15 @@ sap.ui.define(
             const fallback = `HTTP ${status}`;
             // an app start that asked for a route's draft and failed: the
             // next start of this page (the overlay's Restart) leaves that
-            // draft out (roundtrip). On ctx.router, which a restart keeps
-            if (!oBody.ID && oBody.S_FRONT?.ROUTE?.DRAFT && ctx.router) {
+            // draft out (roundtrip). On ctx.router, which a restart keeps.
+            // The app-start test reads S_FRONT.ID: roundtrip deleted
+            // oBody.ID before the request went out, so `!oBody.ID` was
+            // true for every request, an event roundtrip's included
+            if (
+              !oBody.S_FRONT?.ID &&
+              oBody.S_FRONT?.ROUTE?.DRAFT &&
+              ctx.router
+            ) {
               ctx.router.failedDraft = oBody.S_FRONT.ROUTE.DRAFT;
             }
             if (status === 410) {
