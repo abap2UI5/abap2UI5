@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|
 | abaplint: downport to 7.02 | 13 | 0 |
 | abaplint: rename | 8 | 3 |
-| abaplint: syntax check / parser | 6 | 2 |
+| abaplint: syntax check / parser | 7 | 2 |
 | transpiler | 8 | 3 |
 | transpiler runtime | 10 | 4 |
 | open-abap (core library, shim) | 8 | 1 |
-| **total** | **53** | **13** |
+| **total** | **54** | **13** |
 
 ### abaplint: downport to 7.02 (13)
 
@@ -46,11 +46,12 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🟠 rename: optionally rename references to objects of dependencies as well
 - [ ] ⚪ rename: interface methods, method parameters and macros (known upstream) – abaplint/abaplint#3246
 
-### abaplint: syntax check / parser (8)
+### abaplint: syntax check / parser (9)
 
 - [ ] 🟠 A FOR variable and a later DATA( ) of the same name in one method are not reported – abaplint/abaplint#4790
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343
 - [ ] 🟠 check_syntax at v702 does not report RETURNING next to EXPORTING or CHANGING, and downport does not lower such a call
+- [ ] 🟠 check_syntax does not report a table expression as the target of INSERT ... INTO TABLE
 - [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter
 - [ ] ⚪ check_syntax accepts LIKE REF TO a field symbol typed c, n, x or p without length - and the downport writes it
 - [ ] ⚪ check_syntax at v702 does not report a built-in function in the WHERE of LOOP, DELETE and MODIFY on an internal table
