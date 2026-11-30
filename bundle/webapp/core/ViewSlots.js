@@ -168,22 +168,20 @@ sap.ui.define(
     // MAIN still showing the caller) an event of the caller's page went
     // into the popup app's draft, which ignored it - the event was lost.
     // The same owner rule the model push applies (actions/Slots
-    // updateModelIfRequired) - for the slots that stay behind a popup app:
-    // MAIN and its nested views. A POPUP / POPOVER is not read by its
-    // filler: the backend tears both down on every app switch, and one a
-    // response of another APP left open was left open on purpose - the
-    // frontend leaves it as it is and its events go out to the app
-    // answering, reading no rule out of the class name (protocol
-    // spec/response.md#view-slots, frontend check slots.app-change). An
-    // event that names its app is held against it whatever slot runs it.
-    function foreignApp(ctx, key, app) {
-      if (app === undefined) {
-        // a standalone slot is the one opened as a fragment (POPUP, POPOVER)
-        if (slots.some((s) => s.key === key && s.fragmentId)) return undefined;
-        app = getViewApp(ctx, key);
-      }
+    // updateModelIfRequired).
+    // Only while the app answering holds a slot of its own: then it has a
+    // screen to be reached from (the popup app's dialog). One that holds
+    // none - another APP answered and its response displayed nothing - is
+    // reachable from no control on the page, and holding back every event
+    // of the slots that remain would leave the page dead, the click that
+    // could still take a stale popup down included (protocol 3,
+    // spec/response.md#view-slots: the frontend reads no rule out of an
+    // APP that changed; conformance check slots.app-change).
+    function foreignApp(ctx, key, app = getViewApp(ctx, key)) {
       const answering = ctx?.state?.oResponse?.APP;
-      return app && answering && app !== answering ? app : undefined;
+      if (!app || !answering || app === answering) return undefined;
+      const owners = Object.values(slotAppStore(ctx) || {});
+      return owners.includes(answering) ? app : undefined;
     }
 
     // The token of the response that built the view a slot holds

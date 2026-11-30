@@ -2375,6 +2375,24 @@ test.describe("eB busy guard with check_queue_last (queued last event)", () => {
       expect(roundtrips[0].ID).toBe("D_BACK");
     });
 
+    // another APP answered and displayed nothing (protocol 3, conformance
+    // check slots.app-change): no control on the page is its, and holding
+    // every event back would leave the page dead - the click that could
+    // take a stale popup down included
+    test("an app answering that holds no slot holds back nothing", () => {
+      const { ctrl, state, roundtrips, logged, slot } = loadForQueue();
+      state.slotApp.MAIN = "ZCL_A";
+      state.slotApp.POPUP = "ZCL_A";
+      state.oResponse = { ID: "D_OTHER", APP: "ZCL_OTHER" };
+      slot.key = "POPUP";
+
+      ctrl.eB(PLAIN);
+
+      expect(roundtrips).toHaveLength(1);
+      expect(roundtrips[0].ID).toBe("D_OTHER");
+      expect(logged).toEqual([]);
+    });
+
     test("a nested view of the app answering goes out", () => {
       const { ctrl, state, roundtrips, slot } = loadForQueue();
       state.slotApp.MAIN = "ZCL_A";

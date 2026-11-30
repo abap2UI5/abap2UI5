@@ -12,6 +12,7 @@ evidence:
   - 'current site: abapGit zcl_abapgit_sap_package.clas.abap:446'
   - 'the 2026-10-11 harvest (other linters, 18 ABAP repositories'' fix history, the abaplint tracker): checked against abaplint 2.120.74 - most examples probed with every rule on, the rest against the rule sources; no rule covers the shape'
   - 'sbcgua/ajson fedc4e3: sy-tabix in a LOOP over a hashed table made every array index 0 (ITAB_DUPLICATE_KEY)'
+  - 'abap2UI5 2026-11-30, z2ui5_cl_ui5_srv_mdl_out=>json_quote_lossy (#3129): |{ iv_path }/{ sy-tabix }| in a LOOP over a generic ANY TABLE field symbol - for a bound hashed table every row was looked up at /0 and its wide numbers went out unquoted (the browser rounded them). The same shape as the ajson case: sy-tabix inside a LOOP whose table is hashed or typed generically (ANY TABLE / HASHED TABLE) is 0 or meaningless; counted by hand since'
   - 'abaplint/abaplint#3260 (sy-tabix in DO/WHILE) asks for part of it'
   - 'abaplint/abaplint#4418 (delete_index_in_loop, merged) covers DELETE only'
   - 'filed 2026-11-17 as abaplint/abaplint#4581, the rule `stale_subrc`: a sy-subrc check right after a method call without EXCEPTIONS or an assignment from a call. One real finding in abapGit (zcl_abapgit_sap_package, a check after read_parent( ) that is always true). The check after a plain assignment or CLEAR was dropped (a false positive in abapGit zcl_abapgit_object_ttyp), and the sy-tabix half is a follow-up'

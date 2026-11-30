@@ -753,8 +753,9 @@ test("a hash change while a popup app answers waits for the caller to answer aga
   state.slotApp.MAIN = "ZCL_CALLER";
   state.oResponse = { ID: "D1", APP: "ZCL_CALLER" };
   Router.sync({ setHashEvent: "HASH_CHANGED", id: "D1" });
-  // the caller opened a popup app
+  // the caller opened a popup app, which displays its dialog
   state.oResponse = { ID: "D2", APP: "ZCL_POP" };
+  state.slotApp.POPUP = "ZCL_POP";
   location.hash = "#/Page2";
   Router.onHashChanged("/Page2");
   expect(fired).toEqual([]);
