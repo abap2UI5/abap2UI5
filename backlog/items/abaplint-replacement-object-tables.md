@@ -5,11 +5,12 @@ summary: 'SLIN "The table MARD has a replacement object and hence should no long
 priority: low
 state: open
 first_seen: 2026-11-24
-checked_upstream: 2026-11-24
+checked_upstream: 2026-11-30
 upstream: abaplint/abaplint
 evidence:
   - 'one activation of a consumer system on S/4HANA (2026-11-24) warned "The table <name> has a replacement object and hence should no longer be used" for MARD, MCHB, MBEW, EBEW, MARC, MKPF, MSEG, MSKA, MSLB, MSKU, MKOL and /SAPAPO/MATMAP - more than 20 sites'
   - 'probed 2026-11-24 against abaplint 2.120.116, every rule on from `abaplint --default`, open-abap-core as dependency, an isolated syntax-clean project with a control finding firing: SELECT * FROM mard WHERE werks = ''1000'' INTO TABLE @DATA(lt_mard) with MARD as a TABL in the project - only check_subrc and select_add_order_by'
+  - 'abap-util/business-api (2026-11-30): a user''s pull warned for MARC (zabaputil_cl_bus_mm_material->read, zabaputil_cl_bus_ca_classif->read_by_configuration), MARD (->read_stock), MCHB (->read_batch_stock) and MBEW (->read_valuation) - kept on purpose, the repository serves ECC as well, where the replacement objects do not exist; the reads are redirected on S/4HANA. A rule needs a way to say that (a pseudo comment or a release switch), or such a repository turns it off'
 ---
 
 # Report tables that have a replacement object on S/4HANA (MARD, MSEG, MBEW ...)
