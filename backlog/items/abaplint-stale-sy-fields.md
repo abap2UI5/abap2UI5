@@ -53,6 +53,8 @@ ENDLOOP.
 
 **Source.** ajson fix history; abaplint/abaplint#3260.
 
+sy-tabix read after a `READ TABLE` that found nothing (no sy-subrc check in between) is the item `abaplint-sy-tabix-after-failed-read`.
+
 **Where.** a new rule, one option per check. **Effort:** M.
 
 An upstream request exists (https://github.com/abaplint/abaplint/issues/3260); this item collects the cases and the scope for a pull request.

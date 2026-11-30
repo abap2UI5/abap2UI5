@@ -10,6 +10,7 @@ upstream: abaplint/abaplint
 evidence:
   - 'sbcgua/ajson 075a09b; abapGit/abapGit c5a6aed, f6ad8c6, 497b432, 1eafca9'
   - 'the 2026-10-11 harvest (other linters, 18 ABAP repositories'' fix history, the abaplint tracker): checked against abaplint 2.120.74 - most examples probed with every rule on, the rest against the rule sources; no rule covers the shape'
+  - 'abaplint/abaplint#4855 (merged 2026-11-29, in 2.120.127) checks built-in functions and types against their release: abaplint 2.120.127 reports utclong_current( ) as 7.54 syntax under v750 in abap2UI5-addons/app-sql-console (its native console, fixed in app-sql-console #86), 2.120.125 did not. The built-in half of this class of check is landing upstream; classes and methods of SAP (cl_abap_unit_assert=>skip, cl_abap_tstmp=>move_to_short) are what this item still asks for'
 ---
 
 # Report SAP APIs and additions not available in the configured release

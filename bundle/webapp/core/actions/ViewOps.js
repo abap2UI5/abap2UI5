@@ -178,20 +178,6 @@ sap.ui.define(
     // what STOP_TIMER and the repeating timer's re-arm address.
     const TIMER_KEY = "START_TIMER";
 
-    // A START_TIMER / STOP_TIMER wired in a view (not one of the response's
-    // follow-up actions) takes the one slot over without a roundtrip. The
-    // backend still believes the timer it declared with timer_set( ) runs
-    // and would never send it again - the next request tells it
-    // (Server.readHttp, S_FRONT.TIMER_TAKEN), and the backend drops the
-    // declaration, as z2ui5_if_client=>timer_set documents for the
-    // imperative actions. A generation, not a flag: the mark stays until a
-    // request carrying it won (Server._confirmTimerTaken), and a takeover
-    // made while that request was in flight must survive its success.
-    function markTimerTaken(state) {
-      if (!state.inResponseActions)
-        state.timerTaken = (state.timerTaken || 0) + 1;
-    }
-
     function evStartTimer(oController, args) {
       // Intentionally a single timer slot: args[0] is always the event
       // name "START_TIMER", so a new START_TIMER replaces the previous
@@ -225,7 +211,6 @@ sap.ui.define(
       // replaces a repeating one, which is how an app that never asks for
       // a repeat keeps exactly the one-shot timer it always had.
       const repeat = ControlCall.castArg("bool", args[4]);
-      markTimerTaken(oController.ctx.state);
       oController.ctx.state.timerRepeat = repeat
         ? {
             controller: oController,
@@ -306,7 +291,6 @@ sap.ui.define(
     // app may say it on every roundtrip that leaves its polling screen.
     function evStopTimer(oController) {
       const state = oController.ctx.state;
-      markTimerTaken(state);
       state.timerRepeat = null;
       Lib.cancelTimer(state.timers[TIMER_KEY]);
       delete state.timers[TIMER_KEY];

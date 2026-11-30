@@ -122,36 +122,6 @@ test("drops the older response when a newer request went out (older resolves fir
   expect(successes[0].ID).toBe("B");
 });
 
-// The timer takeover a request reported (Server.roundtrip, TIMER_TAKEN) is
-// confirmed only by the request that WON - a superseded one leaves the mark
-// for the next request, and the winner clears only the generation it
-// carried (Server._confirmTimerTaken).
-test("only the winning request confirms the timer takeover it carried", async () => {
-  const { Server, ctx, fetchCalls } = load();
-  ctx.state.timerTaken = 1;
-
-  const pA = Server.readHttp(ctx, {}, null, 1); // seq 1 - superseded
-  fetchCalls[0].resolve(okResponse("A"));
-  const pB = Server.readHttp(ctx, {}, null, 1); // seq 2 -> newest
-  await pA;
-  expect(ctx.state.timerTaken).toBe(1);
-
-  fetchCalls[1].resolve(okResponse("B"));
-  await pB;
-  expect(ctx.state.timerTaken).toBe(0);
-});
-
-test("a failed request keeps the timer takeover for the next one", async () => {
-  const { Server, ctx, fetchCalls, errors } = load();
-  ctx.state.timerTaken = 1;
-
-  const p = Server.readHttp(ctx, {}, null, 1);
-  fetchCalls[0].reject(new TypeError("Failed to fetch"));
-  await p;
-  expect(errors).toHaveLength(1);
-  expect(ctx.state.timerTaken).toBe(1);
-});
-
 test("drops the older response when the newer one resolves first", async () => {
   const { Server, ctx, fetchCalls, successes } = load();
 
