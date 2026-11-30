@@ -178,11 +178,12 @@ const EXTERNAL_PATTERNS = [
     why: "the sample repositories' own namespaces - not this repository's to ship",
   },
   // The addons of abap2UI5-addons: `cgui` is abap-cloud-gui, `rap` is rap-ext,
-  // `cockpit` is admin-cockpit, `agent` is abap-agent-runtime.
+  // `cockpit` is app-admin-cockpit, `agent` is abap-agent-runtime, `utk` is
+  // ui-toolkit, `asc` is app-system-cockpit.
   // abap-check and backlog/ cite their classes by name when a system run over
   // an addon finds a case for this catalogue.
   {
-    re: /^Z2UI5_(CL|CX|IF)_(CGUI|RAP|COCKPIT|AGENT)_/,
+    re: /^Z2UI5_(CL|CX|IF)_(CGUI|RAP|COCKPIT|AGENT|UTK|ASC)_/,
     why: "the namespaces of the abap2UI5-addons repositories",
   },
 ];
