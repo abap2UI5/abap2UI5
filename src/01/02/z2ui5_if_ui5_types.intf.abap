@@ -19,8 +19,8 @@ INTERFACE z2ui5_if_ui5_types
   " and calls main( ), which loads, sorts and filters. Spelled as the
   " frontend sends it - bundle/webapp/core/WindowModel.js, EVENT - so never a
   " literal. Arguments: the model path of the table, the app's event, the
-  " reason (MORE / SORT / FILTER), skip, top - and for SORT the sorters,
-  " for FILTER the filter groups, as JSON (z2ui5_cl_ui5_srv_window=>parse_sort
+  " reason (MORE / SORT / FILTER), skip, top - and, whatever the reason, the
+  " sorters and the filter groups, as JSON (z2ui5_cl_ui5_srv_window=>parse_sort
   " and parse_filter)
   CONSTANTS cs_event_window TYPE string VALUE `___ZZZ_WIN`.
 

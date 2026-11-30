@@ -1074,7 +1074,9 @@ INTERFACE z2ui5_if_client
     "! upper-case component name of the row) and the direction, in the order
     "! the browser listed them. The browser chose the path: only A-Z, 0-9, _
     "! and / reach the app, still check it against the row's components
-    "! before it goes into a dynamic ORDER BY.
+    "! before it goes into a dynamic ORDER BY. A column the model writes as a
+    "! level arrives as a path of levels: a namespaced one `/ABC/NAME` as
+    "! `ABC/NAME`, a field of a sub-structure `ADDR-CITY` as `ADDR/CITY`.
     BEGIN OF ty_s_bind_tab_sort,
       path       TYPE string,
       descending TYPE abap_bool,
