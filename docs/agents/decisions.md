@@ -428,4 +428,4 @@ What each class under `src/00/03` is, and the one addition the vendored HTTP cla
 | `src/00/03/z2ui5_cl_ui5_util_json_fl` | Framework-owned, no abap-util master |
 | `z2ui5_cl_util*`, `z2ui5_cx_util_error`, `z2ui5_t_91` | **Moved out** (formerly `src/99/01`; to abap2UI5-ext on 2026-11-02) - they ship from [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext) (2026-11-17 to 2026-11-25 from abap2UI5/frontend, now retired), which a system still using them installs next to abap2UI5. Superseded by the classes above |
 
-`.github/abap-util.json` names the three copies, their masters and the settled differences for abap-util's `sync-check` (`node ../abap-util/.github/scripts/sync-check.mjs --consumer . --report`), which lists what the next sync has to carry back.
+`.github/abap-util.json` names the three copies, their masters and the settled differences for abap-util's `sync-check` (`node ../abap-util/.github/scripts/sync-check.mjs --consumer . --report`), which lists what differs; `commit` is the abap-util commit the copies match, and the workflow `sync` holds them to it.

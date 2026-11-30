@@ -158,6 +158,20 @@ CLASS z2ui5_cl_ui5_util_http DEFINITION PUBLIC.
         request_uri TYPE string,
       END OF ty_s_client_target.
 
+    " the name of the classic exception a create_by_* raised: sy-subrc n is
+    " the n-th of names (blank-separated, in the order of the EXCEPTIONS)
+    CLASS-METHODS client_create_error
+      IMPORTING
+        subrc         TYPE i
+        names         TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+
+    " no logon popup on the client (see client_create)
+    CLASS-METHODS client_disable_popup
+      IMPORTING
+        client TYPE REF TO object.
+
     CLASS-METHODS client_request_std
       IMPORTING
         is_req        TYPE ty_s_client_req
@@ -225,6 +239,8 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     DATA lv_destination TYPE c LENGTH 32.
     lv_destination = destination.
     DATA(lv_url) = CONV string( url ).
+    " the classic exception by name - each one has another fix
+    DATA lv_error TYPE string.
 
     TRY.
 
@@ -242,6 +258,12 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
               plugin_not_active        = 4
               internal_error           = 5
               OTHERS                   = 6.
+          lv_error = client_create_error(
+              subrc = sy-subrc
+              names = `ARGUMENT_NOT_FOUND DESTINATION_NOT_FOUND DESTINATION_NO_AUTHORITY PLUGIN_NOT_ACTIVE INTERNAL_ERROR` ).
+          IF lv_error IS NOT INITIAL.
+            lv_error = |{ lv_error } ({ condense( lv_destination ) })|.
+          ENDIF.
 
         ELSE.
 
@@ -255,10 +277,13 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
               plugin_not_active  = 2
               internal_error     = 3
               OTHERS             = 4.
+          " the url itself stays out of the text - its query may carry a key
+          lv_error = client_create_error( subrc = sy-subrc
+                                          names = `ARGUMENT_NOT_FOUND PLUGIN_NOT_ACTIVE INTERNAL_ERROR` ).
 
         ENDIF.
 
-        IF sy-subrc <> 0.
+        IF lv_error IS NOT INITIAL.
           CLEAR result.
         ENDIF.
 
@@ -267,30 +292,17 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
           EXPORTING val = x.
     ENDTRY.
 
+    " destination_no_authority, destination_not_found and plugin_not_active
+    " (HTTPS not set up) need different fixes - the text names which one
     IF result IS NOT BOUND.
+      IF lv_error IS INITIAL.
+        lv_error = `check the destination/url configuration`.
+      ENDIF.
       RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
-        EXPORTING val = `HTTP_CLIENT_CREATE_ERROR - check the destination/url configuration`.
+        EXPORTING val = |HTTP_CLIENT_CREATE_ERROR - { lv_error }|.
     ENDIF.
 
-    " No logon popup: the client runs inside an ICF request, a work process
-    " without a dialog, and with the popup left enabled (the default of
-    " create_by_url) a 401 of the remote made RECEIVE fail as a
-    " communication error - the caller saw "could not be reached" instead of
-    " the 401 and the service's own message. 0 is IF_HTTP_CLIENT=>CO_DISABLED,
-    " named by value because this class names no on-premise type statically.
-    " The attribute is reached by its alias on CL_HTTP_CLIENT and by its
-    " interface name otherwise; a stack that has neither keeps its default
-    FIELD-SYMBOLS <popup> TYPE any.
-    TRY.
-        ASSIGN result->(`PROPERTYTYPE_LOGON_POPUP`) TO <popup>.
-        IF <popup> IS NOT ASSIGNED.
-          ASSIGN result->(`IF_HTTP_CLIENT~PROPERTYTYPE_LOGON_POPUP`) TO <popup>.
-        ENDIF.
-        IF <popup> IS ASSIGNED.
-          <popup> = 0.
-        ENDIF.
-      CATCH cx_root ##NO_HANDLER.
-    ENDTRY.
+    client_disable_popup( result ).
 
   ENDMETHOD.
 
@@ -320,6 +332,40 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     ELSE.
       result = client_request_std( is_req ).
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD client_create_error.
+
+    IF subrc = 0.
+      RETURN.
+    ENDIF.
+    SPLIT names AT ` ` INTO TABLE DATA(lt_name).
+    result = VALUE #( lt_name[ subrc ] DEFAULT `OTHERS` ).
+
+  ENDMETHOD.
+
+  METHOD client_disable_popup.
+
+    " No logon popup: the client runs inside an ICF request, a work process
+    " without a dialog, and with the popup left enabled (the default of
+    " create_by_url) a 401 of the remote made RECEIVE fail as a
+    " communication error - the caller saw "could not be reached" instead of
+    " the 401 and the service's own message. 0 is IF_HTTP_CLIENT=>CO_DISABLED,
+    " named by value because this class names no on-premise type statically.
+    " The attribute is reached by its alias on CL_HTTP_CLIENT and by its
+    " interface name otherwise; a stack that has neither keeps its default
+    FIELD-SYMBOLS <popup> TYPE any.
+    TRY.
+        ASSIGN client->(`PROPERTYTYPE_LOGON_POPUP`) TO <popup>.
+        IF <popup> IS NOT ASSIGNED.
+          ASSIGN client->(`IF_HTTP_CLIENT~PROPERTYTYPE_LOGON_POPUP`) TO <popup>.
+        ENDIF.
+        IF <popup> IS ASSIGNED.
+          <popup> = 0.
+        ENDIF.
+      CATCH cx_root ##NO_HANDLER.
+    ENDTRY.
 
   ENDMETHOD.
 
@@ -353,6 +399,13 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
         ENDIF.
         lo_response = <any>.
 
+        " the status first - it is what the caller needs most, also when
+        " the body below cannot be read as text
+        CALL METHOD lo_response->(`GET_STATUS`)
+          IMPORTING
+            code   = result-status_code
+            reason = result-status_reason.
+
         " The body as text. GET_CDATA decodes by the charset the response
         " names - and without one in Content-Type (an `application/json`
         " answer of most APIs, the language model providers' among them) the
@@ -376,13 +429,17 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
           CALL METHOD lo_response->(`GET_DATA`)
             RECEIVING
               data = lv_bytes.
-          result-body = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( lv_bytes ).
+          TRY.
+              result-body = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( lv_bytes ).
+            CATCH z2ui5_cx_ui5_util_error.
+              " no UTF-8 after all - a Latin-1 error page without a charset,
+              " an image, a PDF. That raised, and the caller lost the 404 or
+              " the 500 with it; the ICF's own reading never fails
+              CALL METHOD lo_response->(`GET_CDATA`)
+                RECEIVING
+                  data = result-body.
+          ENDTRY.
         ENDIF.
-
-        CALL METHOD lo_response->(`GET_STATUS`)
-          IMPORTING
-            code   = result-status_code
-            reason = result-status_reason.
 
         " a failed CLOSE changes nothing for the caller, the response is read
         CALL METHOD lo_client->(`CLOSE`)
@@ -392,8 +449,8 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
       CATCH cx_root INTO DATA(x).
         " CLOSE on the failure path too: every throw between client_create
         " and the success-path CLOSE above (a failing dynamic GET_CDATA /
-        " GET_STATUS, the RESPONSE assign, a failed SEND) would otherwise leave
-        " the ICM connection open for the lifetime of the work process
+        " GET_STATUS, the RESPONSE assign, a failed SEND) used to leave the
+        " ICM connection open for the lifetime of the work process
         IF lo_client IS BOUND.
           TRY.
               CALL METHOD lo_client->(`CLOSE`)
@@ -415,9 +472,9 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     FIELD-SYMBOLS <any> TYPE any.
 
     " IS ASSIGNED, not sy-subrc, and a RAISE rather than an ASSERT - see
-    " get_response_onprem for both halves. The RAISE lets the caller's
-    " CATCH close an HTTP client whose REQUEST cannot be reached - a dump
-    " would leak its connection
+    " get_response_onprem for both halves. An HTTP client whose REQUEST
+    " could not be reached leaked its connection before the caller's CATCH
+    " closed it
     UNASSIGN <any>.
     ASSIGN io_client->(`REQUEST`) TO <any>.
     IF <any> IS NOT ASSIGNED.
@@ -442,7 +499,9 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
           value = ls_header-v.
     ENDLOOP.
 
-    DATA(lv_method) = is_req-method.
+    " upper case as on ABAP Cloud - the method token is case-sensitive, and
+    " `post` went out as it was and came back as a 400 or 405
+    DATA(lv_method) = to_upper( is_req-method ).
     CALL METHOD lo_request->(`SET_METHOD`)
       EXPORTING
         method = lv_method.

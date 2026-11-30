@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
+* The utility copies take abap-util's fixes: xml_parse raises z2ui5_cx_ui5_util_error for XML that does not fit its target (it ended in CX_SY_NO_HANDLER); the HTTP client names the exception create_by_* raised (DESTINATION_NOT_FOUND, PLUGIN_NOT_ACTIVE, ...) instead of a general text, reads the status before the body - a non-UTF-8 error page keeps its 404 or 500 - and sends the method in upper case; z2ui5_cx_ui5_util_error takes the text of a BAPIRET2 row or table handed over as val
 - Tooling: npm run syfixes and npm run strip_trailing_ws are gone - abaplint 2.120.125 writes ASSERT 1 = 0 for a downported table expression that finds no row (tableExpressionNotFound in .github/abaplint/abap_702.jsonc) and leaves no trailing blank; check:atc lost handle_call, deref_call and preferred_param, check:downport, check_visibility, check:members and the downport's check-generic-like read only what abaplint does not report yet
 * The out part of the model service, new and unreleased, is named z2ui5_cl_ui5_srv_mdl_out: with "model" spelled out the name had 26 characters and could not take a namespace prefix (znamespace_ made 31, the limit is 30), so npm run rename and the rename_<name> branches failed
 - Tooling: npm run blockers and the monthly removal-blockers workflow are gone - every name they counted is removed; the stub pages docs/governance.md and docs/when-to-use.md, which only said where the text moved, went too

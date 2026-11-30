@@ -88,24 +88,38 @@ CLASS z2ui5_cx_ui5_util_error IMPLEMENTATION.
         " crash itself. Such a val degrades to an empty text instead
         IF z2ui5_cl_ui5_util_context=>rtti_check_printable( val ) = abap_true.
           lv_text = val.
+        ELSEIF val IS NOT INITIAL.
+          " a message structure or table - a BAPIRET2 row or table, sy - is
+          " the obvious val in BAPI-wrapping code, and its text was lost to
+          " UNKNOWN_ERROR. Its own TRY, for the reason above
+          TRY.
+              DATA(lt_msg) = z2ui5_cl_ui5_util_context=>msg_get_t( val ).
+              DATA lt_text TYPE string_table.
+              LOOP AT lt_msg REFERENCE INTO DATA(lr_msg) WHERE text IS NOT INITIAL.
+                INSERT lr_msg->text INTO TABLE lt_text.
+              ENDLOOP.
+              lv_text = concat_lines_of( table = lt_text
+                                         sep   = `; ` ).
+            CATCH cx_root ##NO_HANDLER.
+          ENDTRY.
         ENDIF.
     ENDTRY.
 
-    " Keep the cause chain. The framework's dominant raise pattern hands the
-    " caught exception over as `val` without a `previous` (see AGENTS.md,
-    " "Exception handling"); without this fallback everything below it - the
-    " actual root cause of a MOVE_CAST or a failed dynamic call, and with it
-    " the source position of the method that really failed - is dropped and
-    " only the outermost message ever reaches the client.
+    " Keep the cause chain. The dominant raise pattern in the consumers hands
+    " the caught exception over as `val` without a `previous`; without this
+    " fallback everything below it - the actual root cause of a MOVE_CAST or
+    " a failed dynamic call, and with it the source position of the method
+    " that really failed - is dropped and only the outermost message ever
+    " reaches the caller.
     super->constructor( previous = COND #( WHEN previous IS BOUND THEN previous ELSE lo_root ) ).
     CLEAR textid.
 
     ms_error-x_root = lo_root.
     ms_error-text   = lv_text.
     " no uuid here: uuid_get_c32 is a dynamic CL_SYSTEM_UUID/GUID_CREATE
-    " call and its only reader is the 500-body renderer - it is filled
-    " lazily in get_text_full_entry, so a raise that never reaches the
-    " top-level catch pays nothing for it
+    " call and its only reader is the full-report renderer - it is filled
+    " lazily in get_text_full_entry, so a raise that is caught and handled
+    " on the way up pays nothing for it
 
   ENDMETHOD.
 
