@@ -61,6 +61,16 @@ sap.ui.define(
       if (!apply()) requestAnimationFrame(apply);
     }
 
+    // The event a toast's or a box's close sends, naming the app that showed
+    // it - the one answering now. The callback runs on the MAIN controller,
+    // and MAIN is the caller's while a popup app answers: eB asks the app of
+    // the slot unless the event names its own (ViewSlots.foreignApp), and
+    // the popup app's "Delete?" would be taken for the caller's and not sent.
+    function answerEvent(oController, sEvent) {
+      const app = oController?.ctx?.state.oResponse?.APP;
+      return app ? [sEvent, { app }] : [sEvent];
+    }
+
     // The close callback of a toast or a box fires when the USER is done -
     // any time, also while another roundtrip is in flight; it goes through
     // Lib.dispatchWhenIdle, which waits for that roundtrip instead of
@@ -76,7 +86,10 @@ sap.ui.define(
         // callback pointing at a dead controller, whose eB( ) would round-
         // trip the old session's event into the app that replaced it. Same
         // guard the timer tick and the SET_FOCUS retry carry.
-        o.onClose = () => Lib.dispatchWhenIdle(oController, [[sEvent]]);
+        // ... and the answer names the app that showed the toast: eB holds it
+        // against the app answering (ViewSlots.foreignApp)
+        const aEvent = answerEvent(oController, sEvent);
+        o.onClose = () => Lib.dispatchWhenIdle(oController, [aEvent]);
       }
       // MessageToast is always resolved here: the only caller is the
       // MESSAGE_TOAST.display hook, and evControlCall refuses the call with
@@ -175,13 +188,13 @@ sap.ui.define(
         // shifts the WHOLE array away, so anything placed inside it never
         // reaches T_EVENT_ARG - the action then has to be the first
         // positional argument, like evImageEditorPopupClose's eB(["SAVE"], image)
-        const sEvent = o.onClose;
+        const aEvent = answerEvent(oController, o.onClose);
         // ... and the same liveness guard showToast carries: a message box
         // waits for a user, so the app it belongs to may well be gone by the
         // time an action is pressed.
         o.onClose = (sAction) =>
           Lib.dispatchWhenIdle(oController, [
-            [sEvent],
+            aEvent,
             actionOf.get(sAction) ?? sAction,
           ]);
       }

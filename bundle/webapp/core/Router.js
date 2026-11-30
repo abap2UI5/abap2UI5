@@ -32,8 +32,8 @@
 // travels under the wire value SET_NAV_ROUTING - the name the hash_* family
 // was renamed from, kept so no app's queued action had to move).
 sap.ui.define(
-  ["sap/ui/core/routing/HashChanger", "z2ui5/core/Lib"],
-  (HashChanger, Lib) => {
+  ["sap/ui/core/routing/HashChanger", "z2ui5/core/Lib", "z2ui5/core/ViewSlots"],
+  (HashChanger, Lib, ViewSlots) => {
     "use strict";
 
     const APP_ROUTE_PREFIX = "/app/";
@@ -497,7 +497,16 @@ sap.ui.define(
       // enough). Park it instead; the roundtrip's end delivers it through
       // dispatchPendingAppHash. Only the LAST change matters: a browser
       // that went Back twice meanwhile lands on the second.
-      if (state.isBusy) {
+      //
+      // Parked the same way while the app that answered last is not the one
+      // on MAIN - a popup app the listener's app called (nav_app_call to an
+      // app that opens only a dialog): the request names no app, so the
+      // event ran in the popup app's draft, which ignored it, and appHash
+      // moved on - the caller never learnt of the change. Parked, it goes
+      // out at the end of the response the caller answers with again
+      // (View1._processAfterRendering, dispatchPendingAppHash re-parks it
+      // for as long as the popup app answers).
+      if (state.isBusy || ViewSlots.foreignApp(ctx, "MAIN")) {
         state.pendingAppHash = sNewHash;
         return;
       }

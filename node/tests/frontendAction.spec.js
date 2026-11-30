@@ -322,6 +322,28 @@ test.describe("CONTROL_GLOBAL (global objects)", () => {
     expect(ebCalls).toEqual([[["ANSWERED"], "OK"]]);
   });
 
+  // The answer runs on the MAIN controller, and MAIN is the caller's while
+  // a popup app answers: it names the app that showed the box, which
+  // View1.eB holds against the app answering (ViewSlots.foreignApp) - the
+  // popup app's "Delete?" reaches the popup app
+  test("a box's answer names the app that showed it", () => {
+    const { FrontendAction, calls, AppState } = load();
+    const ebCalls = [];
+    const oController = { eB: (...a) => ebCalls.push(a) };
+    AppState.state.oResponse = { APP: "ZCL_POP" };
+    FrontendAction.execute(oController, [
+      "CONTROL_GLOBAL",
+      "MESSAGE_BOX",
+      "confirm",
+      "Delete?",
+      { onClose: "ANSWERED" },
+    ]);
+    // a later response of another app does not change whose answer it is
+    AppState.state.oResponse = { APP: "ZCL_CALLER" };
+    calls[0][2].onClose("OK");
+    expect(ebCalls).toEqual([[["ANSWERED", { app: "ZCL_POP" }], "OK"]]);
+  });
+
   // MessageBox hands title and action texts to its Dialog and Buttons as
   // settings, which UI5 reads as binding syntax: braces are escaped for it,
   // and the pressed action goes back to the backend as it was sent
@@ -3171,6 +3193,33 @@ test.describe("START_TIMER (backend timer liveness)", () => {
     timers[1].fn();
     expect(ebCalls).toHaveLength(1);
     expect(AppState.state.timers).toEqual({});
+  });
+
+  // the tick runs on the MAIN controller, which is the caller's while a
+  // popup app answers - it names the app that armed it (View1.eB,
+  // ViewSlots.foreignApp), or the popup app's poll would not be sent
+  test("a tick names the app that armed it", () => {
+    const timers = [];
+    const { FrontendAction, AppState } = load({
+      sandbox: {
+        setTimeout: (fn, ms) => {
+          timers.push({ fn, ms });
+          return timers.length;
+        },
+        clearTimeout: () => {},
+      },
+    });
+    AppState.state.timers = {};
+    AppState.state.oResponse = { APP: "ZCL_POP" };
+    const ebCalls = [];
+    const oController = { eB: (a) => ebCalls.push(a) };
+
+    FrontendAction.execute(oController, ["START_TIMER", "POLL", "1000"]);
+    AppState.state.oResponse = { APP: "ZCL_CALLER" };
+    timers[0].fn();
+    expect(ebCalls).toEqual([
+      ["POLL", { noBusy: false, timer: true, app: "ZCL_POP" }],
+    ]);
   });
 
   test("a tick during a roundtrip waits for it instead of superseding it", () => {

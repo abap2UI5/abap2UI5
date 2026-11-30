@@ -959,6 +959,36 @@ sap.ui.define(
       });
     }
 
+    // The table a model path reaches by row index, and the index -
+    // { table: "/T", row: "3" } for "/T/3/F" -
+    // when its number of rows differs between `before` and `after` (or it
+    // is no table any more); undefined when every table on the path kept
+    // its length, and for a path that goes through no table at all. The
+    // first such table counts: an inner table of a reshaped outer one is
+    // somebody else's anyway.
+    function reshapedTable(path, before, after) {
+      const segments = String(path).split("/").filter(Boolean);
+      let old = before;
+      let now = after;
+      for (let i = 0; i < segments.length; i++) {
+        if (old === null || typeof old !== "object") return undefined;
+        if (Array.isArray(old) && /^\d+$/.test(segments[i])) {
+          if (!Array.isArray(now) || now.length !== old.length) {
+            return {
+              table: `/${segments.slice(0, i).join("/")}`,
+              row: segments[i],
+            };
+          }
+        }
+        old = old[segments[i]];
+        now =
+          now !== null && typeof now === "object"
+            ? now[segments[i]]
+            : undefined;
+      }
+      return undefined;
+    }
+
     // Push the response's model into one slot, if it is open at all.
     function updateModelIfRequired(ctx, slotKey) {
       const oView = ViewSlots.getView(ctx, slotKey);
@@ -1012,17 +1042,39 @@ sap.ui.define(
         // set here is by definition unsent. Re-applied through setProperty,
         // which fires no propertyChange - the paths stay pending and travel
         // with this slot's own next roundtrip.
+        //
+        // ... except an edit addressed by a table ROW INDEX (/T/3/F) whose
+        // table the response reshaped: the index names a position, not a
+        // record. A popover of the same app that deleted row 1 answers with
+        // the table shifted by one, and the edit typed into row 3 was written
+        // into what is now another record's row - and, still pending, went
+        // out with MAIN's next event as that record's change. A table whose
+        // length changed between the data the edit was made on and the new
+        // data drops the edit (unsent, and said so); one of the same length
+        // keeps it, as before - an index that still counts the same rows is
+        // the one cheap identity there is (the rows themselves arrive as new
+        // objects with every response).
         const pending = tracked._z2ui5ChangedPaths;
+        const next = dataForSlot(slotKey, ctx.state.oResponse?.OVIEWMODEL);
         const keep = [];
         if (pending?.size) {
+          const before = tracked.getData();
           for (const path of pending) {
+            const reshaped = reshapedTable(path, before, next);
+            if (reshaped) {
+              pending.delete(path);
+              Lib.logError(
+                `updateModel: the unsent edit of ${path} in ${slotKey} is discarded - the response changed the number of rows of ${reshaped.table}, so row ${reshaped.row} is no longer the row it was typed into`,
+              );
+              continue;
+            }
             const value = tracked.getProperty(path);
             // an unreadable path has nothing to re-apply; dropped HERE so
             // the batch below ends on a write that exists
             if (value !== undefined) keep.push([path, value]);
           }
         }
-        tracked.setData(dataForSlot(slotKey, ctx.state.oResponse?.OVIEWMODEL));
+        tracked.setData(next);
         // Batched: JSONModel#setProperty ends in checkUpdate, and without
         // the async flag every call sweeps ALL bindings synchronously - a
         // dialog with N unsent fields paid N sweeps on top of setData's.

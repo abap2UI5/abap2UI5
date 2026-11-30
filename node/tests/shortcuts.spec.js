@@ -70,7 +70,7 @@ function load({ views = {}, controls = {}, slotControllers = {} } = {}) {
       oController,
       ["KEYBOARD_SHORTCUT", combo, event, scope].filter((a) => a !== undefined),
     );
-  return { Shortcuts, register, press: doc.press, fired, errors, views };
+  return { Shortcuts, register, press: doc.press, fired, errors, views, ctx };
 }
 
 test.describe("normalizeShortcut (the spelling an app writes)", () => {
@@ -315,6 +315,40 @@ test("the + key round-trips from the registration to the keydown", () => {
 // fallback, so "Ctrl++" and "?" fire there too - while a letter's case stays
 // the Shift ("Ctrl+Shift+S" is not "Ctrl+S") and an explicit Shift+ entry
 // for a shifted character still wins.
+// A global shortcut runs on the MAIN controller whatever app registered it,
+// and MAIN is the caller's while a popup app answers: the event names the
+// app that registered it, and View1.eB holds that against the app answering
+// (ViewSlots.foreignApp) - the caller's Ctrl+S does not go into the popup
+// app's draft, the popup app's own does.
+test.describe("a shortcut names the app that registered it", () => {
+  test("the app answering at the registration rides with the event", () => {
+    const { register, press, fired, ctx } = load();
+    ctx.state.oResponse = { APP: "ZCL_POP" };
+    register("Ctrl+S", "SAVE");
+    press("s", { ctrlKey: true });
+    expect(fired).toEqual([["SAVE", { app: "ZCL_POP" }]]);
+  });
+
+  test("before any response named an app the event is the bare name", () => {
+    const { register, press, fired } = load();
+    register("Ctrl+S", "SAVE");
+    press("s", { ctrlKey: true });
+    expect(fired).toEqual([["SAVE"]]);
+  });
+
+  test("a slot-scoped one keeps it on the slot's own controller", () => {
+    const popupFired = [];
+    const { register, press, ctx } = load({
+      views: { POPUP: {} },
+      slotControllers: { POPUP: { eB: (a) => popupFired.push(a) } },
+    });
+    ctx.state.oResponse = { APP: "ZCL_POP" };
+    register("Ctrl+S", "SAVE", "POPUP");
+    press("s", { ctrlKey: true });
+    expect(popupFired).toEqual([["SAVE", { app: "ZCL_POP" }]]);
+  });
+});
+
 test.describe("keys that need Shift on the layout", () => {
   test("Ctrl++ fires when + is typed with Shift (US layout)", () => {
     const { register, press, fired } = load();

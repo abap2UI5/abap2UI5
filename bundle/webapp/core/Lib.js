@@ -1226,7 +1226,13 @@ sap.ui.define(
     // or an empty one for the bare ['NAME']. Never the caller's own object,
     // and always one with every key, so the reader destructures without
     // a guard. `timer` is set by no wire: it marks the tick of START_TIMER
-    // (actions/ViewOps), which dispatches through eB like a wire does. Until protocol 3 the flags were positions [3] to [5] of the
+    // (actions/ViewOps), which dispatches through eB like a wire does.
+    // `app` is set by no wire either: the app a framework dispatcher fires
+    // the event for (a shortcut, a timer tick, a box's answer - they all run
+    // on the MAIN controller, whatever app registered them), which View1.eB
+    // holds against the app answering (ViewSlots.foreignApp). It never
+    // reaches the backend - Server.roundtrip sends the name of the array
+    // only. Until protocol 3 the flags were positions [3] to [5] of the
     // array; such a wire - a view written by hand against the old shape -
     // is reported once per call and read as flagless, which is what an old
     // frontend made of an unknown position too.
@@ -1235,6 +1241,7 @@ sap.ui.define(
       queueLast: false,
       noBusy: false,
       timer: false,
+      app: undefined,
     });
     function eventOptions(aEvent) {
       const opt = aEvent?.[1];
@@ -1244,6 +1251,7 @@ sap.ui.define(
           queueLast: Boolean(opt.queueLast),
           noBusy: Boolean(opt.noBusy),
           timer: Boolean(opt.timer),
+          app: typeof opt.app === "string" && opt.app ? opt.app : undefined,
         };
       }
       if (Array.isArray(aEvent) && aEvent.slice(3).some(Boolean)) {

@@ -711,9 +711,8 @@ sap.ui.define(
         // roundtrip for the broken session - answered with a second
         // overlay, or with a screen behind the modal one.
         if (this.ctx.state.terminated) return;
-        const { useMainModel, queueLast, noBusy, timer } = Lib.eventOptions(
-          args[0],
-        );
+        const { useMainModel, queueLast, noBusy, timer, app } =
+          Lib.eventOptions(args[0]);
 
         // No navigator.onLine gate here: a browser reports "offline" for a
         // host without a default route (a VPN-only adapter, an intranet
@@ -796,6 +795,32 @@ sap.ui.define(
             }
           }
           if (!noBusy) showBusy(this.ctx, 0);
+          return;
+        }
+
+        // The event has to belong to the app that answered last: the request
+        // names no app, only that response's draft (oBody.ID below), and the
+        // backend runs it in that draft's app. While a popup app answers
+        // (nav_app_call to an app that opens only a dialog) MAIN, its nested
+        // views and a dialog of its own still show the CALLER, and their
+        // events - a control, a Websocket push, a table's window request -
+        // run on THEIR slot's controller. Sent, they reached the popup app,
+        // which does not know them: the event was lost. The popup app's own
+        // events come from the slot it filled, and what the framework fires
+        // for it on the MAIN controller (a shortcut, a timer tick, a box's
+        // answer) says so in its `app` flag. Asked here, behind the busy
+        // guard, so a kept event is asked again when it goes out
+        // (_dispatchQueuedEvent). Once the popup app has left, the caller
+        // answers again and its page is its own once more.
+        const foreign = ViewSlots.foreignApp(
+          this.ctx,
+          ViewSlots.keyOfController(this),
+          app,
+        );
+        if (foreign) {
+          Lib.logError(
+            `eB: the event '${args[0][0]}' belongs to ${foreign}, which is not the app answering (${this.ctx.state.oResponse.APP}) - not sent. It is the screen of an app that called the one answering now; its events work again once that app has returned`,
+          );
           return;
         }
 

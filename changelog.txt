@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
+* Frontend: while a popup app answers, an event of the caller's views (a control, a websocket, a global shortcut, a table window) is no longer sent into the popup app's draft, where it was lost - it is logged and dropped, and a hash change of the caller waits until the caller answers again; an unsent row edit is discarded (and logged) when another slot's response changed the number of rows of its table, instead of landing in another record
 ! A bound SORTED or HASHED table takes its row deltas: they go into a standard copy in the table's order and back into the table - every cell was refused and traced before; a key edited into a duplicate is still refused and traced, the table kept
 ! message_box_display( ) with the default type `information` is MessageBox.information( ) - with its icon and UI5's translated title, like a box built from an information message; it was a plain show( ) titled "Information"
 * A READ-ONLY attribute of an app is no longer written from the browser (that was a runtime error no CATCH stops): the edit is traced in t_model_skipped; a READ-ONLY data reference raises APP_SERIALIZATION_ERROR at the draft save instead of the same runtime error

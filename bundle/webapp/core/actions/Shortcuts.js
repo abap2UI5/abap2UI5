@@ -259,18 +259,27 @@ sap.ui.define(
           // (change=".eB(['CHG'])"), that started a roundtrip of its own,
           // and the shortcut's event would land in the busy guard and be
           // lost. It follows that roundtrip instead (cc/Websocket's wait)
+          // The event says which app registered it: a global shortcut runs
+          // on the MAIN controller whatever app registered it, and while a
+          // popup app answers MAIN is the caller's - eB holds the app
+          // against the one answering (ViewSlots.foreignApp), so the
+          // caller's Ctrl+S does not go into the popup app's draft, and the
+          // popup app's own does
+          const aEvent = entry.app
+            ? [entry.event, { app: entry.app }]
+            : [entry.event];
           if (!wasBusy && ctx.state.isBusy) {
             const controller = entry.controller;
             Lib.afterRoundtrip(controller, () =>
               setTimeout(() => {
                 if (Lib.isControllerAlive(controller)) {
-                  controller.eB([entry.event]);
+                  controller.eB(aEvent);
                 }
               }, 0),
             );
             return;
           }
-          entry.controller.eB([entry.event]);
+          entry.controller.eB(aEvent);
         } catch (e) {
           Lib.logError("KEYBOARD_SHORTCUT: dispatch failed", e);
         }
@@ -345,7 +354,12 @@ sap.ui.define(
       }
       // re-registering a combo in the same scope replaces it, so the backend
       // can rebind a shortcut without unregistering it first
-      scopes[scope] = { event: args[2], controller: oController };
+      // ... and the app that registered it, the one answering now (see the
+      // dispatch in installShortcutListener)
+      const app = ctx.state.oResponse?.APP;
+      scopes[scope] = app
+        ? { event: args[2], controller: oController, app }
+        : { event: args[2], controller: oController };
       installShortcutListener(ctx);
     }
 

@@ -242,6 +242,15 @@ sap.ui.define(
     // timer's re-arm, so both wait, defer and dispatch alike.
     function armTimer(oController, timerKey, callbackEvent, delay, noBusy) {
       const timers = oController.ctx.state.timers;
+      // the app the tick belongs to - the one answering as it is armed. It
+      // runs on the MAIN controller, and MAIN is the caller's while a popup
+      // app answers: eB asks the app of the slot unless the event names
+      // its own (ViewSlots.foreignApp), and without it the popup app's
+      // poll would be taken for the caller's and not sent
+      const app = oController.ctx.state.oResponse?.APP;
+      const flags = app
+        ? { noBusy, timer: true, app }
+        : { noBusy, timer: true };
       Lib.cancelTimer(timers[timerKey]);
       const fire = () => {
         delete timers[timerKey];
@@ -287,7 +296,7 @@ sap.ui.define(
         // afterRoundtrip instead of being dropped. The tick's no-busy
         // argument rides as the wire's own flag (View1.eB, slot [1]), next
         // to the tick's own mark
-        oController.eB([callbackEvent, { noBusy, timer: true }]);
+        oController.eB([callbackEvent, flags]);
       };
       timers[timerKey] = setTimeout(fire, delay);
     }

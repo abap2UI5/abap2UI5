@@ -73,6 +73,9 @@ function loadRouter({ state: stateOverrides = {}, hash = "", href } = {}) {
         logError: (msg, e) => errors.push({ msg, e }),
         isControllerAlive: (o) => !!(o && !o.destroyed),
       },
+      // the real slot registry: the hash listener asks it who owns MAIN
+      // (ViewSlots.foreignApp), off the context's own records
+      "z2ui5/core/ViewSlots": loadModule("core/ViewSlots.js").module,
     },
     sandbox: {
       window: {
@@ -733,6 +736,52 @@ test("a hash change during a roundtrip is parked and delivered when it lands", (
   // idempotent - a second delivery finds nothing parked
   Router.dispatchPendingAppHash();
   expect(fired).toEqual([["HASH_CHANGED"]]);
+});
+
+// The listener runs on the MAIN controller, and its event goes out under the
+// draft of the response that came last. While a popup app answers (the
+// listener's app called it with nav_app_call, MAIN still shows the caller)
+// that draft is the popup app's: the event ran there and was ignored, and
+// appHash moved on - the caller never learnt of the change. Parked instead,
+// as during a roundtrip, until the caller answers again.
+test("a hash change while a popup app answers waits for the caller to answer again", () => {
+  const { Router, state, location } = loadRouter({
+    state: { navRouting: false },
+  });
+  const fired = [];
+  state.oController = { eB: (a) => fired.push(a) };
+  state.slotApp.MAIN = "ZCL_CALLER";
+  state.oResponse = { ID: "D1", APP: "ZCL_CALLER" };
+  Router.sync({ setHashEvent: "HASH_CHANGED", id: "D1" });
+  // the caller opened a popup app
+  state.oResponse = { ID: "D2", APP: "ZCL_POP" };
+  location.hash = "#/Page2";
+  Router.onHashChanged("/Page2");
+  expect(fired).toEqual([]);
+  expect(state.appHash).toBe("");
+  expect(state.pendingAppHash).toBe("/Page2");
+  // the popup app answers again (an event of its dialog): still parked
+  Router.dispatchPendingAppHash();
+  expect(fired).toEqual([]);
+  expect(state.pendingAppHash).toBe("/Page2");
+  // the popup app left - the caller answers, and gets the change
+  state.oResponse = { ID: "D3", APP: "ZCL_CALLER" };
+  Router.dispatchPendingAppHash();
+  expect(fired).toEqual([["HASH_CHANGED"]]);
+  expect(state.appHash).toBe("/Page2");
+  expect(state.pendingAppHash).toBe(null);
+});
+
+test("a hash change of a single app goes out as before", () => {
+  const { Router, state } = loadRouter({ state: { navRouting: false } });
+  const fired = [];
+  state.oController = { eB: (a) => fired.push(a) };
+  state.slotApp.MAIN = "ZCL_A";
+  state.oResponse = { ID: "D1", APP: "ZCL_A" };
+  Router.sync({ setHashEvent: "HASH_CHANGED", id: "D1" });
+  Router.onHashChanged("/Page2");
+  expect(fired).toEqual([["HASH_CHANGED"]]);
+  expect(state.pendingAppHash).toBe(null);
 });
 
 test("a parked change the user undid during the roundtrip fires nothing", () => {

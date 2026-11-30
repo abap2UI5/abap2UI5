@@ -1005,9 +1005,9 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
 
     DATA(lv_name) = CONV string( iv_name ).
     DATA(lv_owner) = ``.
-    DATA(lv_cut) = find( val  = lv_name
-                         sub  = `->`
-                         occ  = -1 ).
+    DATA(lv_cut) = find( val = lv_name
+                         sub = `->`
+                         occ = -1 ).
     IF lv_cut >= 0.
       lv_owner = substring( val = lv_name
                             len = lv_cut ).
