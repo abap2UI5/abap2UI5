@@ -149,6 +149,20 @@ export function renamedSource(output, root, source) {
 
 const TYPES = "CLAS|INTF|TABL|DTEL|DOMA|TTYP|PROG|MSAG|SICF";
 
+// the global.exclude pattern of one renameSkip path (below the root; a folder
+// ends with "/"). abaplint tests it against the ABSOLUTE file name, so a
+// pattern holding the root made the run config machine-specific. This one
+// names the path from the root on: it matches "<anything>/<path>", except
+// where the folder in front is a clone the run loads besides the root's own
+// files - .github/abaplint/rename-deps/<folder> (the abap2UI5 sources) or
+// abaplint's own temporary clone of a url dependency (abaplint-<6 chars>) -
+// which the absolute pattern never matched either
+const ESCAPE = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export function skipPattern(path, isDir) {
+  const rel = path.replace(/^\/+/, "").replace(/\/$/, "");
+  return `(?<!/\\.github/abaplint/rename-deps/[^/]+|/abaplint-[A-Za-z0-9]{6})/${ESCAPE(rel)}${isDir ? "/" : "$"}`;
+}
+
 // the run config. It sits at the ROOT, so every path in it is relative to the
 // root and the output lands at <output>/<source> in every abaplint version
 // (2.120.122 resolves the output paths relative to the config's folder: a
@@ -381,11 +395,10 @@ function main() {
   // what renameSkip names stays out of the run - abaplint renames nothing
   // while one of its files is open, and a file it does not read it cannot
   // half-rename either (an ICF node renamed, the BSP it serves not)
-  const escape = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   for (const path of Object.keys(SKIP)) {
     if (!existsSync(join(ROOT, path))) fail(`config.renameSkip names ${path}, which does not exist`);
   }
-  const skipped = Object.keys(SKIP).map((p) => escape(join(ROOT, p).replace(/\/$/, "")) + (statSync(join(ROOT, p)).isDirectory() ? "/" : "$"));
+  const skipped = Object.keys(SKIP).map((p) => skipPattern(p, statSync(join(ROOT, p)).isDirectory()));
   const config = runConfig({
     source: SOURCE,
     deps: [...cloned].map(([k, f]) => [f, clonedFiles.get(k)]),
