@@ -545,6 +545,14 @@ test.describe("CONTROL_GLOBAL (global objects)", () => {
     expect(calls).toEqual([["popup.setWithinArea", null]]);
   });
 
+  test("POPUP.setWithinArea releases the area when the wire dropped the empty argument", () => {
+    // the backend trims a trailing empty t_arg entry: the call arrives with
+    // no argument at all and must still carry an explicit null
+    const { FrontendAction, calls } = load();
+    FrontendAction.execute(null, ["CONTROL_GLOBAL", "POPUP", "setWithinArea"]);
+    expect(calls).toEqual([["popup.setWithinArea", null]]);
+  });
+
   test("POPUP.setWithinArea reports an older runtime instead of throwing", () => {
     const { FrontendAction, calls, errors, Popup } = load();
     // UI5 1.71 has sap/ui/core/Popup but not setWithinArea (@since 1.89)
@@ -569,39 +577,105 @@ test.describe("CONTROL_GLOBAL (global objects)", () => {
     expect(errors).toHaveLength(2);
   });
 
-  test("INVISIBLE_MESSAGE.announce goes through the singleton instance", () => {
-    const { FrontendAction, calls, ctx } = load();
+  // sap/ui/core/InvisibleMessage (@since 1.78) is loaded at the call with
+  // the ASYNC require: nothing else loads it, so a synchronous probe
+  // answered undefined on every release. The stub answers the array form
+  // the way the loader does - the module, or the errback on 1.71's 404 -
+  // and records whether the synchronous form was asked at all.
+  function withInvisibleMessage(ctx, IM) {
+    const syncAsked = [];
+    const base = ctx.sap.ui.require;
+    ctx.sap.ui.require = Object.assign(
+      (vDep, fnOk, fnErr) => {
+        if (Array.isArray(vDep) && vDep[0] === "sap/ui/core/InvisibleMessage") {
+          if (IM) setTimeout(() => fnOk(IM), 0);
+          else setTimeout(() => fnErr(new Error("404")), 0);
+          return undefined;
+        }
+        if (vDep === "sap/ui/core/InvisibleMessage") syncAsked.push(vDep);
+        return base(vDep, fnOk, fnErr);
+      },
+      { toUrl: base.toUrl },
+    );
+    return syncAsked;
+  }
+
+  test("INVISIBLE_MESSAGE.announce loads the module and goes through the singleton", async () => {
+    const { FrontendAction, calls, errors, ctx } = load();
     const announced = [];
     const instance = { announce: (...a) => announced.push(a) };
-    ctx.sap.ui.require = (name) =>
-      name === "sap/ui/core/InvisibleMessage"
-        ? { getInstance: () => instance }
-        : null;
-    FrontendAction.execute(null, [
+    // not loaded yet: a synchronous sap.ui.require( id ) would answer
+    // undefined here - the async load is what finds it
+    const syncAsked = withInvisibleMessage(ctx, {
+      getInstance: () => instance,
+    });
+    const pending = FrontendAction.execute(null, [
       "CONTROL_GLOBAL",
       "INVISIBLE_MESSAGE",
       "announce",
       "New Information Bar of type Warning",
       "Assertive",
     ]);
+    // the load is asynchronous: nothing announced yet
+    expect(announced).toEqual([]);
+    await pending;
     expect(announced).toEqual([
       ["New Information Bar of type Warning", "Assertive"],
     ]);
+    expect(syncAsked).toEqual([]);
     expect(calls).toHaveLength(0);
+    expect(errors).toEqual([]);
   });
 
-  test("INVISIBLE_MESSAGE reports an older runtime instead of throwing", () => {
+  test("INVISIBLE_MESSAGE through its own wire name loads it as well", async () => {
+    const { FrontendAction, ctx } = load();
+    const announced = [];
+    withInvisibleMessage(ctx, {
+      getInstance: () => ({ announce: (...a) => announced.push(a) }),
+    });
+    await FrontendAction.execute(null, [
+      "INVISIBLE_MESSAGE",
+      "announce",
+      "hello",
+    ]);
+    expect(announced).toEqual([["hello"]]);
+  });
+
+  test("INVISIBLE_MESSAGE reports an older runtime instead of throwing", async () => {
     const { FrontendAction, errors, ctx } = load();
-    // @since 1.78 - on 1.71 the lazy require returns undefined
-    ctx.sap.ui.require = () => null;
-    FrontendAction.execute(null, [
+    // @since 1.78 - on 1.71 the async load fails (the module is not there)
+    withInvisibleMessage(ctx, null);
+    const pending = FrontendAction.execute(null, [
+      "CONTROL_GLOBAL",
+      "INVISIBLE_MESSAGE",
+      "announce",
+      "hello",
+    ]);
+    // resolves (the promise comes from the module's realm, so it is awaited
+    // rather than matched with `.resolves`) - a 404 is logged, never thrown
+    expect(await pending).toBeUndefined();
+    expect(errors).toEqual([
+      "CONTROL_GLOBAL: 'INVISIBLE_MESSAGE.announce' not available",
+    ]);
+  });
+
+  test("INVISIBLE_MESSAGE logs a throwing announce instead of rejecting", async () => {
+    const { FrontendAction, errors, ctx } = load();
+    withInvisibleMessage(ctx, {
+      getInstance: () => ({
+        announce: () => {
+          throw new Error("boom");
+        },
+      }),
+    });
+    await FrontendAction.execute(null, [
       "CONTROL_GLOBAL",
       "INVISIBLE_MESSAGE",
       "announce",
       "hello",
     ]);
     expect(errors).toEqual([
-      "CONTROL_GLOBAL: 'INVISIBLE_MESSAGE.announce' not available",
+      "CONTROL_GLOBAL: 'INVISIBLE_MESSAGE.announce' failed",
     ]);
   });
 
@@ -1918,6 +1992,26 @@ test.describe("BINDING_CALL", () => {
       descending: true,
       group: false,
     });
+  });
+
+  test("sort with an empty path clears the sort instead of building a Sorter", () => {
+    const { FrontendAction, calls, controls, errors } = load();
+    withListBinding(controls, calls);
+    // the backend drops a trailing empty t_arg entry: no path at all
+    FrontendAction.execute(null, ["BINDING_CALL", "idList", "items", "sort"]);
+    FrontendAction.execute(null, [
+      "BINDING_CALL",
+      "idList",
+      "items",
+      "sort",
+      "",
+      "X",
+    ]);
+    expect(calls).toEqual([
+      ["sort", undefined],
+      ["sort", undefined],
+    ]);
+    expect(errors).toHaveLength(0);
   });
 
   test("compound groups JSON builds AND-of-ORs (FacetFilter shape)", () => {
@@ -3414,20 +3508,22 @@ test.describe("START_TIMER repeat and STOP_TIMER", () => {
   test("a wired START_TIMER / STOP_TIMER marks the slot taken, a response's own does not", () => {
     const { FrontendAction, state, oController } = loadRepeat();
     oController.eF = (...args) => FrontendAction.execute(oController, args);
-    state.timerTaken = false;
+    state.timerTaken = 0;
 
     // a follow-up action of the response: the backend sent it, it knows
     FrontendAction.runCustom(["START_TIMER", "POLL", "10", "", "X"], oController);
     FrontendAction.runCustom(["STOP_TIMER"], oController);
-    expect(state.timerTaken).toBe(false);
+    expect(state.timerTaken).toBe(0);
     expect(state.inResponseActions).toBe(false);
 
-    // wired in the view: no roundtrip, so the next request has to say it
+    // wired in the view: no roundtrip, so the next request has to say it.
+    // A generation - every takeover counts up, so one made while the
+    // request reporting the last went out survives that request's success
+    // (Server._confirmTimerTaken, serverLocation.spec.js)
     FrontendAction.execute(oController, ["STOP_TIMER"]);
-    expect(state.timerTaken).toBe(true);
-    state.timerTaken = false;
+    expect(state.timerTaken).toBe(1);
     FrontendAction.execute(oController, ["START_TIMER", "POLL", "10", "", "X"]);
-    expect(state.timerTaken).toBe(true);
+    expect(state.timerTaken).toBe(2);
   });
 
   test("STOP_TIMER also cancels a one-shot timer, and a tick waiting for a roundtrip", () => {

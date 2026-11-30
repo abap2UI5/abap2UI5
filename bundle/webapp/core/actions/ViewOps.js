@@ -101,6 +101,16 @@ sap.ui.define(
           // nothing to destroy and leaked a full client, $metadata request,
           // caches and queues included.
           const previous = oView.getModel(name);
+          // Without a name the client takes the DEFAULT slot - where the
+          // framework's tracked JSON model sits. Replaced there, it would
+          // be gone: ViewSlots.trackedModel would find nothing, no delta
+          // would go out, and the next push (updateModelIfRequired) would
+          // put a fresh JSON model over this client. So it moves to the
+          // named "http" model first, as a switch-mode MAIN display keeps
+          // it (actions/Slots displayView) - trackedModel looks there too.
+          if (!name && previous?._z2ui5Tracked) {
+            oView.setModel(previous, "http");
+          }
           oView.setModel(oModel, name);
           oController.ctx.state.odataClients.add(oModel);
           // ...and the one this replaces goes now, for the same reason -
@@ -174,9 +184,12 @@ sap.ui.define(
     // and would never send it again - the next request tells it
     // (Server.readHttp, S_FRONT.TIMER_TAKEN), and the backend drops the
     // declaration, as z2ui5_if_client=>timer_set documents for the
-    // imperative actions
+    // imperative actions. A generation, not a flag: the mark stays until a
+    // request carrying it won (Server._confirmTimerTaken), and a takeover
+    // made while that request was in flight must survive its success.
     function markTimerTaken(state) {
-      if (!state.inResponseActions) state.timerTaken = true;
+      if (!state.inResponseActions)
+        state.timerTaken = (state.timerTaken || 0) + 1;
     }
 
     function evStartTimer(oController, args) {

@@ -246,27 +246,39 @@ sap.ui.define(
     async function loadSlotFragment(ctx, slotKey, fragmentId, xml, seq) {
       const oModel = createViewModel(ctx, slotKey);
       applyStoredSizeLimit(ctx, slotKey, oModel);
-      // the libraries the fragment names, as their preload bundles - one
-      // request per library instead of one per control (Env, there) - and
-      // the custom controls it names
-      await loadViewResources(ctx, xml);
-      // UI5 1.71 to 1.82 process a fragment synchronously - the controls it
-      // needs must be loaded before, or they are eval'd (Lib, there). After
-      // the line above on purpose: a custom control is required here by its
-      // module id, which only its bundle registers
-      await Env.preloadFragmentModules(xml);
-      // under the component as owner, so every control of the fragment
-      // resolves its context (Context.of) - UI5 carries the owner into
-      // the async processing itself
-      const oFragment = await Context.runAsOwner(ctx, () =>
-        Fragment.load({
-          definition: xml,
-          controller: ViewSlots.getController(ctx, slotKey),
-          id: ViewSlots.ownId(ctx, fragmentId),
-        }),
-      );
+      let oFragment;
+      try {
+        // the libraries the fragment names, as their preload bundles - one
+        // request per library instead of one per control (Env, there) - and
+        // the custom controls it names
+        await loadViewResources(ctx, xml);
+        // UI5 1.71 to 1.82 process a fragment synchronously - the controls
+        // it needs must be loaded before, or they are eval'd (Lib, there).
+        // After the line above on purpose: a custom control is required
+        // here by its module id, which only its bundle registers
+        await Env.preloadFragmentModules(xml);
+        // under the component as owner, so every control of the fragment
+        // resolves its context (Context.of) - UI5 carries the owner into
+        // the async processing itself
+        oFragment = await Context.runAsOwner(ctx, () =>
+          Fragment.load({
+            definition: xml,
+            controller: ViewSlots.getController(ctx, slotKey),
+            id: ViewSlots.ownId(ctx, fragmentId),
+          }),
+        );
+      } catch (e) {
+        // the model never reached a fragment - nothing else would free it
+        oModel.destroy();
+        throw e;
+      }
+      // The model was created up front and is no aggregation of the
+      // fragment: a discarded build destroys both, as displayView's
+      // discardBuild does - the fragment alone left the model (its data
+      // copy and its change tracker) behind.
       if (!Lib.isAlive(ctx.state.oApp) || isSuperseded(ctx, seq)) {
         oFragment.destroy();
+        oModel.destroy();
         return null;
       }
       oFragment.setModel(oModel);

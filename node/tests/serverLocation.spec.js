@@ -70,9 +70,13 @@ function loadServer(stateOverrides = {}) {
   // stale guard - do the same here, so the latches advance exactly as they do
   // in the browser. `drop` simulates a request that never got there.
   let drop = false;
-  ServerModule.readHttp = (_ctx, oBody, token) => {
+  ServerModule.readHttp = (_ctx, oBody, token, timerCarried) => {
     bodies.push(oBody);
-    if (!drop) Session.confirmSent(ctx, token);
+    if (!drop) {
+      Session.confirmSent(ctx, token);
+      // the real confirm of the timer takeover, as readHttp calls it
+      ServerModule._confirmTimerTaken(ctx, timerCarried);
+    }
   };
   const Server = bindContext(ServerModule, ctx, [
     "roundtrip",
@@ -81,7 +85,7 @@ function loadServer(stateOverrides = {}) {
   const dropNext = (v = true) => {
     drop = v;
   };
-  return { Server, bodies, dropNext, cancels, ctx };
+  return { Server, ServerModule, bodies, dropNext, cancels, ctx };
 }
 
 test("the first roundtrip carries the location, an event roundtrip omits it", () => {
@@ -198,13 +202,52 @@ test("the previous roundtrip's duration travels as MS_CLIENT_PREV", () => {
 // says so once, and the backend drops the timer_set( ) declaration it
 // believes runs.
 test("a wired timer takeover travels once as TIMER_TAKEN", () => {
-  const { Server, bodies } = loadServer({ timerTaken: true });
+  const { Server, bodies, ctx } = loadServer({ timerTaken: 1 });
 
   Server.roundtrip({ ID: "DRAFT1" });
   Server.roundtrip({ ID: "DRAFT1" });
 
   expect(bodies[0].S_FRONT.TIMER_TAKEN).toBe(true);
   expect(bodies[1].S_FRONT.TIMER_TAKEN).toBeUndefined();
+  expect(ctx.state.timerTaken).toBe(0);
+});
+
+// The mark is confirm-gated like the session latches: a request that is
+// aborted or superseded (a Back/Forward restore aborts the one in flight)
+// never told the backend, so the next request carries it again.
+test("a timer takeover survives a request that never got there", () => {
+  const { Server, bodies, dropNext, ctx } = loadServer({ timerTaken: 1 });
+
+  dropNext();
+  Server.roundtrip({ ID: "DRAFT1" });
+  expect(ctx.state.timerTaken).toBe(1);
+  dropNext(false);
+  Server.roundtrip({});
+  Server.roundtrip({ ID: "DRAFT1" });
+
+  expect(bodies[0].S_FRONT.TIMER_TAKEN).toBe(true);
+  expect(bodies[1].S_FRONT.TIMER_TAKEN).toBe(true);
+  expect(bodies[2].S_FRONT.TIMER_TAKEN).toBeUndefined();
+});
+
+// A takeover made while the request reporting the previous one is in
+// flight is a new generation: that request's success leaves it pending.
+test("a takeover made while its report was in flight still travels", () => {
+  const { Server, ServerModule, ctx } = loadServer({ timerTaken: 1 });
+  // hold each request: built now, its success confirmed by the spec
+  const sent = [];
+  ServerModule.readHttp = (_ctx, oBody, _token, timerCarried) =>
+    sent.push({ oBody, timerCarried });
+
+  Server.roundtrip({ ID: "DRAFT1" });
+  ctx.state.timerTaken += 1; // markTimerTaken while it is in flight
+  ServerModule._confirmTimerTaken(ctx, sent[0].timerCarried);
+  expect(ctx.state.timerTaken).toBe(2);
+
+  Server.roundtrip({ ID: "DRAFT1" });
+  expect(sent[1].oBody.S_FRONT.TIMER_TAKEN).toBe(true);
+  ServerModule._confirmTimerTaken(ctx, sent[1].timerCarried);
+  expect(ctx.state.timerTaken).toBe(0);
 });
 
 // What the hash asks an app start to restore travels PARSED: the router is

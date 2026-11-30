@@ -466,14 +466,17 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
   METHOD request_delta.
 
     " The delta the browser builds from the edited paths (core/Lib.js,
-    " buildDeltaFromPaths): a table cell - /TAB/<row>/<field> - travels as
-    " TAB.__delta.<row>.<field>, anything else as the whole attribute, which
+    " buildDeltaFromPaths): a table cell - /TAB/<row>/<field>, or
+    " /TAB/*/<row>/<field> behind a data reference - travels as
+    " TAB.__delta.<row>.<field> (TAB.*.__delta...), anything else as the whole attribute, which
     " also covers every cell edit of it
     IF mt_edit IS INITIAL OR mv_model IS INITIAL.
       RETURN.
     ENDIF.
     DATA(li_model) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>parse( mv_model ) ).
     DATA lt_whole TYPE string_table.
+    DATA lv_row   TYPE string.
+    DATA lv_field TYPE string.
 
     LOOP AT mt_edit INTO DATA(lv_path).
       SPLIT substring( val = lv_path
@@ -482,12 +485,34 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
       IF line_exists( lt_whole[ table_line = lv_attr ] ). "#EC CI_SORTSEQ
         CONTINUE.
       ENDIF.
-      " one level of rows: <attr>/<row>/<field>, the row a number and the
+      " a table behind a data reference is the node <attr>/* (one `*` per
+      " dereference): the browser puts the __delta there, so the harness
+      " does too - shipping the whole <attr> instead is a wire the browser
+      " never sends, and one the backend does not write back for a window
+      " (the parts after the `*` run read into two fields - a table
+      " expression in a condition is not short-circuited by the downport)
+      DATA(lv_holder) = lv_attr.
+      CLEAR: lv_row, lv_field.
+      DATA(lv_rest) = 0.
+      LOOP AT lt_part INTO DATA(lv_part) FROM 2.
+        IF lv_rest = 0 AND lv_part = `*`.
+          lv_holder = lv_holder && `/*`.
+          CONTINUE.
+        ENDIF.
+        lv_rest = lv_rest + 1.
+        CASE lv_rest.
+          WHEN 1.
+            lv_row = lv_part.
+          WHEN 2.
+            lv_field = lv_part.
+        ENDCASE.
+      ENDLOOP.
+      " one level of rows: <holder>/<row>/<field>, the row a number and the
       " field a name - a deeper edit ships the field of the row whole
-      IF lines( lt_part ) >= 3 AND lt_part[ 2 ] CO `0123456789` AND lt_part[ 3 ] CN `0123456789`.
-        DATA(lv_cell) = |/{ lt_part[ 2 ] }/{ lt_part[ 3 ] }|.
-        ii_request->set( iv_path         = |/value/MODEL{ lv_attr }/__delta{ lv_cell }|
-                         iv_val          = li_model->slice( path_to_json( lv_attr && lv_cell ) )
+      IF lv_rest >= 2 AND lv_row CO `0123456789` AND lv_field CN `0123456789`.
+        DATA(lv_cell) = |/{ lv_row }/{ lv_field }|.
+        ii_request->set( iv_path         = |/value/MODEL{ lv_holder }/__delta{ lv_cell }|
+                         iv_val          = li_model->slice( path_to_json( lv_holder && lv_cell ) )
                          iv_ignore_empty = abap_false ).
       ELSE.
         ii_request->delete( |/value/MODEL{ lv_attr }| ).

@@ -1409,7 +1409,8 @@ INTERFACE z2ui5_if_client
   "! pattern getBinding('items').filter(...); the model data stays untouched.
   "! t_arg = id, aggregation, method, params. Method `filter`: params = path,
   "! operator, value1, value2 (empty values clear the filter); method `sort`:
-  "! params = path, descending, group (abap_bool as `X`/``):
+  "! params = path, descending, group (abap_bool as `X`/``; an empty path
+  "! clears the sort):
   "! ``client->follow_up_action( val = client->cs_event-binding_call t_arg = VALUE #( ( `tab` ) ( `items` ) ( `filter` ) ( `NAME` ) ( `Contains` ) ( `ab` ) ) )``.
   "!
   "! **cs_event-urlhelper** - sap.m.URLHelper, t_arg = method, params. The

@@ -388,8 +388,11 @@ sap.ui.define([], () => {
       inResponseActions: false,
       // such a wired START_TIMER / STOP_TIMER took the timer slot over: the
       // next request says so (S_FRONT.TIMER_TAKEN), and the backend drops
-      // the declaration of timer_set( ) it would otherwise think is running
-      timerTaken: false,
+      // the declaration of timer_set( ) it would otherwise think is running.
+      // A generation (0 = nothing to report): counted up by every takeover
+      // (actions/ViewOps markTimerTaken), back to 0 only once a request that
+      // carried the current one won (Server._confirmTimerTaken)
+      timerTaken: 0,
       shortcuts: Object.create(null),
       lastScrolled: {},
       odataClients: new Set(),

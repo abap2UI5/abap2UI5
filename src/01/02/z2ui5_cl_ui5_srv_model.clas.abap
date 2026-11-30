@@ -440,7 +440,7 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
       " The name is the row's own STRING (type_name), written when the row
       " was created: the descriptor it came from is an object reference
       " that does not survive the draft, and re-resolving it for every row
-        " of a restored draft would cost one dynamic ASSIGN and one RTTI call
+      " of a restored draft would cost one dynamic ASSIGN and one RTTI call
       " per row on every load - for a prefilter. A row without a name (a
       " draft that carries no such component) skips the prefilter, not the
       " row: the data-reference compare below still decides

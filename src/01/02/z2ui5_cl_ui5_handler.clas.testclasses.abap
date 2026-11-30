@@ -3970,6 +3970,8 @@ CLASS ltcl_app_harness DEFINITION FINAL.
       END OF ty_s_row.
     TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.
     DATA mt_tab      TYPE ty_t_row.
+    " the same rows behind a generic reference - the node /MR_TAB/*
+    DATA mr_tab      TYPE REF TO data.
     DATA mv_count    TYPE i.
     DATA mv_flag     TYPE abap_bool.
     DATA mv_restored TYPE abap_bool.
@@ -3988,6 +3990,9 @@ CLASS ltcl_app_harness IMPLEMENTATION.
   METHOD z2ui5_if_app~main.
     IF client->check_on_init( ).
       mt_tab = VALUE #( ( name = `one` ) ( name = `two` ) ).
+      CREATE DATA mr_tab TYPE ty_t_row.
+      ASSIGN mr_tab->* TO FIELD-SYMBOL(<ref_tab>).
+      <ref_tab> = mt_tab.
       view_display( client ).
     ELSEIF client->check_on_navigated( ).
       mv_restored = abap_true.
@@ -3999,6 +4004,7 @@ CLASS ltcl_app_harness IMPLEMENTATION.
 
   METHOD view_display.
     client->view_display( |<mvc:View><Table items="{ client->_bind( mt_tab ) }"/>| &&
+                          |<Table items="{ client->_bind( mr_tab ) }"/>| &&
                           |<CheckBox selected="{ client->_bind( mv_flag ) }"/>| &&
                           |<Button press="{ client->_event( `COUNT` ) }"/></mvc:View>| ).
   ENDMETHOD.
@@ -4034,10 +4040,31 @@ CLASS ltcl_08_harness DEFINITION FINAL
     METHODS timer_set_repeats FOR TESTING RAISING cx_static_check.
     METHODS called_app_leaves FOR TESTING RAISING cx_static_check.
     METHODS sticky_keeps_instance FOR TESTING RAISING cx_static_check.
+    " a cell of a table behind a data reference travels as the browser
+    " sends it: the __delta on the node /MR_TAB/*
+    METHODS cell_edit_behind_ref FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
 
 CLASS ltcl_08_harness IMPLEMENTATION.
+
+  METHOD cell_edit_behind_ref.
+
+    DATA(lo_test) = z2ui5_cl_ui5_test=>start( NEW ltcl_app_harness( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `two`
+                                        act = lo_test->model( `/MR_TAB/*/1/NAME` ) ).
+
+    lo_test->set_model( path = `/MR_TAB/*/1/NAME`
+                        val  = `zwei` )->event( `NONE` ).
+    DATA(lo_app) = CAST ltcl_app_harness( lo_test->app( ) ).
+    FIELD-SYMBOLS <tab> TYPE ltcl_app_harness=>ty_t_row.
+    ASSIGN lo_app->mr_tab->* TO <tab>.
+    cl_abap_unit_assert=>assert_equals( exp = `zwei`
+                                        act = <tab>[ 2 ]-name ).
+    cl_abap_unit_assert=>assert_equals( exp = `one`
+                                        act = <tab>[ 1 ]-name ).
+
+  ENDMETHOD.
 
   METHOD cell_edit_reaches_app.
 

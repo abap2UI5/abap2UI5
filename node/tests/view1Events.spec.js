@@ -1448,6 +1448,39 @@ test.describe("framework-created OData clients die with the MAIN view", () => {
     expect(state.odataClients.size).toBe(2);
   });
 
+  test("an UNNAMED client moves the tracked JSON model to 'http' instead of replacing it", async () => {
+    // setModel( client, undefined ) took the default slot from MAIN's
+    // tracked model: trackedModel found nothing, no delta went out, and the
+    // next push replaced the client with a fresh JSON model
+    const { ViewOps, ctx, clients, destroyed, openSlots } =
+      loadODataOwnership();
+    const tracked = { _z2ui5Tracked: true, destroy: () => {} };
+    openSlots.MAIN.setModel(tracked, undefined);
+
+    await setOData(ViewOps, ctx, "/svc/default/", "");
+
+    expect(openSlots.MAIN.getModel()).toBe(clients[0]);
+    expect(openSlots.MAIN.getModel("http")).toBe(tracked);
+    expect(destroyed).toEqual([]);
+
+    // a second unnamed client replaces the first, the JSON model stays put
+    await setOData(ViewOps, ctx, "/svc/default2/", "");
+    expect(openSlots.MAIN.getModel()).toBe(clients[1]);
+    expect(openSlots.MAIN.getModel("http")).toBe(tracked);
+    expect(destroyed).toEqual([clients[0]]);
+  });
+
+  test("a NAMED client leaves the default model where it is", async () => {
+    const { ViewOps, ctx, openSlots } = loadODataOwnership();
+    const tracked = { _z2ui5Tracked: true, destroy: () => {} };
+    openSlots.MAIN.setModel(tracked, undefined);
+
+    await setOData(ViewOps, ctx, "/svc/named/", "orders");
+
+    expect(openSlots.MAIN.getModel()).toBe(tracked);
+    expect(openSlots.MAIN.getModel("http")).toBeUndefined();
+  });
+
   test("a component that went while the client class loaded gets no client", async () => {
     // the await of Lib.requireODataModel: a client built and recorded after
     // the teardown sat in the rebuilt state's inventory, which no teardown

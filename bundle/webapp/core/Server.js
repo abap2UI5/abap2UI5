@@ -343,11 +343,16 @@ sap.ui.define(
         delete oBody.TIMER;
         // a START_TIMER / STOP_TIMER wired in a view took the timer slot
         // over since the last request (actions/ViewOps markTimerTaken) -
-        // the backend drops the timer_set( ) declaration it believes runs
-        if (state.timerTaken) {
-          sFront.TIMER_TAKEN = true;
-          state.timerTaken = false;
-        }
+        // the backend drops the timer_set( ) declaration it believes runs.
+        // NOT cleared here: the mark stays until a request carrying it won
+        // (readHttp, _confirmTimerTaken), like the session latches - a
+        // request aborted or superseded (a Back/Forward restore aborts the
+        // one in flight) never told the backend, and clearing it at build
+        // time lost the takeover for good. The request carries the mark's
+        // generation, so a takeover made while it was in flight is not
+        // cleared by its success.
+        const timerCarried = state.timerTaken || 0;
+        if (timerCarried) sFront.TIMER_TAKEN = true;
         // A request that names no draft starts an app, and what the hash
         // asks it to restore - a route's class and draft, the draft of an
         // app-state link - travels PARSED, as ROUTE: the router is the one
@@ -403,7 +408,16 @@ sap.ui.define(
 
         // the session block's confirmation token rides with THIS request -
         // a retry re-sends the same body and confirms the same token
-        this.readHttp(ctx, oBody, Session.takePending(ctx));
+        this.readHttp(ctx, oBody, Session.takePending(ctx), timerCarried);
+      },
+
+      // The carrying request won: the timer takeover it reported reached
+      // the backend. Cleared only when no newer takeover happened meanwhile
+      // (the generation moved on) - that one still has to travel.
+      _confirmTimerTaken(ctx, timerCarried) {
+        if (timerCarried && ctx.state.timerTaken === timerCarried) {
+          ctx.state.timerTaken = 0;
+        }
       },
 
       // The abort of ONE request: one AbortController, whose signal guards
@@ -457,7 +471,7 @@ sap.ui.define(
         }
       },
 
-      async readHttp(ctx, oBody, sessionCarried) {
+      async readHttp(ctx, oBody, sessionCarried, timerCarried) {
         // A network blip or a gateway answering for an unreachable backend
         // (502/503) may mean the request never reached the server, so the
         // error overlay offers a retry that re-sends the exact same request
@@ -499,7 +513,7 @@ sap.ui.define(
               ctx.state.timerRepeat = oRetry.timerRepeat;
               oRetry.timerRepeat = null;
             }
-            this.readHttp(ctx, oBody, sessionCarried);
+            this.readHttp(ctx, oBody, sessionCarried, timerCarried);
           },
           // set by responseError: the repeating timer it ended
           timerRepeat: null,
@@ -761,6 +775,8 @@ sap.ui.define(
           // carried have reached the backend - only now do the send latches
           // advance (core/Session.js). A dropped request re-sends instead.
           Session.confirmSent(ctx, sessionCarried);
+          // ...and so has the timer takeover it reported (roundtrip)
+          this._confirmTimerTaken(ctx, timerCarried);
           // The duration of this roundtrip as the browser saw it - from the
           // POST to the parsed response: the network and the backend, not
           // the rendering that follows. The NEXT request carries it to the

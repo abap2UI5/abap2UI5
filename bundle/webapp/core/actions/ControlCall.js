@@ -588,15 +588,19 @@ sap.ui.define(
       // sap/ui/core/InvisibleMessage is @since 1.78 and is a SINGLETON: it
       // renders nothing, so it has no id CONTROL_BY_ID could resolve - a
       // global target is the only way a backend-driven content change can be
-      // announced to a screen reader. Lazy-require like THEMING so 1.71 hits
-      // the "not available" guard instead of failing the component load.
+      // announced to a screen reader. No define-dependency (1.71 would fail
+      // the component load), and no synchronous probe either: nothing else
+      // loads the module, so sap.ui.require( id ) answered undefined on
+      // every release and the call always logged "not available". It is
+      // loaded HERE, asynchronously, at the call (announceInvisible) - on
+      // 1.71 that load fails and is logged, never thrown. `get` therefore
+      // only says "dispatchable"; the display hook is the executor.
       // announce(sText, sMode) with sMode Polite (default) | Assertive.
       INVISIBLE_MESSAGE: {
-        get: () => {
-          const IM = sap.ui.require("sap/ui/core/InvisibleMessage");
-          return IM ? IM.getInstance() : undefined;
-        },
+        get: () => true,
         methods: { announce: ["string", "string"] },
+        display: (oController, method, aArgs) =>
+          announceInvisible(oController, method, aArgs),
       },
       // sap/base/i18n/Formatting (@since 1.120) carries the global formatting
       // configuration. Custom currencies are the case an app cannot express
@@ -819,7 +823,7 @@ sap.ui.define(
     // argument still has to be passed: the backend wire drops a trailing empty
     // t_arg entry, and "clear this association" is exactly a call whose only
     // argument is empty.
-    const NULLABLE_KINDS = ["controlIdOrNull"];
+    const NULLABLE_KINDS = ["controlIdOrNull", "within"];
 
     // `target` (optional) is the { control, method } the call will land on -
     // only the CONTROL_BY_ID path can supply it, and it is only consulted on
@@ -1166,6 +1170,53 @@ sap.ui.define(
       control[method](
         ...castArgs(kinds, args.slice(4), view, { control, method }, ctx),
       );
+    }
+
+    // INVISIBLE_MESSAGE's executor: loads sap/ui/core/InvisibleMessage
+    // (@since 1.78) asynchronously and announces through its singleton. The
+    // promise always resolves - a load that fails (1.71) or a method the
+    // release does not carry is logged, never thrown - and is handed back
+    // through eF, so the custom-action runner awaits the announcement.
+    function announceInvisible(oController, method, aArgs) {
+      const name = "INVISIBLE_MESSAGE";
+      const kinds = GLOBAL_TARGETS[name].methods[method];
+      /** @type {Promise<void>} */
+      const announced = new Promise((resolve) => {
+        sap.ui.require(
+          ["sap/ui/core/InvisibleMessage"],
+          (IM) => {
+            try {
+              const obj = IM?.getInstance?.();
+              if (typeof obj?.[method] !== "function") {
+                Lib.logError(
+                  `CONTROL_GLOBAL: '${name}.${method}' not available`,
+                );
+              } else {
+                obj[method](
+                  ...castArgs(
+                    kinds,
+                    aArgs,
+                    undefined,
+                    undefined,
+                    oController?.ctx,
+                  ),
+                );
+              }
+            } catch (e) {
+              Lib.logError(`CONTROL_GLOBAL: '${name}.${method}' failed`, e);
+            }
+            resolve();
+          },
+          (e) => {
+            Lib.logError(
+              `CONTROL_GLOBAL: '${name}.${method}' not available`,
+              e,
+            );
+            resolve();
+          },
+        );
+      });
+      return announced;
     }
 
     // args: [_, object, method, ...params]

@@ -11,6 +11,11 @@ Legend
 
 unreleased
 ----------
+* A SORTED or HASHED table whose rows have namespaced columns (/ABC/FIELD) keeps and takes them when the browser sends it whole - they were cleared; a namespaced reference component no longer makes every edit of its structure fail
+* The script hash of the CSP goes into every policy of a header with several (comma-separated), and not into a source that only contains the name script-src (a report-uri path, a host)
+* z2ui5_cl_ui5_test sends the cell of a table behind a data reference as the browser does - as a __delta on /<attr>/* - instead of the whole attribute
+* The start page's system popup says "(lookup failed)" instead of "none" when the user-exit lookup raised; html_get_plain keeps a < of the text and what follows it; a broken draft pair raises the transformation error as the cause
+* Frontend: set_odata_model without a model name keeps the framework's JSON model (moved to "http") - model changes stopped going out and the OData model was replaced again; INVISIBLE_MESSAGE loads its module instead of finding it missing; CLIPBOARD_COPY of an empty text copies nothing instead of "undefined"; a wired timer takeover survives a request that never arrived; an empty POPUP setWithinArea argument passes null; BINDING_CALL sort with an empty path clears the sort; a discarded popup build destroys its model
 * Wide numbers (int8, decfloat, packed beyond a double) in the rows of a bound HASHED table and in a value bound with omit_initial go out as text like everywhere else - the browser no longer rounds them, and an edit of a sibling no longer writes the rounded value back
 * A sticky app (set_session_stateful) saves the draft of a roundtrip that hands out app_state_get_href( ) - the link no longer opens "app state expired" and a fresh app
 * follow_up_action( cs_event-app_state_set_active ) with abap_false in t_arg switches the app-state hash off; it switched it on

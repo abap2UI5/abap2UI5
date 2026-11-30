@@ -782,6 +782,14 @@ CLASS ltcl_rtti IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals(
         exp = `plain`
         act = z2ui5_cl_ui5_util_context=>html_get_plain( `plain` ) ).
+    " a `<` of the text is no tag: neither the text up to the next tag
+    " nor the rest of it goes
+    cl_abap_unit_assert=>assert_equals(
+        exp = `1 < 2 3`
+        act = z2ui5_cl_ui5_util_context=>html_get_plain( `1 < 2<br>3` ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `a < b > c`
+        act = z2ui5_cl_ui5_util_context=>html_get_plain( `a < b > c` ) ).
 
   ENDMETHOD.
 
