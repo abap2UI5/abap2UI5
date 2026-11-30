@@ -111,6 +111,20 @@ sap.ui.define(
       return sections.join("\n\n") || "(nothing to export)";
     }
 
+    // A code fence longer than every backtick run in `body`: a fence closes
+    // at the first line of at least as many backticks, so a body carrying
+    // ``` of its own - a Markdown text in the model, an ABAP string template
+    // of three backticks, a log line quoting one - ended the block there and
+    // the rest of the report rendered as Markdown. CommonMark's rule: the
+    // fence is at least three, and one longer than the longest run inside.
+    function codeFence(body) {
+      let longest = 0;
+      for (const run of String(body).match(/`+/g) || []) {
+        if (run.length > longest) longest = run.length;
+      }
+      return "`".repeat(Math.max(3, longest + 1));
+    }
+
     // The same content as a GitHub-ready issue body. `plain` is the text
     // buildExport produced - handed in by the export popup, which already
     // holds it, so the second build (every tab rendered again, the prettifier
@@ -131,13 +145,14 @@ sap.ui.define(
         // The environment block is what a reader needs first, so it is
         // the one section that is not collapsed.
         const open = title === "ENVIRONMENT" ? " open" : "";
-        const fence = title.includes("SOURCE") ? "abap" : "text";
+        const lang = title.includes("SOURCE") ? "abap" : "text";
+        const fence = codeFence(body);
         out.push(`<details${open}>`);
         out.push(`<summary>${title}</summary>`);
         out.push("");
-        out.push(`\`\`\`${fence}`);
+        out.push(`${fence}${lang}`);
         out.push(body);
-        out.push("```");
+        out.push(fence);
         out.push("");
         out.push("</details>");
         out.push("");
@@ -260,7 +275,12 @@ sap.ui.define(
                 type: "Emphasized",
                 // Confirm on the button itself: this dialog is modal, so
                 // a MessageToast behind it would be invisible.
-                press: (oEvent) => copyWithFeedback(oEvent.getSource(), text),
+                // The area's value, not the text it was seeded with: the
+                // area is editable on purpose (a developer cuts a secret or
+                // the noise out before sending), and the edit is what has
+                // to leave - as onExportJourney does it.
+                press: (oEvent) =>
+                  copyWithFeedback(oEvent.getSource(), area.getValue()),
               }),
               // Two files, because they answer different questions: the
               // report is what a human reads, the history JSON is what
@@ -268,7 +288,8 @@ sap.ui.define(
               // request/response bodies when payload recording was on).
               new Button({
                 text: "Download Report",
-                press: () => downloadText(exportFileName(appName, "txt"), text),
+                press: () =>
+                  downloadText(exportFileName(appName, "txt"), area.getValue()),
               }),
               new Button({
                 text: "Download History (JSON)",

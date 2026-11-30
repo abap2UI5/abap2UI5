@@ -40,8 +40,11 @@ function load({ ui5 = true } = {}) {
       return { body: { appendChild() {} }, createElement: () => el() };
     },
   });
+  // the raw overlay standing on the page, when a spec puts one there
+  const page = { overlay: null };
   const document = {
-    getElementById: () => null,
+    getElementById: (id) =>
+      id === "z2ui5ServerErrorContainer" ? page.overlay : null,
     createElement: () => el(),
     body: { appendChild() {} },
     // the raw overlay's focus containment listens on the document
@@ -153,9 +156,10 @@ function load({ ui5 = true } = {}) {
     "restart",
     "reset",
     "reopenErrorDialog",
+    "closeErrorDialog",
     "handleLogout",
   ]);
-  return { ErrorView, ctx, state, reloads, created, clipboardWrites };
+  return { ErrorView, ctx, state, reloads, created, clipboardWrites, page };
 }
 
 test.describe("ErrorView friendly dialog", () => {
@@ -423,6 +427,32 @@ test.describe("ErrorView friendly dialog", () => {
     retry.settings.press();
     expect(dialog.open_called).toBe(false); // dialog closed first
     expect(retries).toEqual([true]);
+  });
+
+  // The developer tools' Error view offers the same Retry / Restart: pressed
+  // there, the popup stayed behind them and its own Retry re-sent the
+  // request a second time.
+  test("closeErrorDialog takes the open dialog down without running an action", () => {
+    const { ErrorView, created, ctx } = load();
+    const retries = [];
+    ErrorView.show("Network error", undefined, {
+      onRetry: () => retries.push(true),
+    });
+    const dialog = created.dialogs[0];
+    ErrorView.closeErrorDialog();
+    expect(dialog.destroyed).toBe(true);
+    expect(ctx.errorView.dialog).toBe(null);
+    expect(retries).toEqual([]);
+    // nothing up any more: a second call is a no-op
+    expect(() => ErrorView.closeErrorDialog()).not.toThrow();
+  });
+
+  test("closeErrorDialog removes the raw overlay", () => {
+    const { ErrorView, page } = load();
+    let removed = 0;
+    page.overlay = { remove: () => (removed += 1) };
+    ErrorView.closeErrorDialog();
+    expect(removed).toBe(1);
   });
 
   test("omits Retry when the caller offered none", () => {

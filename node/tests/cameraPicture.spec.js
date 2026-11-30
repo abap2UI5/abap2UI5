@@ -372,6 +372,39 @@ test("a live stream is wired to the video and playback started", async () => {
   expect(inst._oStatus.text).toContain("Camera ready");
 });
 
+// The dialog's markup is built at the first opening; the autoplay attribute
+// it got then decided every later opening, and play() ran either way - an
+// app could not switch autoplay off at all.
+test("autoplay is applied at every opening; switched off, playback is not started", async () => {
+  const dom = captureDom();
+  dom["cam-video"].play = function () {
+    this.played = (this.played || 0) + 1;
+    return Promise.resolve();
+  };
+  const stream = { getTracks: () => [] };
+  const { makeInstance } = load({
+    documentElements: dom,
+    mediaDevices: { getUserMedia: async () => stream },
+  });
+  const inst = makeInstance({ autoplay: false });
+
+  inst.onPicture();
+  await inst._oScanDialog.afterOpenHandler();
+  await tick();
+  expect(dom["cam-video"].srcObject).toBe(stream);
+  expect(dom["cam-video"].autoplay).toBe(false);
+  expect(dom["cam-video"].played).toBe(undefined);
+
+  // switched on for the next opening of the same dialog
+  inst._oScanDialog.close();
+  inst._props.autoplay = true;
+  inst.onPicture();
+  await inst._oScanDialog.afterOpenHandler();
+  await tick();
+  expect(dom["cam-video"].autoplay).toBe(true);
+  expect(dom["cam-video"].played).toBe(1);
+});
+
 test("the dialog is created once and reused across opens", () => {
   const { makeInstance } = load({ documentElements: captureDom() });
   const inst = makeInstance();
