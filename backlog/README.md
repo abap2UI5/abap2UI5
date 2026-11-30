@@ -14,10 +14,13 @@ Four backlogs, one per place a finding gets filed:
 
 All four are **generated** from `items/*.md` — `npm run backlog`, gated by
 `npm run check:backlog`. Do not edit them. The same run writes `ISSUE.md`: the
-`open` and `filed` items whose upstream is `abaplint/*` or `open-abap/*`
-(rule ideas left out), as the body of the tracking issue above.
+`open`, `filed` and `done` items whose upstream is `abaplint/*` or
+`open-abap/*` (rule ideas left out), as the body of the tracking issue above -
+open and filed ones as `- [ ]` lines, done ones ticked (`- [x] … –
+abaplint/abaplint#NNNN`) after them, so what got fixed upstream stays visible
+in the issue instead of disappearing from it.
 
-**Standing rule:** after any change to `items/` (added, filed, merged, deleted),
+**Standing rule:** after any change to `items/` (added, filed, done, deleted),
 run `npm run backlog` and replace the body of abaplint/abaplint#4873 with
 `ISSUE.md` (the GitHub issue update API; the issue is the maintainer's, so it is edited as the maintainer).
 
@@ -40,9 +43,10 @@ target: abaplint              # which of the four backlogs
 title: 'Report …'             # the issue title
 summary: …                    # one sentence — the row in the index
 priority: high|medium|low
-state: open|filed|deferred
+state: open|filed|deferred|done
 upstream: abaplint/abaplint   # optional, when it differs from the target's default
-filed: <url>                  # required when state is `filed`
+filed: <url>                  # required when state is `filed` or `done`
+done: 2026-11-29              # required when state is `done` - the merge date
 first_seen: 2026-08-17        # when it entered the stock — this is what ages
 evidence:                     # required — at least one
   - what happened, where, when
@@ -82,19 +86,25 @@ found*.
 ### States
 
 - **open** — nothing exists upstream. This is the stock.
-- **filed** — an issue or PR exists; `filed:` names it. The item stays visible
-  until the change merges. `npm run backlog:filed` asks GitHub what happened to
+- **filed** — an issue or PR exists; `filed:` names it. The item stays in the
+  stock until the change merges, then becomes `done`. `npm run backlog:filed` asks GitHub what happened to
   each one, because the backlog cannot see when a claim about another
   repository stops being true: `event-auto-model-update` said "pending merge"
   for six days after abap2UI5#2545 had merged, at the first filed item the
   stock ever had.
 - **deferred** — a decision was made not to do this now. The body says why, so
   it is not re-proposed.
+- **done** — the upstream PR merged, or the issue was closed as fixed; `filed:`
+  keeps the link and `done:` says when. It may not be in a release yet. Done
+  is not work: the pages list it in a short "Done upstream" section of its own
+  (one line per item, no table), the counts leave it out, and a skill's
+  `**Backlog:**` line may not point at it - `check:backlog` fails on one that
+  does, because the skill would read as if the case were still open. Its
+  purpose is the tracking issue: a fixed item is ticked there instead of
+  vanishing, which is how a reader of the issue sees that it moves.
 
-There is no `implemented`. A request whose change is live has its item
-**deleted** in that same change — the details then live upstream, in the
-release notes and in the code. Keeping a shipped item as a row is how an index
-turns into a changelog nobody trusts.
+A done item is a record of what the stock produced, not a changelog: the
+details live upstream, in the release notes and in the code.
 
 ## How it fills itself
 
@@ -208,7 +218,11 @@ To convert one:
    claim carries no link and could not be verified.
 3. Open it against the `upstream` in its row.
 4. Set `state: filed` and `filed: <url>`, run `npm run backlog`, commit.
-5. When it merges, **delete the item** and run `npm run backlog` again.
+5. When it merges (or the issue is closed as fixed), set `state: done` and
+   `done: <merge date>`, keep `filed:`, and run `npm run backlog` again. If the
+   change covers only part of the item, narrow the item to what is still open
+   instead (it stays `filed` with the next link, or goes back to `open`).
+   `npm run backlog:filed` names the merge date.
 6. Either way, paste the new `ISSUE.md` into abaplint/abaplint#4873.
 
 **Issue or pull request?** It depends on the target, and it is worth deciding

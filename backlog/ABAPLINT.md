@@ -122,7 +122,7 @@ _nothing exists upstream yet — this is the stock_
 
 ## Filed upstream
 
-_an issue or PR exists; the item goes when it merges_
+_an issue or PR exists; when it merges the item moves to done_
 
 | Item | What | Priority | In stock since | Upstream |
 |---|---|---|---|---|
@@ -143,6 +143,34 @@ _an issue or PR exists; the item goes when it merges_
 | [`abaplint-sql-injection-dynamic`](items/abaplint-sql-injection-dynamic.md) | 'a dynamic WHERE, table or field list concatenated from an importing parameter or selection-screen input without escape/check is a Code Vulnerability Analyzer finding'<br><sub>written up in [Security](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/abaplint/abaplint/issues/167</sub> | low | 2026-10-11 | abaplint/abaplint |
 | [`abaplint-tran-consistency`](items/abaplint-tran-consistency.md) | 'a TRAN pointing at a missing report or class fails at start; abaplint has consistency checks for SMIM/SICF/MSAG/NROB but not TRAN'<br><sub>written up in [Objects and files](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/abaplint/abaplint/issues/723</sub> | low | 2026-10-12 | abaplint/abaplint |
 | [`abaplint-unused-method-parameter-global`](items/abaplint-unused-method-parameter-global.md) | 'an OPTIONAL importing parameter no caller in the repository ever supplies, or a RETURNING no caller uses, is dead interface'<br><sub>written up in [Style and Clean ABAP — only where the house style asks for it](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/abaplint/abaplint/issues/2066</sub> | low | 2026-10-11 | abaplint/abaplint |
+
+---
+
+## Done upstream
+
+_merged or fixed upstream - it may not be in a release yet_
+
+- 2026-11-30 [`abaplint-get-reference-obsolete`](items/abaplint-get-reference-obsolete.md) — abaplint/abaplint#4827
+- 2026-11-30 [`abaplint-method-parameter-not-compatible`](items/abaplint-method-parameter-not-compatible.md) — abaplint/abaplint#4793
+- 2026-11-29 [`abaplint-downport-key-primary-key`](items/abaplint-downport-key-primary-key.md) — abaplint/abaplint#4822
+- 2026-11-29 [`abaplint-downport-value-char-literal`](items/abaplint-downport-value-char-literal.md) — abaplint/abaplint#4816
+- 2026-11-29 [`abaplint-empty-key-table-key-access`](items/abaplint-empty-key-table-key-access.md) — abaplint/abaplint#4817
+- 2026-11-29 [`abaplint-fae-order-by-field-list`](items/abaplint-fae-order-by-field-list.md) — abaplint/abaplint#4789
+- 2026-11-29 [`abaplint-rename-output-outside-folder`](items/abaplint-rename-output-outside-folder.md) — abaplint/abaplint#4813
+- 2026-11-27 [`abaplint-downport-case-builtin-function`](items/abaplint-downport-case-builtin-function.md) — abaplint/abaplint#4818
+- 2026-11-27 [`abaplint-downport-ref-optional`](items/abaplint-downport-ref-optional.md) — abaplint/abaplint#4820
+- 2026-11-27 [`abaplint-dynamic-where-possibly-empty`](items/abaplint-dynamic-where-possibly-empty.md) — abaplint/abaplint#4794
+- 2026-11-27 [`abaplint-generic-like-field-symbol`](items/abaplint-generic-like-field-symbol.md) — abaplint/abaplint#4786
+- 2026-11-27 [`abaplint-implement-methods-alias-name`](items/abaplint-implement-methods-alias-name.md) — abaplint/abaplint#4788
+- 2026-11-27 [`abaplint-inline-packed-computation-gaps`](items/abaplint-inline-packed-computation-gaps.md) — abaplint/abaplint#4792
+- 2026-11-27 [`abaplint-literal-operator-length`](items/abaplint-literal-operator-length.md) — abaplint/abaplint#4823
+- 2026-11-27 [`abaplint-select-from-itab-unknown-column`](items/abaplint-select-from-itab-unknown-column.md) — abaplint/abaplint#4791
+- 2026-11-27 [`abaplint-strict-sql-abap-options-position`](items/abaplint-strict-sql-abap-options-position.md) — abaplint/abaplint#4787
+- 2026-11-26 [`abaplint-rename-sicf-namespace`](items/abaplint-rename-sicf-namespace.md) — abaplint/abaplint#4718
+- 2026-11-25 [`abaplint-rename-wapa`](items/abaplint-rename-wapa.md) — abaplint/abaplint#4722
+- 2026-11-24 [`abaplint-suspicious-loop-inline-declaration`](items/abaplint-suspicious-loop-inline-declaration.md) — abaplint/abaplint#4707
+- 2026-11-21 [`abaplint-read-table-to-expression`](items/abaplint-read-table-to-expression.md) — abaplint/abaplint#3333
+- 2026-11-20 [`abaplint-syntax-raise-in-classic-procedure`](items/abaplint-syntax-raise-in-classic-procedure.md) — abaplint/abaplint#4547
 
 ---
 

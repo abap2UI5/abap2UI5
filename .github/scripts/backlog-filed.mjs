@@ -6,12 +6,12 @@
  * see when that claim stops being true. `event-auto-model-update` said
  * "pending merge" for six days after abap2UI5#2545 merged, and nothing noticed
  * — at the FIRST filed item the stock ever had. The rule that a shipped
- * request is deleted rather than kept as a row only works if somebody is told
- * when it shipped.
+ * request becomes `state: done` (ticked in the tracking issue) only works if
+ * somebody is told when it shipped.
  *
  * So this reads each `filed:` url and reports what GitHub says. It does not
- * delete anything: removing an item is the same human step as creating one,
- * and a merged pull request is not always the whole change.
+ * change anything: marking an item done is the same human step as creating
+ * one, and a merged pull request is not always the whole change.
  *
  * Not part of `check:backlog` — it needs the network, and a gate that goes red
  * because github.com is unreachable is a gate people switch off.
@@ -56,7 +56,8 @@ for (const name of fs.readdirSync(ITEMS).filter((n) => n.endsWith('.md')).sort()
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const j = await res.json();
-    if (j.merged) rows.push([id, `MERGED ${(j.merged_at || '').slice(0, 10)} — delete the item and run \`npm run backlog\``]);
+    if (j.merged) rows.push([id, `MERGED — set \`state: done\` and \`done: ${(j.merged_at || '').slice(0, 10)}\`, run \`npm run backlog\``]);
+    else if (j.state === 'closed' && j.state_reason === 'completed' && api.includes('/issues/')) rows.push([id, `CLOSED as fixed — set \`state: done\` and \`done: ${(j.closed_at || '').slice(0, 10)}\` if it is, run \`npm run backlog\``]);
     else if (j.state === 'closed') rows.push([id, `CLOSED without merging — decide: deferred, or back to open`]);
     else rows.push([id, `still open upstream`]);
   } catch (e) {

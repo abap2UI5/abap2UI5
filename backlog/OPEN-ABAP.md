@@ -52,7 +52,7 @@ _nothing exists upstream yet — this is the stock_
 
 ## Filed upstream
 
-_an issue or PR exists; the item goes when it merges_
+_an issue or PR exists; when it merges the item moves to done_
 
 | Item | What | Priority | In stock since | Upstream |
 |---|---|---|---|---|
@@ -78,6 +78,17 @@ _a decision was made not to do this now, and why_
 | [`transpiler-cli-library-second-copy`](items/transpiler-cli-library-second-copy.md) | every object the transpile reads - the libraries under `libs` included - is written to the output folder, and a transpiled class imports what it extends by a relative path. A host that transpiles its own classes against an already transpiled library (an npm package) loads a second copy of that library; the second CX_ROOT replaces the first in abap.Classes and exceptions fly through every CATCH. A lib option that type-checks against the library and imports it from a module specifier instead of emitting it would end the workarounds<br><sub>https://github.com/abaplint/transpiler/pull/1999</sub> | medium | 2026-09-29 | abaplint/transpiler |
 | [`transpiler-ddic-schema-map`](items/transpiler-ddic-schema-map.md) | '`IDatabaseSetup.schemas.sqlite` is `string[]` of CREATE TABLE statements with no table name attached; the MCP server scrapes them out of the generated `init.mjs` and rewrites them to `CREATE TABLE IF NOT EXISTS` for a database that persists across runs (the playground no longer needs the names, abap2UI5/browser-playground#154)'<br><sub>https://github.com/abaplint/transpiler/pull/2033</sub> | low | 2026-10-22 | abaplint/transpiler |
 | [`transpiler-output-manifest`](items/transpiler-output-manifest.md) | 'the 2.14 change from a flat output to per-library folders broke every consumer that located files by convention; the MCP server now keeps both layouts side by side (`outputLayout`, `flatRunner`, `bootOrder`) by parsing the generated modules, and so does abap2UI5''s `own-apps.mjs` - a `manifest.json` (objects, files, boot order, tests, tables, lib commits, CLI version) written next to `init.mjs` is what every one of them is reconstructing' | low | 2026-10-22 | abaplint/transpiler |
+
+---
+
+## Done upstream
+
+_merged or fixed upstream - it may not be in a release yet_
+
+- 2026-11-29 [`transpiler-unit-tests-inherited-methods`](items/transpiler-unit-tests-inherited-methods.md) — abaplint/transpiler#2025
+- 2026-11-27 [`transpiler-kernel-allowlist`](items/transpiler-kernel-allowlist.md) — abaplint/transpiler#2034
+- 2026-11-26 [`runtime-packed-copy-precision`](items/runtime-packed-copy-precision.md) — abaplint/transpiler#1962
+- 2026-11-21 [`transpiler-case-type-without-into`](items/transpiler-case-type-without-into.md) — abaplint/transpiler#2156
 
 ---
 

@@ -125,9 +125,20 @@ const TARGETS = [
 
 const STATES = new Map([
   ['open', { label: 'Ready to file', order: 0, note: 'nothing exists upstream yet — this is the stock' }],
-  ['filed', { label: 'Filed upstream', order: 1, note: 'an issue or PR exists; the item goes when it merges' }],
+  ['filed', { label: 'Filed upstream', order: 1, note: 'an issue or PR exists; when it merges the item moves to done' }],
   ['deferred', { label: 'Deferred', order: 2, note: 'a decision was made not to do this now, and why' }],
+  /* Merged or fixed upstream. Kept rather than deleted so the tracking issue
+   * (ISSUE.md below) can tick it off instead of the line silently vanishing -
+   * a list that only ever shrinks reads as a list nobody works on. NOT open
+   * work: the pages list it in a short section of its own, and nothing that
+   * counts the stock counts it. */
+  ['done', { label: 'Done upstream', order: 3, note: 'merged or fixed upstream - it may not be in a release yet' }],
 ]);
+
+/* The states that are still work: what the pages tabulate, what the counts
+ * count and what a skill's **Backlog:** marker may point at. */
+const WORK = new Set(['open', 'filed', 'deferred']);
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const PRIORITIES = ['high', 'medium', 'low'];
 
@@ -258,12 +269,22 @@ for (const item of items) {
   }
   /* A filed item without the link is the failure mode this whole file exists
    * to prevent: it reads as handled while nobody can check what happened to
-   * it. An implemented one has no state at all — it leaves the stock. */
-  if (item.meta.state === 'filed' && !item.meta.filed) {
+   * it. A done one keeps the link too - it is what the ticked line in the
+   * tracking issue points at - and says when it merged. */
+  if ((item.meta.state === 'filed' || item.meta.state === 'done') && !item.meta.filed) {
     problems.push(
-      `${where}: state is \`filed\` but no \`filed:\` url\n`
+      `${where}: state is \`${item.meta.state}\` but no \`filed:\` url\n`
       + '    name the issue or PR, or set the state back to `open`',
     );
+  }
+  if (item.meta.state === 'done' && !DATE.test(item.meta.done || '')) {
+    problems.push(
+      `${where}: state is \`done\` but no \`done: YYYY-MM-DD\`\n`
+      + '    the date the upstream change merged (or the issue was closed as fixed)',
+    );
+  }
+  if (item.meta.done && item.meta.state !== 'done') {
+    problems.push(`${where}: has \`done:\` but the state is \`${item.meta.state}\` — set \`state: done\` or drop the date`);
   }
   /* An open item older than UPSTREAM_CHECK_DAYS has to say when somebody last
    * looked upstream - see the constant. Only for `open`: a `filed` item names
@@ -331,6 +352,15 @@ for (const ref of refs) {
       + `but the item says \`${item.meta.target}\``,
     );
   }
+  /* A marker says "this section's case is waiting in the stock". Once the
+   * upstream change merged that is no longer true, and a skill pointing at a
+   * done item reads as open work again. */
+  if (!WORK.has(item.meta.state)) {
+    problems.push(
+      `${ref.where.file}:${ref.where.line}: names \`${ref.id}\`, which is \`${item.meta.state}\` upstream (${item.meta.filed || 'no link'})\n`
+      + '    drop the marker and say in the section that abaplint/the transpiler covers it, and from which change',
+    );
+  }
 }
 for (const r of raw) {
   if (!targets.has(r.target)) {
@@ -356,6 +386,12 @@ for (const ref of refs) {
  * turns a cell that already ends in a backslash into `\\|`, which is an
  * escaped backslash followed by a LIVE column separator - the row the
  * escaping exists to keep intact is the row it breaks. */
+/* `owner/repo#N` for a github.com issue or pull request url, '' otherwise. */
+const shortLink = (u) => {
+  const m = /github\.com\/([^/]+\/[^/]+)\/(?:pull|issues)\/(\d+)/.exec(u || '');
+  return m ? `${m[1]}#${m[2]}` : '';
+};
+
 const cell = (s) => String(s ?? '').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').trim();
 
 function row(item, target) {
@@ -397,6 +433,7 @@ for (const target of TARGETS) {
   const blocks = [];
 
   for (const [state, spec] of [...STATES].sort((a, b) => a[1].order - b[1].order)) {
+    if (!WORK.has(state)) continue;
     const group = mine
       .filter((i) => i.meta.state === state)
       .sort((a, b) => PRIORITIES.indexOf(a.meta.priority) - PRIORITIES.indexOf(b.meta.priority)
@@ -421,9 +458,21 @@ for (const target of TARGETS) {
     );
   }
 
-  if (!blocks.length) blocks.push('_Empty. Nothing is waiting to be filed against this one._');
+  /* Done items: one line each, newest first - a record of what the stock
+   * produced, not a table to work through. */
+  const done = mine.filter((i) => i.meta.state === 'done')
+    .sort((a, b) => b.meta.done.localeCompare(a.meta.done) || a.id.localeCompare(b.id));
+  const work = blocks.length;
+  if (done.length) {
+    blocks.push(
+      `## ${STATES.get('done').label}\n\n_${STATES.get('done').note}_\n\n`
+      + done.map((i) => `- ${i.meta.done} [\`${i.id}\`](items/${i.id}.md) — ${shortLink(i.meta.filed) || cell(i.meta.filed)}`).join('\n'),
+    );
+  }
 
-  counts.push(`${target.key} ${mine.length}+${mineRaw.length + mineMined.length}`);
+  if (!work) blocks.unshift('_Empty. Nothing is waiting to be filed against this one._');
+
+  counts.push(`${target.key} ${mine.filter((i) => WORK.has(i.meta.state)).length}+${mineRaw.length + mineMined.length}`);
 
   const page = `<!-- Generated by .github/scripts/generate-backlog.mjs. Do not edit by hand:
      edit backlog/items/<id>.md, run \`npm run backlog\` and commit the result. -->
@@ -466,17 +515,17 @@ _Generated from \`backlog/items/*.md\` and the \`**Backlog:**\` lines in
  * tracks what the ecosystem patches around in abaplint and the transpiler.
  * It is pasted into the issue by hand (nothing here talks to GitHub), so it
  * is generated like the pages: offline, from the items alone, and checked by
- * `--check`. Only what is still open upstream belongs there - `open` and
- * `filed` items whose upstream is abaplint/* or open-abap/* - because a
- * merged item is deleted (see README), so a `filed` one is by definition
- * still waiting. Rule ideas stay out: the issue lists defects of the tools,
- * not wishes for new rules. */
+ * `--check`. It lists the `open` and `filed` items whose upstream is
+ * abaplint/* or open-abap/* as unticked lines, and the `done` ones (merged
+ * upstream - see README) as ticked lines after them, so what got fixed stays
+ * visible in the issue instead of disappearing from it. Rule ideas stay out:
+ * the issue lists defects of the tools, not wishes for new rules. */
 const ISSUE = path.join(BACKLOG, 'ISSUE.md');
 const unquote = (s) => {
   const v = String(s ?? '').trim();
   return /^'.*'$/.test(v) ? v.slice(1, -1).replace(/''/g, "'") : v;
 };
-const ISSUE_SYNTAX = /syntax|parser|method-parameter-not-compatible|fae-order-by-field-list|empty-key-table-key-access|literal-exceeds-target|for-variable-redeclared|call-parameter-type-conflict/;
+const ISSUE_SYNTAX = /syntax|parser|method-parameter-not-compatible|fae-order-by-field-list|empty-key-table-key-access|literal-exceeds-target|for-variable-redeclared|call-parameter-type-conflict|generic-like-field-symbol|literal-operator-length|select-from-itab-unknown-column/;
 function issueGroup(item) {
   if (item.meta.target === 'abaplint') {
     if (item.id.includes('downport')) return 'downport';
@@ -498,13 +547,10 @@ const ISSUE_SECTIONS = [
 ];
 const ISSUE_ICON = { high: '🔴', medium: '🟠', low: '⚪' };
 {
-  const tracked = items.filter((i) => (i.meta.state === 'open' || i.meta.state === 'filed')
+  const tracked = items.filter((i) => ['open', 'filed', 'done'].includes(i.meta.state)
     && /^(abaplint\/|open-abap\/)/.test(i.meta.upstream || targets.get(i.meta.target)?.upstream || '')
     && issueGroup(i) !== 'rules');
-  const link = (u) => {
-    const m = /github\.com\/([^/]+\/[^/]+)\/(?:pull|issues)\/(\d+)/.exec(u || '');
-    return m ? ` – ${m[1]}#${m[2]}` : '';
-  };
+  const link = (u) => (shortLink(u) ? ` – ${shortLink(u)}` : '');
   const count = (list, state) => list.filter((i) => i.meta.state === state).length;
   const filedFirst = (i) => (i.meta.state === 'filed' ? -1 : 1);
   const out = [
@@ -512,29 +558,34 @@ const ISSUE_ICON = { high: '🔴', medium: '🟠', low: '⚪' };
     '',
     'Nothing here is a show stopper — every item has a workaround on the repository side. The goal is that one day all of it runs out of the box without the extra fixes. PRs come from our side, at whatever pace suits; this list is just for visibility.',
     '',
-    '🔴 high: we patch around it today (wrong code, a missing renamer, a gate of our own) · 🟠 medium · ⚪ low. Items with a link have a PR or issue open upstream; the rest are not filed yet.',
+    '🔴 high: we patch around it today (wrong code, a missing renamer, a gate of our own) · 🟠 medium · ⚪ low. Unticked items with a link have a PR or issue open upstream; the rest are not filed yet. Ticked items are fixed upstream (the PR is merged or the issue closed as fixed) — they may not be in a release yet.',
     '',
     'The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, one file per item with the minimal example, the evidence and where the workaround lives) and updated here from time to time.',
     '',
-    '| | not filed yet | filed (PR or issue) |',
-    '|---|---|---|',
+    '| | not filed yet | filed (PR or issue) | done |',
+    '|---|---|---|---|',
   ];
   for (const [key, title] of ISSUE_SECTIONS) {
     const list = tracked.filter((i) => issueGroup(i) === key);
-    out.push(`| ${title} | ${count(list, 'open')} | ${count(list, 'filed')} |`);
+    out.push(`| ${title} | ${count(list, 'open')} | ${count(list, 'filed')} | ${count(list, 'done')} |`);
   }
-  out.push(`| **total** | **${count(tracked, 'open')}** | **${count(tracked, 'filed')}** |`);
+  out.push(`| **total** | **${count(tracked, 'open')}** | **${count(tracked, 'filed')}** | **${count(tracked, 'done')}** |`);
   for (const [key, title] of ISSUE_SECTIONS) {
-    const list = tracked.filter((i) => issueGroup(i) === key)
+    const section = tracked.filter((i) => issueGroup(i) === key);
+    const done = section.filter((i) => i.meta.state === 'done')
+      .map((i) => ({ i, title: unquote(i.meta.title).replace(/\s+/g, ' ') }))
+      .sort((a, b) => b.i.meta.done.localeCompare(a.i.meta.done) || a.title.localeCompare(b.title, 'en'));
+    const list = section.filter((i) => i.meta.state !== 'done')
       .map((i) => ({ i, title: unquote(i.meta.title).replace(/\s+/g, ' ') }))
       .sort((a, b) => PRIORITIES.indexOf(a.i.meta.priority) - PRIORITIES.indexOf(b.i.meta.priority)
         || filedFirst(a.i) - filedFirst(b.i)
         || a.title.localeCompare(b.title, 'en'));
-    if (!list.length) continue;
-    out.push('', `### ${title} (${list.length})`, '');
+    if (!list.length && !done.length) continue;
+    out.push('', `### ${title} (${list.length}${done.length ? `, ${done.length} done` : ''})`, '');
     for (const { i, title: t } of list) {
       out.push(`- [ ] ${ISSUE_ICON[i.meta.priority] || '⚪'} ${t}${i.meta.state === 'filed' ? link(i.meta.filed) : ''}`);
     }
+    for (const { i, title: t } of done) out.push(`- [x] ${t}${link(i.meta.filed)}`);
   }
   const body = `${out.join('\n')}\n`;
   if (CHECK) {
