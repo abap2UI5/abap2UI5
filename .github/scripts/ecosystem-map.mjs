@@ -70,7 +70,7 @@ const onlyKeys = (where, obj, allowed) => {
 const isStr = (v) => typeof v === "string" && v.trim() !== "";
 const strOrNull = (v) => v === null || isStr(v);
 
-onlyKeys("ecosystem.json", map, ["$comment", "schema", "core", "asOf", "kinds", "pinKinds", "repos"]);
+onlyKeys("ecosystem.json", map, ["$comment", "schema", "core", "asOf", "kinds", "pinKinds", "retiredTables", "repos"]);
 if (map.schema !== 1) bad("ecosystem.json", `schema is ${map.schema}, this checker reads 1`);
 if (!/^\d{4}-\d{2}-\d{2}$/.test(map.asOf ?? "")) bad("ecosystem.json", "asOf is not a date (YYYY-MM-DD)");
 if (!map.kinds || typeof map.kinds !== "object") bad("ecosystem.json", "kinds is missing");
@@ -82,6 +82,14 @@ if (!Array.isArray(map.repos) || map.repos.length === 0) {
 
 const KINDS = Object.keys(map.kinds ?? {});
 const tableOwner = new Map();
+/* Numbers a repository shipped once and dropped: still on the systems that
+ * pulled it, so still taken - never listed again, never handed out. */
+const retired = map.retiredTables ?? {};
+if (typeof retired !== "object" || Array.isArray(retired)) bad("ecosystem.json", "retiredTables must be an object (table -> the repository that shipped it)");
+for (const [t, by] of Object.entries(retired)) {
+  if (!TABLE.test(t)) bad("ecosystem.json retiredTables", `table "${t}" is not z2ui5_t_<two digits>, lower case`);
+  if (!isStr(by)) bad("ecosystem.json retiredTables", `${t} must name the repository that shipped it`);
+}
 const VIAS = Object.keys(map.pinKinds ?? {});
 const known = new Map();
 for (const e of map.repos) {
@@ -100,7 +108,8 @@ for (const e of map.repos) {
     for (const t of e.tables ?? []) {
       if (!TABLE.test(t)) { bad(at, `table "${t}" is not z2ui5_t_<two digits>, lower case`); continue; }
       const owner = tableOwner.get(t);
-      if (owner) bad(at, `table ${t} is ${owner}'s too - one number, one owner (a second pull overwrites the first table)`);
+      if (Object.hasOwn(retired, t)) bad(at, `table ${t} is retired (${retired[t]} shipped it) - a dropped number is never handed out again`);
+      else if (owner) bad(at, `table ${t} is ${owner}'s too - one number, one owner (a second pull overwrites the first table)`);
       else tableOwner.set(t, e.repo);
     }
   }
@@ -224,7 +233,7 @@ function tableDrift(listed, found) {
  * are not the addons' range: z2ui5_t_91 is the core's legacy table, which
  * abap2UI5-ext ships. */
 function nextFreeTable() {
-  const numbers = [...tableOwner.keys()].map((t) => Number(t.slice(-2))).filter((n) => n < 90);
+  const numbers = [...tableOwner.keys(), ...Object.keys(retired)].map((t) => Number(t.slice(-2))).filter((n) => n < 90);
   const high = Math.max(0, ...numbers);
   return high < 89 ? `z2ui5_t_${String(high + 1).padStart(2, "0")}` : null;
 }
