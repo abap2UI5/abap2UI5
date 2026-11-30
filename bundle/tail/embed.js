@@ -78,7 +78,14 @@
           sap.ui.require(
             ["z2ui5/core/Embed"],
             function (Embed) {
-              resolve(Embed.create(settings, installation));
+              // A throw in here is the loader's callback throwing, not the
+              // promise's executor: nothing would reject, and the control
+              // waited on a start that had already failed, for good.
+              try {
+                resolve(Embed.create(settings, installation));
+              } catch (e) {
+                reject(e);
+              }
             },
             reject,
           );

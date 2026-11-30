@@ -456,6 +456,43 @@ test.describe("Tier 2 - payloads", () => {
     expect(list[list.length - 1].response).not.toBe(null);
     expect(h.Recorder.formatHistory(h.ctx)).toContain("evicted");
   });
+
+  test("a response Resource Timing cannot size still counts against the budget", () => {
+    const storage = {};
+    const h = loadRecorder({ storage });
+    h.Recorder.install(h.ctx);
+    h.Recorder.setRecordingPayloads(h.ctx, true);
+    const budget = h.Recorder._internals.PAYLOAD_BUDGET_BYTES;
+    // no Resource Timing entry at all (none paired, or a cross-origin
+    // backend reporting decodedBodySize 0): respBytes stays unknown, and
+    // three responses of ~60% of the budget each used to count as nothing
+    const big = "x".repeat(Math.round(budget * 0.6));
+    for (let i = 0; i < 3; i++) {
+      h.state.oBody = fakeRequest({ event: `E${i}` });
+      h.state.responseData = fakeResponse({ model: { BIG: big, I: i } });
+      h.fireAfterRendering();
+    }
+    const list = h.Recorder.getRecords(h.ctx);
+    // the size shown stays the browser's - unknown
+    expect(list[0].respBytes).toBe(null);
+    expect(list[0].response).toBe(null);
+    expect(list[0].payloadEvicted).toBe(true);
+    expect(list[list.length - 1].response).not.toBe(null);
+    // the measure is budget bookkeeping, not carried into the next load
+    h.pagehide();
+    const stored = Object.values(storage).find((v) => v.includes('"seq"'));
+    expect(stored).toBeTruthy();
+    expect(stored).not.toContain("respPayloadBytes");
+  });
+
+  test("a response is not measured with payload recording off", () => {
+    const h = loadRecorder();
+    h.Recorder.install(h.ctx);
+    h.state.oBody = fakeRequest();
+    h.state.responseData = fakeResponse({ model: { A: 1 } });
+    h.fireAfterRendering();
+    expect(h.Recorder.getRecords(h.ctx)[0].respPayloadBytes).toBe(null);
+  });
 });
 
 test.describe("model diff", () => {

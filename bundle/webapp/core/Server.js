@@ -495,6 +495,19 @@ sap.ui.define(
         };
         const oRetry = {
           onRetry: () => {
+            // One shot. The closure travels on ctx.state.lastError (ErrorView
+            // records it there for the developer tools' Error view), which
+            // outlives the overlay: pressed a second time - the popup's
+            // Retry and then the devtools' one, or the devtools' one after
+            // the retried roundtrip came back fine - it re-sent the OLD body
+            // with the OLD draft id, and the backend ran the event twice.
+            // A retry that fails again records a new closure (a new
+            // readHttp, a new oRetry), so nothing is lost by refusing here.
+            if (oRetry.used) return;
+            oRetry.used = true;
+            if (ctx.state.lastError?.onRetry === oRetry.onRetry) {
+              ctx.state.lastError.onRetry = null;
+            }
             // the overlay's own way back: the app is live again
             // (responseError set the flag)
             ctx.state.terminated = false;
@@ -517,6 +530,8 @@ sap.ui.define(
           },
           // set by responseError: the repeating timer it ended
           timerRepeat: null,
+          // set by the first onRetry call - see there
+          used: false,
         };
         // The timeout covers the body reads as well as the fetch: once it
         // fires, response.text( ) / .json( ) reject with the abort too, and

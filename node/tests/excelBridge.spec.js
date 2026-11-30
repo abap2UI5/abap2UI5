@@ -816,6 +816,76 @@ test("exit removes the subscription and the pending report", async () => {
   expect(office.removed).toBe(1);
 });
 
+// OnWritten, OnRead and OnError arrive whenever Excel answered. A roundtrip
+// that started meanwhile (a push, a timer tick, the press that queued the
+// write) met them with its busy guard and eB dropped them.
+test("OnWritten, OnRead and OnError during a roundtrip are all fired once it landed, in order", async () => {
+  const selection = {
+    sheet: "Sheet1",
+    row: 0,
+    col: 0,
+    rows: 1,
+    cols: 1,
+    values: [["x"]],
+    formats: [["General"]],
+  };
+  const office = fakeOffice({ selection });
+  const { makeInstance, state } = load({ office });
+  const inst = makeInstance({ rows: [{ A: 1 }] });
+
+  state.isBusy = true;
+  await inst.write();
+  await inst.read();
+  inst._props.rows = [];
+  await inst.write();
+  await flush();
+  expect(inst.events).toEqual([]);
+  // the bindings are written at once - only the events wait
+  expect(inst._props.selectionAddress).toBe("Sheet1!A1");
+
+  // the roundtrip lands: hooks first, then the busy flag clears
+  for (const fn of [...state.onRoundtripEnd]) fn();
+  state.isBusy = false;
+  await new Promise((r) => setTimeout(r, 0));
+  expect(inst.events.map((e) => e[0])).toEqual([
+    "OnWritten",
+    "OnRead",
+    "OnError",
+  ]);
+  expect(inst.events[2][1].code).toBe("NoData");
+  expect(inst._pendingFires.size).toBe(0);
+});
+
+test("exit drops the events still waiting for a roundtrip", async () => {
+  const office = fakeOffice();
+  const { makeInstance, state } = load({ office });
+  const inst = makeInstance({ rows: [{ A: 1 }] });
+
+  state.isBusy = true;
+  await inst.write();
+  await flush();
+  expect(inst._pendingFires.size).toBe(1);
+  inst.exit();
+  expect(inst._pendingFires.size).toBe(0);
+
+  for (const fn of [...state.onRoundtripEnd]) fn();
+  state.isBusy = false;
+  await new Promise((r) => setTimeout(r, 0));
+  expect(inst.events).toEqual([]);
+});
+
+// `available` is bound - a model value that came in true (an earlier run,
+// an app's optimistic default) kept the Excel buttons visible in Word.
+test("an Office host that is not Excel writes available false over a bound true", async () => {
+  const office = fakeOffice({ host: "Word" });
+  const { makeInstance } = load({ office });
+  const inst = makeInstance({ available: true });
+
+  inst.onAfterRendering();
+  await flush();
+  expect(inst._props.available).toBe(false);
+});
+
 // ---- the pure helpers ----------------------------------------------------
 
 test("rows as arrays are written by position", () => {

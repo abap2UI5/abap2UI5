@@ -259,6 +259,12 @@ sap.ui.define(
           }
 
           // Choose how to format the column header label for this operator.
+          // The column parses its filterValue back when the user submits
+          // the menu's filter field again, and its grammar knows only the
+          // operators below: anything else (NotContains, NotStartsWith,
+          // NotEndsWith, NB, a multi-filter without an operator of its
+          // own) written as a bare value came back as Contains - the
+          // column is marked filtered with the field left empty instead.
           let displayFn;
           if (operator === "BT") {
             // "between" displays "from..to" - Column's own BT syntax.
@@ -269,17 +275,17 @@ sap.ui.define(
             };
           } else if (filterDisplayFns[operator]) {
             displayFn = filterDisplayFns[operator];
-          } else {
-            // Fallback: optional operator prefix (e.g. "!=" for NE) + value.
-            const prefix = opSymbols[operator] || "";
+          } else if (opSymbols[operator]) {
+            // the operator's prefix (e.g. "!=" for NE) + value
+            const prefix = opSymbols[operator];
             displayFn = (v) => `${prefix}${Lib.toText(v)}`;
           }
-          const display = displayFn(vValue);
+          const display = displayFn ? displayFn(vValue) : "";
 
           for (const oCol of columns) {
             if (oCol.getFilterProperty?.() === sProperty) {
               oCol.setFilterValue(display);
-              oCol.setFiltered(Boolean(display));
+              oCol.setFiltered(displayFn ? Boolean(display) : true);
             }
           }
         }

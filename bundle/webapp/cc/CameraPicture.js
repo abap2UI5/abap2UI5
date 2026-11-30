@@ -238,14 +238,22 @@ sap.ui.define(
               return;
             }
             this._stream = stream;
+            // the dialog's markup is built at the first opening: the
+            // attribute it got then is not what `autoplay` says now - set
+            // at every opening, before the stream arrives
+            const autoplay = this.getAutoplay();
+            video.autoplay = autoplay;
             video.srcObject = stream;
             this._setStatus("Camera ready - press Capture to take a photo.");
             // Some browsers do not honour the autoplay attribute for a
-            // srcObject stream - start playback explicitly.
-            try {
-              await video.play();
-            } catch (e) {
-              Lib.logError("CameraPicture: video.play() failed", e);
+            // srcObject stream - start playback explicitly, unless the app
+            // switched autoplay off
+            if (autoplay) {
+              try {
+                await video.play();
+              } catch (e) {
+                Lib.logError("CameraPicture: video.play() failed", e);
+              }
             }
           } catch (error) {
             this._setStatus(

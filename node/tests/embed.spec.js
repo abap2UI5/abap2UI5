@@ -302,3 +302,75 @@ test.describe("the style of the area", () => {
     expect(head).toEqual([]);
   });
 });
+
+// bundle/tail/embed.js: the z2ui5/embed module the bundle ends with, the one
+// the control calls create( ) on. Run as the browser runs it - a plain
+// script defining a named module - with the loader's two calls stubbed.
+test.describe("the bundle's z2ui5/embed module", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const vm = require("node:vm");
+  const TAIL = path.join(__dirname, "..", "..", "bundle", "tail", "embed.js");
+
+  function loadTail(coreEmbed) {
+    const defined = {};
+    const sandbox = {
+      document: {
+        currentScript: { src: "https://h/sap/bc/z2ui5?z2ui5-bundle" },
+      },
+      sap: {
+        ui: {
+          define: (name, factory) => {
+            defined[name] = factory();
+          },
+          // the loader calls back in a later task, outside any promise
+          require: (_names, callback, errback) => {
+            setTimeout(() => {
+              if (coreEmbed) callback(coreEmbed);
+              else errback(new Error("module not found"));
+            }, 0);
+          },
+        },
+      },
+      setTimeout,
+    };
+    vm.runInNewContext(fs.readFileSync(TAIL, "utf8"), sandbox, {
+      filename: "embed.js",
+    });
+    return defined["z2ui5/embed"];
+  }
+
+  test("hands on what core/Embed created", async () => {
+    const installation = loadTail({
+      create: (settings, inst) => ({ settings, name: inst.componentName }),
+    });
+    const app = await installation.create({ app: "A" });
+    expect(app.settings).toEqual({ app: "A" });
+    expect(app.name).toBe("z2ui5.embed.frontend");
+  });
+
+  test("a module that cannot be loaded rejects", async () => {
+    const installation = loadTail(null);
+    const reason = await installation.create({}).then(
+      () => null,
+      (e) => e,
+    );
+    expect(reason?.message).toBe("module not found");
+  });
+
+  test("a create( ) that throws rejects instead of never settling", async () => {
+    const installation = loadTail({
+      create: () => {
+        throw new Error("bad settings");
+      },
+    });
+    // without the catch the throw went to the loader's callback and the
+    // promise stayed pending - this await then timed the spec out
+    // (the script's Promise is of the vm realm, so no .rejects matcher)
+    const reason = await installation.create({}).then(
+      () => null,
+      (e) => e,
+    );
+    expect(reason?.message).toBe("bad settings");
+  });
+});
