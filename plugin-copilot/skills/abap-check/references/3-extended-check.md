@@ -9,6 +9,25 @@ and no gate outside one can stand in for them.
 
 **Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-literal-exceeds-target, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-abapdoc-empty-documentation, abaplint-abapdoc-html-tag-namespaced, abaplint-modify-key-only-table, abaplint-conv-generic-formal-fixed-type, abaplint-replacement-object-tables, abaplint-select-from-itab-key
 
+### The warnings of the same pull (2026-11-30)
+
+The pull of section 2's 2026-11-30 entry also brought some thirty warnings. Three
+kinds are abaplint rules that the two repositories simply had off - measured
+on 2.120.127, each fires on the shape: `abapdoc_html_tag` (`<b>`, `<NAME/>`,
+`ENQUEUE_<name>` in ABAP Doc - write `&lt;`), `sort_empty_key` (`SORT lt` on a
+table `WITH EMPTY KEY` - `SORT lt BY table_line`) and `strict_sql` (`INTO`
+before `WHERE` in a dynamic SELECT, *Possible runtime error: INTO/APPENDING
+clause should be at the end*). abap2UI5 has all three on; a repository that
+vendors from abap-util should too.
+
+The rest no rule decides yet: a POSIX `regex =` in `replace( )` (*deprecated*),
+a literal that is no valid date in `CONV d( )`, a WHERE operand typed unlike
+the key component (*To optimize the loop ...*), `result = CONV string(
+<xstring call> )` into a string target (*Redundant conversion*), and the
+replacement-object tables, kept on purpose where a repository serves ECC.
+
+**Backlog:** abaplint · abaplint-regex-posix-function, abaplint-invalid-date-literal, abaplint-where-operand-type-mismatch, abaplint-redundant-conversion-gaps, abaplint-replacement-object-tables
+
 Partly gated by `npm run check:atc`
 (`.github/scripts/extended-check-gate.mjs`). Prose was tried first and did not
 hold: `43515c97`, `0d9a7485`, `5b9e16ea` and `44642cbe` are four separate
