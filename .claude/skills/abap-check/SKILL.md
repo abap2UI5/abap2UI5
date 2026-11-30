@@ -491,6 +491,26 @@ v750 or v702, `check_syntax` reports the first shape (below v756), and from
   since fixed: two in sapgui (abap2UI5-addons/sapgui#8) and one in rap-ext
   (abap2UI5-addons/rap-ext#19).
 
+### A table expression as the target of INSERT ... INTO TABLE
+
+- **`INSERT x INTO TABLE itab[ 1 ]-comp.` is a syntax error on a current
+  release, not only through the downport.** abap2UI5/samples-controls#311
+  wrote it in three sample classes, assuming only 7.02 objected; after a
+  pull into an 8.16 system all three failed: *"ITAB[ is not a field name."*
+  with a literal index, *"Invalid syntax for an association."* with a
+  computed one (`itab[ index + 1 ]-comp`). abap2UI5/samples-controls#312
+  went back to `ASSIGN itab[ i ] TO <row>.` then
+  `INSERT ... INTO TABLE <row>-comp.` - with a declared field symbol and an
+  `UNASSIGN` before each `ASSIGN` inside a loop, since a failed `ASSIGN`
+  keeps the previous row. abaplint 2.120.126 reports the same target for
+  `APPEND` (*"APPEND, table expression not allowed in target"*) but not for
+  `INSERT`; `COLLECT`, `SORT`, `DELETE ... WHERE` and `MODIFY TABLE` on
+  `itab[ ]-comp` are accepted too and not measured on a system yet. A
+  writable expression stays fine: `itab[ 1 ]-comp = ...`,
+  `CLEAR itab[ 1 ]-comp`.
+
+**Backlog:** abaplint · abaplint-syntax-insert-into-table-expression
+
 ### Release-gated ABAP SQL — the syntax version switch does not gate it
 
 - **`INTO CORRESPONDING FIELDS OF TABLE @DATA(…)` is 7.55 syntax.** Below that
