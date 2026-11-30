@@ -558,7 +558,7 @@ const ISSUE_ICON = { high: '🔴', medium: '🟠', low: '⚪' };
     '',
     'Nothing here is a show stopper — every item has a workaround on the repository side. The goal is that one day all of it runs out of the box without the extra fixes. PRs come from our side, at whatever pace suits; this list is just for visibility.',
     '',
-    '🔴 high: we patch around it today (wrong code, a missing renamer, a gate of our own) · 🟠 medium · ⚪ low. Unticked items with a link have a PR or issue open upstream; the rest are not filed yet. Ticked items are fixed upstream (the PR is merged or the issue closed as fixed) — they may not be in a release yet.',
+    '🔴 high: we patch around it today (wrong code, a missing renamer, a gate of our own) · 🟠 medium · ⚪ low. Unticked items with a link have a PR or issue open upstream; the rest are not filed yet. Ticked items are fixed upstream (the PR is merged or the issue closed as fixed) — they may not be in a release yet. Each line ends with the date the gap was found, and for a ticked one the date it was fixed.',
     '',
     'The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, one file per item with the minimal example, the evidence and where the workaround lives) and updated here from time to time.',
     '',
@@ -582,10 +582,12 @@ const ISSUE_ICON = { high: '🔴', medium: '🟠', low: '⚪' };
         || a.title.localeCompare(b.title, 'en'));
     if (!list.length && !done.length) continue;
     out.push('', `### ${title} (${list.length}${done.length ? `, ${done.length} done` : ''})`, '');
+    // the date the gap was found, and for a done item the date it was fixed
+    const found = (i) => (i.meta.first_seen ? ` · found ${i.meta.first_seen}` : '');
     for (const { i, title: t } of list) {
-      out.push(`- [ ] ${ISSUE_ICON[i.meta.priority] || '⚪'} ${t}${i.meta.state === 'filed' ? link(i.meta.filed) : ''}`);
+      out.push(`- [ ] ${ISSUE_ICON[i.meta.priority] || '⚪'} ${t}${i.meta.state === 'filed' ? link(i.meta.filed) : ''}${found(i)}`);
     }
-    for (const { i, title: t } of done) out.push(`- [x] ${t}${link(i.meta.filed)}`);
+    for (const { i, title: t } of done) out.push(`- [x] ${t}${link(i.meta.filed)}${found(i)}, fixed ${i.meta.done}`);
   }
   const body = `${out.join('\n')}\n`;
   if (CHECK) {
