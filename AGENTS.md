@@ -292,6 +292,9 @@ needs it, inline declarations used selectively (`prefer_inline: false`), no abap
   obsolete ones listed there. The keyed hot-path `READ TABLE … WITH TABLE KEY` of four core classes is excluded
   (reason at the exclude); `MOVE-CORRESPONDING` stays allowed for generically typed operands only
 - Backtick string literals; `IS NOT` over `NOT … IS`; `RETURNING` over `EXPORTING` for one output; no Yoda conditions
+- Never `RETURNING` next to `EXPORTING` or `CHANGING` in one method: such a method, and a functional call with
+  `EXPORTING`/`CHANGING`, activate from 7.40 on only and the downport leaves them as they are. `mix_returning` and
+  `parser_702_chaining` in `.github/abaplint/abap_702.jsonc` report both (the second only checks at v702)
 - An `abap_bool` is compared to `abap_true` / `abap_false`, never asked with `IS INITIAL` (the `check_on_*( )`
   predicative form is the `build-an-app` skill's rule)
 - No DB operations in loops; SQL host variables escaped with `@`; `forbidden_void_type` — use `abap_bool`, `i`,

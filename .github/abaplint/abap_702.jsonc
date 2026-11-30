@@ -36,6 +36,13 @@
         "length": 255
       },
       "method_implemented_twice": true,
+      // RETURNING next to EXPORTING or CHANGING, and a functional call
+      // with EXPORTING/CHANGING, activate from 7.40 on only, and the
+      // downport leaves both as they are (abap-util/abap-util#134).
+      // parser_702_chaining is only active at v702 and below, so the
+      // entry in abaplint.jsonc (v750) checks nothing - it is here
+      "mix_returning": true,
+      "parser_702_chaining": true,
       "parser_error": true,
       "superclass_final": true,
       "unknown_types": true,
