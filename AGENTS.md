@@ -370,8 +370,8 @@ keep the numbers. **Rules 7, 8, 10, 12–14 and 16–19 are the frontend rules**
 custom controls, 1.71, CSP, ASCII, dialogs, manifest, the thin executor): they are in **`bundle/AGENTS.md`**,
 which loads with any work below `bundle/`. 2, 15 and 21 are there in full as well and also bind ABAP-built views.
 
-1\. **Do not modify `src/00/01/` (AJSON) or `src/00/02/` (S-RTTI)** — copied from `abap-util/mirror-ajson` and
-   `abap-util/mirror-srtti` and renamed by `.github/scripts/vendor-mirror.mjs` (names: `.github/vendor-mirror.json`); a change belongs in the mirror.
+1\. **Do not modify `src/00/01/` (AJSON) or `src/00/02/` (S-RTTI)** — copied from abap-util (its `src/00/01` and
+   `src/00/02`) and renamed by `.github/scripts/vendor-mirror.mjs` (names: `.github/vendor-mirror.json`); a change belongs in abap-util's mirror repositories.
    **Do not bring back an object of the former `src/99/`** (see "Layered Design").
    All builder work happens in `z2ui5_cl_ui5_view_builder`.
 

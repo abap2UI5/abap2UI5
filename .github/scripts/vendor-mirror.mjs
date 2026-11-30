@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// vendor-mirror - copies ajson and S-RTTI from the mirror repositories of
-// abap-util into this repository, under this repository's own names.
+// vendor-mirror - copies ajson and S-RTTI from abap-util (src/00/01 and
+// src/00/02) into this repository, under this repository's own names.
 //
-//   node .github/scripts/vendor-mirror.mjs                  clone the mirrors, write the copy
+//   node .github/scripts/vendor-mirror.mjs                  clone abap-util, write the copy
 //   node .github/scripts/vendor-mirror.mjs --check          clone, compare, write nothing
 //   node .github/scripts/vendor-mirror.mjs <dir> [<dir>]    the same from local checkouts,
-//                                                           in the order of the config
+//                                                           one per entry of the config
 //
 // What is copied, and under which name, is .github/vendor-mirror.json:
 //
@@ -16,13 +16,17 @@
 //   tests      false leaves the copy's unit tests out (they run in the mirror
 //              and in abap-util) - the test classes go, and the XML no longer
 //              declares them
-//   mirrors    [{ repo, target, names: { zabaputil_name: own_name }, dropped }]
+//   mirrors    [{ repo, path, target, names: { zabaputil_name: own_name }, dropped }]
+//              repo and path: where the objects are (abap-util/abap-util,
+//              src/00/01); one clone per repository
 //
-// The mirrors (abap-util/mirror-ajson, abap-util/mirror-srtti) rename their
-// upstream to abap-util's prefix and apply their local patches; abap-util
-// vendors them as they are. A consumer takes the objects it uses and renames
-// each one. The names are a table, not a pattern: a pattern cannot keep every
-// name within maxLength (z2ui5_cl_ui5_srt_complexdescr would have 29).
+// ajson and S-RTTI come from abap-util, not from its mirror repositories:
+// abap-util takes the mirrors (abap-util/mirror-ajson, abap-util/mirror-srtti)
+// and names every object zabaputil_<type>_util_<area>... - zabaputil_cl_util_ajs,
+// zabaputil_cl_util_srt_type. A consumer takes the objects it uses and swaps
+// the prefix zabaputil_<type>_util_ for its own (z2ui5_cl_ui5_ajs), the same
+// swap as for every other class of abap-util; names lists every object with
+// the result, so that a new one is a decision, not a surprise.
 //
 // Every object of a mirror has to be in names or in dropped - one the mirror
 // adds fails the run until somebody decides which of the two it is. A kept
@@ -47,10 +51,14 @@ const check = args.includes("--check");
 let sources = args.filter((a) => a !== "--check");
 if (sources.length === 0) {
   const tmp = mkdtempSync(join(tmpdir(), "vendor-mirror-"));
-  sources = mirrors.map((m, i) => {
-    const dir = join(tmp, String(i));
-    execFileSync("git", ["clone", "--quiet", "--depth", "1", `https://github.com/${m.repo}.git`, dir], { stdio: "inherit" });
-    return dir;
+  const cloned = new Map();
+  sources = mirrors.map((m) => {
+    if (!cloned.has(m.repo)) {
+      const dir = join(tmp, String(cloned.size));
+      execFileSync("git", ["clone", "--quiet", "--depth", "1", `https://github.com/${m.repo}.git`, dir], { stdio: "inherit" });
+      cloned.set(m.repo, dir);
+    }
+    return cloned.get(m.repo);
   });
 }
 if (sources.length !== mirrors.length) {
@@ -79,9 +87,9 @@ const objectOf = (file) => file.split(".")[0].toLowerCase();
 const output = [];
 
 mirrors.forEach((mirror, i) => {
-  const src = join(sources[i], "src");
+  const src = join(sources[i], mirror.path ?? "src");
   if (!existsSync(src)) {
-    problems.push(`${sources[i]}: no src/ - is it a checkout of ${mirror.repo}?`);
+    problems.push(`${sources[i]}: no ${mirror.path ?? "src"}/ - is it a checkout of ${mirror.repo}?`);
     return;
   }
   const dropped = mirror.dropped ?? [];

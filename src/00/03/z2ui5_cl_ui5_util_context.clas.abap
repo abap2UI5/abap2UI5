@@ -10,7 +10,7 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
     " author: https://github.com/oblomov-dev
     " license: MIT.
     "
-    " Vendored copy of zabaputil_cl_util_context (abap-util), trimmed to the
+    " Vendored copy of zabaputil_cl_util_util_context (abap-util), trimmed to the
     " methods this repository uses. Editing it here is the normal way to work:
     " add or change methods directly, the master catalog harvests them back.
     "

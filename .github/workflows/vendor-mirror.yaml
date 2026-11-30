@@ -1,15 +1,14 @@
 name: vendor-mirror
 
-# Refreshes the vendored ajson (src/00/01) and S-RTTI (src/00/02) from the
-# mirror repositories of abap-util and opens one PR with the diff (none when
-# nothing changed).
+# Refreshes the vendored ajson (src/00/01) and S-RTTI (src/00/02) from
+# abap-util and opens one PR with the diff (none when nothing changed).
 #
-# The mirrors rename their upstream to abap-util's prefix (zabaputil_) and
-# apply their local patches; abap-util takes them as they are.
-# .github/scripts/vendor-mirror.mjs clones both, takes the objects this
-# repository uses and renames each one to this repository's name for it
-# (z2ui5_cl_ui5_ajs, z2ui5_cl_ui5_srt_type, ...): the table is
-# .github/vendor-mirror.json, why it is a table the script's header.
+# abap-util takes both from its mirror repositories and names them
+# zabaputil_cl_util_ajs*, zabaputil_cl_util_srt_*. .github/scripts/vendor-mirror.mjs
+# clones abap-util, takes the objects this repository uses and swaps the
+# prefix zabaputil_<type>_util_ for z2ui5_<type>_ui5_ (z2ui5_cl_ui5_ajs,
+# z2ui5_cl_ui5_srt_type, ...); every object is listed in
+# .github/vendor-mirror.json.
 
 # no schedule: bump-deps.yaml does this once a month, in its one
 # pull request; a dispatch still runs it on its own

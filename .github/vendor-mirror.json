@@ -4,41 +4,43 @@
   "tests": true,
   "mirrors": [
     {
-      "repo": "abap-util/mirror-ajson",
+      "repo": "abap-util/abap-util",
+      "path": "src/00/01",
       "target": "src/00/01",
       "names": {
-        "zabaputil_cl_ajson": "z2ui5_cl_ui5_ajs",
-        "zabaputil_if_ajson": "z2ui5_if_ui5_ajs",
-        "zabaputil_if_ajson_types": "z2ui5_if_ui5_ajs_types",
-        "zabaputil_if_ajson_filter": "z2ui5_if_ui5_ajs_filter",
-        "zabaputil_if_ajson_mapping": "z2ui5_if_ui5_ajs_map",
-        "zabaputil_if_ajson_refinit": "z2ui5_if_ui5_ajs_rinit",
-        "zabaputil_cl_ajson_refinitlib": "z2ui5_cl_ui5_ajs_rilib",
-        "zabaputil_cx_ajson_error": "z2ui5_cx_ui5_ajs_error"
+        "zabaputil_cl_util_ajs": "z2ui5_cl_ui5_ajs",
+        "zabaputil_if_util_ajs": "z2ui5_if_ui5_ajs",
+        "zabaputil_if_util_ajs_types": "z2ui5_if_ui5_ajs_types",
+        "zabaputil_if_util_ajs_filter": "z2ui5_if_ui5_ajs_filter",
+        "zabaputil_if_util_ajs_map": "z2ui5_if_ui5_ajs_map",
+        "zabaputil_if_util_ajs_rinit": "z2ui5_if_ui5_ajs_rinit",
+        "zabaputil_cl_util_ajs_rilib": "z2ui5_cl_ui5_ajs_rilib",
+        "zabaputil_cx_util_ajs_error": "z2ui5_cx_ui5_ajs_error"
       },
       "dropped": [
-        "zabaputil_cl_ajson_mapping",
-        "zabaputil_cl_ajson_filter_lib",
-        "zabaputil_cl_ajson_utilities",
-        "zabaputil_if_ajson_iterator"
+        "zabaputil_cl_util_ajs_map",
+        "zabaputil_cl_util_ajs_flib",
+        "zabaputil_cl_util_ajs_utils",
+        "zabaputil_if_util_ajs_iter"
       ]
     },
     {
-      "repo": "abap-util/mirror-srtti",
+      "repo": "abap-util/abap-util",
+      "path": "src/00/02",
       "target": "src/00/02",
       "names": {
-        "zabaputil_cl_srt_typedescr": "z2ui5_cl_ui5_srt_type",
-        "zabaputil_cl_srt_datadescr": "z2ui5_cl_ui5_srt_data",
-        "zabaputil_cl_srt_elemdescr": "z2ui5_cl_ui5_srt_elem",
-        "zabaputil_cl_srt_complexdescr": "z2ui5_cl_ui5_srt_complex",
-        "zabaputil_cl_srt_structdescr": "z2ui5_cl_ui5_srt_struct",
-        "zabaputil_cl_srt_tabledescr": "z2ui5_cl_ui5_srt_table",
-        "zabaputil_cl_srt_refdescr": "z2ui5_cl_ui5_srt_ref",
-        "zabaputil_cl_srt_objectdescr": "z2ui5_cl_ui5_srt_object",
-        "zabaputil_cl_srt_classdescr": "z2ui5_cl_ui5_srt_class",
-        "zabaputil_cl_srt_intfdescr": "z2ui5_cl_ui5_srt_intf",
-        "zabaputil_cl_srt_aunit": "z2ui5_cl_ui5_srt_aunit",
-        "zabaputil_cx_srt": "z2ui5_cx_ui5_srt"
+        "zabaputil_cl_util_srt_type": "z2ui5_cl_ui5_srt_type",
+        "zabaputil_cl_util_srt_data": "z2ui5_cl_ui5_srt_data",
+        "zabaputil_cl_util_srt_elem": "z2ui5_cl_ui5_srt_elem",
+        "zabaputil_cl_util_srt_complex": "z2ui5_cl_ui5_srt_complex",
+        "zabaputil_cl_util_srt_struct": "z2ui5_cl_ui5_srt_struct",
+        "zabaputil_cl_util_srt_table": "z2ui5_cl_ui5_srt_table",
+        "zabaputil_cl_util_srt_ref": "z2ui5_cl_ui5_srt_ref",
+        "zabaputil_cl_util_srt_object": "z2ui5_cl_ui5_srt_object",
+        "zabaputil_cl_util_srt_class": "z2ui5_cl_ui5_srt_class",
+        "zabaputil_cl_util_srt_intf": "z2ui5_cl_ui5_srt_intf",
+        "zabaputil_cl_util_srt_aunit": "z2ui5_cl_ui5_srt_aunit",
+        "zabaputil_cx_util_srt": "z2ui5_cx_ui5_srt"
       }
     }
   ]
