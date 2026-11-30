@@ -1019,6 +1019,9 @@ CLASS ltcl_04_window DEFINITION FINAL INHERITING FROM ltcl_00_base
   PRIVATE SECTION.
     METHODS window_stored        FOR TESTING RAISING cx_static_check.
     METHODS plain_bind_keeps     FOR TESTING RAISING cx_static_check.
+    " omit_initial after the window, in the same render, is refused like
+    " the other order - it turned the window into a plain list
+    METHODS omit_after_refused   FOR TESTING RAISING cx_static_check.
     METHODS no_table_refused     FOR TESTING RAISING cx_static_check.
     METHODS reference_path       FOR TESTING RAISING cx_static_check.
     " a new total from the app has to reach the browser in the same
@@ -1072,6 +1075,16 @@ CLASS ltcl_04_window IMPLEMENTATION.
                                         act = mo_bind->mr_attri->window_total ).
     cl_abap_unit_assert=>assert_equals( exp = `ROWS`
                                         act = mo_bind->mr_attri->window_event ).
+
+  ENDMETHOD.
+
+  METHOD omit_after_refused.
+
+    bind( ir_val    = REF #( mo_app->mt_tab )
+          is_config = VALUE #( window = 10 ) ).
+    expect_bind_error( ir_val    = REF #( mo_app->mt_tab )
+                       is_config = VALUE #( custom_filter = NEW ltcl_test_filter( ) )
+                       iv_text   = `omit_initial and json do not apply to a window` ).
 
   ENDMETHOD.
 

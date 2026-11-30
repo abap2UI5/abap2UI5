@@ -142,6 +142,12 @@ sap.ui.define(
         : true;
     }
 
+    function slotOpen(ctx, key) {
+      const view = ViewSlots.getView(ctx, key);
+      if (!view) return false;
+      return typeof view.isOpen === "function" ? !!view.isOpen() : true;
+    }
+
     function shortcutEntry(ctx, combo) {
       // own entries only - see the registration for why a prototype name
       // must not be looked up on the registry object
@@ -160,8 +166,16 @@ sap.ui.define(
       // action - the MAIN one. A POPUP-scoped Ctrl+S sent the MAIN model,
       // and what the user had typed into the dialog never reached the
       // backend, where the dialog's own Save button would have sent it.
+      //
+      // A slot counts while its view is there AND open. POPUP and POPOVER
+      // hold the fragment's root (a sap.m.Dialog / Popover): one closed in
+      // the browser - a click outside the popover, Escape on the dialog -
+      // stays in its slot until the backend closes or replaces it, and its
+      // shortcut used to keep shadowing the page's. isOpen() decides where
+      // the view has it, as for a control scope (scopeControlOpen); a view
+      // without it (MAIN, a nested XMLView) is open while it is there.
       for (const key of SHORTCUT_SLOTS) {
-        if (scopes[key] && ViewSlots.getView(ctx, key)) {
+        if (scopes[key] && slotOpen(ctx, key)) {
           const own = ViewSlots.getController(ctx, key);
           return own ? { ...scopes[key], controller: own } : scopes[key];
         }
@@ -245,18 +259,27 @@ sap.ui.define(
           // (change=".eB(['CHG'])"), that started a roundtrip of its own,
           // and the shortcut's event would land in the busy guard and be
           // lost. It follows that roundtrip instead (cc/Websocket's wait)
+          // The event says which app registered it: a global shortcut runs
+          // on the MAIN controller whatever app registered it, and while a
+          // popup app answers MAIN is the caller's - eB holds the app
+          // against the one answering (ViewSlots.foreignApp), so the
+          // caller's Ctrl+S does not go into the popup app's draft, and the
+          // popup app's own does
+          const aEvent = entry.app
+            ? [entry.event, { app: entry.app }]
+            : [entry.event];
           if (!wasBusy && ctx.state.isBusy) {
             const controller = entry.controller;
             Lib.afterRoundtrip(controller, () =>
               setTimeout(() => {
                 if (Lib.isControllerAlive(controller)) {
-                  controller.eB([entry.event]);
+                  controller.eB(aEvent);
                 }
               }, 0),
             );
             return;
           }
-          entry.controller.eB([entry.event]);
+          entry.controller.eB(aEvent);
         } catch (e) {
           Lib.logError("KEYBOARD_SHORTCUT: dispatch failed", e);
         }
@@ -331,7 +354,12 @@ sap.ui.define(
       }
       // re-registering a combo in the same scope replaces it, so the backend
       // can rebind a shortcut without unregistering it first
-      scopes[scope] = { event: args[2], controller: oController };
+      // ... and the app that registered it, the one answering now (see the
+      // dispatch in installShortcutListener)
+      const app = ctx.state.oResponse?.APP;
+      scopes[scope] = app
+        ? { event: args[2], controller: oController, app }
+        : { event: args[2], controller: oController };
       installShortcutListener(ctx);
     }
 

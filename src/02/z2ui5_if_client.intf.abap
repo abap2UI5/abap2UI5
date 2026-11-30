@@ -396,7 +396,8 @@ INTERFACE z2ui5_if_client
   "! in one roundtrip cancel out - the state at the END of the roundtrip is what
   "! the server gets. Pair every switch on with a switch off on every exit path.
   "! The framework still writes the draft of a stateful app when the URL
-  "! carries the app (hash routing, app state) and on every nav_app_call( ) /
+  "! carries the app (hash routing, app state), on a roundtrip that hands
+  "! out app_state_get_href( ), and on every nav_app_call( ) /
   "! nav_app_leave( ), and that write is a COMMIT WORK: a LUW the app keeps
   "! open across roundtrips does not survive those paths.
   "!
@@ -659,7 +660,10 @@ INTERFACE z2ui5_if_client
   "!                  check_app_prev_stack( ).
   "! @parameter event | an event name the target finds in check_on_event( ) on
   "!                  arrival, so a return WITH a result can be told from a
-  "!                  plain return.
+  "!                  plain return. check_on_navigated( ) is true on that
+  "!                  arrival too: ask for the event inside that branch (or
+  "!                  before it) - an ELSEIF check_on_event( ) below it is
+  "!                  never reached.
   "! @parameter r_data | data handed to the target, read there as
   "!                  get( )-r_event_data (a reference to a copy of it). An
   "!                  intentionally empty value still arrives.
@@ -751,7 +755,8 @@ INTERFACE z2ui5_if_client
   "! @parameter text | what to show - a text, or any of the shapes above.
   "! @parameter type | the kind of box, which decides icon and default title:
   "!                  `information` (the default), `warning`, `error`,
-  "!                  `success`, `confirm`, `alert` or `show`. Messages in
+  "!                  `success`, `confirm`, `alert` or `show` (a plain box
+  "!                  without an icon). Messages in
   "!                  `text` bring their own type and this one is not read;
   "!                  with nothing to show at all, `error` is the one type
   "!                  that still opens a box (see above).
@@ -1073,7 +1078,9 @@ INTERFACE z2ui5_if_client
     "! upper-case component name of the row) and the direction, in the order
     "! the browser listed them. The browser chose the path: only A-Z, 0-9, _
     "! and / reach the app, still check it against the row's components
-    "! before it goes into a dynamic ORDER BY.
+    "! before it goes into a dynamic ORDER BY. A column the model writes as a
+    "! level arrives as a path of levels: a namespaced one `/ABC/NAME` as
+    "! `ABC/NAME`, a field of a sub-structure `ADDR-CITY` as `ADDR/CITY`.
     BEGIN OF ty_s_bind_tab_sort,
       path       TYPE string,
       descending TYPE abap_bool,
@@ -1408,7 +1415,8 @@ INTERFACE z2ui5_if_client
   "! pattern getBinding('items').filter(...); the model data stays untouched.
   "! t_arg = id, aggregation, method, params. Method `filter`: params = path,
   "! operator, value1, value2 (empty values clear the filter); method `sort`:
-  "! params = path, descending, group (abap_bool as `X`/``):
+  "! params = path, descending, group (abap_bool as `X`/``; an empty path
+  "! clears the sort):
   "! ``client->follow_up_action( val = client->cs_event-binding_call t_arg = VALUE #( ( `tab` ) ( `items` ) ( `filter` ) ( `NAME` ) ( `Contains` ) ( `ab` ) ) )``.
   "!
   "! **cs_event-urlhelper** - sap.m.URLHelper, t_arg = method, params. The
@@ -1683,8 +1691,9 @@ INTERFACE z2ui5_if_client
   "! next tick comes the full delay after the event's response.
   "!
   "! The imperative actions keep working next to it, and the last statement
-  "! wins: a follow_up_action( ) with cs_event-start_timer or stop_timer
-  "! takes the timer over for this app and drops the declaration (call
+  "! wins: a follow_up_action( ) with cs_event-start_timer or stop_timer -
+  "! queued from a handler or wired in the view, where the next request
+  "! reports it - takes the timer over for this app and drops the declaration (call
   "! timer_set( ) again to hand it back). timer_stop( ) ends the declared
   "! timer only. One timer per app, as for START_TIMER. Appended at the END
   "! of the interface (rule 5).

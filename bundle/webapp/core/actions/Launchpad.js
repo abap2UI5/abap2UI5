@@ -153,6 +153,10 @@ sap.ui.define(
     // backend event that receives the result as its first argument: a JSON
     // array of { intent, text, subTitle, semanticObject, action, params }.
     function evCrossAppNavGetLinks(oController, args) {
+      // the app that asked - the one answering now; the result goes out on
+      // the MAIN controller and names it, as a box's answer does
+      // (actions/ControlCall answerEvent, ViewSlots.foreignApp)
+      const app = oController?.ctx?.state.oResponse?.APP;
       withCrossAppNavigator(oController, (nav) => {
         const target = navTarget(oController, args[1]);
         if (target === null) return;
@@ -184,7 +188,7 @@ sap.ui.define(
             // re-launch) gets nothing - the same as a message box's close
             // callback (Lib.dispatchWhenIdle).
             Lib.dispatchWhenIdle(oController, [
-              [sEvent],
+              app ? [sEvent, { app }] : [sEvent],
               JSON.stringify(result),
             ]);
           })

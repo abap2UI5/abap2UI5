@@ -101,6 +101,16 @@ sap.ui.define(
           // nothing to destroy and leaked a full client, $metadata request,
           // caches and queues included.
           const previous = oView.getModel(name);
+          // Without a name the client takes the DEFAULT slot - where the
+          // framework's tracked JSON model sits. Replaced there, it would
+          // be gone: ViewSlots.trackedModel would find nothing, no delta
+          // would go out, and the next push (updateModelIfRequired) would
+          // put a fresh JSON model over this client. So it moves to the
+          // named "http" model first, as a switch-mode MAIN display keeps
+          // it (actions/Slots displayView) - trackedModel looks there too.
+          if (!name && previous?._z2ui5Tracked) {
+            oView.setModel(previous, "http");
+          }
           oView.setModel(oModel, name);
           oController.ctx.state.odataClients.add(oModel);
           // ...and the one this replaces goes now, for the same reason -
@@ -168,6 +178,20 @@ sap.ui.define(
     // what STOP_TIMER and the repeating timer's re-arm address.
     const TIMER_KEY = "START_TIMER";
 
+    // A START_TIMER / STOP_TIMER wired in a view (not one of the response's
+    // follow-up actions) takes the one slot over without a roundtrip. The
+    // backend still believes the timer it declared with timer_set( ) runs
+    // and would never send it again - the next request tells it
+    // (Server.readHttp, S_FRONT.TIMER_TAKEN), and the backend drops the
+    // declaration, as z2ui5_if_client=>timer_set documents for the
+    // imperative actions. A generation, not a flag: the mark stays until a
+    // request carrying it won (Server._confirmTimerTaken), and a takeover
+    // made while that request was in flight must survive its success.
+    function markTimerTaken(state) {
+      if (!state.inResponseActions)
+        state.timerTaken = (state.timerTaken || 0) + 1;
+    }
+
     function evStartTimer(oController, args) {
       // Intentionally a single timer slot: args[0] is always the event
       // name "START_TIMER", so a new START_TIMER replaces the previous
@@ -201,6 +225,7 @@ sap.ui.define(
       // replaces a repeating one, which is how an app that never asks for
       // a repeat keeps exactly the one-shot timer it always had.
       const repeat = ControlCall.castArg("bool", args[4]);
+      markTimerTaken(oController.ctx.state);
       oController.ctx.state.timerRepeat = repeat
         ? {
             controller: oController,
@@ -217,6 +242,15 @@ sap.ui.define(
     // timer's re-arm, so both wait, defer and dispatch alike.
     function armTimer(oController, timerKey, callbackEvent, delay, noBusy) {
       const timers = oController.ctx.state.timers;
+      // the app the tick belongs to - the one answering as it is armed. It
+      // runs on the MAIN controller, and MAIN is the caller's while a popup
+      // app answers: eB asks the app of the slot unless the event names
+      // its own (ViewSlots.foreignApp), and without it the popup app's
+      // poll would be taken for the caller's and not sent
+      const app = oController.ctx.state.oResponse?.APP;
+      const flags = app
+        ? { noBusy, timer: true, app }
+        : { noBusy, timer: true };
       Lib.cancelTimer(timers[timerKey]);
       const fire = () => {
         delete timers[timerKey];
@@ -262,7 +296,7 @@ sap.ui.define(
         // afterRoundtrip instead of being dropped. The tick's no-busy
         // argument rides as the wire's own flag (View1.eB, slot [1]), next
         // to the tick's own mark
-        oController.eB([callbackEvent, { noBusy, timer: true }]);
+        oController.eB([callbackEvent, flags]);
       };
       timers[timerKey] = setTimeout(fire, delay);
     }
@@ -272,6 +306,7 @@ sap.ui.define(
     // app may say it on every roundtrip that leaves its polling screen.
     function evStopTimer(oController) {
       const state = oController.ctx.state;
+      markTimerTaken(state);
       state.timerRepeat = null;
       Lib.cancelTimer(state.timers[TIMER_KEY]);
       delete state.timers[TIMER_KEY];

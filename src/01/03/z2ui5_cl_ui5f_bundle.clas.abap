@@ -126,25 +126,27 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `t;state.oQueuedEvent=null;if(queued&&Lib.isControllerAlive(queued.controller)){const key=ViewSlots.keyOfController(queued.controller);if(ViewSlots.getView(this.ctx,key)===queued.view){queued.controlle` &&
              `r.eB(...queued.args)}}Slots.dispatchQueuedWindows(this.ctx)},async _runPendingActions(oResponse){const actions=oResponse?._pendingActions;if(oResponse)oResponse._pendingActions=null;if(!actions)return` &&
              `;if(!Lib.isControllerAlive(this))return;for(const item of actions){const result=FrontendAction.runCustom(item,this);if(typeof result?.then==="function"){try{await result}catch(e){Lib.logError(``Fronte` &&
-             `ndAction: async action '${item?.[0]}' failed``,e)}if(!Lib.isControllerAlive(this))return}}},eF(...args){return FrontendAction.execute(this,args)},eBP(oEvent,bVeto,...args){if(bVeto&&typeof oEvent?.pre` &&
-             `ventDefault==="function"){oEvent.preventDefault()}this.eB(...args)},textPath(oControl,sSeparator){return Lib.getTextPath(oControl,sSeparator)},slotById(sSlot,sId){const control=sSlot?ViewSlots.byId(th` &&
-             `is.ctx,sSlot,sId):ViewSlots.resolveById(this.ctx,sId);if(!control){Lib.logError(``slotById: no control '${sId}' in slot '${sSlot||"(any)"}'``);return null}return control},slotValue(sSlot,sId,sMethod){`.
+             `ndAction: async action '${item?.[0]}' failed``,e)}if(!Lib.isControllerAlive(this))return;if(oResponse!==this.ctx.state.oResponse)return}}},eF(...args){return FrontendAction.execute(this,args)},eBP(oEv` &&
+             `ent,bVeto,...args){if(bVeto&&typeof oEvent?.preventDefault==="function"){oEvent.preventDefault()}this.eB(...args)},textPath(oControl,sSeparator){return Lib.getTextPath(oControl,sSeparator)},slotById(s` &&
+             `Slot,sId){const control=this._slotControl(sSlot,sId);if(!control){Lib.logError(``slotById: no control '${sId}' in slot '${sSlot||"(any)"}'``);return null}return control},_slotControl(sSlot,sId){return`.
     result = result &&
-             `try{const control=sSlot?ViewSlots.byId(this.ctx,sSlot,sId):ViewSlots.resolveById(this.ctx,sId);if(!control){Lib.logError(``slotValue: no control '${sId}' in slot '${sSlot||"(any)"}'``);return""}if(!GE` &&
-             `TTER_NAME.test(sMethod)){Lib.logError(``slotValue: '${sMethod}' is no getter (get..., is..., has...) - not called on control '${sId}'``);return""}if(typeof control[sMethod]!=="function"){Lib.logError(` &&
-             ```slotValue: '${sMethod}' is not a method of control '${sId}'``);return""}const value=control[sMethod]();return value===undefined||value===null?"":value}catch(e){Lib.logError(``slotValue: '${sMethod}'` &&
-             ` on '${sId}' failed``,e);return""}},eB(...args){if(!Array.isArray(args[0])){let got;try{got=JSON.stringify(args[0])}catch{got=``an object that is no JSON (${Object.prototype.toString.call(args[0])})``` &&
-             `}Lib.logError(``eB: the first argument must be the event array, got ${got}``);return}if(this.ctx.state.terminated)return;const{useMainModel,queueLast,noBusy,timer}=Lib.eventOptions(args[0]);if(this.ct` &&
-             `x.state.isBusy){if(queueLast){this.ctx.state.oQueuedEvent={controller:this,view:ViewSlots.getView(this.ctx,ViewSlots.keyOfController(this)),args:Lib.normalizeEventArgs(args)}}else if(this._firedWhileB` &&
-             `uilding()){this.ctx.state.aRenderEvents.push({controller:this,token:this.ctx.state.oResponse.TOKEN,args:Lib.normalizeEventArgs(args)});return}else if(this.ctx.state.tickInFlight&&!timer){if(!this.ctx.` &&
-             `state.oTickQueuedEvent){this.ctx.state.oTickQueuedEvent={controller:this,args:Lib.normalizeEventArgs(args)}}}if(!noBusy)showBusy(this.ctx,0);return}this.ctx.state.renderEventChain=0;Lib.cancelPendingT` &&
-             `imers(this.ctx);this.ctx.state.isBusy=true;if(!noBusy)showBusy(this.ctx);this.ctx.state.tickInFlight=timer;const oBody={};this.ctx.state.oBody=oBody;const oModel=this._pickModelForRoundtrip(useMainMod` &&
-             `el);Lib.runCallbacks(this.ctx.state.onBeforeRoundtrip);const changedPaths=oModel?._z2ui5ChangedPaths;if(oModel&&changedPaths?.size>0){const data=oModel.getData();if(data){oBody.MODEL=Lib.buildDeltaFro` &&
-             `mPaths(changedPaths,data)}oModel._z2ui5SentValues=new Map(Array.from(changedPaths,path=>[path,oModel.getProperty(path)]))}this.ctx.state.oSentModel=oModel;oBody.ID=this.ctx.state.oResponse?.ID;if(time` &&
-             `r)oBody.TIMER=true;oBody.ARGUMENTS=Lib.normalizeEventArgs(args);Server.roundtrip(this.ctx,oBody);Lib.runCallbacks(this.ctx.state.onAfterRoundtrip)},_firedWhileBuilding(){const oResponse=this.ctx.state` &&
-             `.oResponse;if(!oResponse?._processing)return false;const key=ViewSlots.keyOfController(this);if(!ViewSlots.getView(this.ctx,key))return true;return ViewSlots.getViewToken(this.ctx,key)===oResponse.TOK` &&
-             `EN},_pickModelForRoundtrip(useMainModel){const slotKey=useMainModel?"MAIN":ViewSlots.keyOfController(this);if(!slotKey)return undefined;const oView=ViewSlots.getView(this.ctx,slotKey);if(!oView)return` &&
-             ` undefined;if(Lib.isRootModelSlot(slotKey)){return Slots.resolveTrackedModel(oView)}return oView.getModel()}});return Env.ownClass(View1Controller)});` && |\n| &&
+             ` sSlot?ViewSlots.byId(this.ctx,String(sSlot).toUpperCase(),sId):ViewSlots.resolveById(this.ctx,sId)},slotValue(sSlot,sId,sMethod){try{const control=this._slotControl(sSlot,sId);if(!control){Lib.logErr` &&
+             `or(``slotValue: no control '${sId}' in slot '${sSlot||"(any)"}'``);return""}if(!GETTER_NAME.test(sMethod)){Lib.logError(``slotValue: '${sMethod}' is no getter (get..., is..., has...) - not called on c` &&
+             `ontrol '${sId}'``);return""}if(typeof control[sMethod]!=="function"){Lib.logError(``slotValue: '${sMethod}' is not a method of control '${sId}'``);return""}const value=control[sMethod]();return value=` &&
+             `==undefined||value===null?"":value}catch(e){Lib.logError(``slotValue: '${sMethod}' on '${sId}' failed``,e);return""}},eB(...args){if(!Array.isArray(args[0])){let got;try{got=JSON.stringify(args[0])}ca` &&
+             `tch{got=``an object that is no JSON (${Object.prototype.toString.call(args[0])})``}Lib.logError(``eB: the first argument must be the event array, got ${got}``);return}if(this.ctx.state.terminated)retu` &&
+             `rn;const{useMainModel,queueLast,noBusy,timer,app}=Lib.eventOptions(args[0]);if(this.ctx.state.isBusy){if(queueLast){this.ctx.state.oQueuedEvent={controller:this,view:ViewSlots.getView(this.ctx,ViewSlo` &&
+             `ts.keyOfController(this)),args:Lib.normalizeEventArgs(args)}}else if(this._firedWhileBuilding()){this.ctx.state.aRenderEvents.push({controller:this,token:this.ctx.state.oResponse.TOKEN,args:Lib.normal` &&
+             `izeEventArgs(args)});return}else if(this.ctx.state.tickInFlight&&!timer){if(!this.ctx.state.oTickQueuedEvent){this.ctx.state.oTickQueuedEvent={controller:this,args:Lib.normalizeEventArgs(args)}}}if(!n` &&
+             `oBusy)showBusy(this.ctx,0);return}const foreign=ViewSlots.foreignApp(this.ctx,ViewSlots.keyOfController(this),app);if(foreign){Lib.logError(``eB: the event '${args[0][0]}' belongs to ${foreign}, which` &&
+             ` is not the app answering (${this.ctx.state.oResponse.APP}) - not sent. It is the screen of an app that called the one answering now; its events work again once that app has returned``);return}this.ct` &&
+             `x.state.renderEventChain=0;Lib.cancelPendingTimers(this.ctx);this.ctx.state.isBusy=true;if(!noBusy)showBusy(this.ctx);this.ctx.state.tickInFlight=timer;const oBody={};this.ctx.state.oBody=oBody;const ` &&
+             `oModel=this._pickModelForRoundtrip(useMainModel);Lib.runCallbacks(this.ctx.state.onBeforeRoundtrip);const changedPaths=oModel?._z2ui5ChangedPaths;if(oModel&&changedPaths?.size>0){const data=oModel.get` &&
+             `Data();if(data){oBody.MODEL=Lib.buildDeltaFromPaths(changedPaths,data)}oModel._z2ui5SentValues=new Map(Array.from(changedPaths,path=>[path,oModel.getProperty(path)]))}this.ctx.state.oSentModel=oModel;` &&
+             `oBody.ID=this.ctx.state.oResponse?.ID;if(timer)oBody.TIMER=true;oBody.ARGUMENTS=Lib.normalizeEventArgs(args);Server.roundtrip(this.ctx,oBody);Lib.runCallbacks(this.ctx.state.onAfterRoundtrip)},_firedW` &&
+             `hileBuilding(){const oResponse=this.ctx.state.oResponse;if(!oResponse?._processing)return false;const key=ViewSlots.keyOfController(this);if(!ViewSlots.getView(this.ctx,key))return true;return ViewSlo` &&
+             `ts.getViewToken(this.ctx,key)===oResponse.TOKEN},_pickModelForRoundtrip(useMainModel){const slotKey=useMainModel?"MAIN":ViewSlots.keyOfController(this);if(!slotKey)return undefined;const oView=ViewSlo` &&
+             `ts.getView(this.ctx,slotKey);if(!oView)return undefined;if(Lib.isRootModelSlot(slotKey)){return Slots.resolveTrackedModel(oView)}return oView.getModel()}});return Env.ownClass(View1Controller)});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/core/AppState.js": function(){sap.ui.define([],()=>{"use strict";function createState(){return{endpoint:null,url:null,oConfig:{},ccResourceRoot:null,cccResourceRoot:null,endpointPrefix:nu` &&
@@ -152,11 +154,11 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `rollerNest2:null,oControllerPopup:null,oControllerPopover:null,slotXml:{},slotApp:{},slotToken:{},oLaunchpad:null,mainArrival:"",mainInstance:"",mainTransition:null,mainLeaving:null,oBody:null,oRespon` &&
              `se:null,renderedApp:null,responseData:null,contextId:null,isBusy:false,terminated:false,oQueuedEvent:null,tickInFlight:false,oTickQueuedEvent:null,oQueuedWindow:null,aRenderEvents:[],renderEventChain:` &&
              `0,oSentModel:null,lastRequestBytes:null,lastRoundtripMs:null,lastMainDisplayOptions:null,navRouting:false,navMode:null,currentApp:null,currentDraftId:null,navFromHash:false,navDirection:"",hashEvent:n` &&
-             `ull,appHash:"",pendingAppHash:null,hashPushCount:0,timers:Object.create(null),timerRepeat:null,shortcuts:Object.create(null),lastScrolled:{},odataClients:new Set,viewSizeLimits:Object.create(null),tre` &&
-             `eStates:Object.create(null),tableStates:Object.create(null),websocketStates:Object.create(null),lastError:null,onBeforeRoundtrip:[],onAfterRoundtrip:[],onAfterRendering:[],onRoundtripEnd:[],onBeforeEv` &&
-             `entFrontend:[],onErrorDetails:[]}}const COMPONENT_FIELDS=new Set(["endpoint","url","oConfig","ccResourceRoot","cccResourceRoot","endpointPrefix","nodePath","ownsPage","oApp","oOwnerComponent","oDevice` &&
-             `Model","oLaunchpad","onBeforeRoundtrip","onAfterRoundtrip","onAfterRendering","onBeforeEventFrontend","onErrorDetails"]);function resetApp(state){const fresh=createState();for(const key of Object.keys` &&
-             `(fresh)){if(!COMPONENT_FIELDS.has(key))state[key]=fresh[key]}}return{createState,resetApp,COMPONENT_FIELDS}});` && |\n| &&
+             `ull,appHash:"",pendingAppHash:null,hashPushCount:0,timers:Object.create(null),timerRepeat:null,inResponseActions:false,timerTaken:0,shortcuts:Object.create(null),lastScrolled:{},odataClients:new Set,v` &&
+             `iewSizeLimits:Object.create(null),treeStates:Object.create(null),tableStates:Object.create(null),websocketStates:Object.create(null),lastError:null,onBeforeRoundtrip:[],onAfterRoundtrip:[],onAfterRend` &&
+             `ering:[],onRoundtripEnd:[],onBeforeEventFrontend:[],onErrorDetails:[]}}const COMPONENT_FIELDS=new Set(["endpoint","url","oConfig","ccResourceRoot","cccResourceRoot","endpointPrefix","nodePath","ownsPa` &&
+             `ge","oApp","oOwnerComponent","oDeviceModel","oLaunchpad","onBeforeRoundtrip","onAfterRoundtrip","onAfterRendering","onBeforeEventFrontend","onErrorDetails"]);function resetApp(state){const fresh=creat` &&
+             `eState();for(const key of Object.keys(fresh)){if(!COMPONENT_FIELDS.has(key))state[key]=fresh[key]}}return{createState,resetApp,COMPONENT_FIELDS}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/core/Context.js": function(){sap.ui.define(["z2ui5/core/AppState"],AppState=>{"use strict";const byComponent=new WeakMap;const byView=new WeakMap;function create(component){const ctx={com` &&
@@ -194,10 +196,10 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `ned)}return{ensure,namesControls,communityControls}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
-             `      "z2ui5/core/Embed.js": function(){sap.ui.define(["sap/ui/core/Component","sap/ui/core/ComponentContainer"],(Component,ComponentContainer)=>{"use strict";const AREA="z2ui5EmbedArea";const STYLE=` &&
-             ```.${AREA} .sapMShell.sapMShellAppWidthLimited .sapMShellCentralBox ``+"{ left: 0; margin-left: 0; width: 100%; }";const STYLE_ID="z2ui5-embed-style";function installStyle(){if(document.getElementById` &&
-             `(STYLE_ID))return;const marker=document.createElement("meta");marker.id=STYLE_ID;document.head.appendChild(marker);try{const sheet=new CSSStyleSheet;sheet.replaceSync(STYLE);document.adoptedStyleSheet`.
+             `      "z2ui5/core/Embed.js": function(){sap.ui.define(["sap/ui/core/Component","sap/ui/core/ComponentContainer"],(Component,ComponentContainer)=>{"use strict";const AREA="z2ui5EmbedArea";const STYLE=`.
     result = result &&
+             ```.${AREA} .sapMShell.sapMShellAppWidthLimited .sapMShellCentralBox ``+"{ left: 0; margin-left: 0; width: 100%; }";const STYLE_ID="z2ui5-embed-style";function installStyle(){if(document.getElementById` &&
+             `(STYLE_ID))return;const marker=document.createElement("meta");marker.id=STYLE_ID;document.head.appendChild(marker);try{const sheet=new CSSStyleSheet;sheet.replaceSync(STYLE);document.adoptedStyleSheet` &&
              `s=[...document.adoptedStyleSheets,sheet]}catch(e){const style=document.createElement("style");style.textContent=STYLE;document.head.appendChild(style)}}function startupParameters(params,app){const res` &&
              `ult={};for(const name of Object.keys(params||{}).sort()){if(name==="app_start")continue;const value=params[name];const values=(Array.isArray(value)?value:[value]).filter(v=>v!=null).map(v=>typeof v===` &&
              `"object"?JSON.stringify(v):String(v));if(values.length)result[name]=values}if(app)result.app_start=[app];return result}function withHostStart(settings){if(settings.ownsPage!==true||!settings.host)retu` &&
@@ -268,10 +270,10 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `f(document.getElementById(STYLE_ID))return;const head=document.head||document.documentElement;if(!head)return;const style=document.createElement("style");style.id=STYLE_ID;style.textContent=DIALOG_STY` &&
              `LES;head.appendChild(style)}catch{}}function withClass(control,className){if(control&&typeof control.addStyleClass==="function"){control.addStyleClass(className)}return control}function createContaine` &&
              `r(){document.getElementById("z2ui5ServerErrorContainer")?.remove();const container=document.createElement("div");container.id="z2ui5ServerErrorContainer";container.style.cssText=``\n      position: fi` &&
-             `xed;\n      top: 50%;\n      left: 50%;\n      transform: translate(-50%, -50%);\n      width: 90%;\n      height: 90%;\n      background: white;\n      border: 1px solid #bb0000;\n      border-radius` &&
-             `: 0;\n      box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.25);\n      z-index: 9999;\n      display: flex;\n      flex-direction: column;\n      font-family: "72", "72full", Arial, Helvetica, sans-serif;\n  ` &&
-             `  ``;document.body.appendChild(container);return container}function hasErrorDetails(ctx){return(ctx?.state?.onErrorDetails||[]).length>0}function openErrorDetails(ctx){for(const fn of ctx?.state?.onEr`.
+             `xed;\n      top: 50%;\n      left: 50%;\n      transform: translate(-50%, -50%);\n      width: 90%;\n      height: 90%;\n      background: white;\n      border: 1px solid #bb0000;\n      border-radius`.
     result = result &&
+             `: 0;\n      box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.25);\n      z-index: 9999;\n      display: flex;\n      flex-direction: column;\n      font-family: "72", "72full", Arial, Helvetica, sans-serif;\n  ` &&
+             `  ``;document.body.appendChild(container);return container}function hasErrorDetails(ctx){return(ctx?.state?.onErrorDetails||[]).length>0}function openErrorDetails(ctx){for(const fn of ctx?.state?.onEr` &&
              `rorDetails||[]){if(!fn)continue;try{fn()}catch{}}}function restart(ctx){if(typeof ctx?.restart==="function"){ctx.restart();return}window.location.reload()}function showFriendlyDialog(ctx,title,details` &&
              `,options={}){try{const Dialog=sap.ui.require("sap/m/Dialog");const Button=sap.ui.require("sap/m/Button");const Text=sap.ui.require("sap/m/Text");if(!Dialog||!Button||!Text)return false;const store=ctx` &&
              `.errorView;store.title=title;store.details=details;store.options=options;if(store.dialog){store.dialog.destroy();store.dialog=null}ensureDialogStyles();const message=buildErrorPreview(details)||"An er` &&
@@ -316,8 +318,9 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `m==="string"){try{args=JSON.parse(item)}catch{args=null}}return Array.isArray(args)?args:null}function resolveBoundArgs(oController,args){let oModel;let looked=false;return args.map((arg,i)=>{const pa` &&
              `th=i===0?null:Lib.bindingPathOf(arg);if(!path)return arg;if(!looked){looked=true;oModel=ViewSlots.responseModel(oController?.ctx,oController)}const value=oModel?.getProperty(path);if(value===undefined` &&
              `||value===null){Lib.logError(``FrontendAction: '${args[0]}' - nothing bound at '${arg}', passed on as text``);return arg}return value})}function runCustom(item,oController){const args=parseAction(item` &&
-             `);if(!args)return undefined;try{return oController.eF(...resolveBoundArgs(oController,args))}catch(e){Lib.logError(``FrontendAction: custom action '${args[0]}' failed``,e)}return undefined}return{exec` &&
-             `ute,runCustom,resumeRepeatTimer:ViewOps.resumeRepeatTimer}});` && |\n| &&
+             `);if(!args)return undefined;const state=oController?.ctx?.state;const outer=state?.inResponseActions;if(state)state.inResponseActions=true;try{return oController.eF(...resolveBoundArgs(oController,arg` &&
+             `s))}catch(e){Lib.logError(``FrontendAction: custom action '${args[0]}' failed``,e)}finally{if(state)state.inResponseActions=outer}return undefined}return{execute,runCustom,resumeRepeatTimer:ViewOps.re` &&
+             `sumeRepeatTimer}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/core/Lib.js": function(){sap.ui.define(["sap/ui/core/BusyIndicator","z2ui5/core/Context"],(BusyIndicator,Context)=>{"use strict";const MAX_ERRORS=100;const errors=[];function logError(mes` &&
@@ -341,11 +344,11 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `ut(handle)}function afterRoundtrip(owner,fn){const ctx=Context.of(owner);if(!ctx?.state.isBusy){fn();return()=>{}}const once=()=>{unregisterCallback(ctx,"onRoundtripEnd",once);if(isDestroyed(owner))re` &&
              `turn;fn()};registerCallback(ctx,"onRoundtripEnd",once);return()=>unregisterCallback(ctx,"onRoundtripEnd",once)}function dispatchWhenIdle(oController,args){const fire=()=>{if(!isControllerAlive(oContro` &&
              `ller))return;if(oController.ctx?.state?.isBusy){afterRoundtrip(oController,()=>setTimeout(fire,0));return}oController.eB(...args)};fire()}function runCallbacks(callbacks,...args){if(!callbacks)return;` &&
-             `for(const fn of callbacks){if(!fn)continue;try{fn(...args)}catch(e){logError("runCallbacks: callback failed",e)}}}const pendingDelegates=new WeakMap;function onNextRendering(control,fn,key){let byKey;` &&
+             `for(const fn of callbacks){if(!fn)continue;try{fn(...args)}catch(e){logError("runCallbacks: callback failed",e)}}}const pendingDelegates=new WeakMap;function onNextRendering(control,fn,key){let byKey;`.
+    result = result &&
              `if(key){byKey=pendingDelegates.get(control);if(!byKey){byKey=new Map;pendingDelegates.set(control,byKey)}const prev=byKey.get(key);if(prev)control.removeEventDelegate(prev)}const delegate={onAfterRend` &&
              `ering:()=>{control.removeEventDelegate(delegate);if(byKey)byKey.delete(key);fn()}};if(byKey)byKey.set(key,delegate);control.addEventDelegate(delegate)}function whenRendered(control,owner,fn,key){if(co` &&
-             `ntrol.getDomRef()){if(!isDestroyed(owner))fn();return}onNextRendering(control,()=>{if(!isDestroyed(owner))fn()},key)}const XML_TEMPLATING=/sap\.ui\.core\.template\/1|\{\s*template>/;function usesXmlTe`.
-    result = result &&
+             `ntrol.getDomRef()){if(!isDestroyed(owner))fn();return}onNextRendering(control,()=>{if(!isDestroyed(owner))fn()},key)}const XML_TEMPLATING=/sap\.ui\.core\.template\/1|\{\s*template>/;function usesXmlTe` &&
              `mplating(xml){return XML_TEMPLATING.test(String(xml??""))}function getTextPath(control,separator){const texts=[];let node=control;for(let i=0;node&&i<100;i++){if(typeof node.getText!=="function")break` &&
              `;const text=node.getText();if(text)texts.push(text);node=typeof node.getParent==="function"?node.getParent():null}return texts.reverse().join(separator||" > ")}function copyToClipboard(textToCopy){if(` &&
              `navigator.clipboard?.writeText){return navigator.clipboard.writeText(textToCopy).then(()=>true,err=>{logError("Clipboard: writeText failed, falling back",err);return copyToClipboardFallback(textToCopy` &&
@@ -390,18 +393,20 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `keys=Array.isArray(value)?value.map((_,i)=>i):Object.keys(value);for(const key of keys){const entry=value[key];const next=normalizeEventArg(entry,level+1,ancestors);if(next!==entry&&copy===null){copy=` &&
              `Array.isArray(value)?value.slice():{...value}}if(copy!==null)copy[key]=next}return copy??value}finally{ancestors.delete(value)}}function isEvent(value){return isA(value,"sap.ui.base.Event")}function p` &&
              `rojectEvent(event,level,ancestors){const result={};try{result.ID=event.getId()}catch{}try{const source=event.getSource();if(source&&typeof source.getId==="function"){result.SOURCE=source.getId()}}catc` &&
-             `h{}try{const parameters=event.getParameters();if(parameters!==undefined&&parameters!==null){result.PARAMETERS=normalizeEventArg(parameters,level+1,ancestors)}}catch{}return result}function normalizeEv` &&
-             `entArg(value,depth,ancestors){const level=depth||0;if(level>MAX_ARG_DEPTH)return value;if(isEvent(value))return projectEvent(value,level,ancestors);if(isManagedObject(value))return projectControl(valu` &&
-             `e);if(isContext(value))return projectContext(value,level,ancestors);if(Array.isArray(value)||isPlainObject(value)){return projectContainer(value,level,ancestors)}return projectValue(value)}const NO_EV` &&
-             `ENT_OPTIONS=Object.freeze({useMainModel:false,queueLast:false,noBusy:false,timer:false});function eventOptions(aEvent){const opt=aEvent?.[1];if(opt!==null&&typeof opt==="object"&&!Array.isArray(opt)){` &&
-             `return{useMainModel:Boolean(opt.useMainModel),queueLast:Boolean(opt.queueLast),noBusy:Boolean(opt.noBusy),timer:Boolean(opt.timer)}}if(Array.isArray(aEvent)&&aEvent.slice(3).some(Boolean)){logError(``` &&
-             `eB: the event '${aEvent[0]}' carries positional flags, which are not read any more - write them as an object in slot [1], ['${aEvent[0]}', { queueLast: true }]``)}return NO_EVENT_OPTIONS}function norm` &&
-             `alizeEventArgs(args){return args.map(arg=>normalizeEventArg(arg,0,new Set))}function byteLength(text){if(typeof TextEncoder==="function"){return(new TextEncoder).encode(text).length}if(typeof Blob==="` &&
-             `function")return new Blob([text]).size;return text.length}function lazyByteLength(text){let pending=text;let bytes;return()=>{if(pending!==undefined){bytes=byteLength(pending);pending=undefined}return` &&
-             ` bytes}}return{errors,logError,isDestroyed,setComponentBusy,isControllerAlive,requireODataModel,afterRoundtrip,dispatchWhenIdle,isAlive,isTextInput,readCaret,registerCallback,unregisterCallback,cancel` &&
-             `PendingTimers,cancelTimer,setShellTitle,resolveStorageType,runCallbacks,whenRendered,onNextRendering,usesXmlTemplating,getTextPath,copyToClipboard,showBusy,hideBusy,dropQueuedEvents,toText,modelPathOf` &&
-             `,bindingPathOf,toCaretIndex,deriveSystemType,isValidRedirectURL,isSafeRedirectProtocol,isSafeDownloadURL,isValidContextId,withSapClient,buildDeltaFromPaths,sanitizeMessageDetails,isRootModelSlot,effec` &&
-             `tiveSizeLimit,EMPTY_RENDERER,normalizeEventArgs,eventOptions,byteLength,lazyByteLength}});` && |\n| &&
+             `h{}try{const parameters=event.getParameters();if(parameters!==undefined&&parameters!==null){result.PARAMETERS=normalizeEventArg(parameters,level+1,ancestors)}}catch{}return result}function projectBeyo` &&
+             `ndDepth(value){if(isManagedObject(value))return projectControl(value);const projected=projectValue(value);if(projected===null||typeof projected!=="object")return projected;try{JSON.stringify(projected` &&
+             `);return projected}catch{return null}}function normalizeEventArg(value,depth,ancestors){const level=depth||0;if(level>MAX_ARG_DEPTH)return projectBeyondDepth(value);if(isEvent(value))return projectEve` &&
+             `nt(value,level,ancestors);if(isManagedObject(value))return projectControl(value);if(isContext(value))return projectContext(value,level,ancestors);if(Array.isArray(value)||isPlainObject(value)){return ` &&
+             `projectContainer(value,level,ancestors)}return projectValue(value)}const NO_EVENT_OPTIONS=Object.freeze({useMainModel:false,queueLast:false,noBusy:false,timer:false,app:undefined});function eventOptio` &&
+             `ns(aEvent){const opt=aEvent?.[1];if(opt!==null&&typeof opt==="object"&&!Array.isArray(opt)){return{useMainModel:Boolean(opt.useMainModel),queueLast:Boolean(opt.queueLast),noBusy:Boolean(opt.noBusy),ti` &&
+             `mer:Boolean(opt.timer),app:typeof opt.app==="string"&&opt.app?opt.app:undefined}}if(Array.isArray(aEvent)&&aEvent.slice(3).some(Boolean)){logError(``eB: the event '${aEvent[0]}' carries positional fla` &&
+             `gs, which are not read any more - write them as an object in slot [1], ['${aEvent[0]}', { queueLast: true }]``)}return NO_EVENT_OPTIONS}function normalizeEventArgs(args){return args.map(arg=>normalize` &&
+             `EventArg(arg,0,new Set))}function byteLength(text){if(typeof TextEncoder==="function"){return(new TextEncoder).encode(text).length}if(typeof Blob==="function")return new Blob([text]).size;return text.` &&
+             `length}function lazyByteLength(text){let pending=text;let bytes;return()=>{if(pending!==undefined){bytes=byteLength(pending);pending=undefined}return bytes}}return{errors,logError,isDestroyed,setCompo` &&
+             `nentBusy,isControllerAlive,requireODataModel,afterRoundtrip,dispatchWhenIdle,isAlive,isTextInput,readCaret,registerCallback,unregisterCallback,cancelPendingTimers,cancelTimer,setShellTitle,resolveStor` &&
+             `ageType,runCallbacks,whenRendered,onNextRendering,usesXmlTemplating,getTextPath,copyToClipboard,showBusy,hideBusy,dropQueuedEvents,toText,modelPathOf,bindingPathOf,toCaretIndex,deriveSystemType,isVali` &&
+             `dRedirectURL,isSafeRedirectProtocol,isSafeDownloadURL,isValidContextId,withSapClient,buildDeltaFromPaths,sanitizeMessageDetails,isRootModelSlot,effectiveSizeLimit,EMPTY_RENDERER,normalizeEventArgs,eve` &&
+             `ntOptions,byteLength,lazyByteLength}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/core/RootSlot.js": function(){sap.ui.define(["sap/ui/core/Control","z2ui5/core/Env"],(Control,Env)=>{"use strict";const RootSlot=Control.extend("z2ui5.core.RootSlot",{metadata:{aggregatio` &&
@@ -409,48 +414,49 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `.openEnd();const oRoot=oSlot.getAggregation("root");if(oRoot)rm.renderControl(oRoot);rm.close("div")}}});return Env.ownClass(RootSlot)});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
-             `      "z2ui5/core/Router.js": function(){sap.ui.define(["sap/ui/core/routing/HashChanger","z2ui5/core/Lib"],(HashChanger,Lib)=>{"use strict";const APP_ROUTE_PREFIX="/app/";const SHELL_SEPARATOR="&/";f` &&
-             `unction hashChanger(){return HashChanger.getInstance()}function splitHash(sHash){const raw=String(sHash||"").replace(/^#/,"");if(!raw||raw.startsWith("/"))return{shell:"",app:raw};const i=raw.indexOf(` &&
-             `SHELL_SEPARATOR);if(i<0)return{shell:"",app:raw};let app=raw.slice(i+SHELL_SEPARATOR.length).replace(/^\/+/,"");if(app)app=``/${app}``;return{shell:raw.slice(0,i),app}}function appHashOf(sHash){return` &&
-             ` splitHash(sHash).app}function getHash(){return appHashNormalized(hashChanger().getHash())}function appHashNormalized(sHash){const app=appHashOf(sHash);if(app==="/")return"";return app&&!app.startsWit` &&
-             `h("/")?``/${app}``:app}function getRawHash(){return String(window.location.hash||"").replace(/^#/,"")}function patternFor(sClass,sDraftId){const base=``${APP_ROUTE_PREFIX}${sClass}``;return sDraftId?` &&
-             ```${base}/${sDraftId}``:base}function segmentsOf(sHash){const app=appHashOf(sHash).replace(/^\/+/,"");const marker="app/";if(!app.startsWith(marker))return null;return app.slice(marker.length).split(/` &&
-             `[&?]/)[0].split("/")}function parse(sHash){const parts=segmentsOf(sHash);if(!parts)return null;if(parts[0]===""){if(parts.length<3||!parts[1]||!parts[2])return null;return{app:``/${parts[1]}/${parts[2` &&
-             `]}``,draft:parts.length>3?parts[3]:""}}if(!parts[0])return null;return{app:parts[0],draft:parts.length>1?parts[1]:""}}const APP_STATE_PARAM="z2ui5-xapp-state=";function appStateOf(sHash){const app=app` &&
-             `HashOf(sHash).replace(/^\/+/,"");const query=app.includes("?")?app.slice(app.indexOf("?")+1):app;for(const part of query.split("&")){if(part.toLowerCase().startsWith(APP_STATE_PARAM)){return part.slic` &&
-             `e(APP_STATE_PARAM.length)}}return""}function startRoute(sHash){const route=parse(sHash);if(route){return route.draft?{APP:route.app,DRAFT:route.draft}:{APP:route.app}}const appState=appStateOf(sHash);`.
+             `      "z2ui5/core/Router.js": function(){sap.ui.define(["sap/ui/core/routing/HashChanger","z2ui5/core/Lib","z2ui5/core/ViewSlots"],(HashChanger,Lib,ViewSlots)=>{"use strict";const APP_ROUTE_PREFIX="/a` &&
+             `pp/";const SHELL_SEPARATOR="&/";function hashChanger(){return HashChanger.getInstance()}function splitHash(sHash){const raw=String(sHash||"").replace(/^#/,"");if(!raw||raw.startsWith("/"))return{shell` &&
+             `:"",app:raw};const i=raw.indexOf(SHELL_SEPARATOR);if(i<0)return{shell:"",app:raw};let app=raw.slice(i+SHELL_SEPARATOR.length).replace(/^\/+/,"");if(app)app=``/${app}``;return{shell:raw.slice(0,i),app}` &&
+             `}function appHashOf(sHash){return splitHash(sHash).app}function getHash(){return appHashNormalized(hashChanger().getHash())}function appHashNormalized(sHash){const app=appHashOf(sHash);if(app==="/")re` &&
+             `turn"";return app&&!app.startsWith("/")?``/${app}``:app}function getRawHash(){return String(window.location.hash||"").replace(/^#/,"")}function patternFor(sClass,sDraftId){const base=``${APP_ROUTE_PRE`.
     result = result &&
-             `return appState?{APP_STATE:appState}:null}function navTo(sRoute,bReplace){const sHash=String(sRoute||"").replace(/^\/+/,"");if(bReplace){hashChanger().replaceHash(sHash)}else{hashChanger().setHash(sHa` &&
-             `sh)}}function trailWrite(ctx,sHash,bReplace){const r=ctx.router;const h=appHashNormalized(sHash);if(bReplace&&r.trailPos>=0){r.trail[r.trailPos]=h;return}r.trail=r.trail.slice(0,r.trailPos+1);r.trail.` &&
-             `push(h);r.trailPos=r.trail.length-1}function write(ctx,sHash,bReplace){trailWrite(ctx,sHash,bReplace);navTo(sHash,bReplace)}function trailMove(ctx,sHash){const r=ctx.router;const h=appHashNormalized(s` &&
-             `Hash);const pos=r.trailPos;if(r.trail[pos]===h)return"";const prev=pos>0&&r.trail[pos-1]===h;const next=r.trail[pos+1]===h;if(prev){r.trailPos=pos-1;return next?"":"back"}if(next){r.trailPos=pos+1;ret` &&
-             `urn"forward"}const before=pos>0?r.trail.lastIndexOf(h,pos-1):-1;if(before>=0){r.trailPos=before;return"back"}const after=r.trail.indexOf(h,pos+1);if(after>=0){r.trailPos=after;return"forward"}trailWri` &&
-             `te(ctx,h,false);return""}function writeHash(ctx,sHash,bPush){if(bPush&&appHashNormalized(sHash)===getHash())return;if(bPush)ctx.state.hashPushCount+=1;write(ctx,sHash,!bPush)}function navBack(ctx,sFal` &&
-             `lback){if(!ctx?.state?.ownsPage){Lib.logError("Router: hash_back needs the page - the component does not own it (embedded, ownsPage); the history is its host's");return}if(ctx.state.terminated)return;` &&
-             `if(!sFallback||ctx.state.hashPushCount>0){window.history.back();return}write(ctx,sFallback,true)}function onHashChanged(ctx,sNewHash){const state=ctx.state;const direction=trailMove(ctx,sNewHash);if(d` &&
-             `irection==="back"){state.hashPushCount=Math.max(0,state.hashPushCount-1)}else if(direction==="forward"){state.hashPushCount+=1}if(!state.navRouting){dispatchAppHashChange(ctx,sNewHash);return}const ro` &&
-             `ute=parse(sNewHash);if(!route)return;if(route.draft){if(route.draft===state.currentDraftId)return}else if(route.app.toUpperCase()===String(state.currentApp).toUpperCase()){return}if(state.terminated)r` &&
-             `eturn;state.navFromHash=true;state.navDirection=direction;if(ctx.router.navigate)ctx.router.navigate()}function applyHashEvent(ctx,mOptions){if(!mOptions.setHashEvent)return;const state=ctx.state;cons` &&
-             `t sEvent=String(mOptions.setHashEvent).trim();state.hashEvent=sEvent||null;state.appHash=appHashNormalized(getRawHash())}function dispatchAppHashChange(ctx,sNewHash){const state=ctx.state;if(!state.ha` &&
-             `shEvent)return;if(state.terminated)return;const appHash=appHashNormalized(sNewHash);if(appHash===state.appHash)return;const controller=state.oController;if(!Lib.isControllerAlive(controller))return;if` &&
-             `(state.isBusy){state.pendingAppHash=sNewHash;return}state.pendingAppHash=null;state.appHash=appHash;controller.eB([state.hashEvent])}function dispatchPendingAppHash(ctx){const state=ctx.state;const pe` &&
-             `nding=state.pendingAppHash;if(pending==null)return;state.pendingAppHash=null;dispatchAppHashChange(ctx,pending)}function repointCallerEntry(ctx,mOptions,draftForRoute){const state=ctx.state;const prev` &&
-             `App=mOptions.navAppCallPrevApp;const prevDraft=mOptions.navAppCallPrevId;if(!draftForRoute||!prevApp||!prevDraft)return;const prevRoute=patternFor(prevApp,prevDraft);if(getHash()===prevRoute)return;st` &&
-             `ate.currentDraftId=prevDraft;write(ctx,prevRoute,true)}function applyMode(ctx,mOptions){if(!mOptions.setNavRouting)return;const mode=String(mOptions.setNavRouting).toUpperCase();const on=mode==="KEEP"` &&
-             `||mode==="FRESH";ctx.state.navRouting=on;ctx.state.navMode=on?mode:null}function updateAppRoute(ctx,mOptions,ID,app){const state=ctx.state;const prevApp=state.currentApp;const draftForRoute=state.navM` &&
-             `ode==="FRESH"?null:ID;state.currentApp=app;state.currentDraftId=draftForRoute;if(state.navFromHash){state.navFromHash=false;state.navDirection="";return}const route=patternFor(app,draftForRoute);if(mO` &&
-             `ptions.checkNavAppCall){repointCallerEntry(ctx,mOptions,draftForRoute);state.currentApp=app;state.currentDraftId=draftForRoute;writeHash(ctx,route,true)}else if(getHash()!==route){if(returnsToCaller(c` &&
-             `tx,prevApp,app)){state.hashPushCount=Math.max(0,state.hashPushCount-1)}write(ctx,route,true)}}function returnsToCaller(ctx,prevApp,app){const r=ctx.router;if(ctx.state.hashPushCount<=0||r.trailPos<=0)` &&
-             `return false;const upper=s=>String(s).toUpperCase();if(upper(prevApp)===upper(app))return false;const behind=parse(r.trail[r.trailPos-1]);return Boolean(behind)&&upper(behind.app)===upper(app)}functio` &&
-             `n sync(ctx,mOptions){if(!ctx.state.ownsPage)return;const ID=mOptions.id;try{applyMode(ctx,mOptions);applyHashEvent(ctx,mOptions);const state=ctx.state;const sAsked=mOptions.setPushState||mOptions.setH` &&
-             `ashReplace;const bPush=Boolean(mOptions.setPushState);const bOwner=!state.navRouting&&Boolean(state.hashEvent);if(sAsked&&!bOwner){Lib.logError(``Router: hash_set / hash_replace need the app to own th` &&
-             `e hash - '${sAsked}' is not written. Register a listener first (cs_event-hash_attach_changed); ${state.navRouting?"under hash_routing the hash is the router's":"none is registered"}``)}if(state.navRou` &&
-             `ting){const app=state.oResponse?.APP;if(app)updateAppRoute(ctx,mOptions,ID,app);return}if(sAsked&&bOwner){state.appHash=appHashNormalized(sAsked);writeHash(ctx,sAsked,bPush);return}if(state.hashEvent)` &&
-             `return;const newHash=mOptions.setAppStateActive?``/z2ui5-xapp-state=${ID||""}``:"";write(ctx,newHash,true)}catch(e){Lib.logError("Router.sync: history update failed",e)}}function init(ctx,fnNavigate){` &&
-             `ctx.router.navigate=fnNavigate;ctx.router.startRoute=ctx.state.ownsPage?()=>startRoute(window.location.hash):null;if(!ctx.state.ownsPage)return;const listener=oEvent=>onHashChanged(ctx,oEvent.getParam` &&
-             `eter("newHash"));ctx.router.hashListener=listener;hashChanger().attachEvent("hashChanged",listener);hashChanger().init()}function exit(ctx){const listener=ctx.router.hashListener;if(listener){hashChan` &&
-             `ger().detachEvent("hashChanged",listener);ctx.router.hashListener=null}ctx.router.navigate=null;ctx.router.startRoute=null}return{init,exit,splitHash,patternFor,parse,startRoute,navTo,navBack,onHashCh` &&
-             `anged,dispatchPendingAppHash,sync}});` && |\n| &&
+             `FIX}${sClass}``;return sDraftId?``${base}/${sDraftId}``:base}function segmentsOf(sHash){const app=appHashOf(sHash).replace(/^\/+/,"");const marker="app/";if(!app.startsWith(marker))return null;return ` &&
+             `app.slice(marker.length).split(/[&?]/)[0].split("/")}function parse(sHash){const parts=segmentsOf(sHash);if(!parts)return null;if(parts[0]===""){if(parts.length<3||!parts[1]||!parts[2])return null;ret` &&
+             `urn{app:``/${parts[1]}/${parts[2]}``,draft:parts.length>3?parts[3]:""}}if(!parts[0])return null;return{app:parts[0],draft:parts.length>1?parts[1]:""}}const APP_STATE_PARAM="z2ui5-xapp-state=";function` &&
+             ` appStateOf(sHash){const app=appHashOf(sHash).replace(/^\/+/,"");const query=app.includes("?")?app.slice(app.indexOf("?")+1):app;for(const part of query.split("&")){if(part.toLowerCase().startsWith(AP` &&
+             `P_STATE_PARAM)){return part.slice(APP_STATE_PARAM.length)}}return""}function startRoute(sHash){const route=parse(sHash);if(route){return route.draft?{APP:route.app,DRAFT:route.draft}:{APP:route.app}}c` &&
+             `onst appState=appStateOf(sHash);return appState?{APP_STATE:appState}:null}function navTo(sRoute,bReplace){const sHash=String(sRoute||"").replace(/^\/+/,"");if(bReplace){hashChanger().replaceHash(sHash` &&
+             `)}else{hashChanger().setHash(sHash)}}function trailWrite(ctx,sHash,bReplace){const r=ctx.router;const h=appHashNormalized(sHash);if(bReplace&&r.trailPos>=0){r.trail[r.trailPos]=h;return}r.trail=r.trai` &&
+             `l.slice(0,r.trailPos+1);r.trail.push(h);r.trailPos=r.trail.length-1}function write(ctx,sHash,bReplace){trailWrite(ctx,sHash,bReplace);navTo(sHash,bReplace)}function trailMove(ctx,sHash){const r=ctx.ro` &&
+             `uter;const h=appHashNormalized(sHash);const pos=r.trailPos;const none={direction:"",steps:0};if(r.trail[pos]===h)return none;const prev=pos>0&&r.trail[pos-1]===h;const next=r.trail[pos+1]===h;if(prev)` &&
+             `{r.trailPos=pos-1;return next?none:{direction:"back",steps:1}}if(next){r.trailPos=pos+1;return{direction:"forward",steps:1}}const before=pos>0?r.trail.lastIndexOf(h,pos-1):-1;if(before>=0){r.trailPos=` &&
+             `before;return{direction:"back",steps:pos-before}}const after=r.trail.indexOf(h,pos+1);if(after>=0){r.trailPos=after;return{direction:"forward",steps:after-pos}}trailWrite(ctx,h,false);return none}func` &&
+             `tion writeHash(ctx,sHash,bPush){if(bPush&&appHashNormalized(sHash)===getHash())return;if(bPush)ctx.state.hashPushCount+=1;write(ctx,sHash,!bPush)}function navBack(ctx,sFallback){if(!ctx?.state?.ownsPa` &&
+             `ge){Lib.logError("Router: hash_back needs the page - the component does not own it (embedded, ownsPage); the history is its host's");return}if(ctx.state.terminated)return;if(!sFallback||ctx.state.hash` &&
+             `PushCount>0){window.history.back();return}write(ctx,sFallback,true)}function onHashChanged(ctx,sNewHash){const state=ctx.state;const{direction,steps}=trailMove(ctx,sNewHash);if(direction==="back"){sta` &&
+             `te.hashPushCount=Math.max(0,state.hashPushCount-steps)}else if(direction==="forward"){state.hashPushCount+=steps}if(!state.navRouting){dispatchAppHashChange(ctx,sNewHash);return}const route=parse(sNew` &&
+             `Hash);if(!route)return;if(route.draft){if(route.draft===state.currentDraftId)return}else if(route.app.toUpperCase()===String(state.currentApp).toUpperCase()){return}if(state.terminated)return;state.na` &&
+             `vFromHash=true;state.navDirection=direction;if(ctx.router.navigate)ctx.router.navigate()}function applyHashEvent(ctx,mOptions){if(!mOptions.setHashEvent)return;const state=ctx.state;const sEvent=Strin` &&
+             `g(mOptions.setHashEvent).trim()||null;const bChanged=state.hashEvent!==sEvent;state.hashEvent=sEvent;if(!bChanged||state.pendingAppHash!=null)return;state.appHash=appHashNormalized(getRawHash())}funct` &&
+             `ion dispatchAppHashChange(ctx,sNewHash){const state=ctx.state;if(!state.hashEvent)return;if(state.terminated)return;const appHash=appHashNormalized(sNewHash);if(appHash===state.appHash){state.pendingA` &&
+             `ppHash=null;return}const controller=state.oController;if(!Lib.isControllerAlive(controller))return;if(state.isBusy||ViewSlots.foreignApp(ctx,"MAIN")){state.pendingAppHash=sNewHash;return}state.pending` &&
+             `AppHash=null;state.appHash=appHash;controller.eB([state.hashEvent])}function dispatchPendingAppHash(ctx){const state=ctx.state;if(state.pendingAppHash==null)return;state.pendingAppHash=null;dispatchAp` &&
+             `pHashChange(ctx,getRawHash())}function repointCallerEntry(ctx,mOptions,draftForRoute){const state=ctx.state;const prevApp=mOptions.navAppCallPrevApp;const prevDraft=mOptions.navAppCallPrevId;if(!draft` &&
+             `ForRoute||!prevApp||!prevDraft)return;const prevRoute=patternFor(prevApp,prevDraft);if(getHash()===prevRoute)return;state.currentDraftId=prevDraft;write(ctx,prevRoute,true)}function applyMode(ctx,mOpt` &&
+             `ions){if(!mOptions.setNavRouting)return;const mode=String(mOptions.setNavRouting).toUpperCase();const on=mode==="KEEP"||mode==="FRESH";ctx.state.navRouting=on;ctx.state.navMode=on?mode:null}function u` &&
+             `pdateAppRoute(ctx,mOptions,ID,app){const state=ctx.state;const prevApp=state.currentApp;const draftForRoute=state.navMode==="FRESH"?null:ID;state.currentApp=app;state.currentDraftId=draftForRoute;if(s` &&
+             `tate.navFromHash){state.navFromHash=false;state.navDirection="";return}const route=patternFor(app,draftForRoute);if(mOptions.checkNavAppCall){repointCallerEntry(ctx,mOptions,draftForRoute);state.curre` &&
+             `ntApp=app;state.currentDraftId=draftForRoute;writeHash(ctx,route,true)}else if(getHash()!==route){if(returnsToCaller(ctx,prevApp,app)){state.hashPushCount=Math.max(0,state.hashPushCount-1)}write(ctx,r` &&
+             `oute,true)}}function returnsToCaller(ctx,prevApp,app){const r=ctx.router;if(ctx.state.hashPushCount<=0||r.trailPos<=0)return false;const upper=s=>String(s).toUpperCase();if(upper(prevApp)===upper(app)` &&
+             `)return false;const behind=parse(r.trail[r.trailPos-1]);return Boolean(behind)&&upper(behind.app)===upper(app)}function sync(ctx,mOptions){if(!ctx.state.ownsPage)return;const ID=mOptions.id;try{applyM` &&
+             `ode(ctx,mOptions);applyHashEvent(ctx,mOptions);const state=ctx.state;const sAsked=mOptions.setPushState||mOptions.setHashReplace;const bPush=Boolean(mOptions.setPushState);const bOwner=!state.navRouti` &&
+             `ng&&Boolean(state.hashEvent);if(sAsked&&!bOwner){Lib.logError(``Router: hash_set / hash_replace need the app to own the hash - '${sAsked}' is not written. Register a listener first (cs_event-hash_atta` &&
+             `ch_changed); ${state.navRouting?"under hash_routing the hash is the router's":"none is registered"}``)}if(state.navRouting){const app=state.oResponse?.APP;if(app)updateAppRoute(ctx,mOptions,ID,app);re` &&
+             `turn}if(sAsked&&bOwner){state.appHash=appHashNormalized(sAsked);writeHash(ctx,sAsked,bPush);return}if(state.hashEvent)return;const newHash=mOptions.setAppStateActive?``/z2ui5-xapp-state=${ID||""}``:""` &&
+             `;write(ctx,newHash,true)}catch(e){Lib.logError("Router.sync: history update failed",e)}}function init(ctx,fnNavigate){ctx.router.navigate=fnNavigate;ctx.router.startRoute=ctx.state.ownsPage?()=>startR` &&
+             `oute(window.location.hash):null;if(!ctx.state.ownsPage)return;const listener=oEvent=>onHashChanged(ctx,oEvent.getParameter("newHash"));ctx.router.hashListener=listener;hashChanger().attachEvent("hashC` &&
+             `hanged",listener);hashChanger().init()}function exit(ctx){const listener=ctx.router.hashListener;if(listener){hashChanger().detachEvent("hashChanged",listener);ctx.router.hashListener=null}ctx.router.` &&
+             `navigate=null;ctx.router.startRoute=null}return{init,exit,splitHash,patternFor,parse,startRoute,navTo,navBack,onHashChanged,dispatchPendingAppHash,sync}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/core/ScrollFocus.js": function(){sap.ui.define(["sap/ui/core/Element","z2ui5/core/Lib","z2ui5/core/Env","z2ui5/core/ViewSlots","z2ui5/core/Context"],(Element,Lib,Env,ViewSlots,Context)=>{` &&
@@ -486,47 +492,49 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `b.dropQueuedEvents(ctx.state);ctx.state.timerRepeat=null;ErrorView.reset(ctx)},restoreFromRoute(ctx){if(ctx.state.terminated)return;ctx.state.isBusy=true;ctx.state.tickInFlight=false;showBusy(ctx,0);L` &&
              `ib.cancelPendingTimers(ctx);ctx.state.timerRepeat=null;Lib.dropQueuedEvents(ctx.state);this.roundtrip(ctx,{});ctx.server.restoreSeq=ctx.server.requestSeq},roundtrip(ctx,oBody={}){const state=ctx.state` &&
              `;state.oBody=oBody;const eventName=oBody.ARGUMENTS?.[0]?.[0];const oConfig=state.oConfig;const config={...Session.config(ctx,oConfig,oBody.ID),S_FOCUS:ScrollFocus.getFocusInfo(ctx),S_SCROLL:ScrollFocu` &&
-             `s.getScrollInfo(ctx)};oBody.S_FRONT={ID:oBody.ID,EVENT:eventName,HASH:state.ownsPage?window.location.hash:""};const sFront=oBody.S_FRONT;if(oBody.TIMER)sFront.TIMER=true;delete oBody.TIMER;if(!oBody.I` &&
-             `D){const route=ctx.router?.startRoute?.();if(route?.DRAFT&&route.DRAFT===ctx.router?.failedDraft){delete route.DRAFT}if(route)sFront.ROUTE=route}if(Object.values(config).some(v=>v!==undefined)){sFront` &&
-             `.CONFIG=config}if(state.lastRoundtripMs){sFront.MS_CLIENT_PREV=state.lastRoundtripMs}Object.assign(sFront,Session.location(ctx,oBody.ID));if(oBody.ARGUMENTS)oBody.ARGUMENTS.shift();sFront.T_EVENT_ARG=` &&
-             `oBody.ARGUMENTS;delete oBody.ID;delete oBody.ARGUMENTS;if(!sFront.T_EVENT_ARG?.length)delete sFront.T_EVENT_ARG;if(sFront.SEARCH==="")delete sFront.SEARCH;if(!sFront.HASH)delete sFront.HASH;if(!oBody.` &&
-             `MODEL)delete oBody.MODEL;this.readHttp(ctx,oBody,Session.takePending(ctx))},_openRequest(ctx,ms){const controller=new AbortController;const request={signal:controller.signal,timedOut:false,abort:()=>c` &&
-             `ontroller.abort()};const timer=setTimeout(()=>{request.timedOut=true;controller.abort()},ms);request.close=()=>{clearTimeout(timer);ctx.server.inflight.delete(request)};ctx.server.inflight.add(request` &&
-             `);return request},_abortInflight(ctx){for(const request of[...ctx.server.inflight]){request.close();request.abort()}},async readHttp(ctx,oBody,sessionCarried){const navMarks={fromHash:ctx.state.navFro`.
+             `s.getScrollInfo(ctx)};oBody.S_FRONT={ID:oBody.ID,EVENT:eventName,HASH:state.ownsPage?window.location.hash:""};const sFront=oBody.S_FRONT;if(oBody.TIMER)sFront.TIMER=true;delete oBody.TIMER;const timer`.
     result = result &&
-             `mHash,direction:ctx.state.navDirection};const oRetry={onRetry:()=>{ctx.state.terminated=false;ctx.state.navFromHash=navMarks.fromHash;ctx.state.navDirection=navMarks.direction;ctx.state.isBusy=true;sh` &&
-             `owBusy(ctx,0);if(oRetry.timerRepeat){ctx.state.timerRepeat=oRetry.timerRepeat;oRetry.timerRepeat=null}this.readHttp(ctx,oBody,sessionCarried)},timerRepeat:null};const reportTimeout=()=>this.responseEr` &&
-             `ror(ctx,``No backend response within ${REQUEST_TIMEOUT_MS/1e3} seconds - request aborted. ${MAY_HAVE_RUN}``);const seq=++ctx.server.requestSeq;const isStale=()=>seq!==ctx.server.requestSeq;this._abort` &&
-             `Inflight(ctx);let sentAt;let body;try{body=JSON.stringify({value:oBody})}catch(e){this.responseError(ctx,``The request could not be serialized - an event argument is no plain data (${e.message})``);re` &&
-             `turn}const request=this._openRequest(ctx,REQUEST_TIMEOUT_MS);const{signal}=request;try{let response;try{ctx.state.lastRequestBytes=Lib.lazyByteLength(body);sentAt=Date.now();response=await this._post(` &&
-             `ctx,body,signal);if(this._csrfTokenRequired(response)&&await this._fetchCsrfToken(ctx,signal)&&!isStale()){response=await this._post(ctx,body,signal)}}catch(e){if(isStale())return;if(request.timedOut)` &&
-             `{reportTimeout()}else{const hint=e.name==="TypeError"?" - the backend could not be reached. Common causes: an expired "+"logon session redirecting to another origin (SSO), a CORS rule, "+"or the backe` &&
-             `nd being offline.":"";this.responseError(ctx,``Network error: ${e.message}${hint}``,undefined,oRetry)}return}if(isStale())return;const contextId=response.headers.get("sap-contextid");if(Lib.isValidCon` &&
-             `textId(contextId)){ctx.state.contextId=contextId}if(!response.ok){let text;try{text=await response.text()}catch{if(isStale())return;if(request.timedOut){reportTimeout();return}text=``HTTP ${response.s` &&
-             `tatus}: could not read error body``}if(isStale())return;const status=response.status;const fallback=``HTTP ${status}``;if(!oBody.ID&&oBody.S_FRONT?.ROUTE?.DRAFT&&ctx.router){ctx.router.failedDraft=oBo` &&
-             `dy.S_FRONT.ROUTE.DRAFT}if(status===410){this.responseError(ctx,SESSION_EXPIRED);return}this.responseError(ctx,status===504?``${text||fallback} - ${MAY_HAVE_RUN}``:text||fallback,undefined,status===502` &&
-             `||status===503?oRetry:undefined);return}let responseData;try{responseData=await response.json()}catch(e){if(isStale())return;if(request.timedOut){reportTimeout();return}const type=response.headers.get` &&
-             `("content-type")||"";if(type.toLowerCase().includes("text/html")){this.responseError(ctx,"The server answered with an HTML page instead of the app's data - "+"usually a logon page after the session ex` &&
-             `pired, or the page of a "+"proxy in between. Restart the app, logging on again if asked.");return}this.responseError(ctx,``Invalid JSON response: ${e.message}``);return}if(isStale())return;if(!respons` &&
-             `eData?.S_FRONT){this.responseError(ctx,"Invalid response: missing S_FRONT - the URL probably does not reach "+"the abap2UI5 handler. Check that the ICF service (or route) of this "+"page calls z2ui5_c` &&
-             `l_ui5_http_handler.");return}if(responseData.S_FRONT.PROTOCOL!==undefined&&responseData.S_FRONT.PROTOCOL!==this.PROTOCOL){this.responseError(ctx,"Protocol mismatch: this frontend speaks "+this.PROTOCO` &&
-             `L+", the backend answered "+responseData.S_FRONT.PROTOCOL+". Update whichever of the two is older - they ship together.");return}ctx.state.responseData=responseData;Session.confirmSent(ctx,sessionCarr` &&
-             `ied);ctx.state.lastRoundtripMs=Date.now()-sentAt;this._clearSentPaths(ctx.state.oSentModel);ctx.state.oSentModel=null;this.responseSuccess(ctx,{ID:responseData.S_FRONT.ID,VIEWS:responseData.S_FRONT.VI` &&
-             `EWS,NAV:responseData.S_FRONT.NAV,ACTIONS:responseData.S_FRONT.ACTIONS,OVIEWMODEL:responseData.MODEL??{},MODELPRESENT:responseData.MODEL!==undefined,APP:responseData.S_FRONT.APP,TOKEN:Object.freeze({se` &&
-             `q})},seq)}catch(e){if(!isStale())this.responseError(ctx,e)}finally{request.close()}},_post(ctx,body,signal){const headers={"Content-Type":"application/json","sap-contextid-accept":"header"};if(Lib.isV` &&
-             `alidContextId(ctx.state.contextId)){headers["sap-contextid"]=ctx.state.contextId}if(ctx.server.csrfToken){headers["X-CSRF-Token"]=ctx.server.csrfToken}return fetch(ctx.state.url,{method:"POST",headers` &&
-             `,body,signal})},_csrfTokenRequired(response){const value=response.headers.get("x-csrf-token")||"";return response.status===403&&value.trim().toLowerCase()==="required"},async _fetchCsrfToken(ctx,signa` &&
-             `l){ctx.server.csrfToken="";try{const response=await fetch(ctx.state.url,{method:"HEAD",headers:{"X-CSRF-Token":"Fetch"},signal});const token=(response.headers.get("x-csrf-token")||"").trim();const low` &&
-             `er=token.toLowerCase();if(response.ok&&token&&lower!=="required"&&lower!=="fetch"){ctx.server.csrfToken=token}}catch(e){if(e?.name!=="AbortError"){Lib.logError("_fetchCsrfToken: token fetch failed",e)` &&
-             `}}return ctx.server.csrfToken!==""},_clearSentPaths(oModel){const pending=oModel?._z2ui5ChangedPaths;if(!pending)return;const sentValues=oModel._z2ui5SentValues;oModel._z2ui5SentValues=null;if(!sentVa` &&
-             `lues)return;for(const path of Array.from(pending)){if(sentValues.has(path)&&sentValues.get(path)===oModel.getProperty(path)){pending.delete(path)}}},async responseSuccess(ctx,response,reqSeq){const oC` &&
-             `ontroller=ViewSlots.getController(ctx,"MAIN");try{ctx.state.oResponse=response;response._pendingActions=response.ACTIONS||null;await oController._processAfterRendering(reqSeq)}catch(e){hideBusy(ctx);c` &&
-             `tx.state.isBusy=false;Lib.logError("responseSuccess: unexpected error",e);this.showRenderError(ctx,e)}},showRenderError(ctx,e,title){const msg=e?.message||"";if(msg.includes("openui5")&&msg.includes("` &&
-             `script load error")){this._checkSDKcompatibility(ctx,e)}else{this.responseError(ctx,e,title)}},async _checkSDKcompatibility(ctx,err){let gav;try{const info=await VersionInfo.load();gav=info.gav}catch(` &&
-             `e){Lib.logError("_checkSDKcompatibility: VersionInfo.load failed",e);this.responseError(ctx,err);return}if(!gav?.includes("com.sap.ui5")){const moduleMatch=/['"]([\w./-]+)['"]/.exec(err?.message||"");` &&
-             `const missingModule=err?._modules||moduleMatch?.[1]||"the requested module";this.responseError(ctx,``openui5 SDK is loaded, module: ${missingModule} is not available in openui5``);return}this.response` &&
-             `Error(ctx,err)},responseError(ctx,response,title,oOptions){hideBusy(ctx);ctx.state.isBusy=false;ctx.state.terminated=true;Lib.dropQueuedEvents(ctx.state);if(ctx.state.timerRepeat){if(typeof oOptions?.` &&
-             `onRetry==="function"){oOptions.timerRepeat=ctx.state.timerRepeat}ctx.state.timerRepeat=null;Lib.cancelPendingTimers(ctx)}ErrorView.show(ctx,response,title,oOptions)}}});` && |\n| &&
+             `Carried=state.timerTaken||0;if(timerCarried)sFront.TIMER_TAKEN=true;if(!oBody.ID){const route=ctx.router?.startRoute?.();if(route?.DRAFT&&route.DRAFT===ctx.router?.failedDraft){delete route.DRAFT}if(r` &&
+             `oute)sFront.ROUTE=route}if(Object.values(config).some(v=>v!==undefined)){sFront.CONFIG=config}if(state.lastRoundtripMs){sFront.MS_CLIENT_PREV=state.lastRoundtripMs}Object.assign(sFront,Session.locatio` &&
+             `n(ctx,oBody.ID));if(oBody.ARGUMENTS)oBody.ARGUMENTS.shift();sFront.T_EVENT_ARG=oBody.ARGUMENTS;delete oBody.ID;delete oBody.ARGUMENTS;if(!sFront.T_EVENT_ARG?.length)delete sFront.T_EVENT_ARG;if(sFront` &&
+             `.SEARCH==="")delete sFront.SEARCH;if(!sFront.HASH)delete sFront.HASH;if(!oBody.MODEL)delete oBody.MODEL;this.readHttp(ctx,oBody,Session.takePending(ctx),timerCarried)},_confirmTimerTaken(ctx,timerCarr` &&
+             `ied){if(timerCarried&&ctx.state.timerTaken===timerCarried){ctx.state.timerTaken=0}},_openRequest(ctx,ms){const controller=new AbortController;const request={signal:controller.signal,timedOut:false,abo` &&
+             `rt:()=>controller.abort()};const timer=setTimeout(()=>{request.timedOut=true;controller.abort()},ms);request.close=()=>{clearTimeout(timer);ctx.server.inflight.delete(request)};ctx.server.inflight.add` &&
+             `(request);return request},_abortInflight(ctx){for(const request of[...ctx.server.inflight]){request.close();request.abort()}},async readHttp(ctx,oBody,sessionCarried,timerCarried){const navMarks={from` &&
+             `Hash:ctx.state.navFromHash,direction:ctx.state.navDirection};const oRetry={onRetry:()=>{ctx.state.terminated=false;ctx.state.navFromHash=navMarks.fromHash;ctx.state.navDirection=navMarks.direction;ctx` &&
+             `.state.isBusy=true;showBusy(ctx,0);if(oRetry.timerRepeat){ctx.state.timerRepeat=oRetry.timerRepeat;oRetry.timerRepeat=null}this.readHttp(ctx,oBody,sessionCarried,timerCarried)},timerRepeat:null};const` &&
+             ` reportTimeout=()=>this.responseError(ctx,``No backend response within ${REQUEST_TIMEOUT_MS/1e3} seconds - request aborted. ${MAY_HAVE_RUN}``);const seq=++ctx.server.requestSeq;const isStale=()=>seq!=` &&
+             `=ctx.server.requestSeq;this._abortInflight(ctx);let sentAt;let body;try{body=JSON.stringify({value:oBody})}catch(e){this.responseError(ctx,``The request could not be serialized - an event argument is ` &&
+             `no plain data (${e.message})``);return}const request=this._openRequest(ctx,REQUEST_TIMEOUT_MS);const{signal}=request;try{let response;try{ctx.state.lastRequestBytes=Lib.lazyByteLength(body);sentAt=Dat` &&
+             `e.now();response=await this._post(ctx,body,signal);if(this._csrfTokenRequired(response)&&await this._fetchCsrfToken(ctx,signal)&&!isStale()){response=await this._post(ctx,body,signal)}}catch(e){if(isS` &&
+             `tale())return;if(request.timedOut){reportTimeout()}else{const hint=e.name==="TypeError"?" - the backend could not be reached. Common causes: an expired "+"logon session redirecting to another origin (` &&
+             `SSO), a CORS rule, "+"or the backend being offline.":"";this.responseError(ctx,``Network error: ${e.message}${hint}``,undefined,oRetry)}return}if(isStale())return;const contextId=response.headers.get(` &&
+             `"sap-contextid");if(Lib.isValidContextId(contextId)){ctx.state.contextId=contextId}if(!response.ok){let text;try{text=await response.text()}catch{if(isStale())return;if(request.timedOut){reportTimeout` &&
+             `();return}text=``HTTP ${response.status}: could not read error body``}if(isStale())return;const status=response.status;const fallback=``HTTP ${status}``;const draftFailed=status>=400&&status<500||stat` &&
+             `us===500;if(draftFailed&&!oBody.S_FRONT?.ID&&oBody.S_FRONT?.ROUTE?.DRAFT&&ctx.router){ctx.router.failedDraft=oBody.S_FRONT.ROUTE.DRAFT}if(status===410){this.responseError(ctx,SESSION_EXPIRED);return}t` &&
+             `his.responseError(ctx,status===504?``${text||fallback} - ${MAY_HAVE_RUN}``:text||fallback,undefined,status===502||status===503?oRetry:undefined);return}let responseData;try{responseData=await response` &&
+             `.json()}catch(e){if(isStale())return;if(request.timedOut){reportTimeout();return}const type=response.headers.get("content-type")||"";if(type.toLowerCase().includes("text/html")){this.responseError(ctx` &&
+             `,"The server answered with an HTML page instead of the app's data - "+"usually a logon page after the session expired, or the page of a "+"proxy in between. Restart the app, logging on again if asked.` &&
+             `");return}this.responseError(ctx,``Invalid JSON response: ${e.message}``);return}if(isStale())return;if(!responseData?.S_FRONT){this.responseError(ctx,"Invalid response: missing S_FRONT - the URL prob` &&
+             `ably does not reach "+"the abap2UI5 handler. Check that the ICF service (or route) of this "+"page calls z2ui5_cl_ui5_http_handler.");return}if(responseData.S_FRONT.PROTOCOL!==undefined&&responseData.` &&
+             `S_FRONT.PROTOCOL!==this.PROTOCOL){this.responseError(ctx,"Protocol mismatch: this frontend speaks "+this.PROTOCOL+", the backend answered "+responseData.S_FRONT.PROTOCOL+". Update whichever of the two` &&
+             ` is older - they ship together.");return}ctx.state.responseData=responseData;Session.confirmSent(ctx,sessionCarried);this._confirmTimerTaken(ctx,timerCarried);ctx.state.lastRoundtripMs=Date.now()-sent` &&
+             `At;this._clearSentPaths(ctx.state.oSentModel);ctx.state.oSentModel=null;this.responseSuccess(ctx,{ID:responseData.S_FRONT.ID,VIEWS:responseData.S_FRONT.VIEWS,NAV:responseData.S_FRONT.NAV,ACTIONS:respo` &&
+             `nseData.S_FRONT.ACTIONS,OVIEWMODEL:responseData.MODEL??{},MODELPRESENT:responseData.MODEL!==undefined,APP:responseData.S_FRONT.APP,TOKEN:Object.freeze({seq})},seq)}catch(e){if(!isStale())this.response` &&
+             `Error(ctx,e)}finally{request.close()}},_post(ctx,body,signal){const headers={"Content-Type":"application/json","sap-contextid-accept":"header"};if(Lib.isValidContextId(ctx.state.contextId)){headers["s` &&
+             `ap-contextid"]=ctx.state.contextId}if(ctx.server.csrfToken){headers["X-CSRF-Token"]=ctx.server.csrfToken}return fetch(ctx.state.url,{method:"POST",headers,body,signal})},_csrfTokenRequired(response){c` &&
+             `onst value=response.headers.get("x-csrf-token")||"";return response.status===403&&value.trim().toLowerCase()==="required"},async _fetchCsrfToken(ctx,signal){ctx.server.csrfToken="";try{const response=` &&
+             `await fetch(ctx.state.url,{method:"HEAD",headers:{"X-CSRF-Token":"Fetch"},signal});const token=(response.headers.get("x-csrf-token")||"").trim();const lower=token.toLowerCase();if(response.ok&&token&&` &&
+             `lower!=="required"&&lower!=="fetch"){ctx.server.csrfToken=token}}catch(e){if(e?.name!=="AbortError"){Lib.logError("_fetchCsrfToken: token fetch failed",e)}}return ctx.server.csrfToken!==""},_clearSent` &&
+             `Paths(oModel){const pending=oModel?._z2ui5ChangedPaths;if(!pending)return;const sentValues=oModel._z2ui5SentValues;oModel._z2ui5SentValues=null;if(!sentValues)return;for(const path of Array.from(pendi` &&
+             `ng)){if(sentValues.has(path)&&sentValues.get(path)===oModel.getProperty(path)){pending.delete(path)}}},async responseSuccess(ctx,response,reqSeq){const oController=ViewSlots.getController(ctx,"MAIN");` &&
+             `try{ctx.state.oResponse=response;response._pendingActions=response.ACTIONS||null;await oController._processAfterRendering(reqSeq)}catch(e){hideBusy(ctx);ctx.state.isBusy=false;Lib.logError("responseSu` &&
+             `ccess: unexpected error",e);this.showRenderError(ctx,e)}},showRenderError(ctx,e,title){const msg=e?.message||"";if(msg.includes("openui5")&&msg.includes("script load error")){this._checkSDKcompatibili` &&
+             `ty(ctx,e)}else{this.responseError(ctx,e,title)}},async _checkSDKcompatibility(ctx,err){let gav;try{const info=await VersionInfo.load();gav=info.gav}catch(e){Lib.logError("_checkSDKcompatibility: Versi` &&
+             `onInfo.load failed",e);this.responseError(ctx,err);return}if(!gav?.includes("com.sap.ui5")){const moduleMatch=/['"]([\w./-]+)['"]/.exec(err?.message||"");const missingModule=err?._modules||moduleMatch` &&
+             `?.[1]||"the requested module";this.responseError(ctx,``openui5 SDK is loaded, module: ${missingModule} is not available in openui5``);return}this.responseError(ctx,err)},responseError(ctx,response,tit` &&
+             `le,oOptions){hideBusy(ctx);ctx.state.isBusy=false;ctx.state.terminated=true;Lib.dropQueuedEvents(ctx.state);if(ctx.state.timerRepeat){if(typeof oOptions?.onRetry==="function"){oOptions.timerRepeat=ctx` &&
+             `.state.timerRepeat}ctx.state.timerRepeat=null;Lib.cancelPendingTimers(ctx)}ErrorView.show(ctx,response,title,oOptions)}}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/core/Session.js": function(){sap.ui.define(["sap/ui/Device","z2ui5/core/Lib"],(Device,Lib)=>{"use strict";let deviceStatic;function getDeviceStatic(){if(!deviceStatic){deviceStatic={SYSTE` &&
@@ -549,26 +557,27 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `ot){return slot.fragmentId?ownId(ctx,slot.fragmentId):undefined}const slotsByKey=new Map(slots.map(s=>[s.key,s]));function byKey(key){return slotsByKey.get(key)}function getView(ctx,key){const slot=by` &&
              `Key(key);return slot?ctx?.state[slot.prop]:undefined}function setView(ctx,key,view,xml){const slot=byKey(key);if(!slot)return;ctx.state[slot.prop]=view;Context.registerView(ctx,view);slotXmlStore(ctx)` &&
              `[key]=xml;slotAppStore(ctx)[key]=ctx.state.oResponse?.APP;ctx.state.slotToken[key]=ctx.state.oResponse?.TOKEN;attachSharedModels(ctx,view)}function getViewXml(ctx,key){return slotXmlStore(ctx)[key]}fu` &&
-             `nction slotXmlStore(ctx){return ctx.state.slotXml}function getViewApp(ctx,key){return slotAppStore(ctx)[key]}function slotAppStore(ctx){return ctx.state.slotApp}function getViewToken(ctx,key){return c` &&
-             `tx.state.slotToken[key]}function attachSharedModels(ctx,view){if(!view)return;if(ctx.state.oDeviceModel){view.setModel(ctx.state.oDeviceModel,"device")}const messaging=Env.getMessaging?.();if(messagin` &&
-             `g){view.setModel(messaging.getMessageModel(),"message");messaging.registerObject(view,true)}}function getController(ctx,key){const slot=byKey(key);return slot?ctx?.state[slot.controllerProp]:undefined` &&
-             `}function keyOfController(controller){const state=controller?.ctx?.state;if(!state)return undefined;const slot=slots.find(s=>state[s.controllerProp]===controller);return slot?slot.key:undefined}functi` &&
-             `on byId(ctx,key,id){const slot=byKey(key);if(!slot)return undefined;const view=ctx?.state[slot.prop];if(!view)return undefined;if(slot.fragmentId)return Fragment.byId(fragmentIdOf(ctx,slot),id);return` &&
-             ` view.byId(id)}function resolveById(ctx,id){if(!id)return null;for(const slot of slots){const found=byId(ctx,slot.key,id);if(found)return found}return Env.getElementById(id)}function trackedModel(owne` &&
-             `r){const isOurs=m=>m?._z2ui5Tracked?m:undefined;if(!owner?.getModel)return undefined;return isOurs(owner.getModel())??isOurs(owner.getModel("http"))}function responseModel(ctx,oController){const app=c` &&
-             `tx?.state?.oResponse?.APP;let oView;if(app){for(const slot of slots){if(getViewApp(ctx,slot.key)!==app)continue;const candidate=getView(ctx,slot.key);if(candidate){oView=candidate;break}}}if(!oView)oV` &&
-             `iew=oController?.getView?.();if(!oView)return undefined;return trackedModel(oView)??oView.getModel?.()}function containingSlotKey(ctx,element){const state=ctx?.state;if(!state)return undefined;let cur` &&
-             `rent=element;while(current){for(const slot of slots){if(state[slot.prop]===current)return slot.key}current=current.getParent?.()}return undefined}function byIdOfOwner(owner,id){const ctx=Context.of(ow` &&
-             `ner);if(!ctx)return undefined;return byId(ctx,containingSlotKey(ctx,owner)??"MAIN",id)}function destroy(ctx,key){const slot=byKey(key);if(!slot||!ctx?.state)return;for(const dep of slot.dependentSlots` &&
-             `??[])destroy(ctx,dep);delete slotXmlStore(ctx)[key];delete slotAppStore(ctx)[key];delete ctx.state.slotToken[key];const view=ctx.state[slot.prop];if(!view)return;for(const inner of slot.containedSlots` &&
-             `??[]){if(isInside(ctx.state[byKey(inner).prop],view))destroy(ctx,inner)}if(slot.fragmentId){try{if(view.close)view.close()}catch(e){Lib.logError(``ViewSlots.destroy: view.close() failed for ${key}``,e` &&
-             `)}}try{Env.getMessaging?.()?.unregisterObject(view)}catch(e){Lib.logError(``ViewSlots.destroy: unregisterObject failed for ${key}``,e)}try{view.destroy()}catch(e){Lib.logError(``ViewSlots.destroy: vie` &&
-             `w.destroy() failed for ${key}``,e)}ctx.state[slot.prop]=null}function isInside(control,container){let node=control?.getParent?.();for(let depth=0;node&&depth<200;depth++){if(node===container)return tr` &&
-             `ue;node=node.getParent?.()}return false}function detach(ctx,key){const slot=byKey(key);if(!slot||!ctx?.state)return undefined;for(const dep of slot.dependentSlots??[])detach(ctx,dep);delete slotXmlSto` &&
-             `re(ctx)[key];delete slotAppStore(ctx)[key];delete ctx.state.slotToken[key];const view=ctx.state[slot.prop];if(!view)return undefined;try{Env.getMessaging?.()?.unregisterObject(view)}catch(e){Lib.logEr` &&
-             `ror(``ViewSlots.detach: unregisterObject failed for ${key}``,e)}ctx.state[slot.prop]=null;return view}return{slots,getView,getViewXml,getViewApp,getViewToken,setView,getController,keyOfController,byId`.
+             `nction slotXmlStore(ctx){return ctx.state.slotXml}function getViewApp(ctx,key){return slotAppStore(ctx)[key]}function slotAppStore(ctx){return ctx.state.slotApp}function foreignApp(ctx,key,app=getView` &&
+             `App(ctx,key)){const answering=ctx?.state?.oResponse?.APP;return app&&answering&&app!==answering?app:undefined}function getViewToken(ctx,key){return ctx.state.slotToken[key]}function attachSharedModels` &&
+             `(ctx,view){if(!view)return;if(ctx.state.oDeviceModel){view.setModel(ctx.state.oDeviceModel,"device")}const messaging=Env.getMessaging?.();if(messaging){view.setModel(messaging.getMessageModel(),"messa` &&
+             `ge");messaging.registerObject(view,true)}}function getController(ctx,key){const slot=byKey(key);return slot?ctx?.state[slot.controllerProp]:undefined}function keyOfController(controller){const state=c` &&
+             `ontroller?.ctx?.state;if(!state)return undefined;const slot=slots.find(s=>state[s.controllerProp]===controller);return slot?slot.key:undefined}function byId(ctx,key,id){const slot=byKey(key);if(!slot)` &&
+             `return undefined;const view=ctx?.state[slot.prop];if(!view)return undefined;if(slot.fragmentId)return Fragment.byId(fragmentIdOf(ctx,slot),id);return view.byId(id)}function resolveById(ctx,id){if(!id)` &&
+             `return null;for(const slot of slots){const found=byId(ctx,slot.key,id);if(found)return found}return Env.getElementById(id)}function trackedModel(owner){const isOurs=m=>m?._z2ui5Tracked?m:undefined;if(` &&
+             `!owner?.getModel)return undefined;return isOurs(owner.getModel())??isOurs(owner.getModel("http"))}function responseModel(ctx,oController){const app=ctx?.state?.oResponse?.APP;let oView;if(app){for(con` &&
+             `st slot of slots){if(getViewApp(ctx,slot.key)!==app)continue;const candidate=getView(ctx,slot.key);if(candidate){oView=candidate;break}}}if(!oView)oView=oController?.getView?.();if(!oView)return undef` &&
+             `ined;return trackedModel(oView)??oView.getModel?.()}function containingSlotKey(ctx,element){const state=ctx?.state;if(!state)return undefined;let current=element;while(current){for(const slot of slots`.
     result = result &&
-             `,byIdOfOwner,ownId,fragmentIdOf,resolveById,containingSlotKey,trackedModel,responseModel,destroy,detach}});` && |\n| &&
+             `){if(state[slot.prop]===current)return slot.key}current=current.getParent?.()}return undefined}function byIdOfOwner(owner,id){const ctx=Context.of(owner);if(!ctx)return undefined;return byId(ctx,conta` &&
+             `iningSlotKey(ctx,owner)??"MAIN",id)}function destroy(ctx,key){const slot=byKey(key);if(!slot||!ctx?.state)return;for(const dep of slot.dependentSlots??[])destroy(ctx,dep);delete slotXmlStore(ctx)[key]` &&
+             `;delete slotAppStore(ctx)[key];delete ctx.state.slotToken[key];const view=ctx.state[slot.prop];if(!view)return;for(const inner of slot.containedSlots??[]){if(isInside(ctx.state[byKey(inner).prop],view` &&
+             `))destroy(ctx,inner)}if(slot.fragmentId){try{if(view.close)view.close()}catch(e){Lib.logError(``ViewSlots.destroy: view.close() failed for ${key}``,e)}}try{Env.getMessaging?.()?.unregisterObject(view)` &&
+             `}catch(e){Lib.logError(``ViewSlots.destroy: unregisterObject failed for ${key}``,e)}try{view.destroy()}catch(e){Lib.logError(``ViewSlots.destroy: view.destroy() failed for ${key}``,e)}ctx.state[slot.p` &&
+             `rop]=null}function isInside(control,container){let node=control?.getParent?.();for(let depth=0;node&&depth<200;depth++){if(node===container)return true;node=node.getParent?.()}return false}function de` &&
+             `tach(ctx,key){const slot=byKey(key);if(!slot||!ctx?.state)return undefined;for(const dep of slot.dependentSlots??[])detach(ctx,dep);delete slotXmlStore(ctx)[key];delete slotAppStore(ctx)[key];delete c` &&
+             `tx.state.slotToken[key];const view=ctx.state[slot.prop];if(!view)return undefined;try{Env.getMessaging?.()?.unregisterObject(view)}catch(e){Lib.logError(``ViewSlots.detach: unregisterObject failed for` &&
+             ` ${key}``,e)}ctx.state[slot.prop]=null;return view}return{slots,getView,getViewXml,getViewApp,foreignApp,getViewToken,setView,getController,keyOfController,byId,byIdOfOwner,ownId,fragmentIdOf,resolveB` &&
+             `yId,containingSlotKey,trackedModel,responseModel,destroy,detach}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/core/WindowModel.js": function(){sap.ui.define(["sap/ui/model/json/JSONModel","sap/ui/model/json/JSONListBinding","z2ui5/core/Lib","z2ui5/core/Env"],(JSONModel,JSONListBinding,Lib,Env)=>{` &&
@@ -613,125 +622,129 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `],value1,value2))}outer.push(new Filter(inner,false))}binding.filter([new Filter(outer,true)])}const BINDING_METHODS={filter(binding,params){const[path,operator,value1,value2]=params;if(params.length=` &&
              `==1&&(Array.isArray(path)||typeof path==="string"&&path.trimStart().startsWith("["))){buildFilterGroups(binding,path);return}if(isEmpty(value1)&&isEmpty(value2)){binding.filter([]);return}if(!FILTER_O` &&
              `PERATORS.has(operator)){Lib.logError(``BINDING_CALL: operator '${operator}' not allowed``);return}binding.filter([new Filter(path,FilterOperator[operator],value1,value2)])},sort(binding,[path,descendi` &&
-             `ng,group]){binding.sort([new Sorter(path,ControlCall.castArg("bool",descending),ControlCall.castArg("bool",group))])}};Object.setPrototypeOf(BINDING_METHODS,null);function evBindingCall(oController,ar` &&
-             `gs){const[,id,aggregation,method]=args;const build=BINDING_METHODS[method];if(!build){Lib.logError(``BINDING_CALL: method '${method}' not allowed``);return}const binding=ViewSlots.resolveById(oControl` &&
-             `ler?.ctx,id)?.getBinding?.(aggregation);if(!binding||typeof binding[method]!=="function"){Lib.logError(``BINDING_CALL: no '${aggregation}' binding with '${method}' on control '${id}'``);return}build(b` &&
-             `inding,args.slice(4))}const handlers={BINDING_CALL:evBindingCall};return{handlers}});` && |\n| &&
+             `ng,group]){if(isEmpty(path)){binding.sort();return}binding.sort([new Sorter(path,ControlCall.castArg("bool",descending),ControlCall.castArg("bool",group))])}};Object.setPrototypeOf(BINDING_METHODS,nul` &&
+             `l);function evBindingCall(oController,args){const[,id,aggregation,method]=args;const build=BINDING_METHODS[method];if(!build){Lib.logError(``BINDING_CALL: method '${method}' not allowed``);return}cons` &&
+             `t binding=ViewSlots.resolveById(oController?.ctx,id)?.getBinding?.(aggregation);if(!binding||typeof binding[method]!=="function"){Lib.logError(``BINDING_CALL: no '${aggregation}' binding with '${metho` &&
+             `d}' on control '${id}'``);return}build(binding,args.slice(4))}const handlers={BINDING_CALL:evBindingCall};return{handlers}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/core/actions/Browser.js": function(){sap.ui.define(["sap/m/MessageBox","sap/m/library","sap/ui/util/Storage","z2ui5/core/Router","z2ui5/core/Lib","z2ui5/core/ViewSlots"],(MessageBox,mobil` &&
-             `eLibrary,Storage,Router,Lib,ViewSlots)=>{"use strict";const _URLHelper=mobileLibrary.URLHelper;function evClipboardCopy(oController,args){const value=args[1];Lib.copyToClipboard(value!==null&&typeof v` &&
-             `alue==="object"?JSON.stringify(value):value)}const ACTIVE_DATA_MIME=/^data:\s*(text\/html|application\/xhtml|text\/xml|image\/svg)/i;const ACTIVE_FILE_EXTENSION=/\.(html?|shtml|xht(ml)?|svgz?|hta|mht(` &&
-             `ml)?)\s*$/i;const UNSAFE_FILENAME_CHARS=/[\\/:*?"<>|\x00-\x1f]/g;function evDownloadB64File(oController,args){if(!Lib.isSafeDownloadURL(args[1])){Lib.logError("DOWNLOAD_B64_FILE: blocked unsafe URL");` &&
-             `return}const href=new URL(args[1],window.location.origin).href;if(ACTIVE_DATA_MIME.test(href)){Lib.logError("DOWNLOAD_B64_FILE: blocked active data: MIME type");return}const filename=String(args[2]||"` &&
-             `").replace(UNSAFE_FILENAME_CHARS,"_");if(ACTIVE_FILE_EXTENSION.test(filename)){Lib.logError("DOWNLOAD_B64_FILE: blocked active file extension");return}const a=document.createElement("a");a.href=args[1` &&
-             `];a.download=filename;const parsed=new URL(href);if((parsed.protocol==="http:"||parsed.protocol==="https:")&&parsed.origin!==window.location.origin){a.target="_blank";a.rel="noopener noreferrer"}docum` &&
-             `ent.body.appendChild(a);a.click();document.body.removeChild(a)}function boundPayload(oController,raw,action){if(raw==null||typeof raw!=="string")return raw;const path=Lib.modelPathOf(raw);if(!path){Li` &&
-             `b.logError(``${action}: '${raw}' is neither a payload nor a model path``);return undefined}const oModel=ViewSlots.responseModel(oController?.ctx,oController);const value=oModel?.getProperty(path);if(v` &&
-             `alue==null){Lib.logError(``${action}: nothing bound at the model path '${path}'``)}return value}function evStoreData(oController,args){const payload=boundPayload(oController,args[1],"STORE_DATA");if(p` &&
-             `ayload==null){if(args[1]==null){Lib.logError("STORE_DATA: no payload - pass the storage structure or its model path")}return}const{TYPE,PREFIX,VALUE,KEY}=payload;try{const storageType=Lib.resolveStora` &&
-             `geType(Storage,TYPE,"STORE_DATA","writing to");const oStorage=new Storage(storageType,PREFIX);if(VALUE===""||VALUE==null){oStorage.remove(KEY)}else{oStorage.put(KEY,VALUE)}}catch(e){Lib.logError(``STO` &&
-             `RE_DATA: storage operation failed for key '${KEY}'``,e)}}function evHashBack(oController,args){Router.navBack(oController?.ctx,args?args[1]:undefined)}function evLocationReload(oController,args){if(Li` &&
-             `b.isValidRedirectURL(args[1])){window.location.href=args[1]}else{MessageBox.error("Invalid redirect URL. Only relative URLs to the same domain are allowed.")}}function evSystemLogout(oController,args)` &&
-             `{const explicitUrl=args[1];const logoutUrl=explicitUrl||"/sap/public/bc/icf/logoff";try{const container=oController?.ctx?.state.oLaunchpad?.Container;if(container?.logout&&!explicitUrl){container.logo` &&
-             `ut();return}}catch(e){Lib.logError("SYSTEM_LOGOUT: ushell logout failed",e)}logoutViaBspTerminate(logoutUrl)}function logoutViaBspTerminate(logoutUrl){const path=window.location.pathname;if(!path.star` &&
-             `tsWith("/sap/bc/bsp/")){redirectToLogout(logoutUrl);return}const bspKill=``${path}?sap-sessioncmd=logoff``;let done=false;let frame;const finish=()=>{if(done)return;done=true;if(frame){try{frame.remov` &&
-             `e()}catch{}frame=null}redirectToLogout(logoutUrl)};try{frame=document.createElement("iframe");frame.style.display="none";frame.src=bspKill;frame.addEventListener("load",finish);document.body.appendChi` &&
-             `ld(frame)}catch(e){Lib.logError("SYSTEM_LOGOUT: BSP terminate iframe failed",e);finish();return}setTimeout(finish,1500)}function redirectToLogout(logoutUrl){if(Lib.isValidRedirectURL(logoutUrl)){windo`.
+             `eLibrary,Storage,Router,Lib,ViewSlots)=>{"use strict";const _URLHelper=mobileLibrary.URLHelper;function evClipboardCopy(oController,args){const value=args[1];let text=value;if(value===null||value===un` &&
+             `defined)text="";else if(typeof value==="object")text=JSON.stringify(value);Lib.copyToClipboard(text)}const ACTIVE_DATA_MIME=/^data:\s*(text\/html|application\/xhtml|text\/xml|image\/svg)/i;const ACTIV` &&
+             `E_FILE_EXTENSION=/\.(html?|shtml|xht(ml)?|svgz?|hta|mht(ml)?)\s*$/i;const UNSAFE_FILENAME_CHARS=/[\\/:*?"<>|\x00-\x1f]/g;function evDownloadB64File(oController,args){if(!Lib.isSafeDownloadURL(args[1])` &&
+             `){Lib.logError("DOWNLOAD_B64_FILE: blocked unsafe URL");return}const href=new URL(args[1],window.location.origin).href;if(ACTIVE_DATA_MIME.test(href)){Lib.logError("DOWNLOAD_B64_FILE: blocked active d` &&
+             `ata: MIME type");return}const filename=String(args[2]||"").replace(UNSAFE_FILENAME_CHARS,"_");if(ACTIVE_FILE_EXTENSION.test(filename)){Lib.logError("DOWNLOAD_B64_FILE: blocked active file extension");` &&
+             `return}const a=document.createElement("a");a.href=args[1];a.download=filename;const parsed=new URL(href);if((parsed.protocol==="http:"||parsed.protocol==="https:")&&parsed.origin!==window.location.ori` &&
+             `gin){a.target="_blank";a.rel="noopener noreferrer"}document.body.appendChild(a);a.click();document.body.removeChild(a)}function boundPayload(oController,raw,action){if(raw==null||typeof raw!=="string"` &&
+             `)return raw;const path=Lib.modelPathOf(raw);if(!path){Lib.logError(``${action}: '${raw}' is neither a payload nor a model path``);return undefined}const oModel=ViewSlots.responseModel(oController?.ctx` &&
+             `,oController);const value=oModel?.getProperty(path);if(value==null){Lib.logError(``${action}: nothing bound at the model path '${path}'``)}return value}function evStoreData(oController,args){const pay`.
     result = result &&
-             `w.location.href=logoutUrl}else{MessageBox.error("Invalid logout URL. Only relative URLs to the same domain are allowed.")}}function evOpenNewTab(oController,args){if(!Lib.isValidRedirectURL(args[1])){` &&
-             `MessageBox.error("Invalid URL. Only relative URLs to the same domain are allowed.");return}window.open(args[1],"_blank","noopener,noreferrer")}function evUrlHelper(oController,args){const params=typeo` &&
-             `f args[2]==="string"?boundPayload(oController,args[2],"URLHELPER"):args[2]??{};if(params==null)return;const hasCrLf=v=>typeof v==="string"&&/[\r\n]/.test(v);if(Object.values(params).some(hasCrLf)){Lib` &&
-             `.logError("URLHELPER: blocked CR/LF in parameters");return}const actions={REDIRECT:()=>{if(!Lib.isSafeRedirectProtocol(params.URL)){MessageBox.error("Invalid redirect URL. Only http/https protocols ar` &&
-             `e allowed.");return}if(params.NEW_WINDOW){window.open(params.URL,"_blank","noopener,noreferrer");return}_URLHelper.redirect(params.URL,false)},TRIGGER_EMAIL:()=>_URLHelper.triggerEmail(params.EMAIL,pa` &&
-             `rams.SUBJECT,params.BODY,params.CC,params.BCC,params.NEW_WINDOW),TRIGGER_SMS:()=>_URLHelper.triggerSms(params.TEL,params.TEXT,params.NEW_WINDOW),TRIGGER_TEL:()=>_URLHelper.triggerTel(params.TEL)};Obje` &&
-             `ct.setPrototypeOf(actions,null);try{const fn=actions[args[1]];if(fn)fn()}catch(e){Lib.logError(``URLHELPER: '${args[1]}' failed``,e)}}function ownsPage(oController){return oController?.ctx?.state?.own` &&
-             `sPage!==false}function evSetTitle(oController,args){if(!ownsPage(oController))return;const title=Lib.toText(args[1]);Lib.setShellTitle(oController?.ctx,title,"SET_TITLE");try{document.title=title}catc` &&
-             `h(e){Lib.logError("SET_TITLE: setting document.title failed",e)}}function evSetFavicon(oController,args){if(!ownsPage(oController))return;const href=Lib.toText(args[1]);if(!Lib.isSafeDownloadURL(href)` &&
-             `){Lib.logError(``SET_FAVICON: refused unsafe URL "${href}"``);return}try{const existing=document.head.querySelector('link[rel~="icon"]');if(existing){existing.href=href;return}const link=document.crea` &&
-             `teElement("link");link.rel="icon";link.href=href;document.head.appendChild(link)}catch(e){Lib.logError("SET_FAVICON: setting the favicon failed",e)}}function evPlayAudio(oController,args){if(!Lib.isSa` &&
-             `feDownloadURL(args[1])){Lib.logError("PLAY_AUDIO: blocked unsafe audio URL");return}try{const playing=new Audio(args[1]).play();if(playing?.catch){playing.catch(e=>Lib.logError(``PLAY_AUDIO: failed fo` &&
-             `r '${args[1]}'``,e))}}catch(e){Lib.logError(``PLAY_AUDIO: failed for '${args[1]}'``,e)}}const handlers={CLIPBOARD_COPY:evClipboardCopy,DOWNLOAD_B64_FILE:evDownloadB64File,STORE_DATA:evStoreData,HASH_B` &&
-             `ACK:evHashBack,LOCATION_RELOAD:evLocationReload,SYSTEM_LOGOUT:evSystemLogout,OPEN_NEW_TAB:evOpenNewTab,URLHELPER:evUrlHelper,SET_TITLE:evSetTitle,SET_FAVICON:evSetFavicon,PLAY_AUDIO:evPlayAudio};retur` &&
-             `n{handlers}});` && |\n| &&
+             `load=boundPayload(oController,args[1],"STORE_DATA");if(payload==null){if(args[1]==null){Lib.logError("STORE_DATA: no payload - pass the storage structure or its model path")}return}const{TYPE,PREFIX,V` &&
+             `ALUE,KEY}=payload;try{const storageType=Lib.resolveStorageType(Storage,TYPE,"STORE_DATA","writing to");const oStorage=new Storage(storageType,PREFIX);if(VALUE===""||VALUE==null){oStorage.remove(KEY)}e` &&
+             `lse{oStorage.put(KEY,VALUE)}}catch(e){Lib.logError(``STORE_DATA: storage operation failed for key '${KEY}'``,e)}}function evHashBack(oController,args){Router.navBack(oController?.ctx,args?args[1]:unde` &&
+             `fined)}function evLocationReload(oController,args){if(Lib.isValidRedirectURL(args[1])){window.location.href=args[1]}else{MessageBox.error("Invalid redirect URL. Only relative URLs to the same domain a` &&
+             `re allowed.")}}function evSystemLogout(oController,args){const explicitUrl=args[1];const logoutUrl=explicitUrl||"/sap/public/bc/icf/logoff";try{const container=oController?.ctx?.state.oLaunchpad?.Cont` &&
+             `ainer;if(container?.logout&&!explicitUrl){container.logout();return}}catch(e){Lib.logError("SYSTEM_LOGOUT: ushell logout failed",e)}logoutViaBspTerminate(logoutUrl)}function logoutViaBspTerminate(logo` &&
+             `utUrl){const path=window.location.pathname;if(!path.startsWith("/sap/bc/bsp/")){redirectToLogout(logoutUrl);return}const bspKill=``${path}?sap-sessioncmd=logoff``;let done=false;let frame;const finish` &&
+             `=()=>{if(done)return;done=true;if(frame){try{frame.remove()}catch{}frame=null}redirectToLogout(logoutUrl)};try{frame=document.createElement("iframe");frame.style.display="none";frame.src=bspKill;frame` &&
+             `.addEventListener("load",finish);document.body.appendChild(frame)}catch(e){Lib.logError("SYSTEM_LOGOUT: BSP terminate iframe failed",e);finish();return}setTimeout(finish,1500)}function redirectToLogou` &&
+             `t(logoutUrl){if(Lib.isValidRedirectURL(logoutUrl)){window.location.href=logoutUrl}else{MessageBox.error("Invalid logout URL. Only relative URLs to the same domain are allowed.")}}function evOpenNewTab` &&
+             `(oController,args){if(!Lib.isValidRedirectURL(args[1])){MessageBox.error("Invalid URL. Only relative URLs to the same domain are allowed.");return}window.open(args[1],"_blank","noopener,noreferrer")}f` &&
+             `unction evUrlHelper(oController,args){const params=typeof args[2]==="string"?boundPayload(oController,args[2],"URLHELPER"):args[2]??{};if(params==null)return;const hasCrLf=v=>typeof v==="string"&&/[\r` &&
+             `\n]/.test(v);if(Object.values(params).some(hasCrLf)){Lib.logError("URLHELPER: blocked CR/LF in parameters");return}const actions={REDIRECT:()=>{if(!Lib.isSafeRedirectProtocol(params.URL)){MessageBox.e` &&
+             `rror("Invalid redirect URL. Only http/https protocols are allowed.");return}if(params.NEW_WINDOW){window.open(params.URL,"_blank","noopener,noreferrer");return}_URLHelper.redirect(params.URL,false)},T` &&
+             `RIGGER_EMAIL:()=>_URLHelper.triggerEmail(params.EMAIL,params.SUBJECT,params.BODY,params.CC,params.BCC,params.NEW_WINDOW),TRIGGER_SMS:()=>_URLHelper.triggerSms(params.TEL,params.TEXT,params.NEW_WINDOW)` &&
+             `,TRIGGER_TEL:()=>_URLHelper.triggerTel(params.TEL)};Object.setPrototypeOf(actions,null);try{const fn=actions[args[1]];if(fn)fn()}catch(e){Lib.logError(``URLHELPER: '${args[1]}' failed``,e)}}function o` &&
+             `wnsPage(oController){return oController?.ctx?.state?.ownsPage!==false}function evSetTitle(oController,args){if(!ownsPage(oController))return;const title=Lib.toText(args[1]);Lib.setShellTitle(oControll` &&
+             `er?.ctx,title,"SET_TITLE");try{document.title=title}catch(e){Lib.logError("SET_TITLE: setting document.title failed",e)}}function evSetFavicon(oController,args){if(!ownsPage(oController))return;const ` &&
+             `href=Lib.toText(args[1]);if(!Lib.isSafeDownloadURL(href)){Lib.logError(``SET_FAVICON: refused unsafe URL "${href}"``);return}try{const existing=document.head.querySelector('link[rel~="icon"]');if(exis` &&
+             `ting){existing.href=href;return}const link=document.createElement("link");link.rel="icon";link.href=href;document.head.appendChild(link)}catch(e){Lib.logError("SET_FAVICON: setting the favicon failed"` &&
+             `,e)}}function evPlayAudio(oController,args){if(!Lib.isSafeDownloadURL(args[1])){Lib.logError("PLAY_AUDIO: blocked unsafe audio URL");return}try{const playing=new Audio(args[1]).play();if(playing?.catc` &&
+             `h){playing.catch(e=>Lib.logError(``PLAY_AUDIO: failed for '${args[1]}'``,e))}}catch(e){Lib.logError(``PLAY_AUDIO: failed for '${args[1]}'``,e)}}const handlers={CLIPBOARD_COPY:evClipboardCopy,DOWNLOAD_` &&
+             `B64_FILE:evDownloadB64File,STORE_DATA:evStoreData,HASH_BACK:evHashBack,LOCATION_RELOAD:evLocationReload,SYSTEM_LOGOUT:evSystemLogout,OPEN_NEW_TAB:evOpenNewTab,URLHELPER:evUrlHelper,SET_TITLE:evSetTitl` &&
+             `e,SET_FAVICON:evSetFavicon,PLAY_AUDIO:evPlayAudio};return{handlers}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/core/actions/ControlCall.js": function(){sap.ui.define(["sap/m/MessageBox","sap/ui/core/BusyIndicator","sap/ui/core/Popup","z2ui5/core/Lib","z2ui5/core/Env","z2ui5/core/ViewSlots","z2ui5/` &&
              `core/ScrollFocus"],(MessageBox,BusyIndicator,CorePopup,Lib,Env,ViewSlots,ScrollFocus)=>{"use strict";let MessageToast;sap.ui.require(["sap/m/MessageToast"],MT=>{MessageToast=MT});function applyToastCl` &&
              `ass(sClass){const classes=sClass.trim().split(/\s+/).filter(Boolean);if(!classes.length)return;const apply=()=>{const toasts=document.querySelectorAll(".sapMMessageToast");const toastEl=toasts[toasts.` &&
-             `length-1];if(toastEl)toastEl.classList.add(...classes);return Boolean(toastEl)};if(!apply())requestAnimationFrame(apply)}function showToast(sText,mOptions,oController){const o={...mOptions||{}};const ` &&
-             `sClass=o.class;delete o.class;if(o.onClose){const sEvent=o.onClose;o.onClose=()=>Lib.dispatchWhenIdle(oController,[[sEvent]])}if(Object.keys(o).length)MessageToast.show(sText,o);else MessageToast.show` &&
-             `(sText);if(sClass)applyToastClass(sClass)}let iBoxNo=0;function expandBoxDetails(sDialogId,sDetails){const oDialog=Env.getElementById(sDialogId);const oLayout=oDialog?.getContent?.()[0];if(!oLayout?.g` &&
-             `etItems)return;for(const oItem of oLayout.getItems()){if(!oItem?.isA)continue;if(oItem.isA("sap.m.FormattedText")){if(!oItem.getHtmlText())oItem.setHtmlText(sDetails);oDialog.addAriaLabelledBy?.(oItem` &&
-             `);oItem.setVisible(true)}else if(oItem.isA("sap.m.Link"))oItem.setVisible(false)}}const escapeSetting=v=>typeof v==="string"?v.replace(/[\\{}]/g,c=>``\\${c}``):v;function showBox(sType,sText,mOptions,` &&
-             `oController){const o={...mOptions||{}};if(o.title!==undefined)o.title=escapeSetting(o.title);const actionOf=new Map;if(Array.isArray(o.actions)){o.actions=o.actions.map(a=>{const escaped=escapeSetting` &&
-             `(a);if(escaped!==a)actionOf.set(escaped,a);return escaped});for(const key of["emphasizedAction","initialFocus"]){if(typeof o[key]==="string")o[key]=escapeSetting(o[key])}}if(o.onClose){const sEvent=o.` &&
-             `onClose;o.onClose=sAction=>Lib.dispatchWhenIdle(oController,[[sEvent],actionOf.get(sAction)??sAction])}if(o.details){o.details=Lib.sanitizeMessageDetails(o.details);if(!o.id)o.id=``z2ui5MessageBox${++` &&
-             `iBoxNo}``}if(o.dependentOn){const oDependentOn=ViewSlots.resolveById(oController?.ctx,o.dependentOn);if(oDependentOn)o.dependentOn=oDependentOn;else delete o.dependentOn}let showFn=MessageBox[sType];i` &&
-             `f(typeof showFn!=="function"){Lib.logError(``ControlCall: unknown message box type '${sType}', shown via show()``);showFn=MessageBox.show}if(Object.keys(o).length)showFn(sText,o);else showFn(sText);if` &&
-             `(o.details)expandBoxDetails(o.id,o.details)}const CONTROL_METHODS={to:["pageId","string"],back:[],backToPage:["pageId"],toDetail:["controlId"],toMaster:["controlId"],backDetail:[],backMaster:[],setMod` &&
-             `e:["string"],navigateBack:[],focus:[],scrollToIndex:["int"],scrollTo:["int","int"],open:["string"],close:[],setExpanded:["bool"],discardProgress:["controlId"],setNextStep:["controlId"],setCurrentStep:` &&
-             `["controlId"],goToStep:["controlId","bool"],openBy:["anchor"],toggleBy:["anchor"],setActivePage:["controlId"],expandToLevel:["int"],collapseAll:[],expandSelected:[],collapseSelected:[],setHiddenInPopi` &&
-             `n:["object"],setSticky:["object"],setSelectedSection:["controlIdOrNull"],setSelectedItem:["controlIdOrNull"],setP13nData:["object"],setBadgeMinValue:["int"],setBadgeMaxValue:["int"],css:["string","str` &&
-             `ing"],enablePostButton:["bool"],addStyleClass:["string"],removeStyleClass:["string"],toggleStyleClass:["string"],setAsyncURLHandler:["string"]};Object.setPrototypeOf(CONTROL_METHODS,null);const URL_PO` &&
-             `LICIES={ALLOW_ALL:()=>true,RELATIVE_ONLY:url=>!isAbsoluteUrl(url),DENY_ALL:()=>false};const CSS_PROPERTIES=["width","min-width","max-width","height","min-height","max-height","color","background-color` &&
-             `","font-size","opacity"];const URL_PROBE_BASE=new URL("https://z2ui5.invalid/");function isAbsoluteUrl(url){try{return new URL(String(url??""),URL_PROBE_BASE).origin!==URL_PROBE_BASE.origin}catch{retu` &&
-             `rn true}}const CONTROL_METHOD_DENY_EXACT=["destroy","exit","fireEvent","clone","applySettings","setAggregation","addAggregation","insertAggregation","removeAggregation","removeAllAggregation","destroy` &&
-             `Aggregation","setAssociation","addAssociation","removeAssociation","removeAllAssociation"];const CONTROL_METHOD_DENY_PREFIXES=["_","bind","unbind","attach","detach","addDependent","placeAt","rerender"` &&
-             `,"invalidate","setModel","setBinding","setParent"];const CONTROL_METHOD_DENY=new RegExp("^("+CONTROL_METHOD_DENY_PREFIXES.join("|")+")");const CONTROL_METHOD_DENY_SET=new Set(CONTROL_METHOD_DENY_EXACT` &&
-             `);function isSafeControlMethod(method){return typeof method==="string"&&method.length>0&&!CONTROL_METHOD_DENY_SET.has(method)&&!CONTROL_METHOD_DENY.test(method)}const GLOBAL_TARGETS={MESSAGE_TOAST:{ge` &&
-             `t:()=>MessageToast,methods:{show:["string"]},display:(oController,method,aArgs,mOptions)=>showToast(aArgs[0],mOptions,oController)},MESSAGE_BOX:{get:()=>MessageBox,methods:{show:["string"],alert:["str` &&
-             `ing"],confirm:["string"],information:["string"],warning:["string"],error:["string"],success:["string"]},display:(oController,method,aArgs,mOptions)=>showBox(method,aArgs[0],mOptions,oController)},VIEW` &&
-             `_SLOTS:{get:()=>ViewSlots,methods:{destroy:["string"]},display:(oController,method,aArgs)=>ViewSlots.destroy(oController?.ctx,aArgs[0])},BUSY_INDICATOR:{get:()=>BusyIndicator,methods:{show:["int"],hid` &&
-             `e:[]},display:(oController,method,aArgs)=>{if(method==="hide"){Lib.hideBusy(oController?.ctx);return}const delay=aArgs.length?Number(aArgs[0]):undefined;Lib.showBusy(oController?.ctx,Number.isFinite(d` &&
-             `elay)?delay:undefined)}},ICON_POOL:{get:()=>sap.ui.require("sap/ui/core/IconPool"),methods:{registerFont:["string","string"]},display:(oController,method,aArgs,mOptions,oIconPool)=>registerIconFont(oI` &&
-             `conPool,aArgs[0],aArgs[1])},THEMING:{get:()=>Env.getThemingModule(),methods:{setTheme:["string"]}},POPUP:{get:()=>CorePopup,methods:{setWithinArea:["within"]}},INVISIBLE_MESSAGE:{get:()=>{const IM=sap` &&
-             `.ui.require("sap/ui/core/InvisibleMessage");return IM?IM.getInstance():undefined},methods:{announce:["string","string"]}},FORMATTING:{get:()=>sap.ui.require("sap/base/i18n/Formatting"),methods:{setCus` &&
-             `tomCurrencies:["object"],addCustomCurrencies:["object"]}}};Object.setPrototypeOf(GLOBAL_TARGETS,null);const AGG_ITEM=/^([^/]+)\/([A-Za-z_][\w]*)\/(\d+)$/;function resolveControl(raw,view,ctx){const by` &&
-             `Id=id=>view&&ViewSlots.byId(ctx,view.toUpperCase(),id)||ViewSlots.resolveById(ctx,id);const m=AGG_ITEM.exec(String(raw??""));if(!m)return byId(raw);const owner=byId(m[1]);if(!owner||typeof owner.getAg` &&
-             `gregation!=="function"){Lib.logError(``aggregation item '${raw}': no control '${m[1]}'``);return null}const items=owner.getAggregation(m[2]);if(!Array.isArray(items)){Lib.logError(``aggregation item '` &&
-             `${raw}': '${m[2]}' is no multiple aggregation of ${m[1]}``);return null}const item=items[Number(m[3])];if(!item){Lib.logError(``aggregation item '${raw}': ${m[2]} has ${items.length} item(s)``);return` &&
-             ` null}return item}function resolveControlOrNull(raw,view,ctx){if(raw===""||raw===undefined||raw===null)return null;return resolveControl(raw,view,ctx)||null}function castArg(kind,raw,view,ctx){switch(` &&
-             `kind){case"int":return Number(raw);case"bool":return raw==="true"||raw==="X"||raw===true;case"controlId":return resolveControl(raw,view,ctx);case"pageId":{const page=resolveControl(raw,view,ctx);if(pa` &&
-             `ge&&typeof page.getId==="function")return page.getId();Lib.logError(``CONTROL_CALL: no control '${raw}' for the page argument``);return raw}case"controlIdOrNull":return resolveControlOrNull(raw,view,c` &&
-             `tx);case"anchor":return resolveControl(raw,view,ctx);case"within":return resolveControlOrNull(raw,view,ctx);case"object":if(raw&&typeof raw==="object")return raw;try{return JSON.parse(raw)}catch{Lib.l` &&
-             `ogError(``CONTROL_CALL: malformed object argument '${raw}'``);return{}}default:return raw}}function castArgAuto(raw){if(raw==="X"||raw==="true")return true;if(raw===""||raw===" "||raw==="false")return` &&
-             ` false;return raw}function setsStringProperty(control,method){if(!control||typeof method!=="string"||!/^set[A-Z]/.test(method))return false;const prop=control.getMetadata?.()?.getAllProperties?.()[met` &&
-             `hod.charAt(3).toLowerCase()+method.slice(4)];if(!prop)return false;const primitive=prop.getType?.()?.getPrimitiveType?.()?.getName?.();return primitive?primitive==="string":prop.type==="string"}const ` &&
-             `NULLABLE_KINDS=["controlIdOrNull"];function castArgs(kinds,rawArgs,view,target,ctx){if(kinds===null){const keepString=setsStringProperty(target?.control,target?.method);return rawArgs.map((raw,i)=>i==` &&
-             `=0&&keepString?raw:castArgAuto(raw))}let count=rawArgs.length;while(count<kinds.length&&NULLABLE_KINDS.includes(kinds[count]))count++;return kinds.slice(0,count).map((kind,i)=>castArg(kind,rawArgs[i],` &&
-             `view,ctx))}const registeredIconFonts=new Set;function registerIconFont(IconPool,fontFamily,fontURI){if(!fontFamily||!fontURI){Lib.logError("ICON_POOL: registerFont needs a fontFamily AND a fontURI");r` &&
-             `eturn}if(registeredIconFonts.has(fontFamily))return;const uri=/^(?:[a-z]+:)?\/\//i.test(fontURI)?fontURI:sap.ui.require.toUrl(fontURI);IconPool.registerFont({fontFamily,fontURI:uri});registeredIconFon` &&
-             `ts.add(fontFamily)}function selectedIndicesOf(control){if(typeof control.getSelectedIndices==="function"){return control.getSelectedIndices()}if(typeof control.getSelectedItems==="function"&&typeof co` &&
-             `ntrol.indexOfItem==="function"){return control.getSelectedItems().map(item=>control.indexOfItem(item)).filter(i=>i>=0)}return null}function whenAnchorRendered(anchor,oController,fn){const guarded=()=>` &&
-             `{if(!Lib.isControllerAlive(oController))return;fn()};if(anchor&&typeof anchor.getDomRef==="function"){Lib.whenRendered(anchor,oController,guarded,"open")}else{guarded()}}function pseudoToggleBy({contr` &&
-             `ol,id,view,kinds,args,oController}){if(!control||typeof control.openBy!=="function"){Lib.logError(``CONTROL_BY_ID: 'toggleBy' not callable on control '${id}'``);return}const anchor=castArgs(kinds,args` &&
-             `.slice(4),view,undefined,oController?.ctx)[0];whenAnchorRendered(anchor,oController,()=>{if(control.isOpen?.())control.close();else control.openBy(anchor)})}function pseudoOpenBy({control,id,view,kind` &&
-             `s,args,oController}){if(!control||typeof control.openBy!=="function"&&typeof control.open!=="function"){Lib.logError(``CONTROL_BY_ID: 'openBy' not callable on control '${id}'``);return}const anchor=ca` &&
-             `stArgs(kinds,args.slice(4),view,undefined,oController?.ctx)[0];whenAnchorRendered(anchor,oController,()=>{if(typeof control.openBy==="function")control.openBy(anchor);else control.open(false,anchor,"b` &&
-             `egin top","begin bottom",anchor)})}function pseudoCss({control,id,args}){const prop=String(args[4]??"").toLowerCase();if(!CSS_PROPERTIES.includes(prop)){Lib.logError(``CONTROL_BY_ID: css property '${a` &&
-             `rgs[4]}' not allowed (allowed: ${CSS_PROPERTIES.join(", ")})``);return}const el=control?.getDomRef?.();if(!el){Lib.logError(``CONTROL_BY_ID: 'css' - control '${id}' has no DOM ref``);return}el.style.s` &&
-             `etProperty(prop,String(args[5]??""))}function pseudoExpandCollapse({control,id,method}){const op=method==="expandSelected"?"expand":"collapse";if(!control||typeof control[op]!=="function"){Lib.logErro` &&
-             `r(``CONTROL_BY_ID: '${method}' not callable on control '${id}'``);return}const indices=selectedIndicesOf(control);if(indices===null){Lib.logError(``CONTROL_BY_ID: '${method}' - control '${id}' exposes` &&
-             ` no selection``);return}if(indices.length)control[op](indices)}function pseudoSetAsyncURLHandler({control,id,args}){const policy=String(args[4]??"").toUpperCase();const isAllowed=URL_POLICIES[policy];` &&
-             `if(!isAllowed){Lib.logError(``CONTROL_BY_ID: unknown URL policy '${args[4]}' (allowed: ${Object.keys(URL_POLICIES).join(", ")})``);return}if(!control||typeof control.setAsyncURLHandler!=="function"){L`.
+             `length-1];if(toastEl)toastEl.classList.add(...classes);return Boolean(toastEl)};if(!apply())requestAnimationFrame(apply)}function answerEvent(oController,sEvent){const app=oController?.ctx?.state.oRes` &&
+             `ponse?.APP;return app?[sEvent,{app}]:[sEvent]}function showToast(sText,mOptions,oController){const o={...mOptions||{}};const sClass=o.class;delete o.class;if(o.onClose){const sEvent=o.onClose;const aE` &&
+             `vent=answerEvent(oController,sEvent);o.onClose=()=>Lib.dispatchWhenIdle(oController,[aEvent])}if(Object.keys(o).length)MessageToast.show(sText,o);else MessageToast.show(sText);if(sClass)applyToastClas` &&
+             `s(sClass)}let iBoxNo=0;function expandBoxDetails(sDialogId,sDetails){const oDialog=Env.getElementById(sDialogId);const oLayout=oDialog?.getContent?.()[0];if(!oLayout?.getItems)return;for(const oItem o` &&
+             `f oLayout.getItems()){if(!oItem?.isA)continue;if(oItem.isA("sap.m.FormattedText")){if(!oItem.getHtmlText())oItem.setHtmlText(sDetails);oDialog.addAriaLabelledBy?.(oItem);oItem.setVisible(true)}else if` &&
+             `(oItem.isA("sap.m.Link"))oItem.setVisible(false)}}const escapeSetting=v=>typeof v==="string"?v.replace(/[\\{}]/g,c=>``\\${c}``):v;function showBox(sType,sText,mOptions,oController){const o={...mOption` &&
+             `s||{}};if(o.title!==undefined)o.title=escapeSetting(o.title);const actionOf=new Map;if(Array.isArray(o.actions)){o.actions=o.actions.map(a=>{const escaped=escapeSetting(a);if(escaped!==a)actionOf.set(` &&
+             `escaped,a);return escaped});for(const key of["emphasizedAction","initialFocus"]){if(typeof o[key]==="string")o[key]=escapeSetting(o[key])}}if(o.onClose){const aEvent=answerEvent(oController,o.onClose)` &&
+             `;o.onClose=sAction=>Lib.dispatchWhenIdle(oController,[aEvent,actionOf.get(sAction)??sAction])}if(o.details){o.details=Lib.sanitizeMessageDetails(o.details);if(!o.id)o.id=``z2ui5MessageBox${++iBoxNo}``` &&
+             `}if(o.dependentOn){const oDependentOn=ViewSlots.resolveById(oController?.ctx,o.dependentOn);if(oDependentOn)o.dependentOn=oDependentOn;else delete o.dependentOn}let showFn=MessageBox[sType];if(typeof ` &&
+             `showFn!=="function"){Lib.logError(``ControlCall: unknown message box type '${sType}', shown via show()``);showFn=MessageBox.show}if(Object.keys(o).length)showFn(sText,o);else showFn(sText);if(o.detail` &&
+             `s)expandBoxDetails(o.id,o.details)}const CONTROL_METHODS={to:["pageId","string"],back:[],backToPage:["pageId"],toDetail:["controlId"],toMaster:["controlId"],backDetail:[],backMaster:[],setMode:["strin` &&
+             `g"],navigateBack:[],focus:[],scrollToIndex:["int"],scrollTo:["int","int"],open:["string"],close:[],setExpanded:["bool"],discardProgress:["controlId"],setNextStep:["controlId"],setCurrentStep:["control` &&
+             `Id"],goToStep:["controlId","bool"],openBy:["anchor"],toggleBy:["anchor"],setActivePage:["controlId"],expandToLevel:["int"],collapseAll:[],expandSelected:[],collapseSelected:[],setHiddenInPopin:["objec` &&
+             `t"],setSticky:["object"],setSelectedSection:["controlIdOrNull"],setSelectedItem:["controlIdOrNull"],setP13nData:["object"],setBadgeMinValue:["int"],setBadgeMaxValue:["int"],css:["string","string"],ena` &&
+             `blePostButton:["bool"],addStyleClass:["string"],removeStyleClass:["string"],toggleStyleClass:["string"],setAsyncURLHandler:["string"]};Object.setPrototypeOf(CONTROL_METHODS,null);const URL_POLICIES={A` &&
+             `LLOW_ALL:()=>true,RELATIVE_ONLY:url=>!isAbsoluteUrl(url),DENY_ALL:()=>false};const CSS_PROPERTIES=["width","min-width","max-width","height","min-height","max-height","color","background-color","font-s` &&
+             `ize","opacity"];const URL_PROBE_BASE=new URL("https://z2ui5.invalid/");function isAbsoluteUrl(url){try{return new URL(String(url??""),URL_PROBE_BASE).origin!==URL_PROBE_BASE.origin}catch{return true}}` &&
+             `const CONTROL_METHOD_DENY_EXACT=["destroy","exit","fireEvent","clone","applySettings","setAggregation","addAggregation","insertAggregation","removeAggregation","removeAllAggregation","destroyAggregati` &&
+             `on","setAssociation","addAssociation","removeAssociation","removeAllAssociation"];const CONTROL_METHOD_DENY_PREFIXES=["_","bind","unbind","attach","detach","addDependent","placeAt","rerender","invalid` &&
+             `ate","setModel","setBinding","setParent"];const CONTROL_METHOD_DENY=new RegExp("^("+CONTROL_METHOD_DENY_PREFIXES.join("|")+")");const CONTROL_METHOD_DENY_SET=new Set(CONTROL_METHOD_DENY_EXACT);functio` &&
+             `n isSafeControlMethod(method){return typeof method==="string"&&method.length>0&&!CONTROL_METHOD_DENY_SET.has(method)&&!CONTROL_METHOD_DENY.test(method)}const GLOBAL_TARGETS={MESSAGE_TOAST:{get:()=>Mes` &&
+             `sageToast,methods:{show:["string"]},display:(oController,method,aArgs,mOptions)=>showToast(aArgs[0],mOptions,oController)},MESSAGE_BOX:{get:()=>MessageBox,methods:{show:["string"],alert:["string"],con` &&
+             `firm:["string"],information:["string"],warning:["string"],error:["string"],success:["string"]},display:(oController,method,aArgs,mOptions)=>showBox(method,aArgs[0],mOptions,oController)},VIEW_SLOTS:{g` &&
+             `et:()=>ViewSlots,methods:{destroy:["string"]},display:(oController,method,aArgs)=>ViewSlots.destroy(oController?.ctx,aArgs[0])},BUSY_INDICATOR:{get:()=>BusyIndicator,methods:{show:["int"],hide:[]},dis` &&
+             `play:(oController,method,aArgs)=>{if(method==="hide"){Lib.hideBusy(oController?.ctx);return}const delay=aArgs.length?Number(aArgs[0]):undefined;Lib.showBusy(oController?.ctx,Number.isFinite(delay)?del` &&
+             `ay:undefined)}},ICON_POOL:{get:()=>sap.ui.require("sap/ui/core/IconPool"),methods:{registerFont:["string","string"]},display:(oController,method,aArgs,mOptions,oIconPool)=>registerIconFont(oIconPool,a` &&
+             `Args[0],aArgs[1])},THEMING:{get:()=>Env.getThemingModule(),methods:{setTheme:["string"]}},POPUP:{get:()=>CorePopup,methods:{setWithinArea:["within"]}},INVISIBLE_MESSAGE:{get:()=>true,methods:{announce` &&
+             `:["string","string"]},display:(oController,method,aArgs)=>announceInvisible(oController,method,aArgs)},FORMATTING:{get:()=>sap.ui.require("sap/base/i18n/Formatting"),methods:{setCustomCurrencies:["obj` &&
+             `ect"],addCustomCurrencies:["object"]}}};Object.setPrototypeOf(GLOBAL_TARGETS,null);const AGG_ITEM=/^([^/]+)\/([A-Za-z_][\w]*)\/(\d+)$/;function resolveControl(raw,view,ctx){const byId=id=>view&&ViewSl` &&
+             `ots.byId(ctx,view.toUpperCase(),id)||ViewSlots.resolveById(ctx,id);const m=AGG_ITEM.exec(String(raw??""));if(!m)return byId(raw);const owner=byId(m[1]);if(!owner||typeof owner.getAggregation!=="functi` &&
+             `on"){Lib.logError(``aggregation item '${raw}': no control '${m[1]}'``);return null}const items=owner.getAggregation(m[2]);if(!Array.isArray(items)){Lib.logError(``aggregation item '${raw}': '${m[2]}' ` &&
+             `is no multiple aggregation of ${m[1]}``);return null}const item=items[Number(m[3])];if(!item){Lib.logError(``aggregation item '${raw}': ${m[2]} has ${items.length} item(s)``);return null}return item}f` &&
+             `unction resolveControlOrNull(raw,view,ctx){if(raw===""||raw===undefined||raw===null)return null;return resolveControl(raw,view,ctx)||null}function castArg(kind,raw,view,ctx){switch(kind){case"int":ret` &&
+             `urn Number(raw);case"bool":return raw==="true"||raw==="X"||raw===true;case"controlId":return resolveControl(raw,view,ctx);case"pageId":{const page=resolveControl(raw,view,ctx);if(page&&typeof page.get` &&
+             `Id==="function")return page.getId();Lib.logError(``CONTROL_CALL: no control '${raw}' for the page argument``);return raw}case"controlIdOrNull":return resolveControlOrNull(raw,view,ctx);case"anchor":re` &&
+             `turn resolveControl(raw,view,ctx);case"within":return resolveControlOrNull(raw,view,ctx);case"object":if(raw&&typeof raw==="object")return raw;try{return JSON.parse(raw)}catch{Lib.logError(``CONTROL_C` &&
+             `ALL: malformed object argument '${raw}'``);return{}}default:return raw}}function castArgAuto(raw){if(raw==="X"||raw==="true")return true;if(raw===""||raw===" "||raw==="false")return false;return raw}f` &&
+             `unction setsStringProperty(control,method){if(!control||typeof method!=="string"||!/^set[A-Z]/.test(method))return false;const prop=control.getMetadata?.()?.getAllProperties?.()[method.charAt(3).toLow` &&
+             `erCase()+method.slice(4)];if(!prop)return false;const primitive=prop.getType?.()?.getPrimitiveType?.()?.getName?.();return primitive?primitive==="string":prop.type==="string"}const NULLABLE_KINDS=["co` &&
+             `ntrolIdOrNull","within"];function castArgs(kinds,rawArgs,view,target,ctx){if(kinds===null){const keepString=setsStringProperty(target?.control,target?.method);return rawArgs.map((raw,i)=>i===0&&keepSt` &&
+             `ring?raw:castArgAuto(raw))}let count=rawArgs.length;while(count<kinds.length&&NULLABLE_KINDS.includes(kinds[count]))count++;return kinds.slice(0,count).map((kind,i)=>castArg(kind,rawArgs[i],view,ctx))` &&
+             `}const registeredIconFonts=new Set;function registerIconFont(IconPool,fontFamily,fontURI){if(!fontFamily||!fontURI){Lib.logError("ICON_POOL: registerFont needs a fontFamily AND a fontURI");return}if(r` &&
+             `egisteredIconFonts.has(fontFamily))return;const uri=/^(?:[a-z]+:)?\/\//i.test(fontURI)?fontURI:sap.ui.require.toUrl(fontURI);IconPool.registerFont({fontFamily,fontURI:uri});registeredIconFonts.add(fon` &&
+             `tFamily)}function selectedIndicesOf(control){if(typeof control.getSelectedIndices==="function"){return control.getSelectedIndices()}if(typeof control.getSelectedItems==="function"&&typeof control.inde` &&
+             `xOfItem==="function"){return control.getSelectedItems().map(item=>control.indexOfItem(item)).filter(i=>i>=0)}return null}function whenAnchorRendered(anchor,oController,fn){const guarded=()=>{if(!Lib.i` &&
+             `sControllerAlive(oController))return;fn()};if(anchor&&typeof anchor.getDomRef==="function"){Lib.whenRendered(anchor,oController,guarded,"open")}else{guarded()}}function pseudoToggleBy({control,id,view`.
     result = result &&
-             `ib.logError(``CONTROL_BY_ID: 'setAsyncURLHandler' not callable on control '${id}'``);return}control.setAsyncURLHandler(config=>{config?.promise?.resolve({allowed:isAllowed(config.url),id:config.id})})` &&
-             `}function isRootPrototypeMethod(obj,method){let owner=obj;while(owner!==null&&owner!==undefined&&!Object.prototype.hasOwnProperty.call(owner,method)){owner=Object.getPrototypeOf(owner)}return!!owner&&` &&
-             `Object.getPrototypeOf(owner)===null}const PSEUDO_METHODS=Object.assign(Object.create(null),{toggleBy:pseudoToggleBy,openBy:pseudoOpenBy,css:pseudoCss,expandSelected:pseudoExpandCollapse,collapseSelect` &&
-             `ed:pseudoExpandCollapse,setAsyncURLHandler:pseudoSetAsyncURLHandler});function evControlCallById(oController,args){const[,id,view,method]=args;let kinds=CONTROL_METHODS[method];if(!kinds){if(!isSafeCo` &&
-             `ntrolMethod(method)){Lib.logError(``CONTROL_BY_ID: method '${method}' not allowed``);return}kinds=null}const ctx=oController?.ctx;if(method==="focus"&&!ScrollFocus.mayMoveFocus(ctx))return;const contr` &&
-             `ol=resolveControl(id,view,ctx);const pseudo=PSEUDO_METHODS[method];if(pseudo){pseudo({control,id,view,method,kinds,args,oController});return}if(!control){Lib.logError(``CONTROL_BY_ID: no control '${id` &&
-             `}'${view?`` in view '${view}'``:""} - '${method}' not called``);return}const inherited=method==="constructor"||isRootPrototypeMethod(control,method);if(inherited||typeof control[method]!=="function"){` &&
-             `Lib.logError(``CONTROL_BY_ID: '${method}' not callable on control '${id}'``);return}control[method](...castArgs(kinds,args.slice(4),view,{control,method},ctx))}function evControlCall(oController,args)` &&
-             `{const[,name,method]=args;const target=GLOBAL_TARGETS[name];const kinds=target&&Object.prototype.hasOwnProperty.call(target.methods,method)?target.methods[method]:undefined;if(!kinds){Lib.logError(``C` &&
-             `ONTROL_GLOBAL: '${name}.${method}' not allowed``);return}const obj=target.get();if(!obj){Lib.logError(``CONTROL_GLOBAL: '${name}.${method}' not available``);return}let raw=args.slice(3);let mOptions;i` &&
-             `f(target.display){const last=raw[raw.length-1];if(last&&typeof last==="object"){mOptions=last;raw=raw.slice(0,-1)}}if(kinds.length===1&&kinds[0]==="string"&&raw.length>1){raw=[formatTemplate(String(ra` &&
-             `w[0]),raw.slice(1))]}if(target.display){return target.display(oController,method,raw,mOptions||{},obj)}if(typeof obj[method]!=="function"){Lib.logError(``CONTROL_GLOBAL: '${name}.${method}' not availa` &&
-             `ble``);return}obj[method](...castArgs(kinds,raw,undefined,undefined,oController?.ctx))}function formatTemplate(tpl,values){return tpl.replace(/\{(\d+)(?:\?([^:}]*):([^}]*))?\}/g,(m,i,tText,fText)=>{co` &&
-             `nst n=Number(i);if(n>=values.length)return m;const v=String(values[n]);if(tText===undefined)return v;const truthy=v!==""&&!/^(false|0|undefined|null)$/i.test(v);return truthy?tText:fText})}const handl` &&
-             `ers={CONTROL_BY_ID:evControlCallById,CONTROL_GLOBAL:evControlCall};for(const name of Object.keys(GLOBAL_TARGETS)){handlers[name]=(oController,args)=>evControlCall(oController,["CONTROL_GLOBAL",...args` &&
-             `])}return{handlers,castArg}});` && |\n| &&
+             `,kinds,args,oController}){if(!control||typeof control.openBy!=="function"){Lib.logError(``CONTROL_BY_ID: 'toggleBy' not callable on control '${id}'``);return}const anchor=castArgs(kinds,args.slice(4),` &&
+             `view,undefined,oController?.ctx)[0];whenAnchorRendered(anchor,oController,()=>{if(control.isOpen?.())control.close();else control.openBy(anchor)})}function pseudoOpenBy({control,id,view,kinds,args,oCo` &&
+             `ntroller}){if(!control||typeof control.openBy!=="function"&&typeof control.open!=="function"){Lib.logError(``CONTROL_BY_ID: 'openBy' not callable on control '${id}'``);return}const anchor=castArgs(kin` &&
+             `ds,args.slice(4),view,undefined,oController?.ctx)[0];whenAnchorRendered(anchor,oController,()=>{if(typeof control.openBy==="function")control.openBy(anchor);else control.open(false,anchor,"begin top",` &&
+             `"begin bottom",anchor)})}function pseudoCss({control,id,args}){const prop=String(args[4]??"").toLowerCase();if(!CSS_PROPERTIES.includes(prop)){Lib.logError(``CONTROL_BY_ID: css property '${args[4]}' n` &&
+             `ot allowed (allowed: ${CSS_PROPERTIES.join(", ")})``);return}const el=control?.getDomRef?.();if(!el){Lib.logError(``CONTROL_BY_ID: 'css' - control '${id}' has no DOM ref``);return}el.style.setProperty` &&
+             `(prop,String(args[5]??""))}function pseudoExpandCollapse({control,id,method}){const op=method==="expandSelected"?"expand":"collapse";if(!control||typeof control[op]!=="function"){Lib.logError(``CONTRO` &&
+             `L_BY_ID: '${method}' not callable on control '${id}'``);return}const indices=selectedIndicesOf(control);if(indices===null){Lib.logError(``CONTROL_BY_ID: '${method}' - control '${id}' exposes no select` &&
+             `ion``);return}if(indices.length)control[op](indices)}function pseudoSetAsyncURLHandler({control,id,args}){const policy=String(args[4]??"").toUpperCase();const isAllowed=URL_POLICIES[policy];if(!isAllo` &&
+             `wed){Lib.logError(``CONTROL_BY_ID: unknown URL policy '${args[4]}' (allowed: ${Object.keys(URL_POLICIES).join(", ")})``);return}if(!control||typeof control.setAsyncURLHandler!=="function"){Lib.logErro` &&
+             `r(``CONTROL_BY_ID: 'setAsyncURLHandler' not callable on control '${id}'``);return}control.setAsyncURLHandler(config=>{config?.promise?.resolve({allowed:isAllowed(config.url),id:config.id})})}function ` &&
+             `isRootPrototypeMethod(obj,method){let owner=obj;while(owner!==null&&owner!==undefined&&!Object.prototype.hasOwnProperty.call(owner,method)){owner=Object.getPrototypeOf(owner)}return!!owner&&Object.get` &&
+             `PrototypeOf(owner)===null}const PSEUDO_METHODS=Object.assign(Object.create(null),{toggleBy:pseudoToggleBy,openBy:pseudoOpenBy,css:pseudoCss,expandSelected:pseudoExpandCollapse,collapseSelected:pseudoE` &&
+             `xpandCollapse,setAsyncURLHandler:pseudoSetAsyncURLHandler});function evControlCallById(oController,args){const[,id,view,method]=args;let kinds=CONTROL_METHODS[method];if(!kinds){if(!isSafeControlMetho` &&
+             `d(method)){Lib.logError(``CONTROL_BY_ID: method '${method}' not allowed``);return}kinds=null}const ctx=oController?.ctx;if(method==="focus"&&!ScrollFocus.mayMoveFocus(ctx))return;const control=resolve` &&
+             `Control(id,view,ctx);const pseudo=PSEUDO_METHODS[method];if(pseudo){pseudo({control,id,view,method,kinds,args,oController});return}if(!control){Lib.logError(``CONTROL_BY_ID: no control '${id}'${view?` &&
+             ``` in view '${view}'``:""} - '${method}' not called``);return}const inherited=method==="constructor"||isRootPrototypeMethod(control,method);if(inherited||typeof control[method]!=="function"){Lib.logEr` &&
+             `ror(``CONTROL_BY_ID: '${method}' not callable on control '${id}'``);return}control[method](...castArgs(kinds,args.slice(4),view,{control,method},ctx))}function announceInvisible(oController,method,aAr` &&
+             `gs){const name="INVISIBLE_MESSAGE";const kinds=GLOBAL_TARGETS[name].methods[method];const announced=new Promise(resolve=>{sap.ui.require(["sap/ui/core/InvisibleMessage"],IM=>{try{const obj=IM?.getInst` &&
+             `ance?.();if(typeof obj?.[method]!=="function"){Lib.logError(``CONTROL_GLOBAL: '${name}.${method}' not available``)}else{obj[method](...castArgs(kinds,aArgs,undefined,undefined,oController?.ctx))}}catc` &&
+             `h(e){Lib.logError(``CONTROL_GLOBAL: '${name}.${method}' failed``,e)}resolve()},e=>{Lib.logError(``CONTROL_GLOBAL: '${name}.${method}' not available``,e);resolve()})});return announced}function evContr` &&
+             `olCall(oController,args){const[,name,method]=args;const target=GLOBAL_TARGETS[name];const kinds=target&&Object.prototype.hasOwnProperty.call(target.methods,method)?target.methods[method]:undefined;if(` &&
+             `!kinds){Lib.logError(``CONTROL_GLOBAL: '${name}.${method}' not allowed``);return}const obj=target.get();if(!obj){Lib.logError(``CONTROL_GLOBAL: '${name}.${method}' not available``);return}let raw=args` &&
+             `.slice(3);let mOptions;if(target.display){const last=raw[raw.length-1];if(last&&typeof last==="object"){mOptions=last;raw=raw.slice(0,-1)}}if(kinds.length===1&&kinds[0]==="string"&&raw.length>1){raw=[` &&
+             `formatTemplate(String(raw[0]),raw.slice(1))]}if(target.display){return target.display(oController,method,raw,mOptions||{},obj)}if(typeof obj[method]!=="function"){Lib.logError(``CONTROL_GLOBAL: '${nam` &&
+             `e}.${method}' not available``);return}obj[method](...castArgs(kinds,raw,undefined,undefined,oController?.ctx))}function formatTemplate(tpl,values){return tpl.replace(/\{(\d+)(?:\?([^:}]*):([^}]*))?\}/` &&
+             `g,(m,i,tText,fText)=>{const n=Number(i);if(n>=values.length)return m;const v=String(values[n]);if(tText===undefined)return v;const truthy=v!==""&&!/^(false|0|undefined|null)$/i.test(v);return truthy?t` &&
+             `Text:fText})}const handlers={CONTROL_BY_ID:evControlCallById,CONTROL_GLOBAL:evControlCall};for(const name of Object.keys(GLOBAL_TARGETS)){handlers[name]=(oController,args)=>evControlCall(oController,[` &&
+             `"CONTROL_GLOBAL",...args])}return{handlers,castArg}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/core/actions/Launchpad.js": function(){sap.ui.define(["sap/m/library","z2ui5/core/Lib","z2ui5/core/ViewSlots"],(mobileLibrary,Lib,ViewSlots)=>{"use strict";const _URLHelper=mobileLibrary.` &&
@@ -745,17 +758,17 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `.location.href.split("#")[0];const url=``${base}${hash}``;if(!Lib.isValidRedirectURL(url)){Lib.logError(``CrossAppNav EXT: unsafe redirect URL '${url}'``);return}_URLHelper.redirect(url,true)}else{nav` &&
              `.toExternal({target:{shellHash:hash}})}})}function decodePart(sPart){try{return decodeURIComponent(sPart)}catch{return sPart}}function splitIntent(sIntent){const m=/^#?([^-?&#]+)-([^?&#~]+)(?:\?(.*))?` &&
              `$/.exec(sIntent||"");if(!m)return{};const params={};for(const pair of(m[3]||"").split("&")){if(!pair)continue;const i=pair.indexOf("=");const key=decodePart(i<0?pair:pair.slice(0,i));if(key.startsWith` &&
-             `("sap-"))continue;params[key]=i<0?"":decodePart(pair.slice(i+1))}return{semanticObject:m[1],action:m[2],params}}function evCrossAppNavGetLinks(oController,args){withCrossAppNavigator(oController,nav=>` &&
-             `{const target=navTarget(oController,args[1]);if(target===null)return;const params=boundArg(oController,args[2],"params");if(params===null)return;const sEvent=Lib.toText(args[3]);if(!target?.semanticOb` &&
-             `ject||!sEvent){Lib.logError("CROSS_APP_NAV_GET_LINKS: needs a target with a semanticObject and a callback event");return}const query={semanticObject:target.semanticObject};if(target.action)query.actio` &&
-             `n=target.action;if(params)query.params=params;Promise.resolve(nav.getLinks(query)).then(links=>{const result=(links||[]).map(l=>({intent:l.intent,text:l.text||"",subTitle:l.subTitle||"",...splitIntent` &&
-             `(l.intent)}));Lib.dispatchWhenIdle(oController,[[sEvent],JSON.stringify(result)])}).catch(e=>Lib.logError("CROSS_APP_NAV_GET_LINKS: getLinks failed",e))})}function evSetTitleLaunchpad(oController,args` &&
-             `){Lib.setShellTitle(oController?.ctx,Lib.toText(args[1]),"SET_TITLE_LAUNCHPAD")}function evSetAppFullWidth(oController,args){const launchpad=oController?.ctx?.state.oLaunchpad;if(!launchpad)return;con` &&
-             `st raw=args[1];const fullWidth=raw===true||raw==="X"||raw==="true";const guarded=call=>{try{call()}catch(e){Lib.logError("SET_APP_FULL_WIDTH: setApplicationFullWidth failed",e)}};const shell=launchpad` &&
-             `.ShellUIService;if(shell?.setApplicationFullWidth){guarded(()=>shell.setApplicationFullWidth(fullWidth));return}const viaAppConfiguration=ac=>guarded(()=>ac.setApplicationFullWidth(fullWidth));if(laun` &&
-             `chpad.AppConfiguration){viaAppConfiguration(launchpad.AppConfiguration);return}sap.ui.require(["sap/ushell/services/AppConfiguration"],viaAppConfiguration,e=>Lib.logError("SET_APP_FULL_WIDTH: AppConfi` &&
-             `guration not loaded",e))}const handlers={CROSS_APP_NAV_TO_PREV_APP:evCrossAppNavToPrevApp,CROSS_APP_NAV_TO_EXT:evCrossAppNavToExt,CROSS_APP_NAV_GET_LINKS:evCrossAppNavGetLinks,SET_TITLE_LAUNCHPAD:evSe` &&
-             `tTitleLaunchpad,SET_APP_FULL_WIDTH:evSetAppFullWidth};return{handlers}});` && |\n| &&
+             `("sap-"))continue;params[key]=i<0?"":decodePart(pair.slice(i+1))}return{semanticObject:m[1],action:m[2],params}}function evCrossAppNavGetLinks(oController,args){const app=oController?.ctx?.state.oResp` &&
+             `onse?.APP;withCrossAppNavigator(oController,nav=>{const target=navTarget(oController,args[1]);if(target===null)return;const params=boundArg(oController,args[2],"params");if(params===null)return;const ` &&
+             `sEvent=Lib.toText(args[3]);if(!target?.semanticObject||!sEvent){Lib.logError("CROSS_APP_NAV_GET_LINKS: needs a target with a semanticObject and a callback event");return}const query={semanticObject:ta` &&
+             `rget.semanticObject};if(target.action)query.action=target.action;if(params)query.params=params;Promise.resolve(nav.getLinks(query)).then(links=>{const result=(links||[]).map(l=>({intent:l.intent,text:` &&
+             `l.text||"",subTitle:l.subTitle||"",...splitIntent(l.intent)}));Lib.dispatchWhenIdle(oController,[app?[sEvent,{app}]:[sEvent],JSON.stringify(result)])}).catch(e=>Lib.logError("CROSS_APP_NAV_GET_LINKS: ` &&
+             `getLinks failed",e))})}function evSetTitleLaunchpad(oController,args){Lib.setShellTitle(oController?.ctx,Lib.toText(args[1]),"SET_TITLE_LAUNCHPAD")}function evSetAppFullWidth(oController,args){const l` &&
+             `aunchpad=oController?.ctx?.state.oLaunchpad;if(!launchpad)return;const raw=args[1];const fullWidth=raw===true||raw==="X"||raw==="true";const guarded=call=>{try{call()}catch(e){Lib.logError("SET_APP_FU` &&
+             `LL_WIDTH: setApplicationFullWidth failed",e)}};const shell=launchpad.ShellUIService;if(shell?.setApplicationFullWidth){guarded(()=>shell.setApplicationFullWidth(fullWidth));return}const viaAppConfigur` &&
+             `ation=ac=>guarded(()=>ac.setApplicationFullWidth(fullWidth));if(launchpad.AppConfiguration){viaAppConfiguration(launchpad.AppConfiguration);return}sap.ui.require(["sap/ushell/services/AppConfiguration` &&
+             `"],viaAppConfiguration,e=>Lib.logError("SET_APP_FULL_WIDTH: AppConfiguration not loaded",e))}const handlers={CROSS_APP_NAV_TO_PREV_APP:evCrossAppNavToPrevApp,CROSS_APP_NAV_TO_EXT:evCrossAppNavToExt,CR` &&
+             `OSS_APP_NAV_GET_LINKS:evCrossAppNavGetLinks,SET_TITLE_LAUNCHPAD:evSetTitleLaunchpad,SET_APP_FULL_WIDTH:evSetAppFullWidth};return{handlers}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/core/actions/Shortcuts.js": function(){sap.ui.define(["z2ui5/core/Lib","z2ui5/core/ViewSlots","z2ui5/core/ScrollFocus"],(Lib,ViewSlots,ScrollFocus)=>{"use strict";const SHORTCUT_MODIFIERS` &&
@@ -767,26 +780,27 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `mods.push("shift");if(oEvent.altKey)mods.push("alt");if(oEvent.metaKey)mods.push("meta");return[...mods,key].join("+")}function shortcutCandidates(oEvent){const exact=shortcutFromEvent(oEvent);const k` &&
              `ey=String(oEvent.key??"");if(exact===""||!oEvent.shiftKey||key.length!==1||key===" "||key.toLowerCase()!==key.toUpperCase()){return[exact]}return[exact,shortcutFromEvent({key:oEvent.key,ctrlKey:oEvent` &&
              `.ctrlKey,shiftKey:false,altKey:oEvent.altKey,metaKey:oEvent.metaKey})]}const SHORTCUT_SLOTS=["POPOVER","POPUP","NEST2","NEST","MAIN"];const SHORTCUT_GLOBAL="";function scopeControlOpen(ctx,id){const c` &&
-             `=ViewSlots.resolveById(ctx,id);if(!c)return false;if(typeof c.isOpen==="function")return!!c.isOpen();return typeof c.getVisible==="function"?c.getVisible()!==false:true}function shortcutEntry(ctx,comb` &&
-             `o){const shortcuts=ctx.state.shortcuts;if(!Object.prototype.hasOwnProperty.call(shortcuts,combo)){return undefined}const scopes=shortcuts[combo];for(const key of Object.keys(scopes)){if(key===SHORTCUT` &&
-             `_GLOBAL||SHORTCUT_SLOTS.includes(key))continue;if(scopeControlOpen(ctx,key))return scopes[key]}for(const key of SHORTCUT_SLOTS){if(scopes[key]&&ViewSlots.getView(ctx,key)){const own=ViewSlots.getContr` &&
-             `oller(ctx,key);return own?{...scopes[key],controller:own}:scopes[key]}}return scopes[SHORTCUT_GLOBAL]}function commitFocusedValue(){if(typeof document==="undefined")return;const active=document.active` &&
-             `Element;if(!active||active===document.body)return;try{const control=ScrollFocus.closestUi5Element(active);if(control?.isA?.("sap.m.InputBase")&&typeof control.onChange==="function"){control.onChange()` &&
-             `}}catch(e){Lib.logError("KEYBOARD_SHORTCUT: committing the focused field failed",e)}}function ownsKeystroke(ctx,target){if(ctx.state.ownsPage!==false)return true;if(!target||target===document.body||ta` &&
-             `rget===document.documentElement){return Boolean(ctx.focus?.userInside)}return ScrollFocus.isInComponent(ctx,target)}function installShortcutListener(ctx){if(ctx.shortcuts.listener||typeof document==="` &&
-             `undefined")return;const listener=oEvent=>{try{if(!ownsKeystroke(ctx,oEvent.target))return;let entry;for(const combo of shortcutCandidates(oEvent)){entry=shortcutEntry(ctx,combo);if(entry)break}if(!ent` &&
-             `ry)return;if(!Lib.isControllerAlive(entry.controller))return;oEvent.preventDefault();const wasBusy=ctx.state.isBusy;commitFocusedValue();if(!wasBusy&&ctx.state.isBusy){const controller=entry.controlle` &&
-             `r;Lib.afterRoundtrip(controller,()=>setTimeout(()=>{if(Lib.isControllerAlive(controller)){controller.eB([entry.event])}},0));return}entry.controller.eB([entry.event])}catch(e){Lib.logError("KEYBOARD_S` &&
-             `HORTCUT: dispatch failed",e)}};ctx.shortcuts.listener=listener;document.addEventListener("keydown",listener)}function reset(ctx){const listener=ctx?.shortcuts?.listener;if(!listener||typeof document==` &&
-             `="undefined")return;document.removeEventListener("keydown",listener);ctx.shortcuts.listener=null}function evKeyboardShortcut(oController,args){const ctx=oController?.ctx;if(!ctx){Lib.logError("KEYBOAR` &&
-             `D_SHORTCUT: no context to register in");return}const combo=normalizeShortcut(args[1]);if(!combo){Lib.logError(``KEYBOARD_SHORTCUT: '${args[1]}' names no key to bind (modifiers only?)``);return}const r` &&
-             `aw=String(args[3]??"");const upper=raw.toUpperCase();const scope=SHORTCUT_SLOTS.includes(upper)?upper:raw;const shortcuts=ctx.state.shortcuts;if(combo in Object.prototype){Lib.logError(``KEYBOARD_SHOR` &&
-             `TCUT: '${args[1]}' is not a key combination``);return}const scopes=shortcuts[combo]??(shortcuts[combo]=Object.create(null));if(!args[2]){delete scopes[scope];if(Object.keys(scopes).length===0)delete s` &&
-             `hortcuts[combo];return}scopes[scope]={event:args[2],controller:oController};installShortcutListener(ctx)}const handlers={KEYBOARD_SHORTCUT:evKeyboardShortcut};return{handlers,reset,normalizeShortcut,s` &&
-             `hortcutFromEvent,shortcutCandidates}});` && |\n| &&
-             `` && |\n| &&
-             `},` && |\n|.
+             `=ViewSlots.resolveById(ctx,id);if(!c)return false;if(typeof c.isOpen==="function")return!!c.isOpen();return typeof c.getVisible==="function"?c.getVisible()!==false:true}function slotOpen(ctx,key){cons` &&
+             `t view=ViewSlots.getView(ctx,key);if(!view)return false;return typeof view.isOpen==="function"?!!view.isOpen():true}function shortcutEntry(ctx,combo){const shortcuts=ctx.state.shortcuts;if(!Object.pro` &&
+             `totype.hasOwnProperty.call(shortcuts,combo)){return undefined}const scopes=shortcuts[combo];for(const key of Object.keys(scopes)){if(key===SHORTCUT_GLOBAL||SHORTCUT_SLOTS.includes(key))continue;if(sco` &&
+             `peControlOpen(ctx,key))return scopes[key]}for(const key of SHORTCUT_SLOTS){if(scopes[key]&&slotOpen(ctx,key)){const own=ViewSlots.getController(ctx,key);return own?{...scopes[key],controller:own}:scop` &&
+             `es[key]}}return scopes[SHORTCUT_GLOBAL]}function commitFocusedValue(){if(typeof document==="undefined")return;const active=document.activeElement;if(!active||active===document.body)return;try{const co` &&
+             `ntrol=ScrollFocus.closestUi5Element(active);if(control?.isA?.("sap.m.InputBase")&&typeof control.onChange==="function"){control.onChange()}}catch(e){Lib.logError("KEYBOARD_SHORTCUT: committing the foc` &&
+             `used field failed",e)}}function ownsKeystroke(ctx,target){if(ctx.state.ownsPage!==false)return true;if(!target||target===document.body||target===document.documentElement){return Boolean(ctx.focus?.use` &&
+             `rInside)}return ScrollFocus.isInComponent(ctx,target)}function installShortcutListener(ctx){if(ctx.shortcuts.listener||typeof document==="undefined")return;const listener=oEvent=>{try{if(!ownsKeystrok` &&
+             `e(ctx,oEvent.target))return;let entry;for(const combo of shortcutCandidates(oEvent)){entry=shortcutEntry(ctx,combo);if(entry)break}if(!entry)return;if(!Lib.isControllerAlive(entry.controller))return;o`.
     result = result &&
+             `Event.preventDefault();const wasBusy=ctx.state.isBusy;commitFocusedValue();const aEvent=entry.app?[entry.event,{app:entry.app}]:[entry.event];if(!wasBusy&&ctx.state.isBusy){const controller=entry.cont` &&
+             `roller;Lib.afterRoundtrip(controller,()=>setTimeout(()=>{if(Lib.isControllerAlive(controller)){controller.eB(aEvent)}},0));return}entry.controller.eB(aEvent)}catch(e){Lib.logError("KEYBOARD_SHORTCUT: ` &&
+             `dispatch failed",e)}};ctx.shortcuts.listener=listener;document.addEventListener("keydown",listener)}function reset(ctx){const listener=ctx?.shortcuts?.listener;if(!listener||typeof document==="undefin` &&
+             `ed")return;document.removeEventListener("keydown",listener);ctx.shortcuts.listener=null}function evKeyboardShortcut(oController,args){const ctx=oController?.ctx;if(!ctx){Lib.logError("KEYBOARD_SHORTCU` &&
+             `T: no context to register in");return}const combo=normalizeShortcut(args[1]);if(!combo){Lib.logError(``KEYBOARD_SHORTCUT: '${args[1]}' names no key to bind (modifiers only?)``);return}const raw=String` &&
+             `(args[3]??"");const upper=raw.toUpperCase();const scope=SHORTCUT_SLOTS.includes(upper)?upper:raw;const shortcuts=ctx.state.shortcuts;if(combo in Object.prototype){Lib.logError(``KEYBOARD_SHORTCUT: '${` &&
+             `args[1]}' is not a key combination``);return}const scopes=shortcuts[combo]??(shortcuts[combo]=Object.create(null));if(!args[2]){delete scopes[scope];if(Object.keys(scopes).length===0)delete shortcuts[` &&
+             `combo];return}const app=ctx.state.oResponse?.APP;scopes[scope]=app?{event:args[2],controller:oController,app}:{event:args[2],controller:oController};installShortcutListener(ctx)}const handlers={KEYBOA` &&
+             `RD_SHORTCUT:evKeyboardShortcut};return{handlers,reset,normalizeShortcut,shortcutFromEvent,shortcutCandidates}});` && |\n| &&
+             `` && |\n| &&
+             `},` && |\n| &&
              `      "z2ui5/core/actions/Slots.js": function(){sap.ui.define(["sap/ui/core/mvc/XMLView","sap/ui/core/Fragment","z2ui5/core/Lib","z2ui5/core/Env","z2ui5/core/ViewSlots","z2ui5/core/Context","z2ui5/cor` &&
              `e/WindowModel","z2ui5/core/CustomControls"],(XMLView,Fragment,Lib,Env,ViewSlots,Context,WindowModel,CustomControls)=>{"use strict";function applyStoredSizeLimit(ctx,viewKey,oModel){if(!oModel)return;c` &&
              `onst limit=Lib.effectiveSizeLimit(ctx.state.viewSizeLimits,viewKey);if(limit!==undefined)oModel.setSizeLimit(limit)}function trackChanges(oModel){oModel._z2ui5Tracked=true;oModel._z2ui5ChangedPaths=ne` &&
@@ -802,59 +816,65 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `ctx,slotKey);if(typeof oController?.eB!=="function"){Lib.logError(``WINDOW: slot ${slotKey} has no controller``);return}if(ctx.state.isBusy){keepWindowRequest(ctx,oModel,slotKey,args,noBusy);return}oC` &&
              `ontroller.eB([WindowModel.EVENT,{noBusy:!!noBusy}],...args)};if(data&&data===ctx.state.oResponse?.OVIEWMODEL){oModel._z2ui5BuiltFrom=ctx.state.oResponse.TOKEN}return oModel}function isSuperseded(ctx,s` &&
              `eq){return seq!==undefined&&seq!==ctx.server.requestSeq}function loadViewResources(ctx,xml){return Promise.all([Env.loadViewLibraries(xml),CustomControls.ensure(ctx,xml)])}async function loadSlotFragm` &&
-             `ent(ctx,slotKey,fragmentId,xml,seq){const oModel=createViewModel(ctx,slotKey);applyStoredSizeLimit(ctx,slotKey,oModel);await loadViewResources(ctx,xml);await Env.preloadFragmentModules(xml);const oFra` &&
-             `gment=await Context.runAsOwner(ctx,()=>Fragment.load({definition:xml,controller:ViewSlots.getController(ctx,slotKey),id:ViewSlots.ownId(ctx,fragmentId)}));if(!Lib.isAlive(ctx.state.oApp)||isSuperseded` &&
-             `(ctx,seq)){oFragment.destroy();return null}oFragment.setModel(oModel);return oFragment}async function displayFragment(ctx,xml,seq){const oFragment=await loadSlotFragment(ctx,"POPUP","popupId",xml,seq)` &&
-             `;if(!oFragment)return;ViewSlots.setView(ctx,"POPUP",oFragment,xml);oFragment.open()}async function displayPopover(ctx,xml,openById,seq){const oFragment=await loadSlotFragment(ctx,"POPOVER","popoverId"` &&
-             `,xml,seq);if(!oFragment)return;const oControl=ViewSlots.resolveById(ctx,openById);if(!oControl){Lib.logError(``displayPopover: openBy control '${openById}' not found``);oFragment.destroy();return}View` &&
-             `Slots.setView(ctx,"POPOVER",oFragment,xml);Lib.whenRendered(oControl,oFragment,()=>oFragment.openBy(oControl))}function templatePreprocessors(xml,oTemplateModel){if(!Lib.usesXmlTemplating(xml))return ` &&
-             `undefined;return{xml:{models:{template:oTemplateModel}}}}async function displayNestedView(ctx,xml,slotKey,mOptions,seq){const oMainView=ViewSlots.getView(ctx,"MAIN");const oTemplateModel=oMainView?.ge` &&
-             `tModel("http")??oMainView?.getModel();await loadViewResources(ctx,xml);const oView=await Context.runAsOwner(ctx,()=>XMLView.create({definition:xml,controller:ViewSlots.getController(ctx,slotKey),prepr` &&
-             `ocessors:templatePreprocessors(xml,oTemplateModel)}));if(!Lib.isAlive(ctx.state.oApp)||isSuperseded(ctx,seq)){oView.destroy();return}const{id:ID,methodDestroy:METHOD_DESTROY,methodInsert:METHOD_INSERT` &&
-             `}=mOptions;const oParent=ViewSlots.byId(ctx,"MAIN",ID)??(slotKey==="NEST2"?ViewSlots.byId(ctx,"NEST",ID):undefined);if(!oParent){Lib.logError(``displayNestedView: parent control '${ID}' not found, nes` &&
-             `ted view discarded``);oView.destroy();return}if(METHOD_DESTROY){try{oParent[METHOD_DESTROY]()}catch(e){Lib.logError(``displayNestedView: parent destroy method '${METHOD_DESTROY}' failed``,e)}}try{oPar` &&
-             `ent[METHOD_INSERT](oView)}catch(e){Lib.logError("displayNestedView: parent insert method failed",e);oView.destroy();return}ViewSlots.setView(ctx,slotKey,oView,xml)}const MAIN_VIEW_ID="mainView";const ` &&
-             `MAIN_VIEW_ID_ALT="mainView2";function freeMainViewId(ctx,oOld){return oOld&&oOld.getId()===ViewSlots.ownId(ctx,MAIN_VIEW_ID)?MAIN_VIEW_ID_ALT:MAIN_VIEW_ID}async function displayView(ctx,xml,viewModel,` &&
-             `mOptions={},place=swapAlone,localId=MAIN_VIEW_ID){const oViewModel=createViewModel(ctx,"MAIN",viewModel);const oMainController=ViewSlots.getController(ctx,"MAIN");const switchPath=mOptions.switchDefau` &&
-             `ltModelPath;let oModel;if(switchPath){const ODataModel=await Lib.requireODataModel();oModel=new ODataModel({serviceUrl:switchPath,annotationURI:mOptions.switchDefaultModelAnnoUri||""});ctx.state.odata` &&
-             `Clients.add(oModel)}else{oModel=oViewModel}applyStoredSizeLimit(ctx,"MAIN",oViewModel);if(switchPath)applyStoredSizeLimit(ctx,"MAIN",oModel);await loadViewResources(ctx,xml);const oView=await Context.` &&
-             `runAsOwner(ctx,()=>XMLView.create({definition:xml,models:oModel,controller:oMainController,id:ViewSlots.ownId(ctx,localId),preprocessors:templatePreprocessors(xml,oViewModel)}));const discardBuild=()=` &&
-             `>{oView.destroy();ctx.state.odataClients.delete(oModel);oModel.destroy();if(switchPath)oViewModel.destroy()};if(!Lib.isAlive(ctx.state.oApp)||ViewSlots.getController(ctx,"MAIN")!==oMainController){dis` &&
-             `cardBuild();return undefined}ViewSlots.setView(ctx,"MAIN",oView,xml);if(switchPath)oView.setModel(oViewModel,"http");return place(ctx,oView)}function swapAlone(ctx,oView,oOld,aOldClients){const oApp=c` &&
-             `tx.state.oApp;oApp.removeAllPages();oApp.insertPage(oView);if(oOld)leaveOnceRendered(ctx,oView,oOld,aOldClients);return true}const SWAP_TIMEOUT=3e3;function leaveOnceRendered(ctx,oView,oOld,aOldClient` &&
-             `s){const state=ctx.state;let timer=null;const finish=()=>{if(state.mainLeaving!==finish)return;state.mainLeaving=null;clearTimeout(timer);leavePage(ctx,oOld,aOldClients)};state.mainLeaving=finish;free` &&
-             `zePage(oOld);timer=setTimeout(finish,SWAP_TIMEOUT);Lib.whenRendered(oView,oView,finish)}const TRANSITION_OPTIONS=["transition","transitionBack","navBack","appInstance"];const TRANSITION_TIMEOUT=3e3;fu` &&
-             `nction isSameOwner(ctx,options){const state=ctx.state;const instance=options.appInstance||"";if(instance&&state.mainInstance){return instance===state.mainInstance}const pageApp=ViewSlots.getViewApp(ct` &&
-             `x,"MAIN");return Boolean(pageApp)&&pageApp===state.oResponse?.APP}function transitionPlan(ctx,options){const state=ctx.state;const oCurrent=ViewSlots.getView(ctx,"MAIN");if(!oCurrent?.getDomRef?.()||!` &&
-             `state.oApp?.getDomRef?.())return null;const explicitBack=options.transitionBack===true;const recognizedBack=options.navBack===true||state.navFromHash&&state.navDirection==="back";if(explicitBack||reco` &&
-             `gnizedBack){if(!state.mainArrival)return null;if(!explicitBack&&isSameOwner(ctx,options))return null;return{back:true,name:state.mainArrival}}if(!options.transition)return null;return{back:false,name:` &&
-             `String(options.transition)}}function rememberPlainArrival(ctx,options,bSameOwner){const state=ctx.state;if(!bSameOwner||options.transition){state.mainArrival=String(options.transition||"")}state.mainI` &&
-             `nstance=options.appInstance||(bSameOwner?state.mainInstance:"")}function freezePage(oPage){const dom=oPage?.getDomRef?.();if(dom?.style)dom.style.pointerEvents="none"}function leavePage(ctx,oOld,aOldC` &&
-             `lients){const oApp=ctx.state.oApp;try{if(Lib.isAlive(oApp)&&Lib.isAlive(oOld))oApp.removePage(oOld)}catch(e){Lib.logError("Slots: removing the page that left failed",e)}try{if(Lib.isAlive(oOld))oOld.d` &&
-             `estroy()}catch(e){Lib.logError("Slots: destroying the page that left failed",e)}for(const oClient of aOldClients){try{oClient.destroy()}catch(e){Lib.logError("displayMain: destroying an OData client f` &&
-             `ailed",e)}}}function navigatePage(ctx,oOld,oView,plan,mOptions,aOldClients){const state=ctx.state;const oApp=state.oApp;let settle;let timer=null;const change=new Promise(resolve=>{settle=resolve});co` &&
-             `nst onAfterNavigate=oEvent=>{if(oEvent.getParameter("toId")===oView.getId())finish()};const finish=()=>{if(!settle)return;const fnSettle=settle;settle=null;clearTimeout(timer);if(Lib.isAlive(oApp))oAp` &&
-             `p.detachAfterNavigate(onAfterNavigate);leavePage(ctx,oOld,aOldClients);if(state.mainTransition===change)state.mainTransition=null;fnSettle()};state.mainTransition=change;oApp.attachAfterNavigate(onAft` &&
-             `erNavigate);timer=setTimeout(finish,TRANSITION_TIMEOUT);state.mainArrival=plan.back?String(mOptions.transition||""):plan.name;state.mainInstance=mOptions.appInstance||"";oApp.addPage(oView);try{if(pla` &&
-             `n.back){oApp.to(oOld.getId(),plan.name);oApp.insertPreviousPage(oView.getId(),mOptions.transition||plan.name);oApp.backToPage(oView.getId())}else{oApp.to(oView.getId(),plan.name)}}catch(e){Lib.logErro` &&
-             `r("Slots: the page transition failed",e);finish()}return true}async function displayPaged(ctx,xml,mOptions,plan){const state=ctx.state;const oOld=ViewSlots.detach(ctx,"MAIN");const aOldClients=[...sta` &&
-             `te.odataClients];state.odataClients.clear();ViewSlots.destroy(ctx,"POPUP");ViewSlots.destroy(ctx,"POPOVER");freezePage(oOld);const localId=freeMainViewId(ctx,oOld);let bPlaced;try{bPlaced=await displa` &&
-             `yView(ctx,xml,state.oResponse?.OVIEWMODEL,mOptions,(c,oView)=>navigatePage(c,oOld,oView,plan,mOptions,aOldClients),localId)}catch(e){leavePage(ctx,oOld,aOldClients);throw e}if(!bPlaced)leavePage(ctx,o` &&
-             `Old,aOldClients)}function chainBuild(ctx,seq,build){ctx.server.viewBuild=Promise.resolve(ctx.server.viewBuild).catch(()=>{}).then(()=>{if(isSuperseded(ctx,seq)){return undefined}return build()});retur` &&
-             `n ctx.server.viewBuild}function displayMain(ctx,xml,mOptions,seq){return chainBuild(ctx,seq,async()=>{if(ctx.state.mainTransition){await ctx.state.mainTransition;if(isSuperseded(ctx,seq))return undefi` &&
-             `ned}ctx.state.mainLeaving?.();const plan=transitionPlan(ctx,mOptions);if(plan)return displayPaged(ctx,xml,mOptions,plan);rememberPlainArrival(ctx,mOptions,isSameOwner(ctx,mOptions));const oOld=ViewSlo` &&
-             `ts.detach(ctx,"MAIN");const aOldClients=[...ctx.state.odataClients];ctx.state.odataClients.clear();ViewSlots.destroy(ctx,"POPUP");ViewSlots.destroy(ctx,"POPOVER");const localId=freeMainViewId(ctx,oOld` &&
-             `);let bPlaced;try{bPlaced=await displayView(ctx,xml,ctx.state.oResponse?.OVIEWMODEL,mOptions,(c,oView)=>swapAlone(c,oView,oOld,aOldClients),localId)}catch(e){if(oOld)leavePage(ctx,oOld,aOldClients);th` &&
-             `row e}if(!bPlaced&&oOld)leavePage(ctx,oOld,aOldClients);return bPlaced})}function displayStandalone(ctx,slotKey,xml,mOptions,seq){return chainBuild(ctx,seq,()=>{ViewSlots.destroy(ctx,slotKey);if(slotK` &&
-             `ey==="POPUP")return displayFragment(ctx,xml,seq);return displayPopover(ctx,xml,mOptions.openById,seq)})}function updateModelIfRequired(ctx,slotKey){const oView=ViewSlots.getView(ctx,slotKey);if(!oView` &&
-             `)return;const sSlotApp=ViewSlots.getViewApp(ctx,slotKey);const sResponseApp=ctx.state.oResponse?.APP;if(sSlotApp&&sResponseApp&&sSlotApp!==sResponseApp)return;const tracked=resolveTrackedModel(oView);` &&
-             `if(tracked){if(tracked._z2ui5BuiltFrom&&tracked._z2ui5BuiltFrom===ctx.state.oResponse?.TOKEN){return}applyStoredSizeLimit(ctx,slotKey,tracked);const pending=tracked._z2ui5ChangedPaths;const keep=[];if` &&
-             `(pending?.size){for(const path of pending){const value=tracked.getProperty(path);if(value!==undefined)keep.push([path,value])}}tracked.setData(dataForSlot(slotKey,ctx.state.oResponse?.OVIEWMODEL));kee` &&
-             `p.forEach(([path,value],i)=>{tracked.setProperty(path,value,undefined,i<keep.length-1)});return}const oModel=createViewModel(ctx,slotKey);applyStoredSizeLimit(ctx,slotKey,oModel);oView.setModel(oModel` &&
-             `)}function action(ctx,method,slotKey,xml,mOptions,seq){const options=mOptions||{};if(method==="destroy"){ViewSlots.destroy(ctx,slotKey);return undefined}if(method==="updateModel"){for(const slot of Vi` &&
-             `ewSlots.slots){if(slot.ownsModel)updateModelIfRequired(ctx,slot.key)}return undefined}if(isSuperseded(ctx,seq))return undefined;if(slotKey==="MAIN"){const reusable={...options};for(const key of TRANSI` &&
-             `TION_OPTIONS)delete reusable[key];ctx.state.lastMainDisplayOptions=reusable;return displayMain(ctx,xml,options,seq)}if(slotKey==="POPUP"||slotKey==="POPOVER"){return displayStandalone(ctx,slotKey,xml,` &&
-             `options,seq)}ViewSlots.destroy(ctx,slotKey);return displayNestedView(ctx,xml,slotKey,options,seq)}return{action,resolveTrackedModel,dispatchQueuedWindows}});` && |\n| &&
+             `ent(ctx,slotKey,fragmentId,xml,seq){const oModel=createViewModel(ctx,slotKey);applyStoredSizeLimit(ctx,slotKey,oModel);let oFragment;try{await loadViewResources(ctx,xml);await Env.preloadFragmentModul` &&
+             `es(xml);oFragment=await Context.runAsOwner(ctx,()=>Fragment.load({definition:xml,controller:ViewSlots.getController(ctx,slotKey),id:ViewSlots.ownId(ctx,fragmentId)}))}catch(e){oModel.destroy();throw e` &&
+             `}if(!Lib.isAlive(ctx.state.oApp)||isSuperseded(ctx,seq)){oFragment.destroy();oModel.destroy();return null}oFragment.setModel(oModel);return oFragment}async function displayFragment(ctx,xml,seq){const ` &&
+             `oFragment=await loadSlotFragment(ctx,"POPUP","popupId",xml,seq);if(!oFragment)return;ViewSlots.setView(ctx,"POPUP",oFragment,xml);oFragment.open()}async function displayPopover(ctx,xml,openById,seq){c` &&
+             `onst oFragment=await loadSlotFragment(ctx,"POPOVER","popoverId",xml,seq);if(!oFragment)return;const oControl=ViewSlots.resolveById(ctx,openById);if(!oControl){Lib.logError(``displayPopover: openBy con` &&
+             `trol '${openById}' not found``);oFragment.destroy();return}ViewSlots.setView(ctx,"POPOVER",oFragment,xml);Lib.whenRendered(oControl,oFragment,()=>oFragment.openBy(oControl))}function templatePreproces` &&
+             `sors(xml,oTemplateModel){if(!Lib.usesXmlTemplating(xml))return undefined;return{xml:{models:{template:oTemplateModel}}}}async function displayNestedView(ctx,xml,slotKey,mOptions,seq){const oMainView=V` &&
+             `iewSlots.getView(ctx,"MAIN");const oTemplateModel=oMainView?.getModel("http")??oMainView?.getModel();await loadViewResources(ctx,xml);const oView=await Context.runAsOwner(ctx,()=>XMLView.create({defin` &&
+             `ition:xml,controller:ViewSlots.getController(ctx,slotKey),preprocessors:templatePreprocessors(xml,oTemplateModel)}));if(!Lib.isAlive(ctx.state.oApp)||isSuperseded(ctx,seq)){oView.destroy();return}cons` &&
+             `t{id:ID,methodDestroy:METHOD_DESTROY,methodInsert:METHOD_INSERT}=mOptions;const oParent=ViewSlots.byId(ctx,"MAIN",ID)??(slotKey==="NEST2"?ViewSlots.byId(ctx,"NEST",ID):undefined);if(!oParent){Lib.logE` &&
+             `rror(``displayNestedView: parent control '${ID}' not found, nested view discarded``);oView.destroy();return}if(METHOD_DESTROY){try{oParent[METHOD_DESTROY]()}catch(e){Lib.logError(``displayNestedView: ` &&
+             `parent destroy method '${METHOD_DESTROY}' failed``,e)}}try{oParent[METHOD_INSERT](oView)}catch(e){Lib.logError("displayNestedView: parent insert method failed",e);oView.destroy();return}ViewSlots.setV` &&
+             `iew(ctx,slotKey,oView,xml)}const MAIN_VIEW_ID="mainView";const MAIN_VIEW_ID_ALT="mainView2";function freeMainViewId(ctx,oOld){return oOld&&oOld.getId()===ViewSlots.ownId(ctx,MAIN_VIEW_ID)?MAIN_VIEW_ID` &&
+             `_ALT:MAIN_VIEW_ID}async function displayView(ctx,xml,viewModel,mOptions={},place=swapAlone,localId=MAIN_VIEW_ID){const oViewModel=createViewModel(ctx,"MAIN",viewModel);const oMainController=ViewSlots.` &&
+             `getController(ctx,"MAIN");const switchPath=mOptions.switchDefaultModelPath;let oModel;if(switchPath){const ODataModel=await Lib.requireODataModel();oModel=new ODataModel({serviceUrl:switchPath,annotat` &&
+             `ionURI:mOptions.switchDefaultModelAnnoUri||""});ctx.state.odataClients.add(oModel)}else{oModel=oViewModel}applyStoredSizeLimit(ctx,"MAIN",oViewModel);if(switchPath)applyStoredSizeLimit(ctx,"MAIN",oMod` &&
+             `el);await loadViewResources(ctx,xml);const oView=await Context.runAsOwner(ctx,()=>XMLView.create({definition:xml,models:oModel,controller:oMainController,id:ViewSlots.ownId(ctx,localId),preprocessors:` &&
+             `templatePreprocessors(xml,oViewModel)}));const discardBuild=()=>{oView.destroy();ctx.state.odataClients.delete(oModel);oModel.destroy();if(switchPath)oViewModel.destroy()};if(!Lib.isAlive(ctx.state.oA` &&
+             `pp)||ViewSlots.getController(ctx,"MAIN")!==oMainController){discardBuild();return undefined}ViewSlots.setView(ctx,"MAIN",oView,xml);if(switchPath)oView.setModel(oViewModel,"http");return place(ctx,oVi` &&
+             `ew)}function swapAlone(ctx,oView,oOld,aOldClients){const oApp=ctx.state.oApp;oApp.removeAllPages();oApp.insertPage(oView);if(oOld)leaveOnceRendered(ctx,oView,oOld,aOldClients);return true}const SWAP_T` &&
+             `IMEOUT=3e3;function leaveOnceRendered(ctx,oView,oOld,aOldClients){const state=ctx.state;let timer=null;const finish=()=>{if(state.mainLeaving!==finish)return;state.mainLeaving=null;clearTimeout(timer)` &&
+             `;leavePage(ctx,oOld,aOldClients)};state.mainLeaving=finish;freezePage(oOld);timer=setTimeout(finish,SWAP_TIMEOUT);Lib.whenRendered(oView,oView,finish)}const TRANSITION_OPTIONS=["transition","transitio` &&
+             `nBack","navBack","appInstance"];const TRANSITION_TIMEOUT=3e3;function isSameOwner(ctx,options){const state=ctx.state;const instance=options.appInstance||"";if(instance&&state.mainInstance){return inst` &&
+             `ance===state.mainInstance}const pageApp=ViewSlots.getViewApp(ctx,"MAIN");return Boolean(pageApp)&&pageApp===state.oResponse?.APP}function transitionPlan(ctx,options){const state=ctx.state;const oCurre` &&
+             `nt=ViewSlots.getView(ctx,"MAIN");if(!oCurrent?.getDomRef?.()||!state.oApp?.getDomRef?.())return null;const explicitBack=options.transitionBack===true;const recognizedBack=options.navBack===true||state` &&
+             `.navFromHash&&state.navDirection==="back";if(explicitBack||recognizedBack){if(!state.mainArrival)return null;if(!explicitBack&&isSameOwner(ctx,options))return null;return{back:true,name:state.mainArri` &&
+             `val}}if(!options.transition)return null;return{back:false,name:String(options.transition)}}function rememberPlainArrival(ctx,options,bSameOwner){const state=ctx.state;if(!bSameOwner||options.transitio` &&
+             `n){state.mainArrival=String(options.transition||"")}state.mainInstance=options.appInstance||(bSameOwner?state.mainInstance:"")}function freezePage(oPage){const dom=oPage?.getDomRef?.();if(dom?.style)d` &&
+             `om.style.pointerEvents="none"}function leavePage(ctx,oOld,aOldClients){const oApp=ctx.state.oApp;try{if(Lib.isAlive(oApp)&&Lib.isAlive(oOld))oApp.removePage(oOld)}catch(e){Lib.logError("Slots: removin` &&
+             `g the page that left failed",e)}try{if(Lib.isAlive(oOld))oOld.destroy()}catch(e){Lib.logError("Slots: destroying the page that left failed",e)}for(const oClient of aOldClients){try{oClient.destroy()}c` &&
+             `atch(e){Lib.logError("displayMain: destroying an OData client failed",e)}}}function navigatePage(ctx,oOld,oView,plan,mOptions,aOldClients){const state=ctx.state;const oApp=state.oApp;let settle;let ti` &&
+             `mer=null;const change=new Promise(resolve=>{settle=resolve});const onAfterNavigate=oEvent=>{if(oEvent.getParameter("toId")===oView.getId())finish()};const finish=()=>{if(!settle)return;const fnSettle=` &&
+             `settle;settle=null;clearTimeout(timer);if(Lib.isAlive(oApp))oApp.detachAfterNavigate(onAfterNavigate);leavePage(ctx,oOld,aOldClients);if(state.mainTransition===change)state.mainTransition=null;fnSettl` &&
+             `e()};state.mainTransition=change;oApp.attachAfterNavigate(onAfterNavigate);timer=setTimeout(finish,TRANSITION_TIMEOUT);state.mainArrival=plan.back?String(mOptions.transition||""):plan.name;state.mainI` &&
+             `nstance=mOptions.appInstance||"";oApp.addPage(oView);try{if(plan.back){oApp.to(oOld.getId(),plan.name);oApp.insertPreviousPage(oView.getId(),mOptions.transition||plan.name);oApp.backToPage(oView.getId` &&
+             `())}else{oApp.to(oView.getId(),plan.name)}}catch(e){Lib.logError("Slots: the page transition failed",e);finish()}return true}async function displayPaged(ctx,xml,mOptions,plan){const state=ctx.state;co` &&
+             `nst oOld=ViewSlots.detach(ctx,"MAIN");const aOldClients=[...state.odataClients];state.odataClients.clear();ViewSlots.destroy(ctx,"POPUP");ViewSlots.destroy(ctx,"POPOVER");freezePage(oOld);const localI` &&
+             `d=freeMainViewId(ctx,oOld);let bPlaced;try{bPlaced=await displayView(ctx,xml,state.oResponse?.OVIEWMODEL,mOptions,(c,oView)=>navigatePage(c,oOld,oView,plan,mOptions,aOldClients),localId)}catch(e){leav` &&
+             `ePage(ctx,oOld,aOldClients);throw e}if(!bPlaced)leavePage(ctx,oOld,aOldClients)}function chainBuild(ctx,seq,build){ctx.server.viewBuild=Promise.resolve(ctx.server.viewBuild).catch(()=>{}).then(()=>{if` &&
+             `(isSuperseded(ctx,seq)){return undefined}return build()});return ctx.server.viewBuild}function displayMain(ctx,xml,mOptions,seq){return chainBuild(ctx,seq,async()=>{if(ctx.state.mainTransition){await ` &&
+             `ctx.state.mainTransition;if(isSuperseded(ctx,seq))return undefined}ctx.state.mainLeaving?.();const plan=transitionPlan(ctx,mOptions);if(plan)return displayPaged(ctx,xml,mOptions,plan);rememberPlainArr` &&
+             `ival(ctx,mOptions,isSameOwner(ctx,mOptions));const oOld=ViewSlots.detach(ctx,"MAIN");const aOldClients=[...ctx.state.odataClients];ctx.state.odataClients.clear();ViewSlots.destroy(ctx,"POPUP");ViewSlo` &&
+             `ts.destroy(ctx,"POPOVER");const localId=freeMainViewId(ctx,oOld);let bPlaced;try{bPlaced=await displayView(ctx,xml,ctx.state.oResponse?.OVIEWMODEL,mOptions,(c,oView)=>swapAlone(c,oView,oOld,aOldClient` &&
+             `s),localId)}catch(e){if(oOld)leavePage(ctx,oOld,aOldClients);throw e}if(!bPlaced&&oOld)leavePage(ctx,oOld,aOldClients);return bPlaced})}function displayStandalone(ctx,slotKey,xml,mOptions,seq){return ` &&
+             `chainBuild(ctx,seq,()=>{ViewSlots.destroy(ctx,slotKey);if(slotKey==="POPUP")return displayFragment(ctx,xml,seq);return displayPopover(ctx,xml,mOptions.openById,seq)})}function reshapedTable(path,befor` &&
+             `e,after){const segments=String(path).split("/").filter(Boolean);let old=before;let now=after;for(let i=0;i<segments.length;i++){if(old===null||typeof old!=="object")return undefined;if(Array.isArray(o` &&
+             `ld)&&/^\d+$/.test(segments[i])){if(!Array.isArray(now)||now.length!==old.length){return{table:``/${segments.slice(0,i).join("/")}``,row:segments[i]}}}old=old[segments[i]];now=now!==null&&typeof now===` &&
+             `"object"?now[segments[i]]:undefined}return undefined}function updateModelIfRequired(ctx,slotKey){const oView=ViewSlots.getView(ctx,slotKey);if(!oView)return;const sSlotApp=ViewSlots.getViewApp(ctx,slo` &&
+             `tKey);const sResponseApp=ctx.state.oResponse?.APP;if(sSlotApp&&sResponseApp&&sSlotApp!==sResponseApp)return;const tracked=resolveTrackedModel(oView);if(tracked){if(tracked._z2ui5BuiltFrom&&tracked._z2` &&
+             `ui5BuiltFrom===ctx.state.oResponse?.TOKEN){return}applyStoredSizeLimit(ctx,slotKey,tracked);const pending=tracked._z2ui5ChangedPaths;const next=dataForSlot(slotKey,ctx.state.oResponse?.OVIEWMODEL);con`.
+    result = result &&
+             `st keep=[];if(pending?.size){const before=tracked.getData();for(const path of pending){const reshaped=reshapedTable(path,before,next);if(reshaped){pending.delete(path);Lib.logError(``updateModel: the ` &&
+             `unsent edit of ${path} in ${slotKey} is discarded - the response changed the number of rows of ${reshaped.table}, so row ${reshaped.row} is no longer the row it was typed into``);continue}const value=` &&
+             `tracked.getProperty(path);if(value!==undefined)keep.push([path,value])}}tracked.setData(next);keep.forEach(([path,value],i)=>{tracked.setProperty(path,value,undefined,i<keep.length-1)});return}const o` &&
+             `Model=createViewModel(ctx,slotKey);applyStoredSizeLimit(ctx,slotKey,oModel);oView.setModel(oModel)}function action(ctx,method,slotKey,xml,mOptions,seq){const options=mOptions||{};if(method==="destroy"` &&
+             `){ViewSlots.destroy(ctx,slotKey);return undefined}if(method==="updateModel"){for(const slot of ViewSlots.slots){if(slot.ownsModel)updateModelIfRequired(ctx,slot.key)}return undefined}if(isSuperseded(c` &&
+             `tx,seq))return undefined;if(slotKey==="MAIN"){const reusable={...options};for(const key of TRANSITION_OPTIONS)delete reusable[key];ctx.state.lastMainDisplayOptions=reusable;return displayMain(ctx,xml,` &&
+             `options,seq)}if(slotKey==="POPUP"||slotKey==="POPOVER"){return displayStandalone(ctx,slotKey,xml,options,seq)}ViewSlots.destroy(ctx,slotKey);return displayNestedView(ctx,xml,slotKey,options,seq)}retur` &&
+             `n{action,resolveTrackedModel,dispatchQueuedWindows}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/core/actions/Variants.js": function(){sap.ui.define(["z2ui5/core/Lib","z2ui5/core/ViewSlots"],(Lib,ViewSlots)=>{"use strict";const SMART_VARIANT_INIT_TRIES=50;const SMART_VARIANT_INIT_DEL` &&
@@ -862,8 +882,7 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `reInitialised(oSVM,target,attempt,fnCallback){if(Lib.isDestroyed(oSVM))return;const wrapper=oSVM._getControlWrapper?oSVM._getControlWrapper(target):null;if(!wrapper){if(attempt<SMART_VARIANT_INIT_TRIE` &&
              `S){setTimeout(()=>ensureInitialised(oSVM,target,attempt+1,fnCallback),SMART_VARIANT_INIT_DELAY)}return}if(wrapper.bInitialized)return;oSVM.initialise(fnCallback||(()=>{}),target)}function activeInitsO` &&
              `f(oController,action){const ctx=oController?.ctx;if(!ctx){Lib.logError(``${action}: no context to register in``);return null}return ctx.variants.activeInits}function evSmartVariantInit(oController,arg` &&
-             `s){const[,svmId,controlId]=args;const activeInits=activeInitsOf(oController,"SMART_VARIANT_INIT");if(!activeInits)return;const key=``${svmId}|${controlId||""}``;if(activeInits.has(key))return;activeIn`.
-    result = result &&
+             `s){const[,svmId,controlId]=args;const activeInits=activeInitsOf(oController,"SMART_VARIANT_INIT");if(!activeInits)return;const key=``${svmId}|${controlId||""}``;if(activeInits.has(key))return;activeIn` &&
              `its.add(key);const finish=()=>activeInits.delete(key);let tries=0;const run=()=>{if(!Lib.isControllerAlive(oController)){finish();return}const oSVM=ViewSlots.resolveById(oController?.ctx,svmId);const ` &&
              `control=controlId?ViewSlots.resolveById(oController?.ctx,controlId):null;if(!oSVM||controlId&&!control){if(tries++<SMART_VARIANT_INIT_TRIES){setTimeout(run,SMART_VARIANT_INIT_DELAY);return}Lib.logErro` &&
              `r(``SMART_VARIANT_INIT: '${controlId?``${svmId}' / '${controlId}``:svmId}' not found``);finish();return}if(Lib.isDestroyed(oSVM)||typeof oSVM.initialise!=="function"){Lib.logError(``SMART_VARIANT_INIT` &&
@@ -897,34 +916,36 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `Key;const view=ViewSlots.getView(oController.ctx,modelKey);const model=view?ViewSlots.trackedModel(view)??view.getModel():undefined;if(model){const effective=Lib.effectiveSizeLimit(oController.ctx.sta` &&
              `te.viewSizeLimits,viewKey);model.setSizeLimit(effective??100);model.refresh(true)}}async function evSetODataModel(oController,args){let oModel;try{const ODataModel=await Lib.requireODataModel();if(!oC` &&
              `ontroller?.ctx?.alive)return;oModel=new ODataModel({serviceUrl:args[1],annotationURI:args[3]||""});const oView=ViewSlots.getView(oController.ctx,"MAIN");if(oView){const name=args[2]||undefined;const p` &&
-             `revious=oView.getModel(name);oView.setModel(oModel,name);oController.ctx.state.odataClients.add(oModel);if(previous!==oModel&&oController.ctx.state.odataClients.has(previous)){oController.ctx.state.od` &&
-             `ataClients.delete(previous);previous.destroy()}}else{oModel.destroy()}}catch(e){Lib.logError(``SET_ODATA_MODEL: failed for '${args[1]}'``,e);oController.ctx.state.odataClients.delete(oModel);oModel?.d` &&
-             `estroy?.()}}function evBindElement(oController,args){const slot=args[1]||"MAIN";const view=ViewSlots.getView(oController.ctx,slot);if(!view){Lib.logError(``BIND_ELEMENT: no view for slot '${slot}'``);` &&
-             `return}const path=String(args[3]??"").replace(/[{}]/g,"").replace(/^\$/,"");if(!path){Lib.logError("BIND_ELEMENT: empty binding path");return}const index=String(args[2]??"");if(!/^\d+$/.test(index.tri` &&
-             `m())){Lib.logError(``BIND_ELEMENT: '${args[2]??""}' is no row index of '${path}' - the view is not rebound``);return}view.bindElement(``${path}/${index.trim()}``)}const TIMER_KEY="START_TIMER";functio` &&
-             `n evStartTimer(oController,args){const timerKey=args[0];const callbackEvent=args[1];const delay=Number(args[2])||0;const noBusy=ControlCall.castArg("bool",args[3]);const repeat=ControlCall.castArg("bo` &&
-             `ol",args[4]);oController.ctx.state.timerRepeat=repeat?{controller:oController,timerKey,event:callbackEvent,delay,noBusy}:null;armTimer(oController,timerKey,callbackEvent,delay,noBusy)}function armTime` &&
-             `r(oController,timerKey,callbackEvent,delay,noBusy){const timers=oController.ctx.state.timers;Lib.cancelTimer(timers[timerKey]);const fire=()=>{delete timers[timerKey];if(!Lib.isControllerAlive(oContro` &&
-             `ller))return;if(oController.ctx.state.isBusy){const cancel=Lib.afterRoundtrip(oController,()=>{timers[timerKey]=setTimeout(fire,0)});if(!(timerKey in timers))timers[timerKey]=cancel;return}if(oControl` &&
-             `ler.ctx.state.oTickQueuedEvent){timers[timerKey]=setTimeout(fire,TICK_WAIT_MS);return}oController.eB([callbackEvent,{noBusy,timer:true}])};timers[timerKey]=setTimeout(fire,delay)}function evStopTimer(` &&
-             `oController){const state=oController.ctx.state;state.timerRepeat=null;Lib.cancelTimer(state.timers[TIMER_KEY]);delete state.timers[TIMER_KEY]}function resumeRepeatTimer(ctx){const state=ctx?.state;con` &&
-             `st repeat=state?.timerRepeat;if(!repeat)return;if(state.isBusy||repeat.timerKey in state.timers)return;if(!Lib.isControllerAlive(repeat.controller)){const main=ViewSlots.getController(ctx,"MAIN");if(!` &&
-             `Lib.isControllerAlive(main)){state.timerRepeat=null;return}repeat.controller=main}armTimer(repeat.controller,repeat.timerKey,repeat.event,repeat.delay,repeat.noBusy)}function resolveTarget(oController` &&
-             `,action,id){const oElement=ViewSlots.resolveById(oController?.ctx,id);if(!oElement)Lib.logError(``${action}: no control '${id}'``);return oElement}function evSetFocus(oController,args){const oElement=` &&
-             `resolveTarget(oController,"SET_FOCUS",args[1]);if(!oElement)return;const applyFocus=()=>{try{const info=oElement.getFocusInfo();const start=Lib.toCaretIndex(args[2]);const end=Lib.toCaretIndex(args[3]` &&
-             `);if(start!==null)info.selectionStart=start;if(end!==null)info.selectionEnd=end;oElement.applyFocusInfo(info);const from=start??end;const to=end??start;const field=oElement.getFocusDomRef?.();const ca` &&
-             `ret=from===null?null:Lib.readCaret(field);if(caret&&document.activeElement===field&&(caret.start!==from||caret.end!==to)){field.setSelectionRange(from,to)}}catch(e){Lib.logError(``SET_FOCUS: failed fo` &&
-             `r '${args[1]}'``,e)}};Lib.whenRendered(oElement,oController,()=>{if(!Lib.isControllerAlive(oController))return;if(!ScrollFocus.mayMoveFocus(oController.ctx))return;applyFocus();if(oElement.getDomRef()` &&
-             `?.contains(document.activeElement))return;const prevActive=document.activeElement;const samePlace=el=>el==null||el===document.body||el===prevActive||Boolean(el.id&&prevActive&&el.id===prevActive.id);L` &&
-             `ib.onNextRendering(oElement,()=>{setTimeout(()=>{if(!Lib.isControllerAlive(oController))return;if(!samePlace(document.activeElement))return;if(!ScrollFocus.mayMoveFocus(oController.ctx))return;applyFo` &&
-             `cus()},0)},"focusRetry")},"focus")}function evScrollTo(oController,args){try{const oElement=resolveTarget(oController,"SCROLL_TO",args[1]);if(!oElement)return;const y=Number(args[2])||0;const x=Number` &&
-             `(args[3])||0;const behavior=args[4]||"auto";const smooth=behavior==="smooth";let handled=false;try{const delegate=oElement.getScrollDelegate?.();if(delegate?.scrollTo){delegate.scrollTo(x,y,smooth?SMO` &&
-             `OTH_SCROLL_MS:0);handled=true}}catch{}if(!handled){const dom=document.getElementById(``${oElement.getId()}-inner``)||oElement.getDomRef();if(dom?.scrollTo){dom.scrollTo({top:y,left:x,behavior})}else i` &&
-             `f(dom){dom.scrollTop=y;dom.scrollLeft=x}else if(oElement.scrollTo){oElement.scrollTo(y,smooth?SMOOTH_SCROLL_MS:0)}}}catch(e){Lib.logError(``SCROLL_TO: failed for '${args[1]}'``,e)}}function evScrollIn` &&
-             `toView(oController,args){try{const oElement=resolveTarget(oController,"SCROLL_INTO_VIEW",args[1]);if(!oElement)return;const dom=oElement.getDomRef();if(!dom||!dom.scrollIntoView)return;dom.scrollIntoV` &&
-             `iew({behavior:args[2]||"smooth",block:args[3]||"start",inline:args[4]||"nearest"})}catch(e){Lib.logError(``SCROLL_INTO_VIEW: failed for '${args[1]}'``,e)}}const handlers={SET_SIZE_LIMIT:evSetSizeLimit` &&
-             `,SET_ODATA_MODEL:evSetODataModel,BIND_ELEMENT:evBindElement,START_TIMER:evStartTimer,STOP_TIMER:evStopTimer,SET_FOCUS:evSetFocus,SCROLL_TO:evScrollTo,SCROLL_INTO_VIEW:evScrollIntoView};return{handlers` &&
-             `,resumeRepeatTimer}});` && |\n| &&
+             `revious=oView.getModel(name);if(!name&&previous?._z2ui5Tracked){oView.setModel(previous,"http")}oView.setModel(oModel,name);oController.ctx.state.odataClients.add(oModel);if(previous!==oModel&&oContro` &&
+             `ller.ctx.state.odataClients.has(previous)){oController.ctx.state.odataClients.delete(previous);previous.destroy()}}else{oModel.destroy()}}catch(e){Lib.logError(``SET_ODATA_MODEL: failed for '${args[1]` &&
+             `}'``,e);oController.ctx.state.odataClients.delete(oModel);oModel?.destroy?.()}}function evBindElement(oController,args){const slot=args[1]||"MAIN";const view=ViewSlots.getView(oController.ctx,slot);if` &&
+             `(!view){Lib.logError(``BIND_ELEMENT: no view for slot '${slot}'``);return}const path=String(args[3]??"").replace(/[{}]/g,"").replace(/^\$/,"");if(!path){Lib.logError("BIND_ELEMENT: empty binding path"` &&
+             `);return}const index=String(args[2]??"");if(!/^\d+$/.test(index.trim())){Lib.logError(``BIND_ELEMENT: '${args[2]??""}' is no row index of '${path}' - the view is not rebound``);return}view.bindElement` &&
+             `(``${path}/${index.trim()}``)}const TIMER_KEY="START_TIMER";function markTimerTaken(state){if(!state.inResponseActions)state.timerTaken=(state.timerTaken||0)+1}function evStartTimer(oController,args){` &&
+             `const timerKey=args[0];const callbackEvent=args[1];const delay=Number(args[2])||0;const noBusy=ControlCall.castArg("bool",args[3]);const repeat=ControlCall.castArg("bool",args[4]);markTimerTaken(oCont` &&
+             `roller.ctx.state);oController.ctx.state.timerRepeat=repeat?{controller:oController,timerKey,event:callbackEvent,delay,noBusy}:null;armTimer(oController,timerKey,callbackEvent,delay,noBusy)}function ar` &&
+             `mTimer(oController,timerKey,callbackEvent,delay,noBusy){const timers=oController.ctx.state.timers;const app=oController.ctx.state.oResponse?.APP;const flags=app?{noBusy,timer:true,app}:{noBusy,timer:t` &&
+             `rue};Lib.cancelTimer(timers[timerKey]);const fire=()=>{delete timers[timerKey];if(!Lib.isControllerAlive(oController))return;if(oController.ctx.state.isBusy){const cancel=Lib.afterRoundtrip(oControlle` &&
+             `r,()=>{timers[timerKey]=setTimeout(fire,0)});if(!(timerKey in timers))timers[timerKey]=cancel;return}if(oController.ctx.state.oTickQueuedEvent){timers[timerKey]=setTimeout(fire,TICK_WAIT_MS);return}oC` &&
+             `ontroller.eB([callbackEvent,flags])};timers[timerKey]=setTimeout(fire,delay)}function evStopTimer(oController){const state=oController.ctx.state;markTimerTaken(state);state.timerRepeat=null;Lib.cancel` &&
+             `Timer(state.timers[TIMER_KEY]);delete state.timers[TIMER_KEY]}function resumeRepeatTimer(ctx){const state=ctx?.state;const repeat=state?.timerRepeat;if(!repeat)return;if(state.isBusy||repeat.timerKey ` &&
+             `in state.timers)return;if(!Lib.isControllerAlive(repeat.controller)){const main=ViewSlots.getController(ctx,"MAIN");if(!Lib.isControllerAlive(main)){state.timerRepeat=null;return}repeat.controller=mai` &&
+             `n}armTimer(repeat.controller,repeat.timerKey,repeat.event,repeat.delay,repeat.noBusy)}function resolveTarget(oController,action,id){const oElement=ViewSlots.resolveById(oController?.ctx,id);if(!oEleme` &&
+             `nt)Lib.logError(``${action}: no control '${id}'``);return oElement}function evSetFocus(oController,args){const oElement=resolveTarget(oController,"SET_FOCUS",args[1]);if(!oElement)return;const applyFo` &&
+             `cus=()=>{try{const info=oElement.getFocusInfo();const start=Lib.toCaretIndex(args[2]);const end=Lib.toCaretIndex(args[3]);if(start!==null)info.selectionStart=start;if(end!==null)info.selectionEnd=end;` &&
+             `oElement.applyFocusInfo(info);const from=start??end;const to=end??start;const field=oElement.getFocusDomRef?.();const caret=from===null?null:Lib.readCaret(field);if(caret&&document.activeElement===fie` &&
+             `ld&&(caret.start!==from||caret.end!==to)){field.setSelectionRange(from,to)}}catch(e){Lib.logError(``SET_FOCUS: failed for '${args[1]}'``,e)}};Lib.whenRendered(oElement,oController,()=>{if(!Lib.isContr` &&
+             `ollerAlive(oController))return;if(!ScrollFocus.mayMoveFocus(oController.ctx))return;applyFocus();if(oElement.getDomRef()?.contains(document.activeElement))return;const prevActive=document.activeElemen` &&
+             `t;const samePlace=el=>el==null||el===document.body||el===prevActive||Boolean(el.id&&prevActive&&el.id===prevActive.id);Lib.onNextRendering(oElement,()=>{setTimeout(()=>{if(!Lib.isControllerAlive(oCont` &&
+             `roller))return;if(!samePlace(document.activeElement))return;if(!ScrollFocus.mayMoveFocus(oController.ctx))return;applyFocus()},0)},"focusRetry")},"focus")}function evScrollTo(oController,args){try{con` &&
+             `st oElement=resolveTarget(oController,"SCROLL_TO",args[1]);if(!oElement)return;const y=Number(args[2])||0;const x=Number(args[3])||0;const behavior=args[4]||"auto";const smooth=behavior==="smooth";let` &&
+             ` handled=false;try{const delegate=oElement.getScrollDelegate?.();if(delegate?.scrollTo){delegate.scrollTo(x,y,smooth?SMOOTH_SCROLL_MS:0);handled=true}}catch{}if(!handled){const dom=document.getElement`.
+    result = result &&
+             `ById(``${oElement.getId()}-inner``)||oElement.getDomRef();if(dom?.scrollTo){dom.scrollTo({top:y,left:x,behavior})}else if(dom){dom.scrollTop=y;dom.scrollLeft=x}else if(oElement.scrollTo){oElement.scro` &&
+             `llTo(y,smooth?SMOOTH_SCROLL_MS:0)}}}catch(e){Lib.logError(``SCROLL_TO: failed for '${args[1]}'``,e)}}function evScrollIntoView(oController,args){try{const oElement=resolveTarget(oController,"SCROLL_IN` &&
+             `TO_VIEW",args[1]);if(!oElement)return;const dom=oElement.getDomRef();if(!dom||!dom.scrollIntoView)return;dom.scrollIntoView({behavior:args[2]||"smooth",block:args[3]||"start",inline:args[4]||"nearest"` &&
+             `})}catch(e){Lib.logError(``SCROLL_INTO_VIEW: failed for '${args[1]}'``,e)}}const handlers={SET_SIZE_LIMIT:evSetSizeLimit,SET_ODATA_MODEL:evSetODataModel,BIND_ELEMENT:evBindElement,START_TIMER:evStartT` &&
+             `imer,STOP_TIMER:evStopTimer,SET_FOCUS:evSetFocus,SCROLL_TO:evScrollTo,SCROLL_INTO_VIEW:evScrollIntoView};return{handlers,resumeRepeatTimer}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/css/style.css": '/* Enter your custom styles here */',` && |\n| &&
@@ -935,8 +956,7 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `}const entry={ts:(new Date).toISOString(),level,source,text:body};entries.push(entry);if(level==="error"&&onErrorEntry.size&&isAlertOnError()){for(const fn of onErrorEntry){try{fn(entry)}catch{}}}}fun` &&
              `ction addOnError(fn){if(typeof fn==="function")onErrorEntry.add(fn)}function removeOnError(fn){onErrorEntry.delete(fn)}function isAlertOnError(){return Persist.readFlag(ALERT_KEY)}function setAlertOnE` &&
              `rror(enabled){Persist.writeFlag(ALERT_KEY,enabled)}function persist(){const errors=entries.filter(entry=>entry.level==="error").slice(-RELOAD_MAX_ENTRIES).map(entry=>({...entry,previousLoad:true}));Pe` &&
-             `rsist.saveList(RELOAD_KEY,errors)}function restore(){const stored=Persist.takeList(RELOAD_KEY);if(stored.length)entries=stored.slice(-RELOAD_MAX_ENTRIES)}function isErrorLike(value){if(!value||typeof `.
-    result = result &&
+             `rsist.saveList(RELOAD_KEY,errors)}function restore(){const stored=Persist.takeList(RELOAD_KEY);if(stored.length)entries=stored.slice(-RELOAD_MAX_ENTRIES)}function isErrorLike(value){if(!value||typeof ` &&
              `value!=="object")return false;if(Object.prototype.toString.call(value)==="[object Error]")return true;return typeof value.stack==="string"&&typeof value.message==="string"}function renderArg(value){if` &&
              `(value===undefined)return"undefined";if(value===null)return"null";const type=typeof value;if(type==="string")return value;if(type==="number"||type==="boolean"||type==="bigint"){return String(value)}if` &&
              `(type==="function")return``[function ${value.name||"anonymous"}]``;if(type==="symbol")return String(value);if(isErrorLike(value)){return value.stack||``${value.name||"Error"}: ${value.message}``}try{c` &&
@@ -989,7 +1009,8 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `onsole=false;Console.uninstall()}Recorder.uninstall(ctx);sap.ui.require(PICKER_MODULE)?.stop(ctx);sap.ui.require(JOURNEY_MODULE)?.stop(ctx);record.loading=null}return{install,exit,toggle,show,isAutoOp` &&
              `enRequested,autoOpenTab}});` && |\n| &&
              `` && |\n| &&
-             `},` && |\n| &&
+             `},` && |\n|.
+    result = result &&
              `      "z2ui5/devtools/Diff.js": function(){sap.ui.define([],()=>{"use strict";const MAX_DIFF_ENTRIES=200;const MAX_DIFF_DEPTH=12;const MAX_DIFF_LINES=4e3;const DIFF_LOOKAHEAD=25;function isPlainObject` &&
              `(value){return value!==null&&typeof value==="object"&&!Array.isArray(value)}function walk(before,after,path,out,depth){if(out.length>=MAX_DIFF_ENTRIES)return;if(before===after)return;if(depth>MAX_DIFF` &&
              `_DEPTH){out.push({path,type:"changed",before:"(too deep)",after:""});return}const bothObjects=isPlainObject(before)&&isPlainObject(after);const bothArrays=Array.isArray(before)&&Array.isArray(after);i` &&
@@ -1006,8 +1027,7 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `},` && |\n| &&
              `      "z2ui5/devtools/Format.js": function(){sap.ui.define([],()=>{"use strict";const INDENT_UNIT=3;function toJson(val){const safe=val===undefined?null:val;const ancestors=[];try{return JSON.stringif` &&
              `y(safe,function(key,value){if(typeof value==="object"&&value!==null){while(ancestors.length>0&&ancestors[ancestors.length-1]!==this){ancestors.pop()}if(ancestors.includes(value))return"[Circular]";anc` &&
-             `estors.push(value)}return value},INDENT_UNIT)}catch{return String(safe)}}const XML_INDENT_UNIT=2;const ELEMENT_NODE=1;const TEXT_NODE=3;const CDATA_SECTION_NODE=4;const PROCESSING_INSTRUCTION_NODE=7;c`.
-    result = result &&
+             `estors.push(value)}return value},INDENT_UNIT)}catch{return String(safe)}}const XML_INDENT_UNIT=2;const ELEMENT_NODE=1;const TEXT_NODE=3;const CDATA_SECTION_NODE=4;const PROCESSING_INSTRUCTION_NODE=7;c` &&
              `onst COMMENT_NODE=8;let _domParser=null;function getDomParser(){if(!_domParser)_domParser=new DOMParser;return _domParser}function escapeText(text){return text.replace(/&/g,"&amp;").replace(/</g,"&lt;` &&
              `").replace(/]]>/g,"]]&gt;")}function escapeAttribute(value){return value.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/\t/g,"&#9;").replace(/\n/g,"&#10;").replace(/\r/g,"&` &&
              `#13;")}function isTextLike(node){return node.nodeType===TEXT_NODE||node.nodeType===CDATA_SECTION_NODE}function isBlank(node){return isTextLike(node)&&!/\S/.test(node.nodeValue)}function serializeNode(` &&
@@ -1060,7 +1080,8 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `ED_FLUSH_MS;const stale=rec.unpaired.filter(entry=>entry.end<cutoff);if(!stale.length)return;rec.unpaired=rec.unpaired.filter(entry=>entry.end>=cutoff);for(const entry of stale)pushUnrendered(rec,entr` &&
              `y)}function pushUnrendered(rec,entry){pushRecord(rec,{ts:wallClockIso(entry.start),event:"",idSent:"",idReceived:"",app:"",reqBytes:null,respBytes:entry.bytes,backendMs:Math.round(entry.end-entry.star` &&
              `t),renderMs:null,totalMs:null,viewCount:0,actionCount:0,messages:[],rendered:false,request:null,response:null});rec.records.sort((a,b)=>a.ts<b.ts?-1:a.ts>b.ts?1:0)}function extractMessages(response){c` &&
-             `onst custom=response?.S_FRONT?.ACTIONS;if(!Array.isArray(custom))return[];const out=[];for(const item of custom){if(!Array.isArray(item))continue;const call=item[0]==="CONTROL_GLOBAL"?item.slice(1):it` &&
+             `onst custom=response?.S_FRONT?.ACTIONS;if(!Array.isArray(custom))return[];const out=[];for(const item of custom){if(!Array.isArray(item))continue;const call=item[0]==="CONTROL_GLOBAL"?item.slice(1):it`.
+    result = result &&
              `em;const target=call[0];if(target!=="MESSAGE_TOAST"&&target!=="MESSAGE_BOX")continue;let text=typeof call[2]==="string"?call[2]:"";if(text.length>MAX_MESSAGE_CHARS){text=``${text.slice(0,MAX_MESSAGE_C` &&
              `HARS)}...``}out.push({target,method:call[1]||"",text})}return out}function recordBytes(record){if(!record.request&&!record.response)return 0;return(record.reqBytes||0)+(record.respBytes||0)}function e` &&
              `nforcePayloadBudget(rec){for(const record of rec.records){if(rec.payloadBytes<=PAYLOAD_BUDGET_BYTES)return;if(!record.request&&!record.response)continue;rec.payloadBytes-=recordBytes(record);record.re` &&
@@ -1080,8 +1101,7 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `.afterRenderingHook);rec.onPageHide=()=>persist(rec);window.addEventListener("pagehide",rec.onPageHide);if(typeof PerformanceObserver==="undefined")return;try{rec.observer=new PerformanceObserver(list` &&
              `=>{const url=backendUrl(ctx);if(!url)return;for(const entry of list.getEntries()){if(entry.name===url)acceptEntry(rec,entry)}});rec.observer.observe({type:"resource",buffered:true})}catch{rec.observer` &&
              `=null}}function uninstall(ctx){const rec=recorderOf(ctx);if(!rec)return;ctx.devtools.recorder=null;Lib.unregisterCallback(ctx,"onAfterRendering",rec.afterRenderingHook);rec.afterRenderingHook=null;if(` &&
-             `rec.onPageHide){window.removeEventListener("pagehide",rec.onPageHide);rec.onPageHide=null}if(rec.observer){try{rec.observer.disconnect()}catch{}rec.observer=null}}function getRecords(ctx){const rec=re`.
-    result = result &&
+             `rec.onPageHide){window.removeEventListener("pagehide",rec.onPageHide);rec.onPageHide=null}if(rec.observer){try{rec.observer.disconnect()}catch{}rec.observer=null}}function getRecords(ctx){const rec=re` &&
              `corderOf(ctx);if(!rec)return[];flushStaleUnpaired(rec);return rec.records}function pad(value,width,right){const text=value===null||value===undefined?"-":String(value);if(text.length>=width)return text` &&
              `;const fill=" ".repeat(width-text.length);return right?fill+text:text+fill}function formatMs(ms){return ms===null||ms===undefined?"-":``${ms} ms``}function shortId(id){if(!id)return"-";return id.lengt` &&
              `h>8?``..${id.slice(-6)}``:id}function navigationLines(list){const hops=[];let previous=null;for(const record of list){if(!record.app||record.app===previous)continue;hops.push({seq:record.seq,from:prev` &&
@@ -1135,7 +1155,8 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `ml(v){return String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function contextOf(oContextOrRow){if(!oContextOrRow)return null;if(t` &&
              `ypeof oContextOrRow.getProperty==="function")return oContextOrRow;if(typeof oContextOrRow.getBindingContext==="function"){return oContextOrRow.getBindingContext()||null}return null}return{extractData(` &&
              `oContextOrRow,oColumn,bIncludeHtmlMimeType){const sBindings=oColumn&&typeof oColumn.data==="function"?oColumn.data("bindings"):null;if(!sBindings)return undefined;const oContext=contextOf(oContextOrRo` &&
-             `w);const aCellData=String(sBindings).split(",").map(sPath=>sPath.trim()).filter(Boolean).map(sPath=>toCellValue(oContext?oContext.getProperty(sPath):undefined));if(!bIncludeHtmlMimeType)return aCellDa` &&
+             `w);const aCellData=String(sBindings).split(",").map(sPath=>sPath.trim()).filter(Boolean).map(sPath=>toCellValue(oContext?oContext.getProperty(sPath):undefined));if(!bIncludeHtmlMimeType)return aCellDa`.
+    result = result &&
              `ta;return{text:aCellData,html:formatMessage(oColumn.data("template")||"{0}",aCellData.map(escapeHtml))}}}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
@@ -1150,8 +1171,7 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/model/models.js": function(){sap.ui.define(["sap/ui/model/json/JSONModel","sap/ui/Device"],(JSONModel,Device)=>{"use strict";const RANGE_SET="Std";return{createDeviceModel(){const oModel=` &&
-             `new JSONModel(Device);oModel.setDefaultBindingMode("OneWay");if(!Device.media.hasRangeSet(RANGE_SET)){Device.media.initRangeSet(RANGE_SET)}const refresh=()=>{const oRange=Device.media.getCurrentRange(`.
-    result = result &&
+             `new JSONModel(Device);oModel.setDefaultBindingMode("OneWay");if(!Device.media.hasRangeSet(RANGE_SET)){Device.media.initRangeSet(RANGE_SET)}const refresh=()=>{const oRange=Device.media.getCurrentRange(` &&
              `RANGE_SET);oModel.setProperty("/media/range",oRange?oRange.name:"");oModel.checkUpdate()};Device.resize.attachHandler(refresh);Device.orientation.attachHandler(refresh);Device.media.attachHandler(refr` &&
              `esh,null,RANGE_SET);refresh();oModel.destroy=function(){Device.resize.detachHandler(refresh);Device.orientation.detachHandler(refresh);Device.media.detachHandler(refresh,null,RANGE_SET);JSONModel.prot` &&
              `otype.destroy.apply(this,arguments)};return oModel}}});` && |\n| &&

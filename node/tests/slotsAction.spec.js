@@ -410,10 +410,19 @@ test.describe("the fragment slots build through the serialized chain", () => {
       fragments.push(f);
       return f;
     }
+    // every slot model created, and whether it was freed - a discarded
+    // build must take the model it created up front with it
+    const models = [];
     class JSONModel {
+      constructor() {
+        this.destroyed = false;
+        models.push(this);
+      }
       attachPropertyChange() {}
       setSizeLimit() {}
-      destroy() {}
+      destroy() {
+        this.destroyed = true;
+      }
     }
     const ctx = specContext({
       oApp: {},
@@ -459,7 +468,7 @@ test.describe("the fragment slots build through the serialized chain", () => {
       },
     });
     const Slots = bindContext(module, ctx, ["action", "dispatchQueuedWindows"]);
-    return { Slots, ctx, destroyed, setViews, loads, fragment, flush };
+    return { Slots, ctx, destroyed, setViews, loads, fragment, flush, models };
   }
 
   test("a second popup display waits for the first fragment to load", async () => {
@@ -492,11 +501,12 @@ test.describe("the fragment slots build through the serialized chain", () => {
   });
 
   test("a restore while a popup loads: the stale build is discarded, the restore's runs after it", async () => {
-    const { Slots, ctx, destroyed, setViews, loads, fragment, flush } =
+    const { Slots, ctx, destroyed, setViews, loads, fragment, flush, models } =
       loadDeferred();
 
     const p1 = Slots.action("display", "POPUP", "<Dialog/>", {}, 7);
     await flush();
+    const staleModel = models[0];
     // the Back/Forward restore dispatches request 8 while the popup of
     // response 7 is still loading, and its response opens a popup too
     ctx.server.requestSeq = 8;
@@ -507,8 +517,10 @@ test.describe("the fragment slots build through the serialized chain", () => {
     const stale = fragment("stale");
     loads[0].resolve(stale);
     await flush();
-    // the superseded fragment never reaches the slot ...
+    // the superseded fragment never reaches the slot - and the model built
+    // for it up front goes with it ...
     expect(stale.destroyed).toBe(true);
+    expect(staleModel.destroyed).toBe(true);
     expect(setViews).toEqual([]);
     // ... and only then does the restore's build claim the id
     expect(loads).toHaveLength(2);
@@ -516,6 +528,8 @@ test.describe("the fragment slots build through the serialized chain", () => {
     await Promise.all([p1, p2]);
     expect(setViews.map((v) => v.oView.name)).toEqual(["restored"]);
     expect(destroyed).toEqual(["POPUP", "POPUP"]);
+    // the restore's own model stays with its fragment
+    expect(models.filter((m) => !m.destroyed)).toHaveLength(1);
   });
 
   test("a popover display is chained the same way", async () => {

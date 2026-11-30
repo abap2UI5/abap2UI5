@@ -183,14 +183,36 @@ test.describe("HTTP status outside 2xx", () => {
     });
     expect(env.ctx.router.failedDraft).toBe("D1");
 
-    // an event roundtrip names its draft by ID - nothing to mark
+    // an event roundtrip names its draft by S_FRONT.ID - nothing to mark.
+    // roundtrip has deleted oBody.ID by the time readHttp runs, so the
+    // app-start test must read S_FRONT; a ROUTE next to an ID proves it does
     const event = load();
     await answer(event, response({ ok: false, status: 500, text: "dump" }), {
-      ID: "D2",
-      S_FRONT: { EVENT: "SAVE" },
+      S_FRONT: { ID: "D2", EVENT: "SAVE", ROUTE: { APP: "ZCL_X", DRAFT: "D1" } },
     });
     expect(event.ctx.router.failedDraft ?? "").toBe("");
   });
+
+  test("a 4xx on an app start marks the draft as well", async () => {
+    const env = load();
+    await answer(env, response({ ok: false, status: 400, text: "bad" }), {
+      S_FRONT: { ROUTE: { APP: "ZCL_X", DRAFT: "D1" } },
+    });
+    expect(env.ctx.router.failedDraft).toBe("D1");
+  });
+
+  for (const status of [502, 503, 504]) {
+    test(`a ${status} on an app start leaves the draft unmarked`, async () => {
+      // the gateway or the dispatcher answered, transient and not about the
+      // draft: the Retry or Restart after a backend restart must still ask
+      // for it, not start the route's class fresh
+      const env = load();
+      await answer(env, response({ ok: false, status, text: "gateway" }), {
+        S_FRONT: { ROUTE: { APP: "ZCL_X", DRAFT: "D1" } },
+      });
+      expect(env.ctx.router.failedDraft ?? "").toBe("");
+    });
+  }
 
   test("an empty error body falls back to the status code", async () => {
     const env = load();

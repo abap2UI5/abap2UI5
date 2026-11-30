@@ -273,9 +273,12 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
       RETURN.
     ENDIF.
 
+    " a lookup that raised is no answer - shown as such, not as "no exit
+    " installed" (the start page's system popup reads this)
     TRY.
         result = exit_class_lookup( ).
-      CATCH cx_root ##NO_HANDLER.
+      CATCH cx_root.
+        result = `(lookup failed)`.
     ENDTRY.
 
   ENDMETHOD.

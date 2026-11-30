@@ -465,8 +465,8 @@ CLASS ltcl_box_resolve IMPLEMENTATION.
 
   METHOD test_text_as_written.
 
-    " a character value is its own text; information is a plain show( )
-    " with the type as its title
+    " a character value is its own text; `Information` in any case is the
+    " information( ) box, with UI5's own title
     DATA(ls_box) = z2ui5_cl_ui5_srv_message=>box_resolve( text    = `Hello`
                                                           type    = `Information`
                                                           title   = ``
@@ -474,10 +474,9 @@ CLASS ltcl_box_resolve IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals( exp = `Hello`
                                         act = ls_box-text ).
-    cl_abap_unit_assert=>assert_equals( exp = `show`
+    cl_abap_unit_assert=>assert_equals( exp = `information`
                                         act = ls_box-type ).
-    cl_abap_unit_assert=>assert_equals( exp = `Information`
-                                        act = ls_box-title ).
+    cl_abap_unit_assert=>assert_initial( ls_box-title ).
 
   ENDMETHOD.
 

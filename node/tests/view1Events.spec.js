@@ -22,6 +22,11 @@ const {
 //  - the updateModel fan-out over the open model-owning slots
 //  - _processAfterRendering (stale-response guards, implicit teardown)
 
+// The shipped owner rule of the slots (ViewSlots.foreignApp): it reads the
+// context's own records (state.slotApp, state.oResponse.APP), so the stubbed
+// registries below hand it on as it is
+const { foreignApp } = loadModule("core/ViewSlots.js").module;
+
 // Every View1 controller carries its component's context (`ctx`, set by
 // App.controller); the specs give the controller definition the spec's one
 // context, the way the app gives each instance the component's.
@@ -95,6 +100,7 @@ function withSlots(
   { slotApps = {}, responseApp, builtFrom = [] } = {},
 ) {
   const applied = [];
+  const errors = [];
   const views = {};
   const oResponse = { OVIEWMODEL: model, APP: responseApp, TOKEN: {} };
   for (const key of openKeys) {
@@ -134,6 +140,7 @@ function withSlots(
       "z2ui5/core/Env": classEnv,
       "z2ui5/core/Context": contextStub(ctx),
       "z2ui5/core/Lib": {
+        logError: (m) => errors.push(m),
         // no view in these specs uses XML templating (Slots.templatePreprocessors)
         usesXmlTemplating: () => false,
         effectiveSizeLimit: () => undefined,
@@ -148,7 +155,7 @@ function withSlots(
   const Slots = {
     action: (...a) => SlotsModule.action(ctx, ...a),
   };
-  return { Slots, applied, views };
+  return { Slots, applied, views, errors };
 }
 
 test.describe("updateModel (one dispatch, every open model slot)", () => {
@@ -225,6 +232,7 @@ test.describe("updateModel (one dispatch, every open model slot)", () => {
     let data = { name: "typed", count: 1 };
     popup._z2ui5ChangedPaths = new Set(["/name"]);
     popup.getProperty = (path) => data[path.slice(1)];
+    popup.getData = () => data;
     popup.setData = (next) => (data = { ...next });
     const set = [];
     popup.setProperty = (path, value) => {
@@ -238,6 +246,119 @@ test.describe("updateModel (one dispatch, every open model slot)", () => {
     expect(set).toEqual([["/name", "typed"]]);
     // still pending - the popup's own next roundtrip ships it
     expect([...popup._z2ui5ChangedPaths]).toEqual(["/name"]);
+  });
+
+  // An unsent edit addressed by a table ROW INDEX names a position, not a
+  // record. A popover of the same app that deleted row 1 answers with the
+  // table shifted: re-applied, the value typed into row 3 landed in another
+  // record's row and went out as that record's change with MAIN's next
+  // event. A table whose number of rows changed drops the edit.
+  test.describe("an unsent row edit across a push that reshaped its table", () => {
+    // MAIN's model with the user's pending edits, as the change tracker
+    // leaves it (actions/Slots trackChanges)
+    function mainWithEdits(response, typed, paths) {
+      const harness = withSlots(["MAIN"], response);
+      const main = harness.views.MAIN.getModel();
+      let data = typed;
+      const resolve = (root, path) =>
+        path
+          .split("/")
+          .filter(Boolean)
+          .reduce((node, seg) => (node == null ? undefined : node[seg]), root);
+      main._z2ui5ChangedPaths = new Set(paths);
+      main.getData = () => data;
+      main.getProperty = (path) => resolve(data, path);
+      main.setData = (next) => (data = JSON.parse(JSON.stringify(next)));
+      const set = [];
+      main.setProperty = (path, value) => {
+        set.push([path, value]);
+        const segs = path.split("/").filter(Boolean);
+        const last = segs.pop();
+        resolve(data, segs.join("/"))[last] = value;
+      };
+      return { ...harness, main, set, data: () => data };
+    }
+    const rows = (...names) => names.map((N) => ({ N, F: "" }));
+
+    test("a row of a table that lost a row is not re-applied, and is dropped", () => {
+      const typed = { T: rows("a", "b", "c", "d"), NAME: "x" };
+      typed.T[3].F = "typed into d";
+      // the backend deleted row 1 - "d" is row 2 now, row 3 is gone
+      const { Slots, main, set, data, errors } = mainWithEdits(
+        { T: rows("a", "c", "d"), NAME: "x" },
+        typed,
+        ["/T/3/F"],
+      );
+
+      Slots.action("updateModel", undefined, undefined, {});
+
+      expect(set).toEqual([]);
+      expect(data().T.map((r) => r.F)).toEqual(["", "", ""]);
+      expect([...main._z2ui5ChangedPaths]).toEqual([]);
+      expect(errors).toEqual([
+        "updateModel: the unsent edit of /T/3/F in MAIN is discarded - the response changed the number of rows of /T, so row 3 is no longer the row it was typed into",
+      ]);
+    });
+
+    test("a table that grew drops it the same way - row 1 is another record", () => {
+      const typed = { T: rows("a", "b") };
+      typed.T[1].F = "typed into b";
+      const { Slots, main, set } = mainWithEdits(
+        { T: rows("new", "a", "b") },
+        typed,
+        ["/T/1/F"],
+      );
+
+      Slots.action("updateModel", undefined, undefined, {});
+
+      expect(set).toEqual([]);
+      expect([...main._z2ui5ChangedPaths]).toEqual([]);
+    });
+
+    test("a table of the same length keeps the edit, and so does a field outside it", () => {
+      const typed = { T: rows("a", "b"), S: { NAME: "typed name" } };
+      typed.T[1].F = "typed into b";
+      const { Slots, main, set, data, errors } = mainWithEdits(
+        { T: rows("a", "b"), S: { NAME: "old" } },
+        typed,
+        ["/T/1/F", "/S/NAME"],
+      );
+
+      Slots.action("updateModel", undefined, undefined, {});
+
+      expect(set).toEqual([
+        ["/T/1/F", "typed into b"],
+        ["/S/NAME", "typed name"],
+      ]);
+      expect(data().T[1].F).toBe("typed into b");
+      expect([...main._z2ui5ChangedPaths]).toEqual(["/T/1/F", "/S/NAME"]);
+      expect(errors).toEqual([]);
+    });
+
+    test("only the edits into the reshaped table go - the rest stay pending", () => {
+      const typed = { T: rows("a", "b", "c"), NAME: "typed name" };
+      typed.T[2].F = "typed into c";
+      const { Slots, main, set } = mainWithEdits(
+        { T: rows("b", "c"), NAME: "old" },
+        typed,
+        ["/T/2/F", "/NAME"],
+      );
+
+      Slots.action("updateModel", undefined, undefined, {});
+
+      expect(set).toEqual([["/NAME", "typed name"]]);
+      expect([...main._z2ui5ChangedPaths]).toEqual(["/NAME"]);
+    });
+
+    test("a table the response no longer carries drops its row edits", () => {
+      const typed = { T: rows("a") };
+      typed.T[0].F = "typed";
+      const { Slots, main } = mainWithEdits({ OTHER: 1 }, typed, ["/T/0/F"]);
+
+      Slots.action("updateModel", undefined, undefined, {});
+
+      expect([...main._z2ui5ChangedPaths]).toEqual([]);
+    });
   });
 
   // A response carries the model of ONE app. An app called only to open a
@@ -701,6 +822,58 @@ test.describe("_processAfterRendering (action-free responses)", () => {
     expect(state.isBusy).toBe(false);
   });
 
+  // An await in _runPendingActions is a window a newer response can land
+  // in: from then on the screen is the newer one's, and the remaining
+  // actions of the older response - a SET_FOCUS here - acted on it.
+  test("the follow-up actions stop when a newer response lands during an async one", async () => {
+    const { ctrl, state, hooks, customs } = loadForAfterRendering();
+    const older = {
+      ID: "D1",
+      _pendingActions: [
+        ["SET_ODATA_MODEL", "/svc"],
+        ["SET_FOCUS", "inp"],
+      ],
+    };
+    state.oResponse = older;
+    hooks.onRunCustom = (item) => {
+      if (item[0] !== "SET_ODATA_MODEL") return undefined;
+      // the newer response lands while the client loads
+      return Promise.resolve().then(() => {
+        state.oResponse = { ID: "D2" };
+      });
+    };
+
+    await ctrl._processAfterRendering(1);
+
+    expect(customs).toEqual([["SET_ODATA_MODEL", "/svc"]]);
+  });
+
+  test("a request merely dispatched during an async action lets the rest run", async () => {
+    // the newer REQUEST is in flight, its response has not landed: the
+    // screen is still this response's, and so are its actions
+    const { ctrl, ctx, state, hooks, customs } = loadForAfterRendering();
+    state.oResponse = {
+      ID: "D1",
+      _pendingActions: [
+        ["SET_ODATA_MODEL", "/svc"],
+        ["SET_FOCUS", "inp"],
+      ],
+    };
+    hooks.onRunCustom = (item) => {
+      if (item[0] !== "SET_ODATA_MODEL") return undefined;
+      return Promise.resolve().then(() => {
+        ctx.server.requestSeq = 2;
+      });
+    };
+
+    await ctrl._processAfterRendering(1);
+
+    expect(customs).toEqual([
+      ["SET_ODATA_MODEL", "/svc"],
+      ["SET_FOCUS", "inp"],
+    ]);
+  });
+
   // A page transition of the MAIN view (view_display( transition ),
   // actions/Slots) still moving when the response's follow-up actions are
   // due: they wait for it - a SET_FOCUS belongs to the page as it will
@@ -1080,7 +1253,10 @@ test.describe("eB cancels the pending timers before it dispatches", () => {
         "z2ui5/core/actions/Slots": {},
         // no slot owns this controller: _pickModelForRoundtrip bails out and
         // the request carries no model delta, which is not what is under test
-        "z2ui5/core/ViewSlots": { keyOfController: () => undefined },
+        "z2ui5/core/ViewSlots": {
+          keyOfController: () => undefined,
+          foreignApp,
+        },
         "z2ui5/core/Router": {},
       },
       sandbox: { navigator: { onLine: true } },
@@ -1448,6 +1624,39 @@ test.describe("framework-created OData clients die with the MAIN view", () => {
     expect(state.odataClients.size).toBe(2);
   });
 
+  test("an UNNAMED client moves the tracked JSON model to 'http' instead of replacing it", async () => {
+    // setModel( client, undefined ) took the default slot from MAIN's
+    // tracked model: trackedModel found nothing, no delta went out, and the
+    // next push replaced the client with a fresh JSON model
+    const { ViewOps, ctx, clients, destroyed, openSlots } =
+      loadODataOwnership();
+    const tracked = { _z2ui5Tracked: true, destroy: () => {} };
+    openSlots.MAIN.setModel(tracked, undefined);
+
+    await setOData(ViewOps, ctx, "/svc/default/", "");
+
+    expect(openSlots.MAIN.getModel()).toBe(clients[0]);
+    expect(openSlots.MAIN.getModel("http")).toBe(tracked);
+    expect(destroyed).toEqual([]);
+
+    // a second unnamed client replaces the first, the JSON model stays put
+    await setOData(ViewOps, ctx, "/svc/default2/", "");
+    expect(openSlots.MAIN.getModel()).toBe(clients[1]);
+    expect(openSlots.MAIN.getModel("http")).toBe(tracked);
+    expect(destroyed).toEqual([clients[0]]);
+  });
+
+  test("a NAMED client leaves the default model where it is", async () => {
+    const { ViewOps, ctx, openSlots } = loadODataOwnership();
+    const tracked = { _z2ui5Tracked: true, destroy: () => {} };
+    openSlots.MAIN.setModel(tracked, undefined);
+
+    await setOData(ViewOps, ctx, "/svc/named/", "orders");
+
+    expect(openSlots.MAIN.getModel()).toBe(tracked);
+    expect(openSlots.MAIN.getModel("http")).toBeUndefined();
+  });
+
   test("a component that went while the client class loaded gets no client", async () => {
     // the await of Lib.requireODataModel: a client built and recorded after
     // the teardown sat in the rebuilt state's inventory, which no teardown
@@ -1477,6 +1686,7 @@ test.describe("eB busy guard with check_queue_last (queued last event)", () => {
     const busy = [];
     const pendingHash = [];
     const windowDispatches = [];
+    const logged = [];
     const ctx = specContext();
     ctx.server.requestSeq = 1;
     const state = ctx.state;
@@ -1489,7 +1699,8 @@ test.describe("eB busy guard with check_queue_last (queued last event)", () => {
     const app = { alive: true };
     // the view showing in the controller's slot - replaced or closed by a
     // response, the spec swaps it
-    const slot = { view: {} };
+    // `key` the slot of the controller - the slot whose owner eB asks
+    const slot = { view: {}, key: "MAIN" };
     const { module: ctrl } = loadModule("controller/View1.controller.js", {
       deps: {
         "z2ui5/core/Env": classEnv,
@@ -1503,7 +1714,7 @@ test.describe("eB busy guard with check_queue_last (queued last event)", () => {
           isDestroyed: () => false,
           isControllerAlive: (c) => app.alive && c === ctrl,
           runCallbacks: (arr) => (arr || []).forEach((f) => f()),
-          logError: () => {},
+          logError: (m) => logged.push(m),
           cancelPendingTimers: () => {},
           // the shipped helper returns a fresh array and leaves plain data
           // alone - which is all a queued event holds
@@ -1517,6 +1728,7 @@ test.describe("eB busy guard with check_queue_last (queued last event)", () => {
               queueLast: Boolean(set.queueLast),
               noBusy: Boolean(set.noBusy),
               timer: Boolean(set.timer),
+              app: set.app,
             };
           },
           buildDeltaFromPaths: (paths, data) => {
@@ -1540,7 +1752,8 @@ test.describe("eB busy guard with check_queue_last (queued last event)", () => {
           dispatchQueuedWindows: () => windowDispatches.push("asked"),
         },
         "z2ui5/core/ViewSlots": {
-          keyOfController: () => "MAIN",
+          keyOfController: () => slot.key,
+          foreignApp,
           getView: () => slot.view,
           // the response that built the view in the slot, as its token
           // (ViewSlots.setView)
@@ -1572,6 +1785,7 @@ test.describe("eB busy guard with check_queue_last (queued last event)", () => {
       type,
       app,
       slot,
+      logged,
     };
   }
 
@@ -2073,6 +2287,109 @@ test.describe("eB busy guard with check_queue_last (queued last event)", () => {
       expect(busy).toEqual(["show", "show(0)"]);
     });
   });
+
+  // A request names no app, only the draft of the response it follows
+  // (oBody.ID). While a popup app answers (nav_app_call to an app that opens
+  // only a dialog) MAIN still shows the CALLER - and an event of the caller's
+  // page went into the popup app's draft, which does not know it: lost. The
+  // owner rule (ViewSlots.foreignApp) keeps it from going out at all.
+  test.describe("an event of an app that is not the one answering", () => {
+    // the caller filled MAIN, the popup app its dialog and answered last
+    function popupAppAnswering() {
+      const harness = loadForQueue();
+      harness.state.slotApp.MAIN = "ZCL_CALLER";
+      harness.state.slotApp.POPUP = "ZCL_POP";
+      harness.state.oResponse = { ID: "D_POP", APP: "ZCL_POP" };
+      return harness;
+    }
+
+    test("a MAIN event of the caller is not sent, and says why", () => {
+      const { ctrl, state, roundtrips, logged, busy } = popupAppAnswering();
+
+      ctrl.eB(PLAIN);
+
+      expect(roundtrips).toEqual([]);
+      expect(state.isBusy).toBe(false);
+      expect(busy).toEqual([]);
+      expect(logged).toEqual([
+        "eB: the event 'PRESS' belongs to ZCL_CALLER, which is not the app answering (ZCL_POP) - not sent. It is the screen of an app that called the one answering now; its events work again once that app has returned",
+      ]);
+    });
+
+    test("the popup app's own event, from the slot it filled, goes out", () => {
+      const { ctrl, roundtrips, logged, slot } = popupAppAnswering();
+      slot.key = "POPUP";
+
+      ctrl.eB(PLAIN);
+
+      expect(roundtrips).toHaveLength(1);
+      expect(roundtrips[0].ID).toBe("D_POP");
+      expect(logged).toEqual([]);
+    });
+
+    // a shortcut, a timer tick, a box's answer run on the MAIN controller
+    // whatever app registered them - their event names the app
+    test("a MAIN dispatch that names the app answering goes out", () => {
+      const { ctrl, roundtrips } = popupAppAnswering();
+
+      ctrl.eB(["POLL", { timer: true, app: "ZCL_POP" }]);
+
+      expect(roundtrips).toHaveLength(1);
+      expect(roundtrips[0].ID).toBe("D_POP");
+    });
+
+    test("a dispatch that names the caller is not sent, whatever slot runs it", () => {
+      const { ctrl, roundtrips, slot } = popupAppAnswering();
+      slot.key = "POPUP";
+
+      ctrl.eB(["SAVE", { app: "ZCL_CALLER" }]);
+
+      expect(roundtrips).toEqual([]);
+    });
+
+    test("once the caller answers again its page is its own", () => {
+      const { ctrl, state, roundtrips } = popupAppAnswering();
+      state.oResponse = { ID: "D_BACK", APP: "ZCL_CALLER" };
+
+      ctrl.eB(PLAIN);
+
+      expect(roundtrips).toHaveLength(1);
+      expect(roundtrips[0].ID).toBe("D_BACK");
+    });
+
+    test("a nested view of the app answering goes out", () => {
+      const { ctrl, state, roundtrips, slot } = loadForQueue();
+      state.slotApp.MAIN = "ZCL_A";
+      state.slotApp.NEST = "ZCL_A";
+      state.oResponse = { ID: "D2", APP: "ZCL_A" };
+      slot.key = "NEST";
+
+      ctrl.eB(PLAIN);
+
+      expect(roundtrips).toHaveLength(1);
+    });
+
+    test("an event kept while busy is asked again when it goes out", () => {
+      const { ctrl, state, roundtrips, logged } = popupAppAnswering();
+      // the caller's own response is in flight: its page, its event
+      state.oResponse = { ID: "D_BACK", APP: "ZCL_CALLER" };
+      ctrl.eB(PLAIN);
+      expect(roundtrips).toHaveLength(1);
+      // a click held back behind it (as a tick's would be)
+      state.oTickQueuedEvent = {
+        controller: ctrl,
+        args: [PLAIN, "clicked during a tick"],
+      };
+      // ... but the popup app answered meanwhile
+      state.oResponse = { ID: "D_POP2", APP: "ZCL_POP" };
+      state.isBusy = false;
+      ctrl._dispatchQueuedEvent();
+
+      expect(roundtrips).toHaveLength(1);
+      expect(state.oTickQueuedEvent).toBeNull();
+      expect(logged).toHaveLength(1);
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -2091,6 +2408,16 @@ test.describe("slotById (a control in a named slot)", () => {
       slot === "POPUP" && id === "imageEditor" ? editor : undefined,
     );
     expect(controller.slotById("POPUP", "imageEditor")).toBe(editor);
+    restore();
+  });
+
+  test("the slot name is case-insensitive, like CONTROL_BY_ID and shortcuts", () => {
+    const editor = { id: "imageEditor", getText: () => "t" };
+    const { controller, restore } = withSlotStub((slot, id) =>
+      slot === "POPUP" && id === "imageEditor" ? editor : undefined,
+    );
+    expect(controller.slotById("popup", "imageEditor")).toBe(editor);
+    expect(controller.slotValue("Popup", "imageEditor", "getText")).toBe("t");
     restore();
   });
 

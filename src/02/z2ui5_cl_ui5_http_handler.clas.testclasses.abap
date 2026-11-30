@@ -1869,6 +1869,19 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
         act = z2ui5_cl_ui5_http_get=>_csp_add_script_hash(
                   `img-src my-script-src.example; x-script-src 'self'` ) ).
 
+    " ... nor a path or a host that starts with it
+    cl_abap_unit_assert=>assert_equals(
+        exp = `report-uri /csp/script-src; connect-src script-src.example.com`
+        act = z2ui5_cl_ui5_http_get=>_csp_add_script_hash(
+                  `report-uri /csp/script-src; connect-src script-src.example.com` ) ).
+
+    " two policies in one header, separated by a comma: each script-src
+    " gets the hash in its own policy
+    cl_abap_unit_assert=>assert_equals(
+        exp = |script-src 'self' { lv_source }, script-src 'self' https://cdn.x { lv_source }|
+        act = z2ui5_cl_ui5_http_get=>_csp_add_script_hash(
+                  `script-src 'self', script-src 'self' https://cdn.x` ) ).
+
     " no script-src at all: default-src decides and is left alone (it
     " covers styles as well)
     cl_abap_unit_assert=>assert_equals(

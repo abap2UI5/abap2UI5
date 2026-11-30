@@ -77,6 +77,12 @@ CLASS ltcl_test DEFINITION FINAL
     METHODS test_hop_clears_routing_req FOR TESTING RAISING cx_static_check.
     METHODS test_stateful_across_hop FOR TESTING RAISING cx_static_check.
     METHODS test_stateful_cancels_out FOR TESTING RAISING cx_static_check.
+    " A switches on and calls B, B switches off: the end state is the start
+    " state, nothing goes out - and B's off is not ignored
+    METHODS test_stateful_off_after_hop FOR TESTING RAISING cx_static_check.
+    " a sticky caller restored by a leave keeps its flag only while the
+    " session stays stateful
+    METHODS test_stateful_leave_restores FOR TESTING RAISING cx_static_check.
     METHODS test_stateful_start_sticky FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
@@ -489,6 +495,74 @@ CLASS ltcl_test IMPLEMENTATION.
                                         act = lo_called->ms_next-s_stateful-active ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true
                                         act = lo_called->mo_app->mv_check_sticky ).
+
+  ENDMETHOD.
+
+  METHOD test_stateful_off_after_hop.
+    DATA lo_http TYPE REF TO z2ui5_cl_ui5_handler.
+    DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
+    DATA lo_called TYPE REF TO z2ui5_cl_ui5_action.
+
+    lo_http = NEW #( val = `` ).
+    lo_action = NEW #( val = lo_http ).
+    lo_action->mo_app->mo_app      = NEW ltcl_test_app( ).
+    lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
+
+    NEW z2ui5_cl_ui5_client( action = lo_action )->z2ui5_if_client~set_session_stateful( abap_true ).
+    lo_action->ms_next-o_app_call = NEW ltcl_test_app( ).
+    lo_called = lo_action->factory_stack_call( ).
+
+    NEW z2ui5_cl_ui5_client( action = lo_called )->z2ui5_if_client~set_session_stateful( abap_false ).
+
+    cl_abap_unit_assert=>assert_equals( exp = abap_false
+                                        act = lo_called->ms_next-s_stateful-switched ).
+    cl_abap_unit_assert=>assert_equals( exp = 0
+                                        act = lo_called->ms_next-s_stateful-active ).
+
+  ENDMETHOD.
+
+  METHOD test_stateful_leave_restores.
+
+    DATA lo_http TYPE REF TO z2ui5_cl_ui5_handler.
+    DATA lo_target TYPE REF TO ltcl_test_app.
+    DATA lo_target_core TYPE REF TO z2ui5_cl_ui5_app_cont.
+    DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
+    DATA lo_result TYPE REF TO z2ui5_cl_ui5_action.
+
+    lo_target = NEW #( ).
+    lo_target_core = NEW #( ).
+    lo_target_core->mo_app = lo_target.
+    lo_target_core->ms_draft-id = `STICKY_CALLER_DRAFT`.
+    lo_target_core->mv_check_sticky = abap_true.
+    lo_target_core->db_save( ).
+
+    " the callee switches the stateful session off, then leaves
+    lo_http = NEW #( val = `` ).
+    lo_http->mv_session_sticky = abap_true.
+    lo_action = NEW #( val = lo_http ).
+    lo_action->mo_app->mo_app = NEW ltcl_test_app( ).
+    lo_action->mo_app->ms_draft-id = `STICKY_CALLEE`.
+    lo_action->mv_check_sticky_start = abap_true.
+    NEW z2ui5_cl_ui5_client( action = lo_action )->z2ui5_if_client~set_session_stateful( abap_false ).
+    lo_action->ms_next-o_app_leave = lo_target.
+
+    lo_result = lo_action->factory_stack_leave( ).
+    cl_abap_unit_assert=>assert_false( lo_result->mo_app->mv_check_sticky ).
+
+    " ... the session stays stateful: the caller is sticky again (a new
+    " request - its load buffer starts empty, as main_begin clears it)
+    z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
+    lo_target_core->db_save( ).
+    lo_target->z2ui5_if_app~id_draft = `STICKY_CALLER_DRAFT`.
+    lo_http = NEW #( val = `` ).
+    lo_http->mv_session_sticky = abap_true.
+    lo_action = NEW #( val = lo_http ).
+    lo_action->mo_app->mo_app = NEW ltcl_test_app( ).
+    lo_action->mo_app->ms_draft-id = `STICKY_CALLEE_2`.
+    lo_action->ms_next-o_app_leave = lo_target.
+
+    lo_result = lo_action->factory_stack_leave( ).
+    cl_abap_unit_assert=>assert_true( lo_result->mo_app->mv_check_sticky ).
 
   ENDMETHOD.
 

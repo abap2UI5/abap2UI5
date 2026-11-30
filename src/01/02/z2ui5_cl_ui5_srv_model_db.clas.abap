@@ -51,10 +51,6 @@ CLASS z2ui5_cl_ui5_srv_model_db DEFINITION PUBLIC CREATE PUBLIC.
 
     METHODS main_attri_db_load_resolve.
 
-    " Is anything the VIEW reads stored under this attribute - the attribute
-    " itself, or one of its dissolved descendants at ANY depth (the bound row
-    " below a struct alias sits two levels down)? Decides how loud a failed
-    " restore is (main_attri_db_load_resolve).
     "! whether main_attri_db_rows stores the row - see there
     METHODS check_attri_stored
       IMPORTING
@@ -62,6 +58,18 @@ CLASS z2ui5_cl_ui5_srv_model_db DEFINITION PUBLIC CREATE PUBLIC.
         it_total      TYPE string_table
       RETURNING
         VALUE(result) TYPE abap_bool.
+
+    " Is anything the VIEW reads stored under this attribute - the attribute
+    " itself, or one of its dissolved descendants at ANY depth (the bound row
+    " below a struct alias sits two levels down)? Decides how loud a failed
+    " restore is (main_attri_db_load_resolve).
+    " a READ-ONLY reference attribute is write-protected from here: the
+    " CLEAR of the detach (and the reattach after the save) would end the
+    " request with a runtime error no CATCH stops. Asked before anything is
+    " detached, raised as a readable error
+    METHODS check_raise_read_only
+      IMPORTING
+        it_dref TYPE z2ui5_cl_ui5_srv_model=>ty_t_ref_idx.
 
     METHODS check_attri_bound
       IMPORTING
@@ -489,6 +497,8 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
 
     ENDLOOP.
 
+    check_raise_read_only( lt_dref ).
+
     " the detach, over the addresses resolved above. Clearing the ref
     " detaches the target data object from serialization; dereferencing
     " and clearing the target itself is unnecessary. The reference is kept
@@ -650,4 +660,18 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     result = xsdbool( ir_attri->name_ref IS INITIAL ).
 
   ENDMETHOD.
+
+  METHOD check_raise_read_only.
+
+    LOOP AT it_dref REFERENCE INTO DATA(lr_dref).
+      IF mo_model->check_attri_read_only( lr_dref->name ) = abap_true.
+        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+          EXPORTING
+            val = |APP_SERIALIZATION_ERROR - the data reference '{ lr_dref->name }' is READ-ONLY: | &&
+                  |the framework detaches it for the draft and cannot write it. Remove READ-ONLY|.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
 ENDCLASS.
