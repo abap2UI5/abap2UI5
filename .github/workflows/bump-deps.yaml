@@ -91,7 +91,7 @@ jobs:
         if ! git diff --quiet -- src/00; then
           # the backticks are Markdown, not a shell expansion
           # shellcheck disable=SC2016
-          printf '**Vendored mirrors**\n\n- `src/00/01` (ajson) and `src/00/02` (srtti) refreshed from abap-util/mirror-ajson and abap-util/mirror-srtti\n\n' >> "$RUNNER_TEMP/summary.md"
+          printf '**Vendored mirrors**\n\n- `src/00/01` (ajson) and `src/00/02` (srtti) refreshed from abap-util\n\n' >> "$RUNNER_TEMP/summary.md"
         fi
 
     # everything changed, new files and deleted ones included, as one binary
