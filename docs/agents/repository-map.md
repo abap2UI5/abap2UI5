@@ -161,6 +161,7 @@ is a change to that file; the table below is the prose for people.
 | `changelog.txt` | Project changelog (lowercase by convention) |
 | `abaplint.jsonc` | Active linter config (swapped by `auto_downport` to target 7.02) |
 | `.abapgit.xml` | abapGit repo config — `STARTING_FOLDER=/src/`, `FOLDER_LOGIC=PREFIX`, `VERSION_CONSTANT=Z2UI5_IF_APP=>VERSION` |
+| `.mcp.json` | The abap2UI5 MCP server for a Claude Code session in THIS checkout — the same entry as `plugin/.claude-plugin/plugin.json`, so a session here (a cloud session included, which loads no plugin) has the sample search, the view checks and the run loop. Keep the two entries in step |
 | `.gitignore` | Excludes `downport/`, `node_modules/`, `output/`, `node/output/`, env/IDE files |
 | `package.json` | Node tooling entry point (scripts + devDependencies) |
 
