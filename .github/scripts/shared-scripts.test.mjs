@@ -20,7 +20,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { objectOf, outRefusal, parseJsonc, prefixOf, renamedSource, runConfig } from "../shared/rename.mjs";
+import { objectOf, outRefusal, parseJsonc, prefixOf, renamedSource, runConfig, skipPattern } from "../shared/rename.mjs";
 import { formatLike, nextSpec, pinActions, transpilerOf, withoutSecrets } from "../shared/update-deps.mjs";
 
 test("JSONC: comments, trailing commas, // inside a string", () => {
@@ -56,6 +56,20 @@ test("rename: the clones, the skipped paths and the order of the other dependenc
   assert.deepEqual(config.dependencies, [{ url: "b" }, { url: "a" }]);
   assert.deepEqual(config.rename.patterns.map((p) => p.newName), ["/ns/$1", "/ns/$1"]);
   assert.equal(config.rules.check_syntax, true);
+});
+
+test("rename: a skipped path is a root path, not one of this machine", () => {
+  const dir = new RegExp(skipPattern("src/03/", true), "i");
+  const file = new RegExp(skipPattern("src/01/z2ui5_cl_x.clas.abap", false), "i");
+  assert.ok(!skipPattern("src/03", true).includes(process.cwd()));
+  assert.ok(dir.test("/home/a/repo/src/03/z2ui5_t_01.tabl.xml"));
+  assert.ok(dir.test("D:/b/repo/src/03/02/x.wapa.xml"));
+  assert.ok(!dir.test("/home/a/repo/src/031/x.clas.abap"));
+  assert.ok(!dir.test("/home/a/repo/.github/abaplint/rename-deps/abap2ui5/src/03/x.clas.abap"));
+  assert.ok(!dir.test("/tmp/abaplint-Ab12cD/src/03/x.clas.abap"));
+  assert.ok(file.test("/home/a/repo/src/01/z2ui5_cl_x.clas.abap"));
+  assert.ok(!file.test("/home/a/repo/src/01/z2ui5_cl_x.clas.abap.bak"));
+  assert.ok(!file.test("/home/a/repo/src/01/z2ui5_clXx.clas.abap"));
 });
 
 test("rename: the renamed tree in both output layouts", () => {

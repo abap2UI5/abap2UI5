@@ -1,6 +1,6 @@
 {
   "master": "abap-util/abap-util",
-  "commit": "180f75f15e47caa2fe56eb0b5fca5e7c5e11b595",
+  "commit": "aa7016d9a626696b9ba59830ef17edfb1edc6b47",
   "note": "the abap-util commit the copies match: a change made in a copy is synced back to abap-util and this commit moved; abap-util's main is taken over the other way (abap-util AGENTS.md, the rule both ways)",
   "rename": [
     ["z2ui5_cl_ui5_util_context", "zabaputil_cl_util_util_context"],
@@ -20,17 +20,12 @@
         "rtti_check_class_impl_intf": "the cache lookup is written READ TABLE ... REFERENCE INTO here, the master keeps ASSIGN itab[ ... ] because its lint forbids READ TABLE - same behaviour",
         "rtti_get_t_attri_by_any": "the cache lookup is written READ TABLE ... REFERENCE INTO here, the master keeps ASSIGN itab[ ... ] because its lint forbids READ TABLE - same behaviour",
         "xml_srtti_descr": "names the S-RTTI mirror by this repository's prefix (z2ui5_cl_ui5_srt_type), a rename rather than drift",
-        "html_get_plain": "a tag starts with a letter, / or ! after its < - a < of the text no longer takes the text after it; on abap-util's branch claude/stoic-cori-vqqzg1, to be merged there",
-        "xml_srtti_parse_pair": "raises z2ui5_cx_ui5_util_error with the transformation error as previous instead of leaving as CX_SY_NO_HANDLER; on abap-util's branch claude/stoic-cori-vqqzg1, to be merged there",
         "msg_get_rap_row": "marks a RAP row with is_rap, not with the meta block t_meta of the master (msg_get_rap_meta): z2ui5_cl_ui5_srv_message needs to know only that an entry came from RAP, and the meta block would be built for every row of a response for nothing"
       }
     },
     {
       "copy": "src/00/03/z2ui5_cl_ui5_util_http.clas.abap",
-      "master": "src/zabaputil_cl_util_util_http.clas.abap",
-      "settled": {
-        "get_req_info": "reads the parameters from the query only - the master hands the whole request URI to url_param_get_tab, which takes a URI without `?` for a query and returns its path as a parameter; on abap-util's branch claude/stoic-cori-vqqzg1, to be merged there"
-      }
+      "master": "src/zabaputil_cl_util_util_http.clas.abap"
     },
     {
       "copy": "src/00/03/z2ui5_cx_ui5_util_error.clas.abap",

@@ -318,7 +318,8 @@
       "note": "retired 2026-11: what it delivered is src/03 and the branch cloud of the core; it takes no pull requests and gets no deploy from 1.151.0 on"
     },
     {
-      "repo": "abap2UI5-addons/layout-management",
+      "repo": "abap2UI5-addons/legacy-layout-management",
+      "formerly": ["abap2UI5-addons/layout-management"],
       "checkout": "layout-management",
       "kind": "addon",
       "status": "active",
@@ -337,7 +338,8 @@
       "canary": { "lint": ["abaplint.jsonc"], "rename": true }
     },
     {
-      "repo": "abap2UI5-addons/popups",
+      "repo": "abap2UI5-addons/legacy-popups",
+      "formerly": ["abap2UI5-addons/popups"],
       "checkout": "popups",
       "kind": "addon",
       "status": "active",
@@ -348,10 +350,10 @@
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "1.151.0" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "1.151.0" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "1.151.0-702" },
-        { "repo": "abap2UI5-addons/layout-management", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "main" },
-        { "repo": "abap2UI5-addons/layout-management", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "main" },
-        { "repo": "abap2UI5-addons/layout-management", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "702" },
-        { "repo": "abap2UI5-addons/layout-management", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/layout-management.sha", "ref": "f6baf2a616d1490edfb24101e844bc708a37919c" },
+        { "repo": "abap2UI5-addons/legacy-layout-management", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "main" },
+        { "repo": "abap2UI5-addons/legacy-layout-management", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "main" },
+        { "repo": "abap2UI5-addons/legacy-layout-management", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "702" },
+        { "repo": "abap2UI5-addons/legacy-layout-management", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/layout-management.sha", "ref": "f6baf2a616d1490edfb24101e844bc708a37919c" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
         { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
@@ -359,7 +361,8 @@
       "canary": { "lint": ["abaplint.jsonc"], "rename": true }
     },
     {
-      "repo": "abap2UI5-addons/table-maintenance",
+      "repo": "abap2UI5-addons/legacy-table-maintenance",
+      "formerly": ["abap2UI5-addons/table-maintenance"],
       "checkout": "table-maintenance",
       "kind": "addon",
       "status": "active",
@@ -370,10 +373,10 @@
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "1.151.0" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "1.151.0" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "1.151.0-702" },
-        { "repo": "abap2UI5-addons/layout-management", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "main" },
-        { "repo": "abap2UI5-addons/layout-management", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/layout-management.sha", "ref": "f6baf2a616d1490edfb24101e844bc708a37919c" },
-        { "repo": "abap2UI5-addons/popups", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "main" },
-        { "repo": "abap2UI5-addons/popups", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/popups.sha", "ref": "7746a51c5475f225cdaf4a0a43acff80b34b7570" },
+        { "repo": "abap2UI5-addons/legacy-layout-management", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "main" },
+        { "repo": "abap2UI5-addons/legacy-layout-management", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/layout-management.sha", "ref": "f6baf2a616d1490edfb24101e844bc708a37919c" },
+        { "repo": "abap2UI5-addons/legacy-popups", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "main" },
+        { "repo": "abap2UI5-addons/legacy-popups", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/popups.sha", "ref": "7746a51c5475f225cdaf4a0a43acff80b34b7570" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
         { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
@@ -461,7 +464,8 @@
       "canary": { "lint": ["abaplint.jsonc"], "rename": true }
     },
     {
-      "repo": "abap2UI5-addons/admin-cockpit",
+      "repo": "abap2UI5-addons/app-admin-cockpit",
+      "formerly": ["abap2UI5-addons/admin-cockpit"],
       "checkout": "admin-cockpit",
       "kind": "addon",
       "status": "active",
@@ -481,7 +485,8 @@
       "canary": { "lint": ["abaplint.jsonc"], "rename": true }
     },
     {
-      "repo": "abap2UI5-addons/http-connector",
+      "repo": "abap2UI5-addons/connector-http",
+      "formerly": ["abap2UI5-addons/http-connector"],
       "checkout": "http-connector",
       "kind": "addon",
       "status": "active",
@@ -517,7 +522,8 @@
       "canary": { "lint": ["abaplint.jsonc"], "rename": true }
     },
     {
-      "repo": "abap2UI5-addons/range-filter",
+      "repo": "abap2UI5-addons/legacy-range-filter",
+      "formerly": ["abap2UI5-addons/range-filter"],
       "checkout": "range-filter",
       "kind": "addon",
       "status": "active",
@@ -536,7 +542,8 @@
       "canary": { "lint": ["abaplint.jsonc"], "rename": true }
     },
     {
-      "repo": "abap2UI5-addons/se16n",
+      "repo": "abap2UI5-addons/legacy-se16n",
+      "formerly": ["abap2UI5-addons/se16n"],
       "checkout": "se16n",
       "kind": "addon",
       "status": "active",
@@ -547,10 +554,10 @@
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "702" },
-        { "repo": "abap2UI5-addons/layout-management", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": null },
-        { "repo": "abap2UI5-addons/layout-management", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/layout-management.sha", "ref": "f6baf2a616d1490edfb24101e844bc708a37919c" },
-        { "repo": "abap2UI5-addons/range-filter", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": null },
-        { "repo": "abap2UI5-addons/range-filter", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/range-filter.sha", "ref": "ba9bacd4ede6686ae2f62cf4e0dac8faf0f0dbde" },
+        { "repo": "abap2UI5-addons/legacy-layout-management", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": null },
+        { "repo": "abap2UI5-addons/legacy-layout-management", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/layout-management.sha", "ref": "f6baf2a616d1490edfb24101e844bc708a37919c" },
+        { "repo": "abap2UI5-addons/legacy-range-filter", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": null },
+        { "repo": "abap2UI5-addons/legacy-range-filter", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/range-filter.sha", "ref": "ba9bacd4ede6686ae2f62cf4e0dac8faf0f0dbde" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
         { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
@@ -558,7 +565,8 @@
       "canary": { "lint": ["abaplint.jsonc"], "rename": true }
     },
     {
-      "repo": "abap2UI5-addons/table-content-loader",
+      "repo": "abap2UI5-addons/legacy-table-content-loader",
+      "formerly": ["abap2UI5-addons/table-content-loader"],
       "checkout": "table-content-loader",
       "kind": "addon",
       "status": "active",
@@ -569,9 +577,9 @@
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "702" },
-        { "repo": "abap2UI5-addons/popups", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": null },
-        { "repo": "abap2UI5-addons/popups", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/popups.sha", "ref": "7746a51c5475f225cdaf4a0a43acff80b34b7570" },
-        { "repo": "abap2UI5-addons/layout-management", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/layout-management.sha", "ref": "f6baf2a616d1490edfb24101e844bc708a37919c" },
+        { "repo": "abap2UI5-addons/legacy-popups", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": null },
+        { "repo": "abap2UI5-addons/legacy-popups", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/popups.sha", "ref": "7746a51c5475f225cdaf4a0a43acff80b34b7570" },
+        { "repo": "abap2UI5-addons/legacy-layout-management", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/layout-management.sha", "ref": "f6baf2a616d1490edfb24101e844bc708a37919c" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
         { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
@@ -648,7 +656,8 @@
       "note": "a web component around the transpiled runtime; no ABAP of its own, so no canary"
     },
     {
-      "repo": "abap2UI5-addons/launchpad-kpi",
+      "repo": "abap2UI5-addons/connector-launchpad-kpi",
+      "formerly": ["abap2UI5-addons/launchpad-kpi"],
       "checkout": "launchpad-kpi",
       "kind": "addon",
       "status": "active",
@@ -683,7 +692,8 @@
       "note": "hosts the shared CI template of abap2UI5-addons (.github/workflows/addon-*.yaml, .github/ci/): the addons call it by commit, so renaming, archiving or moving this repository breaks their CI; bump-core.yml moves the core tag"
     },
     {
-      "repo": "abap2UI5-addons/rfc-connector",
+      "repo": "abap2UI5-addons/connector-rfc",
+      "formerly": ["abap2UI5-addons/rfc-connector"],
       "checkout": "rfc-connector",
       "kind": "addon",
       "status": "active",
@@ -700,7 +710,8 @@
       "canary": { "lint": ["abaplint.jsonc"], "rename": false }
     },
     {
-      "repo": "abap2UI5-addons/sql-console",
+      "repo": "abap2UI5-addons/app-sql-console",
+      "formerly": ["abap2UI5-addons/sql-console"],
       "checkout": "sql-console",
       "kind": "addon",
       "status": "active",
@@ -712,11 +723,11 @@
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "702" },
-        { "repo": "abap2UI5-addons/popups", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": null },
-        { "repo": "abap2UI5-addons/popups", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/popups.sha", "ref": "d4310347cbee2d76f7e70e30f395f6dea6add657" },
+        { "repo": "abap2UI5-addons/legacy-popups", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": null },
+        { "repo": "abap2UI5-addons/legacy-popups", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/popups.sha", "ref": "d4310347cbee2d76f7e70e30f395f6dea6add657" },
         { "repo": "abap2UI5-addons/custom-controls", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": null },
         { "repo": "abap2UI5-addons/custom-controls", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/custom-controls.sha", "ref": "d1f19665bd0e07e319c25d52f41d85c1e9cd27b5" },
-        { "repo": "abap2UI5-addons/layout-management", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/layout-management.sha", "ref": "2a91e974b6ea34c8763e7daab5b51d93f08e703b", "note": "for npm run unit only" },
+        { "repo": "abap2UI5-addons/legacy-layout-management", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/layout-management.sha", "ref": "2a91e974b6ea34c8763e7daab5b51d93f08e703b", "note": "for npm run unit only" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
         { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
