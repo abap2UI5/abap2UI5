@@ -151,7 +151,7 @@ The following items may look like gaps but are intentional design choices:
   the `build-an-app` skill and the MCP server's `app_guide`. Removed without
   a deprecation release, which the maintainer accepted for this one.
   `z2ui5_cl_ui5_util_http=>client_request( )` stays - `client_call( )` wraps
-  it, and abap2UI5-addons/http-connector calls that.
+  it. (No addon calls `client_call( )`: abap2UI5-addons/connector-http forwards with its own `cl_http_client`.)
 - **An app implements `z2ui5_if_app` — there is deliberately NO app base
   class, and the dispatcher boilerplate is accepted.** Every app hand-writes
   the same `main( )` lifecycle branching (`check_on_init` / `check_on_event`
