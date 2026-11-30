@@ -246,7 +246,10 @@ function checkPinText(p, text) {
     case "deps-json": {
       let deps;
       try { deps = JSON.parse(text); } catch (err) { return `not JSON - ${err.message}`; }
-      const hit = Object.entries(deps).find(([k]) => k.toLowerCase() === p.repo.toLowerCase());
+      /* keyed by the name the repository had when its deps.json was written:
+       * a renamed one is found under a former name too, as for abaplint */
+      const names = [p.repo, ...(known.get(p.repo.toLowerCase())?.formerly ?? [])].map((n) => n.toLowerCase());
+      const hit = Object.entries(deps).find(([k]) => names.includes(k.toLowerCase()));
       if (!hit) return `has no entry for ${p.repo}`;
       return hit[1]?.sha === p.ref ? null : `pins ${hit[1]?.sha}, the map says ${p.ref}`;
     }
