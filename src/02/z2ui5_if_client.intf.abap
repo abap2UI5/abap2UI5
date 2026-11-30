@@ -660,7 +660,10 @@ INTERFACE z2ui5_if_client
   "!                  check_app_prev_stack( ).
   "! @parameter event | an event name the target finds in check_on_event( ) on
   "!                  arrival, so a return WITH a result can be told from a
-  "!                  plain return.
+  "!                  plain return. check_on_navigated( ) is true on that
+  "!                  arrival too: ask for the event inside that branch (or
+  "!                  before it) - an ELSEIF check_on_event( ) below it is
+  "!                  never reached.
   "! @parameter r_data | data handed to the target, read there as
   "!                  get( )-r_event_data (a reference to a copy of it). An
   "!                  intentionally empty value still arrives.
@@ -751,8 +754,10 @@ INTERFACE z2ui5_if_client
   "!
   "! @parameter text | what to show - a text, or any of the shapes above.
   "! @parameter type | the kind of box, which decides icon and default title:
-  "!                  `information` (the default), `warning`, `error`,
-  "!                  `success`, `confirm`, `alert` or `show`. Messages in
+  "!                  `information` (the default - a plain box titled
+  "!                  Information, without an icon; pass `icon` for one),
+  "!                  `warning`, `error`, `success`, `confirm`, `alert` or
+  "!                  `show`. Messages in
   "!                  `text` bring their own type and this one is not read;
   "!                  with nothing to show at all, `error` is the one type
   "!                  that still opens a box (see above).

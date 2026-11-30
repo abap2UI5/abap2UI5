@@ -678,8 +678,17 @@ sap.ui.define(
             // draft out (roundtrip). On ctx.router, which a restart keeps.
             // The app-start test reads S_FRONT.ID: roundtrip deleted
             // oBody.ID before the request went out, so `!oBody.ID` was
-            // true for every request, an event roundtrip's included
+            // true for every request, an event roundtrip's included.
+            // Only for an answer that says the start ITSELF failed - a 4xx
+            // or the backend's own 500 (a dump while restoring). A 502, 503
+            // or 504 is the gateway or the dispatcher, transient and not
+            // about the draft: marked, the Retry or Restart after a backend
+            // restart started the route's class fresh and the draft the
+            // link stood for was lost for good.
+            const draftFailed =
+              (status >= 400 && status < 500) || status === 500;
             if (
+              draftFailed &&
               !oBody.S_FRONT?.ID &&
               oBody.S_FRONT?.ROUTE?.DRAFT &&
               ctx.router

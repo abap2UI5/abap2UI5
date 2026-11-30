@@ -193,6 +193,27 @@ test.describe("HTTP status outside 2xx", () => {
     expect(event.ctx.router.failedDraft ?? "").toBe("");
   });
 
+  test("a 4xx on an app start marks the draft as well", async () => {
+    const env = load();
+    await answer(env, response({ ok: false, status: 400, text: "bad" }), {
+      S_FRONT: { ROUTE: { APP: "ZCL_X", DRAFT: "D1" } },
+    });
+    expect(env.ctx.router.failedDraft).toBe("D1");
+  });
+
+  for (const status of [502, 503, 504]) {
+    test(`a ${status} on an app start leaves the draft unmarked`, async () => {
+      // the gateway or the dispatcher answered, transient and not about the
+      // draft: the Retry or Restart after a backend restart must still ask
+      // for it, not start the route's class fresh
+      const env = load();
+      await answer(env, response({ ok: false, status, text: "gateway" }), {
+        S_FRONT: { ROUTE: { APP: "ZCL_X", DRAFT: "D1" } },
+      });
+      expect(env.ctx.router.failedDraft ?? "").toBe("");
+    });
+  }
+
   test("an empty error body falls back to the status code", async () => {
     const env = load();
     await answer(env, response({ ok: false, status: 503, text: "" }));

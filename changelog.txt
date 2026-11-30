@@ -11,6 +11,11 @@ Legend
 
 unreleased
 ----------
+* window_bind_tab( ) and a later _bind( omit_initial / json ) of the same table in one render is refused like the other order - the window silently became a plain list; BIND_ELEMENT takes the ${/MT_TAB} spelling (the handler did not parse)
+* set_session_stateful( abap_false ) from a called app takes effect - it was ignored, the session stayed pinned; a sticky caller restored by a leave keeps its flag only while the session stays stateful (its next click was a 410)
+* nav_app_leave( ) to a caller draft that exists but does not restore raises APP_STATE_RESTORE_ERROR with the cause instead of "Previous app state expired"; nav_app_call / nav_app_leave with an unbound target no longer overwrite an earlier valid hop
+* Frontend: a Back undone by a Forward during a roundtrip fires nothing (it fired and then swallowed the next real Back); a jump over several history entries moves the push count by all of them (hash_back left the app instead of taking its fallback); a deep control in an event argument no longer breaks the request; the follow-up actions of a response stop when a newer one landed; a 502/503/504 on an app start no longer drops the bookmarked draft
+* Docs: the monitor's event is the raw request event; a window request carries sorters and filters whatever the reason; namespaced / sub-structure columns arrive as level paths; only hash_back can be wired in a view; the default message box has no icon; nav_app_leave's event is asked inside the navigated branch
 * A SORTED or HASHED table whose rows have namespaced columns (/ABC/FIELD) keeps and takes them when the browser sends it whole - they were cleared; a namespaced reference component no longer makes every edit of its structure fail
 * The script hash of the CSP goes into every policy of a header with several (comma-separated), and not into a source that only contains the name script-src (a report-uri path, a host)
 * z2ui5_cl_ui5_test sends the cell of a table behind a data reference as the browser does - as a __delta on /<attr>/* - instead of the whole attribute

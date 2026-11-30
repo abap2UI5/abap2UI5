@@ -701,6 +701,58 @@ test.describe("_processAfterRendering (action-free responses)", () => {
     expect(state.isBusy).toBe(false);
   });
 
+  // An await in _runPendingActions is a window a newer response can land
+  // in: from then on the screen is the newer one's, and the remaining
+  // actions of the older response - a SET_FOCUS here - acted on it.
+  test("the follow-up actions stop when a newer response lands during an async one", async () => {
+    const { ctrl, state, hooks, customs } = loadForAfterRendering();
+    const older = {
+      ID: "D1",
+      _pendingActions: [
+        ["SET_ODATA_MODEL", "/svc"],
+        ["SET_FOCUS", "inp"],
+      ],
+    };
+    state.oResponse = older;
+    hooks.onRunCustom = (item) => {
+      if (item[0] !== "SET_ODATA_MODEL") return undefined;
+      // the newer response lands while the client loads
+      return Promise.resolve().then(() => {
+        state.oResponse = { ID: "D2" };
+      });
+    };
+
+    await ctrl._processAfterRendering(1);
+
+    expect(customs).toEqual([["SET_ODATA_MODEL", "/svc"]]);
+  });
+
+  test("a request merely dispatched during an async action lets the rest run", async () => {
+    // the newer REQUEST is in flight, its response has not landed: the
+    // screen is still this response's, and so are its actions
+    const { ctrl, ctx, state, hooks, customs } = loadForAfterRendering();
+    state.oResponse = {
+      ID: "D1",
+      _pendingActions: [
+        ["SET_ODATA_MODEL", "/svc"],
+        ["SET_FOCUS", "inp"],
+      ],
+    };
+    hooks.onRunCustom = (item) => {
+      if (item[0] !== "SET_ODATA_MODEL") return undefined;
+      return Promise.resolve().then(() => {
+        ctx.server.requestSeq = 2;
+      });
+    };
+
+    await ctrl._processAfterRendering(1);
+
+    expect(customs).toEqual([
+      ["SET_ODATA_MODEL", "/svc"],
+      ["SET_FOCUS", "inp"],
+    ]);
+  });
+
   // A page transition of the MAIN view (view_display( transition ),
   // actions/Slots) still moving when the response's follow-up actions are
   // due: they wait for it - a SET_FOCUS belongs to the page as it will

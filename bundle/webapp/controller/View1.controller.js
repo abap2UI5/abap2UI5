@@ -485,6 +485,15 @@ sap.ui.define(
       // the finally of _processAfterRendering, skipped the queued event and
       // the parked hash behind it, and turned a rendered screen into the
       // fatal "App Terminated" overlay.
+      //
+      // An await is a window a NEWER response can land in (a Back/Forward
+      // restore, or a parallel request, answered while SET_ODATA_MODEL was
+      // loading its client): from then on the screen is that response's,
+      // and the remaining actions of this one - a SET_FOCUS, a scroll, a
+      // timer - would act on it. They stop there; the newer response runs
+      // its own. The check is the response RECORD, not the request stamp:
+      // a request merely dispatched leaves this screen standing, and its
+      // actions still belong to it (see _processAfterRendering).
       async _runPendingActions(oResponse) {
         const actions = oResponse?._pendingActions;
         if (oResponse) oResponse._pendingActions = null;
@@ -502,6 +511,7 @@ sap.ui.define(
               );
             }
             if (!Lib.isControllerAlive(this)) return;
+            if (oResponse !== this.ctx.state.oResponse) return;
           }
         }
       },
