@@ -28,6 +28,19 @@ replacement-object tables, kept on purpose where a repository serves ECC.
 
 **Backlog:** abaplint · abaplint-regex-posix-function, abaplint-invalid-date-literal, abaplint-where-operand-type-mismatch, abaplint-redundant-conversion-gaps, abaplint-replacement-object-tables
 
+The pull of ui-toolkit the same day (section 2) brought the same picture: of
+its twelve warnings, eight are rules abaplint has and the repository did not
+switch on - `wrong_abapdoc_position` (a `" abap2ui5lint-disable-next-line`
+comment between an ABAP Doc block and its `DATA`, five times; a block in front
+of a chained `TYPES:`), `abapdoc_html_tag` (three) and `strict_sql`. Its
+`abaplint.jsonc` lists its rules one by one, so a rule that ships upstream
+does not reach it by moving the pin (section 3, ABAP Doc). app-system-cockpit
+had the same two shapes, 24 times, found there with the same rules before a
+system did. The rest are the regex and WHERE-operand items above. The
+abap2UI5-linter directive goes behind the declaration on its line instead
+(`abap2ui5lint-disable-line`): a directive above the declaration is a comment
+between the block and it.
+
 Partly gated by `npm run check:atc`
 (`.github/scripts/extended-check-gate.mjs`). Prose was tried first and did not
 hold: `43515c97`, `0d9a7485`, `5b9e16ea` and `44642cbe` are four separate
