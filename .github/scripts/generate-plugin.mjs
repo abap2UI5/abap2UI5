@@ -202,6 +202,8 @@ const SPLIT = {
       'the code has to run on 7.02 or in the transpiled runtime - the framework, the sample repositories, a unit test run without a system'],
     ['5. ', '5-runtime.md',
       'something is green in the transpiled run and wrong on a system, or the other way round'],
+    ['6. ', '6-blind-spots.md',
+      'a check was green while the code was wrong, or red while it was right - a linter that cannot see, a release pin, generated code'],
     ['7. ', '7-rule-stock.md',
       'reviewing a change by hand for what abaplint does not decide yet'],
   ],

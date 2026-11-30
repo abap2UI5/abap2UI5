@@ -433,6 +433,43 @@ per unit of measure). No rule can help there; only an activation can.
 
 **Backlog:** abaplint · abaplint-syntax-dynamic-call-table-expression, abaplint-syntax-component-named-space, abaplint-syntax-format-option-generic-operand, abaplint-syntax-tables-parameter-standard-table, abaplint-syntax-date-to-csequence, abaplint-syntax-private-types-access
 
+### Four more from a pull of ui-toolkit the same day (2026-11-30)
+
+A pull of abap2UI5-addons/ui-toolkit `main` into a system running abap2UI5's
+`main`, green in its CI (abaplint v750 and ABAP Cloud, the 702 gate, the
+abap2UI5-linter, the rename, 535 transpiled unit tests). Measured afterwards
+against abaplint **2.120.127** with every rule on (`abaplint --default`), one
+isolated class per shape, a control finding firing: none of the four is
+caught. Fixed in abap2UI5-addons/ui-toolkit#14.
+
+- **Strict SQL takes commas in every list - also when there is none.** The
+  repository had moved its SQL from 7.02 form to strict form the day before
+  by adding `@` to the host variables and keeping the lists:
+  `SELECT sprsl sptxt FROM (tab) WHERE spras = @sy-langu INTO ...` - *The
+  elements in the "SELECT LIST" list must be separated using commas*;
+  `ORDER BY arbgb msgnr`, `GROUP BY arbgb msgnr` - *"MSGNR" is not allowed
+  here*. Seven statements in four classes. abaplint refuses a list that mixes
+  the forms (`SELECT a b, c`, #2871 since 2023), not one without any comma,
+  and never looks at `GROUP BY` / `ORDER BY`. The 702 downport writes the
+  classic form again from the `@` form, so the 702 lint is blind to it too.
+  Write `SELECT a, b ... GROUP BY a, b ORDER BY a, b INTO ... UP TO @n ROWS.`
+- **`SELECT * INTO TABLE` needs the line of the table.** A target table of
+  `INCLUDE TYPE dbtab` plus a column of the app (`selkz`) - *The types for the
+  database table and work area (or internal table) are not compatible*. Write
+  `INTO CORRESPONDING FIELDS OF TABLE`.
+- **A deep line converts only into a compatible one.** `result = heads( )`
+  with `heads( )` returning a table of a database table that has a `STRING`
+  column and `result` a table of its rows plus two columns - *The result type
+  of the functional method cannot be converted into the type of RESULT*. Flat
+  lines would convert by fragments; a string makes the line deep, and deep
+  lines must be compatible. Copy row by row with `MOVE-CORRESPONDING`.
+- **`TABLES` takes a standard table** - the entry above, again: the addon
+  vendors a renamed copy of the same utility method, taken before the master
+  was fixed. A fix in a vendored utility has to reach every copy (abap-util's
+  `sync-check` lists them).
+
+**Backlog:** abaplint · abaplint-syntax-strict-sql-lists-without-commas, abaplint-syntax-select-into-incompatible-table, abaplint-syntax-deep-table-not-convertible, abaplint-syntax-tables-parameter-standard-table
+
 ### Do not depend on DDIC objects that are not everywhere
 
 A sample that selects from `VBAK` compiles here — abaplint resolves it from the

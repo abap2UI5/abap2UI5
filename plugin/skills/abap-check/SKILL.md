@@ -64,66 +64,8 @@ them all: take the rows that match what you changed. A reference to
 | `references/3-extended-check.md` | 3. Extended check (SLIN/ATC) — runs in real systems, not here | the code will face the extended check (SLIN/ATC) on a system - reads on internal tables, pragmas, unused declarations |
 | `references/4-downport-and-transpile.md` | 4. Downport and transpile — one source, three targets plus a JS runtime | the code has to run on 7.02 or in the transpiled runtime - the framework, the sample repositories, a unit test run without a system |
 | `references/5-runtime.md` | 5. Runtime — green here, wrong there | something is green in the transpiled run and wrong on a system, or the other way round |
+| `references/6-blind-spots.md` | 6. Blind spots — green, or red, for the wrong reason | a check was green while the code was wrong, or red while it was right - a linter that cannot see, a release pin, generated code |
 | `references/7-rule-stock.md` | 7. The rule stock — read for it by hand until abaplint decides it | reviewing a change by hand for what abaplint does not decide yet |
-
-## 6. Blind spots — green, or red, for the wrong reason
-
-**Gate: none, and that is the definition.** An entry lands in this section
-because a check *passed* while the code was wrong, or *failed* while it was
-right. A gate cannot cover it — if one could, the entry would have moved to a
-numbered section above.
-
-- **Never skip a test with `IF sy-sysid = ` + backtick-`ABC`.** `ABC` is the
-  system ID of the Node runtime, so the guard makes the method a silent no-op
-  in `npm run unit` while it still runs in a real system — CI stays green over
-  assertions nobody executes. A test that genuinely cannot run under the
-  transpiler belongs in the `skip` list of `node/setup/abap_transpile.json`
-  **with a note naming the missing runtime capability**; the runner then prints
-  it as skipped instead of pretending it passed. (The remaining `sy-sysid`
-  guards are all in the frozen `src/99` — they are history, not precedent.)
-- **Generated code is not editable — fix the generator.** `src/01/03/` comes
-  from `npm run app2abap` and a manual fix there is reverted by the next
-  generation, with `check:app2abap` failing the PR. The same trap outside this
-  repository, without a gate to catch it: in
-  `abap2UI5/samples-controls#38` an over-length statement was first split by
-  hand in a file produced by `scripts/generate-overview.mjs`, and the split had
-  to be moved into the generator in a follow-up commit. Before editing any
-  `src/` file, check whether something writes it.
-- **A red linter is not always a real finding.** abaplint cannot parse RAP's
-  `CLASS … DEFINITION PUBLIC FOR EVENTS OF <entity>` or `METHODS … FOR ENTITY
-  EVENT`, so the class pool does not parse and *every* finding on the file —
-  the structure error, the parser errors, the `check_syntax` follow-ups — is a
-  consequence of that, not of the ABAP. It also cannot resolve superclasses
-  that are not in the API dependency: `cl_apc_wsp_ext_stateless_base` is
-  on-premise only and absent from `steampunk-2305-api`, which made the
-  WebSocket handler *and its callers* report unknown references.
-  `abap2UI5/samples-stack` `468af3d` sorted 25 findings into ten real ones and
-  fifteen artefacts. **Never rewrite valid ABAP to satisfy a linter that cannot
-  see it.** Suppress narrowly instead — per rule and per file, with the reason
-  written next to the entry, and `global.noIssues` only when the error comes
-  from the parser itself and no rule-level `exclude` can reach it. Scope it to
-  the `.abap` files so the `.clas.xml` keeps its `object_naming` and
-  `xml_consistency` coverage.
-- **A red abaplint finding on valid ABAP, measured on 2.120.116 (2026-11-24,
-  a downstream repository against its own system).** `check_syntax` refuses a dynamic attribute
-  on `REF TO object` (`mo_app->('MV_FLAG') = abap_true.`, "Not an object
-  reference") and a dereferenced generic `REF TO data` as a table operand
-  (`INSERT LINES OF lt INTO TABLE mr_tab->*.`) - both fixed upstream by
-  abaplint/abaplint#4704 and #4705 (merged 2026-11-25, not yet released);
-  `unsecure_fae` reports every
-  FOR ALL ENTRIES, guarded or not (fixed upstream by abaplint/abaplint#4706,
-  merged 2026-11-24, not yet released - and the guard it accepts turns "every
-  row" into "no row" for an empty driver table, which is not always what was
-  meant); `suspicious_loop` calls a WHILE "unchanged"
-  when its counter is advanced through an inline-declared variable (fixed
-  upstream by abaplint/abaplint#4707, in 2.120.121); and a rule
-  configured as an object (`"check_subrc": { "exclude": [...] }`) checks none
-  of the options it does not name. The first three can only be suppressed per
-  file, which switches the whole rule off for that file - keep such an
-  exclusion list short and commented, and write rule objects with every
-  option of `abaplint --default`.
-
-**Backlog:** abaplint · abaplint-unsecure-fae-guarded, abaplint-rule-config-partial-options
 
 ## When a pull does show diffs
 

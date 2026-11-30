@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|
 | abaplint: downport to 7.02 | 13 | 2 |
 | abaplint: rename | 8 | 3 |
-| abaplint: syntax check / parser | 12 | 3 |
+| abaplint: syntax check / parser | 15 | 3 |
 | transpiler | 8 | 3 |
 | transpiler runtime | 10 | 4 |
 | open-abap (core library, shim) | 8 | 1 |
-| **total** | **59** | **16** |
+| **total** | **62** | **16** |
 
 ### abaplint: downport to 7.02 (15)
 
@@ -48,9 +48,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🟠 rename: optionally rename references to objects of dependencies as well
 - [ ] ⚪ rename: interface methods, method parameters and macros (known upstream) – abaplint/abaplint#3246
 
-### abaplint: syntax check / parser (15)
+### abaplint: syntax check / parser (18)
 
 - [ ] 🔴 check_syntax: a component named SPACE in a CONSTANTS structure is a syntax error
+- [ ] 🔴 check_syntax: in strict ABAP SQL a field list, GROUP BY and ORDER BY without any comma
 - [ ] 🔴 check_syntax: PARAMETER-TABLE and EXCEPTION-TABLE take a variable, not a constructor expression
 - [ ] 🟠 A FOR variable and a later DATA( ) of the same name in one method are not reported – abaplint/abaplint#4790
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343
@@ -59,6 +60,8 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🟠 check_syntax does not report a table expression as the target of INSERT ... INTO TABLE
 - [ ] 🟠 check_syntax: a field of type D, T or N is not a CSEQUENCE
 - [ ] 🟠 check_syntax: a TABLES parameter takes a standard table - not a field symbol TYPE ANY TABLE, nor a sorted or hashed table
+- [ ] 🟠 check_syntax: assigning an internal table to one whose deep line type is not compatible
+- [ ] 🟠 check_syntax: SELECT * ... INTO TABLE @itab where the line of itab is not compatible with the database table
 - [ ] 🟠 check_syntax: the formatting option NUMBER = needs a numeric operand - refused for a field symbol TYPE any
 - [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter
 - [ ] ⚪ check_syntax accepts LIKE REF TO a field symbol typed c, n, x or p without length - and the downport writes it

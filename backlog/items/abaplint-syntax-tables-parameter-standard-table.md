@@ -10,6 +10,7 @@ upstream: abaplint/abaplint
 evidence:
   - 'abap-util/abap-util#147: a user''s pull (2026-11-30) refused zabaputil_cl_util_context->changdoc_read with ""<ROWS>" is not a "STANDARD TABLE". Non-standard tables can only be passed to IMPORTING, EXPORTING, or CHANGING parameters" - CALL FUNCTION lv_fm ... TABLES editpos = <rows>, <rows> TYPE ANY TABLE pointing at a CREATE DATA ... TYPE STANDARD TABLE OF (`CDRED`). A second field symbol TYPE STANDARD TABLE fixed it'
   - 'probed 2026-11-30 against abaplint 2.120.127, every rule on from `abaplint --default`, a control finding firing: the dynamic call above - no finding (the function module is unknown, the check does not depend on it)'
+  - 'the same day a second downstream addon, which vendors a renamed copy of the same method, was refused on another pull with the same message - the copy had been taken before the master was fixed'
   - 'searched abaplint/abaplint issues 2026-11-30 for "TABLES parameter": #3866 and #2741 are about other TABLES checks, nothing on this'
 ---
 
