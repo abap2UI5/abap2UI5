@@ -8,23 +8,21 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 | | not filed yet | filed (PR or issue) |
 |---|---|---|
-| abaplint: downport to 7.02 | 13 | 2 |
+| abaplint: downport to 7.02 | 13 | 0 |
 | abaplint: rename | 8 | 3 |
-| abaplint: syntax check / parser | 6 | 4 |
+| abaplint: syntax check / parser | 6 | 2 |
 | transpiler | 8 | 3 |
 | transpiler runtime | 10 | 4 |
 | open-abap (core library, shim) | 8 | 1 |
-| **total** | **53** | **17** |
+| **total** | **53** | **13** |
 
-### abaplint: downport to 7.02 (15)
+### abaplint: downport to 7.02 (13)
 
-- [ ] 🔴 The 702 downport of VALUE #( ( 'lit' ) ) writes INSERT 'lit' INTO TABLE, which does not convert the literal – abaplint/abaplint#4816
 - [ ] 🔴 downport: a CAST or CONV in a COND result is run before the IF, also when its branch is not taken
 - [ ] 🔴 downport: ASSIGN COMPONENT ... OF STRUCTURE itab[ ... ] drops the component and assigns the row
 - [ ] 🔴 downport: report the objects and statements that have no 7.02 form (EML, behavior pools, CDS, RAP)
 - [ ] 🔴 The 702 downport drops @ from an Open SQL host variable - a variable named like a column then compares the column with itself
 - [ ] 🔴 The 702 downport of a chained table expression itab[ i ]-sub[ k ] loses the inner key
-- [ ] 🟠 The 702 downport of itab[ KEY primary_key COMPONENTS ... ] writes a READ TABLE that does not compile – abaplint/abaplint#4822
 - [ ] 🟠 The 702 downport evaluates a line_exists( ) in a WHILE condition once, before the loop
 - [ ] 🟠 The 702 downport joins xsdbool( ) / boolc( ), COND and multi-line && onto one line over 255 characters
 - [ ] 🟠 The 702 downport moves a line_exists( ) read ahead of the condition that guards it
@@ -36,7 +34,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 ### abaplint: rename (11)
 
-- [ ] 🔴 rename: a new name over 30 characters stops the whole rename with a bare "Name not allowed" – abaplint/abaplint#4810
+- [ ] 🔴 rename: an option to shorten a new name over 30 characters – abaplint/abaplint#3784
 - [ ] 🔴 rename: optionally rename the old names in string literals – abaplint/abaplint#4719
 - [ ] 🔴 rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM)
 - [ ] 🔴 rename: authorization objects, fields and default values (SUSO, AUTH, SUSH)
@@ -48,12 +46,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🟠 rename: optionally rename references to objects of dependencies as well
 - [ ] ⚪ rename: interface methods, method parameters and macros (known upstream) – abaplint/abaplint#3246
 
-### abaplint: syntax check / parser (10)
+### abaplint: syntax check / parser (8)
 
-- [ ] 🔴 Report an actual parameter that is not compatible with a by-reference IMPORTING parameter – abaplint/abaplint#4793
 - [ ] 🟠 A FOR variable and a later DATA( ) of the same name in one method are not reported – abaplint/abaplint#4790
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343
-- [ ] 🟠 Report READ / DELETE / MODIFY TABLE itab FROM wa on a table WITH EMPTY KEY – abaplint/abaplint#4817
 - [ ] 🟠 check_syntax at v702 does not report RETURNING next to EXPORTING or CHANGING, and downport does not lower such a call
 - [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter
 - [ ] ⚪ check_syntax accepts LIKE REF TO a field symbol typed c, n, x or p without length - and the downport writes it

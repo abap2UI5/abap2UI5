@@ -347,7 +347,10 @@ typed rules skip it, which hid the second shape on the first try).
   table-maintenance's `z2ui5_cl_tm_pop` - *"The type "N(6)" of "DFIES->LENG"
   is not compatible with the type "STRING" of "V""*, three times (`3751aca`).
   Pass a string: `v = |{ CONV i( dfies->leng ) }|` (the `CONV i` also drops
-  the leading zeros of the NUMC).
+  the leading zeros of the NUMC). `check_syntax` reports both shapes from
+  abaplint/abaplint#4793 on (merged 2026-11-30, after 2.120.126): a data
+  object passed to a by-reference IMPORTING parameter of a complete,
+  incompatible elementary type.
 - **Literals joined with `&` are one literal, and a literal holds 255
   characters.** A `CONSTANTS c_view TYPE string VALUE` of eleven short
   backquoted parts joined with `&` in the test classes of
@@ -358,8 +361,6 @@ typed rules skip it, which hid the second shape on the first try).
   has no limit but is not allowed in a `CONSTANTS ... VALUE` - build the text
   in a method with `&&`. `check_syntax` reports the joined length from
   abaplint/abaplint#4823 on (merged 2026-11-27, not yet in a release).
-
-**Backlog:** abaplint · abaplint-method-parameter-not-compatible
 
 ### Do not depend on DDIC objects that are not everywhere
 
