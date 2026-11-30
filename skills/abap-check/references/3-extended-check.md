@@ -259,9 +259,12 @@ and points here, so a new trap is added here and nowhere else.
   let the original exception travel on, use `CLEANUP` instead of
   catch-and-re-raise; it runs on the way to the outer handler and touches
   nothing (`z2ui5_cl_ui5_http_handler=>_http_post`, found by a user's system
-  2026-09-02). Not gated: whether the re-raise leaves the method depends on the
-  enclosing TRY blocks, and the same statement inside an outer `CATCH cx_root`
-  is fine (`z2ui5_cl_ui5_srv_model_in=>main_json_to_attri`).
+  2026-09-02). Not gated here yet: whether the re-raise leaves the method
+  depends on the enclosing TRY blocks, and the same statement inside an outer
+  `CATCH cx_root` is fine (`z2ui5_cl_ui5_srv_model_in=>main_json_to_attri`).
+  abaplint's `uncaught_exception` takes the static type of the variable in
+  `RAISE EXCEPTION <variable>` from abaplint/abaplint#4824 (merged after
+  2.120.126); other sources (`me->mx`, a method call) it does not follow.
 
 - **`SELECT` without a `WHERE` clause** wants `"#EC CI_NOWHERE`
   (`z2ui5_cl_ui5_srv_draft=>count_entries_total`, `43515c97`). Whether the
