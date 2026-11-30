@@ -1020,7 +1020,7 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    ASSIGN mt_read_only[ owner = lv_owner ] TO FIELD-SYMBOL(<known>).
+    ASSIGN mt_read_only[ owner = lv_owner ] TO FIELD-SYMBOL(<known>). "#EC CI_SORTSEQ
     IF <known> IS NOT ASSIGNED.
       INSERT VALUE #( owner = lv_owner ) INTO TABLE mt_read_only ASSIGNING <known>.
       TRY.
