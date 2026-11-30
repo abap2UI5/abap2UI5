@@ -39,8 +39,9 @@ has been replaced. If you remember the left side, write the right side:
 - `client->nav_app_leave( client->get_app( client->get( )-s_draft-id_prev_app_stack ) )`
   -> `client->nav_app_leave( )`, which returns to the calling app by itself
 - `z2ui5_cl_pop_to_confirm`, `z2ui5_cl_pop_to_select` and the other built-in
-  `z2ui5_cl_pop_*` -> `z2ui5_cl_popup_to_confirm`, `z2ui5_cl_popup_to_select`,
-  … of the popups addon (below) - a separate install, like every addon
+  `z2ui5_cl_pop_*` -> `client->message_box_display( )` with `actions` and
+  `onclose` for a question, `client->popup_display( )` with a fragment of
+  your own for a dialog - section 6 of the agent guide, nothing to install
 - `z2ui5_cl_util=>…` -> not part of the framework any more and no API for
   apps; write the few lines yourself or copy them from
   [abap-util](https://github.com/abap-util/abap-util)
@@ -88,17 +89,15 @@ machine-readable as
 - [Addons](https://abap2ui5-addons.github.io/): finished pieces in
   repositories of their own under
   [abap2UI5-addons](https://github.com/abap2UI5-addons), each installed with
-  abapGit next to abap2UI5 - look there before building a dialog, a table
-  layout, a selection screen or a lock by hand. The map for agents is
+  abapGit next to abap2UI5. **Build an app from the framework alone first** -
+  a dialog, a question, a value help or a table needs no addon and the app
+  then has no dependency beyond abap2UI5. Look here only when a requirement
+  grows into a feature that would be a project of its own, and check then
+  whether an addon already does it. The map for agents is
   https://abap2ui5-addons.github.io/llms.txt, and
   https://abap2ui5-addons.github.io/addons.json lists every addon with
-  `useWhen`, `entryPoints` and `dependsOn`. The ones an app calls from code:
-  - [popups](https://github.com/abap2UI5-addons/popups): confirm, inform,
-    select, decide, input, file upload and download, table, messages, range
-    and value help dialogs - `z2ui5_cl_popup_to_confirm`, `_to_inform`,
-    `_to_select`, `_to_decide`, `_get_values`, `_file_ul`, `_file_dl`,
-    `_table`, `_messages`, `_get_range`, `_value_help`; each a `factory( )`
-    handed to `client->nav_app_call( )`. Needs layout-management
+  `useWhen`, `entryPoints` and `dependsOn`. The larger features an app calls
+  from code:
   - [layout-management](https://github.com/abap2UI5-addons/layout-management):
     tables and forms the user lays out and saves as variants -
     `z2ui5_cl_layo_manager`, `z2ui5_cl_layo_pop`

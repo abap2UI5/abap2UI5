@@ -30,13 +30,16 @@ sample is gated, a snippet is a copy somebody has to keep in step.
 - Without it: [SAMPLES.md](https://github.com/abap2UI5/samples/blob/main/SAMPLES.md)
   is the same catalogue as a page.
 
-**The same question for a dialog, a table layout the user saves, a selection
-screen or a lock: the addons.** They are finished classes in repositories of
-their own under [abap2UI5-addons](https://github.com/abap2UI5-addons) —
-`z2ui5_cl_popup_to_confirm` and its siblings in popups, for one. The catalogue
-for agents is <https://abap2ui5-addons.github.io/llms.txt> (as data:
+**Build the app from the framework alone first — no dependency beyond
+abap2UI5.** A question is `message_box_display( )`, a dialog or a value help
+is `popup_display( )` with a fragment of your own (guide §6). Addons are for
+the larger feature: when a requirement grows into a project of its own — a
+table layout the user saves, select-options with variants, a lock held across
+roundtrips, a classic report with selection screen — check the catalogue
+under [abap2UI5-addons](https://github.com/abap2UI5-addons) before writing it:
+<https://abap2ui5-addons.github.io/llms.txt> (as data:
 <https://abap2ui5-addons.github.io/addons.json>). An addon is a separate
-abapGit install; in a project made from app-template,
+abapGit install, so name it; in a project made from app-template,
 `npm run add-addon -- <repo>` registers it so abaplint resolves its classes
 (guide §6 and §9).
 

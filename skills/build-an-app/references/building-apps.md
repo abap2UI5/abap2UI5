@@ -274,7 +274,7 @@ write the right-hand side:
 | `client->get( )-event`, `get( )-t_event_arg` | `client->get_event( )`, `client->get_event_arg( )` (§5) |
 | `_event_client( )` | `follow_up_action( )` (§5) |
 | `nav_app_leave( client->get_app( client->get( )-s_draft-id_prev_app_stack ) )` | `client->nav_app_leave( )` (§7) |
-| `z2ui5_cl_pop_to_confirm` and the other `z2ui5_cl_pop_*` | `z2ui5_cl_popup_*` of the popups addon (§6) |
+| `z2ui5_cl_pop_to_confirm` and the other `z2ui5_cl_pop_*` | `client->message_box_display( )` for a question, `client->popup_display( )` for a dialog of your own (§6) |
 | `z2ui5_cl_util=>…` | no longer in the framework and no API for apps — write the few lines yourself |
 
 Every replaced name with old and new code:
@@ -680,20 +680,23 @@ reasoning:
 - `client->message_toast_display( text )` and
   `client->message_box_display( text type title actions … )` for messages —
   never build your own toast/dialog for these.
-- **Before building a dialog by hand, check the addons.** Confirm, inform,
-  select from a list, decide, input values, file upload and download, a
-  table, messages, a range or a value help are finished classes in
-  [abap2UI5-addons/popups](https://github.com/abap2UI5-addons/popups):
-  `` client->nav_app_call( z2ui5_cl_popup_to_confirm=>factory( i_question_text = `Delete?` i_event_confirm = `DELETE_OK` ) ) ``,
-  and the answer arrives as that event (or `check_on_nav_back( )` and
-  `result( )`, §7). The same holds for a table layout the user saves
-  (layout-management), a selection screen with ranges and variants
-  (range-filter) and a lock held across roundtrips (lock-manager). The
-  catalogue, with what each addon is for, its entry classes and what it
-  depends on: <https://abap2ui5-addons.github.io/llms.txt> and
+- **Build the app from the framework alone first - no dependency beyond
+  abap2UI5.** A question is `message_box_display( )` with `actions` and
+  `onclose`; a dialog, a value help, a file upload or a table in a popup is
+  `popup_display( )` with a fragment of your own. Do not reach for a class
+  of another repository for these: the app would then need a second install
+  on every system it runs on.
+- **Addons are for the larger feature, and that is the point to check.**
+  When a requirement grows into something that would be a project of its
+  own - a table layout the user saves as variants, select-options with
+  saved variants, a lock held across roundtrips, a classic report with
+  selection screen and ALV, a control UI5 does not ship - look whether an
+  addon already does it before writing it. The catalogue, with what each
+  addon is for, its entry classes and what it depends on:
+  <https://abap2ui5-addons.github.io/llms.txt> and
   <https://abap2ui5-addons.github.io/addons.json>. An addon is not part of
   the framework: it is a repository of its own that the system pulls with
-  abapGit next to abap2UI5, so say which one the app needs (§9).
+  abapGit next to abap2UI5, so name it and say that the app needs it (§9).
 - **`message_box_display( text )` takes anything.** `text` is `TYPE any`, so
   throw in what you have: a string, a BAPIRET2 / T100 / RAP / `symsg`
   structure or table, a log object, an exception, an HTML string, a business
@@ -1002,7 +1005,7 @@ reasoning:
   gates above ran.
   <!-- essentials:addons -->
 - **`npm run add-addon -- <repo>`** in a project made from app-template
-  (`popups`, `range-filter`, …): registers an addon, and what it depends on,
+  (`range-filter`, `layout-management`, …): registers an addon, and what it depends on,
   in the dependencies of `abaplint.jsonc`, so the lint gate resolves its
   classes. Without it a call to an addon class ends in "Class ... not found" —
   which says the gate does not know the addon, not that the class is wrong.
