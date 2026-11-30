@@ -91,10 +91,18 @@ the guide — read the section before you rely on the line.
   (the `ui5-check` skill).
 - **The app checks its own authorizations** at the top of `main`.
 - Validate with the abap2UI5-linter
-  (`npx --yes @abap2ui5/linter <file>`); iterate without a SAP
-  system via the mcp-server (`deploy_app` → `build_backend` → `run_app`,
-  then `interact_app` to drive the event branch and `run_unit_tests` for
-  the class's own test double — guide §9 has the tooling and the double).
+  (`npx --yes @abap2ui5/linter <file>`).
+- **With the mcp-server connected, run the app before you hand it over.** A
+  green lint and a screenshot say the view is right; they say nothing about
+  what an event does. `verify_app` validates, deploys, builds and boots in
+  one call (`deploy_app` → `build_backend` → `run_app` are its stages). Then
+  fire **every event the app handles** once: `app_start` and `app_act` fill
+  fields and fire an event by name and answer with the next screen as data,
+  `interact_app` does the same by clicking in a headless browser. No SAP
+  system is needed. `run_unit_tests` runs the class's own test double
+  (guide §9 has the tooling and the double). If the run cannot be done -
+  no server, a build that fails for a reason outside the class - say so in
+  the report and name the events nobody fired.
 - Before you finish, go through sections 1 and 2 of the `abap-check` skill —
   the abapGit round trip and activation. They catch what a green lint does
   not; its other sections are for the cases their headings name.
