@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
+* Frontend: an event of a slot whose app is not the one answering is held back only while the app answering has a slot of its own - after a response of another APP that displayed nothing every event was dropped and the page was dead (protocol conformance slots.app-change)
 * A key edited into a duplicate of a bound SORTED/HASHED table is refused and traced - the table assignment the first version used is a runtime error (ITAB_DUPLICATE_KEY) on a system
 + z2ui5.cc.FileUploader fires typeMissmatch (fileName, fileType, mimeType) for a file of a type it does not accept - it was rejected without a word; choosing the same file again fires change again
 * Custom controls: Geolocation's finished/error and ExcelBridge's OnWritten/OnRead/OnError wait for a roundtrip in flight instead of being dropped; CameraSelector reads its list again on every open (it stopped after the first, and the busy indicator stuck); CameraPicture honours autoplay = false; UITableExt shows a NotContains/NotStartsWith/NotEndsWith/NB filter as filtered instead of a value that re-submits as Contains; ExcelBridge sets available = false outside Excel
