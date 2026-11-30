@@ -10,6 +10,8 @@
   "z2ui5_cl_ui5_http_handler.clas.abap#class-methods:factory_cloud": "class-methods factory_cloud importing req type ref to object res type ref to object returning value(result) type ref to z2ui5_cl_ui5_http_handler",
   "z2ui5_cl_ui5_http_handler.clas.abap#class-methods:factory": "class-methods factory importing server type ref to object optional req type ref to object optional res type ref to object optional preferred parameter server returning value(result) type ref to z2ui5_cl_ui5_http_handler",
   "z2ui5_cl_ui5_http_handler.clas.abap#methods:main": "methods main",
+  "z2ui5_cl_ui5_http_handler.clas.abap#types:ty_s_http_res": "types begin of ty_s_http_res . types body type string . types status_code type i . types status_reason type string . types begin of s_stateful . types active type i . types switched type abap_bool . types end of s_stateful . types end of ty_s_http_res",
+  "z2ui5_cl_ui5_http_handler.clas.abap#class-methods:_main": "class-methods _main importing is_req type ty_s_http_req returning value(result) type ty_s_http_res",
   "z2ui5_cl_ui5_http_handler.clas.abap#class-methods:_check_csrf_rejected": "class-methods _check_csrf_rejected importing active type abap_bool origin type clike referer type clike host type clike returning value(result) type abap_bool",
   "z2ui5_cl_ui5_test.clas.abap#types:ty_s_action": "types begin of ty_s_action . types name type string . types t_arg type string_table . types json type string . types end of ty_s_action",
   "z2ui5_cl_ui5_test.clas.abap#types:ty_t_action": "types ty_t_action type standard table of ty_s_action with empty key",

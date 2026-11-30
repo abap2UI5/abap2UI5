@@ -35,11 +35,37 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC CREATE PROTECTED.
 
     METHODS main.
 
+    " One roundtrip for a caller that holds no ICF server object: the
+    " request comes in as a structure, the response goes out as one, and
+    " any exception is already a 500 in it. Public, with its result type:
+    " abap2UI5-addons/connector-rfc runs every request it receives through
+    " the function module Z2UI5_FM_RFC_CONNECTOR with it - an RFC carries
+    " no if_http_server, so run( ) and factory( )->main( ) do not fit
+    " (maintainer decision 2026-11-28 closed the class; this is the same
+    " exception as _check_csrf_rejected below)
+    TYPES:
+      BEGIN OF ty_s_http_res,
+        body          TYPE string,
+        status_code   TYPE i,
+        status_reason TYPE string,
+        BEGIN OF s_stateful,
+          active   TYPE i,
+          switched TYPE abap_bool,
+        END OF s_stateful,
+      END OF ty_s_http_res.
+
+    CLASS-METHODS _main
+      IMPORTING
+        is_req        TYPE ty_s_http_req
+      RETURNING
+        VALUE(result) TYPE ty_s_http_res.
+
     " CSRF defense (on by default; an app can opt out via z2ui5_if_ui5_exit~
     " set_config_http_post -> check_csrf_active = abap_false). Public: a
     " node in front of the framework applies the same rule to the request
-    " the browser sent - abap2UI5-addons/connector-http, whose consumer
-    " node forwards the call without the browser's Origin. Pure and
+    " the browser sent - the consumer nodes of abap2UI5-addons/
+    " connector-http and connector-rfc, which forward the call without
+    " the browser's Origin. Pure and
     " side-effect free so it is unit-testable
     " without a server mock: the caller reads the header values off the
     " request and passes them in. Returns abap_true only when the request is
@@ -55,16 +81,6 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC CREATE PROTECTED.
         VALUE(result) TYPE abap_bool.
 
   PROTECTED SECTION.
-    TYPES:
-      BEGIN OF ty_s_http_res,
-        body          TYPE string,
-        status_code   TYPE i,
-        status_reason TYPE string,
-        BEGIN OF s_stateful,
-          active   TYPE i,
-          switched TYPE abap_bool,
-        END OF s_stateful,
-      END OF ty_s_http_res.
 
     CLASS-METHODS _http_post
       IMPORTING
@@ -73,12 +89,6 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC CREATE PROTECTED.
         VALUE(result) TYPE ty_s_http_res.
 
     CLASS-METHODS _http_get
-      RETURNING
-        VALUE(result) TYPE ty_s_http_res.
-
-    CLASS-METHODS _main
-      IMPORTING
-        is_req        TYPE ty_s_http_req
       RETURNING
         VALUE(result) TYPE ty_s_http_res.
 
