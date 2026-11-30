@@ -109,6 +109,17 @@ sap.ui.define(
               fileSize: { type: "float" },
             },
           },
+          // a selected file whose ending is not in fileType, not read -
+          // the inner sap.ui.unified.FileUploader's event under its own
+          // name (spelling included), with its parameters: fileType for a
+          // wrong ending, mimeType for a wrong MIME type
+          typeMissmatch: {
+            parameters: {
+              fileName: { type: "string" },
+              fileType: { type: "string" },
+              mimeType: { type: "string" },
+            },
+          },
           upload: {
             allowPreventDefault: true,
             parameters: {},
@@ -202,6 +213,11 @@ sap.ui.define(
         // like in button mode - so change reads it right away.
         this.oFileUploader = new FileUploader({
           uploadOnChange: false,
+          // the browser fires no change when the file chosen is the one
+          // the input already holds: picking the same file again (after a
+          // failed upload, or a file edited meanwhile) did nothing at all.
+          // The inner control clears its input on each click then.
+          sameFilenameAllowed: true,
           change: (oEvent) => {
             // Remember the selected files from the event's public "files"
             // parameter (the inner file input is private API). They are
@@ -229,6 +245,17 @@ sap.ui.define(
             this.fireFileSizeExceed({
               fileName: oEvent.getParameter("fileName"),
               fileSize: Number(oEvent.getParameter("fileSize")),
+            });
+          },
+          // the same for fileType: the inner control rejects a file of
+          // another ending itself (resets the input, fires typeMissmatch
+          // and no change) - without the forward the selection just
+          // vanished and the app heard nothing
+          typeMissmatch: (oEvent) => {
+            this.fireTypeMissmatch({
+              fileName: Lib.toText(oEvent.getParameter("fileName")),
+              fileType: Lib.toText(oEvent.getParameter("fileType")),
+              mimeType: Lib.toText(oEvent.getParameter("mimeType")),
             });
           },
         });

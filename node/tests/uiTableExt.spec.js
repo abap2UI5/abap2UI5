@@ -395,11 +395,44 @@ test.describe("filter preservation across a binding rebuild", () => {
     table._binding = makeBinding({ filters: [] });
     ext.applyBackend();
 
-    // The operator is read from the outer (multi) filter, which has none, so
-    // the value is shown verbatim - this pins the current behavior.
-    expect(col.state.filterValue).toBe("x");
+    // The outer (multi) filter has no operator the column grammar could
+    // express: a bare "x" came back as Contains on the next submit, so the
+    // column is only marked filtered and its field left empty.
+    expect(col.state.filterValue).toBe("");
     expect(col.state.filtered).toBe(true);
   });
+
+  // The column parses its filterValue back when the user submits the
+  // field again; a bare value is Contains there. Written for an operator
+  // the grammar cannot express, a NotContains came back as Contains.
+  for (const operator of [
+    "NotContains",
+    "NotStartsWith",
+    "NotEndsWith",
+    "NB",
+  ]) {
+    test(`a restored ${operator} filter marks the column filtered with an empty field`, () => {
+      const env = load();
+      const ext = makeExt(env);
+      const col = makeColumn("C");
+      const filter = {
+        sPath: "C",
+        sOperator: operator,
+        oValue1: "ab",
+        oValue2: "z",
+      };
+      const table = makeTable(makeBinding({ filters: [filter] }), [col]);
+      env.setTable(table);
+
+      ext.readBackend();
+      table._binding = makeBinding({ filters: [] });
+      ext.applyBackend();
+
+      expect(table._binding.calls.lastFilters).toEqual([filter]);
+      expect(col.state.filterValue).toBe("");
+      expect(col.state.filtered).toBe(true);
+    });
+  }
 });
 
 test.describe("sort preservation across a binding rebuild", () => {

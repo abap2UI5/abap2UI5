@@ -212,6 +212,24 @@ test("removed tokens land in removedTokens, addedTokens is reset", () => {
   expect(inst.changes).toBe(1);
 });
 
+// The event carries both lists in every release; picking one by `type`
+// dropped the other half of an update that carried both, and read only
+// addedTokens for any type but "removed".
+test("both token lists are read whatever the type says", () => {
+  const { makeInstance } = load();
+  const inst = makeInstance();
+  const lists = {
+    type: "tokensChanged",
+    addedTokens: [token("K2", "Two")],
+    removedTokens: [token("K1", "One")],
+  };
+
+  inst.onTokenUpdate({ getParameter: (name) => lists[name] });
+
+  expect(inst._props.addedTokens).toEqual([{ KEY: "K2", TEXT: "Two" }]);
+  expect(inst._props.removedTokens).toEqual([{ KEY: "K1", TEXT: "One" }]);
+});
+
 // a suggestion row: a ColumnListItem whose cells are text controls
 const suggestionRow = (...texts) => ({
   getCells: () => texts.map((t) => ({ getText: () => t })),

@@ -167,9 +167,12 @@ sap.ui.define(["z2ui5/devtools/Persist"], (Persist) => {
   }
 
   // Carry the error-level entries into the next page load (see RELOAD_KEY).
+  // Only this load's own: an entry restore( ) brought in from the load
+  // before is not carried on again, or an error of the first load came back
+  // on every reload after it, for good.
   function persist() {
     const errors = entries
-      .filter((entry) => entry.level === "error")
+      .filter((entry) => entry.level === "error" && !entry.previousLoad)
       .slice(-RELOAD_MAX_ENTRIES)
       .map((entry) => ({ ...entry, previousLoad: true }));
     Persist.saveList(RELOAD_KEY, errors);

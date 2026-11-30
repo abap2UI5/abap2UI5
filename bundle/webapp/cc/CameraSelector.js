@@ -47,23 +47,53 @@ sap.ui.define(
           const devices = await md.enumerateDevices();
           // The ComboBox may have been destroyed during the await.
           if (!devices || Lib.isDestroyed(this)) return;
-          const selected = this.getSelectedKey?.();
-          this.destroyItems?.();
-          for (const device of devices) {
-            // Only video inputs are relevant - and only the ones the browser
-            // names: an empty id is a camera listed before the permission
-            if (device.kind !== "videoinput" || !device.deviceId) continue;
-            // through the setters: a label handed over as a setting is read
-            // as binding syntax ("Integrated Camera {front}" lost its {front})
-            const item = new Item();
-            item.setKey(device.deviceId);
-            item.setText(device.label || device.deviceId);
-            this.addItem(item);
+          // Only video inputs are relevant - and only the ones the browser
+          // names: an empty id is a camera listed before the permission
+          const cameras = devices
+            .filter((d) => d.kind === "videoinput" && d.deviceId)
+            .map((d) => ({ key: d.deviceId, text: d.label || d.deviceId }));
+          // rebuilt only when the list changed: every open of the dropdown
+          // reads it again, and destroying the items clears the selected
+          // key (and the value typed into the field) for nothing
+          if (!this._sameCameras(cameras)) {
+            const selected = this.getSelectedKey?.();
+            this.destroyItems?.();
+            for (const camera of cameras) {
+              // through the setters: a label handed over as a setting is
+              // read as binding syntax ("Integrated Camera {front}" lost
+              // its {front})
+              const item = new Item();
+              item.setKey(camera.key);
+              item.setText(camera.text);
+              this.addItem(item);
+            }
+            if (selected) this.setSelectedKey?.(selected);
           }
-          if (selected) this.setSelectedKey?.(selected);
         } catch (err) {
           Lib.logError("CameraSelector: enumerateDevices failed", err);
+        } finally {
+          // addItem (unlike insertItem) does not tell the ComboBoxBase the
+          // loadItems event was answered: without this its
+          // bProcessingLoadItemsEvent stayed set for good - loadItems never
+          // fired again (an empty list stayed empty after the permission),
+          // the queued open never ran and the busy indicator stuck
+          if (!Lib.isDestroyed(this) && this.bProcessingLoadItemsEvent) {
+            this.onItemsLoaded?.();
+          }
         }
+      },
+
+      // whether the items are already exactly these cameras, in this order
+      _sameCameras(cameras) {
+        const items = this.getItems?.() || [];
+        return (
+          items.length === cameras.length &&
+          items.every(
+            (item, i) =>
+              item.getKey?.() === cameras[i].key &&
+              item.getText?.() === cameras[i].text,
+          )
+        );
       },
 
       renderer: ComboBoxRenderer,

@@ -471,12 +471,12 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
   METHOD delta_apply_keyed.
 
     FIELD-SYMBOLS <keyed> TYPE ANY TABLE.
-    FIELD-SYMBOLS <old>   TYPE ANY TABLE.
+    FIELD-SYMBOLS <new>   TYPE ANY TABLE.
     FIELD-SYMBOLS <std>   TYPE STANDARD TABLE.
     FIELD-SYMBOLS <line>  TYPE any.
     DATA lr_line TYPE REF TO data.
     DATA lr_std  TYPE REF TO data.
-    DATA lr_old  TYPE REF TO data.
+    DATA lr_new  TYPE REF TO data.
 
     " a __delta on what is no table at all (a malformed request, a cell
     " of another kind) - traced like a row no table can take
@@ -495,11 +495,10 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     ASSIGN lr_line->* TO <line>.
     CREATE DATA lr_std LIKE STANDARD TABLE OF <line>.
     ASSIGN lr_std->* TO <std>.
-    CREATE DATA lr_old LIKE <keyed>.
-    ASSIGN lr_old->* TO <old>.
+    CREATE DATA lr_new LIKE <keyed>.
+    ASSIGN lr_new->* TO <new>.
     " LOOP order - the order the array was written in, row for row
     <std> = <keyed>.
-    <old> = <keyed>.
 
     delta_apply_nodes( EXPORTING io_delta      = io_delta
                                  iv_base       = iv_base
@@ -507,17 +506,22 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
                                  iv_row_parent = iv_row_parent
                        CHANGING  ct_tab        = <std> ).
 
-    TRY.
-        <keyed> = <std>.
-      CATCH cx_root.
-        " an edited key that another row already has: the table stays as
-        " it was, and the edit is traced like any other refused cell
-        <keyed> = <old>.
+    " row by row into a fresh table of the same kind: a table assignment
+    " that makes a unique key a duplicate is a runtime error no CATCH stops
+    " (ITAB_DUPLICATE_KEY) - a single-row INSERT answers sy-subrc 4. An
+    " edited key that another row already has: the table stays as it was,
+    " and the edit is traced like any other refused cell
+    LOOP AT <std> ASSIGNING <line>.
+      INSERT <line> INTO TABLE <new>.
+      IF sy-subrc <> 0.
         delta_skip_nodes( io_delta      = io_delta
                           iv_base       = iv_base
                           iv_table      = iv_table
                           iv_row_parent = iv_row_parent ).
-    ENDTRY.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    <keyed> = <new>.
 
   ENDMETHOD.
 

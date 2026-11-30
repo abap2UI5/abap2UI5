@@ -498,6 +498,29 @@ sap.ui.define([], () => {
     store.options = {};
   }
 
+  // Take down whatever error surface is up - the friendly dialog and the
+  // raw-DOM overlay - without running any of its actions. For the other
+  // ways out of a fatal error: the developer tools' Error view offers the
+  // same Retry and Restart, and pressed there they left the popup standing
+  // behind, whose own Retry then re-sent the request a second time.
+  // Destroyed, not closed: nothing reopens this dialog (a later error or
+  // reopenErrorDialog builds a new one), and a close would wait for an
+  // animation the next popup does not want to race. No fixed ids, so
+  // AGENTS.md rule 17 does not apply.
+  function closeErrorDialog(ctx) {
+    const store = ctx?.errorView;
+    const dialog = store?.dialog;
+    if (dialog) {
+      store.dialog = null;
+      try {
+        dialog.destroy();
+      } catch {
+        // a dialog that cannot be destroyed is no reason to fail the action
+      }
+    }
+    document.getElementById("z2ui5ServerErrorContainer")?.remove();
+  }
+
   // Re-show the friendly error dialog with the last error's content - called
   // by a details provider when the user closes it, so they land back on the
   // error popup instead of the broken app. No-op if UI5 cannot render it.
@@ -752,5 +775,12 @@ sap.ui.define([], () => {
     if (firstTrap) firstTrap.focus();
   }
 
-  return { show, restart, handleLogout, reopenErrorDialog, reset };
+  return {
+    show,
+    restart,
+    handleLogout,
+    reopenErrorDialog,
+    closeErrorDialog,
+    reset,
+  };
 });

@@ -663,7 +663,16 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
 
   METHOD check_raise_read_only.
 
+    FIELD-SYMBOLS <dref> TYPE any.
     LOOP AT it_dref REFERENCE INTO DATA(lr_dref).
+      " an initial reference is not written by the detach's CLEAR either
+      " (the reattach has nothing to put back) - an app with a READ-ONLY
+      " reference it never fills keeps saving
+      UNASSIGN <dref>.
+      ASSIGN lr_dref->ref->* TO <dref>.
+      IF <dref> IS NOT ASSIGNED OR <dref> IS INITIAL.
+        CONTINUE.
+      ENDIF.
       IF mo_model->check_attri_read_only( lr_dref->name ) = abap_true.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING

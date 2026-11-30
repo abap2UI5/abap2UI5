@@ -519,6 +519,36 @@ test.describe("surviving a page reload", () => {
     expect(third.Console.getEntries().length).toBe(0);
   });
 
+  test("a restored entry is not carried on by the next load's pagehide", () => {
+    const storage = {};
+    const first = loadConsole({ storage });
+    first.Console.install();
+    first.consoleStub.error("load one");
+    first.windowListeners.pagehide();
+
+    // the second load shows load one's error, adds its own and is left
+    const second = loadConsole({ storage });
+    second.Console.install();
+    expect(second.Console.getEntries().map((e) => e.text)).toEqual([
+      "load one",
+    ]);
+    second.consoleStub.error("load two");
+    second.windowListeners.pagehide();
+
+    // the third load sees only the load before it - not load one again
+    const third = loadConsole({ storage });
+    third.Console.install();
+    const entries = third.Console.getEntries();
+    expect(entries.map((e) => e.text)).toEqual(["load two"]);
+    expect(entries[0].previousLoad).toBe(true);
+
+    // and a load that logged nothing of its own carries nothing on
+    third.windowListeners.pagehide();
+    const fourth = loadConsole({ storage });
+    fourth.Console.install();
+    expect(fourth.Console.getEntries().length).toBe(0);
+  });
+
   test("nothing to carry writes nothing", () => {
     const storage = {};
     const h = loadConsole({ storage });

@@ -650,6 +650,49 @@ test.describe("the Retry and the browser-navigation marks", () => {
   });
 });
 
+// The Retry closure is also recorded on state.lastError (ErrorView.show),
+// where the developer tools' Error view offers it again - and it outlived
+// the retry: pressed a second time it re-sent the OLD body with the OLD
+// draft id, after the retried roundtrip had already run the event.
+test.describe("the Retry runs once", () => {
+  test("a second call re-sends nothing", async () => {
+    const env = load();
+    await answer(env, response({ ok: false, status: 503, text: "gateway" }));
+    const { onRetry } = env.errors[0].options;
+    env.ctx.state.terminated = true;
+    onRetry();
+    expect(env.fetches).toHaveLength(2);
+    // the retried roundtrip came back fine; the app is live again
+    env.ctx.state.terminated = false;
+    env.ctx.state.isBusy = false;
+    onRetry();
+    expect(env.fetches).toHaveLength(2);
+    expect(env.ctx.state.isBusy).toBe(false);
+  });
+
+  test("and takes itself off the recorded error", async () => {
+    const env = load();
+    await answer(env, response({ ok: false, status: 503, text: "gateway" }));
+    const { onRetry } = env.errors[0].options;
+    // what ErrorView.show records for the developer tools
+    env.ctx.state.lastError = { title: "t", text: "gateway", onRetry };
+    onRetry();
+    expect(env.ctx.state.lastError.onRetry).toBe(null);
+    // the error itself stays readable in the Error view
+    expect(env.ctx.state.lastError.text).toBe("gateway");
+  });
+
+  test("a newer error's Retry is left alone", async () => {
+    const env = load();
+    await answer(env, response({ ok: false, status: 503, text: "gateway" }));
+    const { onRetry } = env.errors[0].options;
+    const newer = () => {};
+    env.ctx.state.lastError = { title: "t", text: "other", onRetry: newer };
+    onRetry();
+    expect(env.ctx.state.lastError.onRetry).toBe(newer);
+  });
+});
+
 // A component that does not own the page (state.ownsPage false, embedded -
 // Component.init) shows the busy state on its own area: the global
 // BusyIndicator would block the host's whole page. The overlay goes on the
