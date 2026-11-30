@@ -62,7 +62,7 @@ const repoEntry = (id) => REPOS.find((e) => sameRepo(e, consumerRef(id)));
 /* The branch a consumer OFF the ecosystem list publishes from, where it is not
  * `main` (an entry ON the list names its own). */
 const OFF_LIST_BRANCH = {
-  'abap2UI5-addons/launchpad-kpi': 'standard',
+  'abap2UI5-addons/connector-launchpad-kpi': 'standard',
 };
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -338,12 +338,12 @@ const SHARED = [
     consumers: [
       'samples-controls', 'abap2UI5-local', 'app-template', 'headless-frontend', 'abap2UI5-ext',
       'abap2UI5-addons/abap-agent-runtime', 'abap2UI5-addons/abap-cloud-gui',
-      'abap2UI5-addons/admin-cockpit', 'abap2UI5-addons/custom-controls',
+      'abap2UI5-addons/app-admin-cockpit', 'abap2UI5-addons/custom-controls',
       'abap2UI5-addons/custom-controls-customer', 'abap2UI5-addons/embed-excel',
-      'abap2UI5-addons/http-connector', 'abap2UI5-addons/layout-management',
-      'abap2UI5-addons/lock-manager', 'abap2UI5-addons/popups', 'abap2UI5-addons/range-filter',
-      'abap2UI5-addons/se16n', 'abap2UI5-addons/table-content-loader',
-      'abap2UI5-addons/table-maintenance',
+      'abap2UI5-addons/connector-http', 'abap2UI5-addons/legacy-layout-management',
+      'abap2UI5-addons/lock-manager', 'abap2UI5-addons/legacy-popups', 'abap2UI5-addons/legacy-range-filter',
+      'abap2UI5-addons/legacy-se16n', 'abap2UI5-addons/legacy-table-content-loader',
+      'abap2UI5-addons/legacy-table-maintenance',
     ],
     consumerFile: '.github/scripts/rename.mjs',
     why: 'the namespace rename of every addon and corpus - abaplint --rename with the'
@@ -361,14 +361,14 @@ const SHARED = [
     consumers: [
       'samples', 'samples-controls', 'headless-frontend',
       'abap2UI5-addons/abap-agent-runtime', 'abap2UI5-addons/abap-cloud-gui',
-      'abap2UI5-addons/abap2UI5-addons.github.io', 'abap2UI5-addons/admin-cockpit',
+      'abap2UI5-addons/abap2UI5-addons.github.io', 'abap2UI5-addons/app-admin-cockpit',
       'abap2UI5-addons/config-management', 'abap2UI5-addons/custom-controls',
       'abap2UI5-addons/custom-controls-customer', 'abap2UI5-addons/embed-excel',
-      'abap2UI5-addons/http-connector', 'abap2UI5-addons/launchpad-kpi',
-      'abap2UI5-addons/layout-management', 'abap2UI5-addons/lock-manager',
-      'abap2UI5-addons/popups', 'abap2UI5-addons/range-filter', 'abap2UI5-addons/rap-ext',
-      'abap2UI5-addons/rfc-connector', 'abap2UI5-addons/se16n', 'abap2UI5-addons/sql-console',
-      'abap2UI5-addons/table-content-loader', 'abap2UI5-addons/table-maintenance',
+      'abap2UI5-addons/connector-http', 'abap2UI5-addons/connector-launchpad-kpi',
+      'abap2UI5-addons/legacy-layout-management', 'abap2UI5-addons/lock-manager',
+      'abap2UI5-addons/legacy-popups', 'abap2UI5-addons/legacy-range-filter', 'abap2UI5-addons/rap-ext',
+      'abap2UI5-addons/connector-rfc', 'abap2UI5-addons/legacy-se16n', 'abap2UI5-addons/app-sql-console',
+      'abap2UI5-addons/legacy-table-content-loader', 'abap2UI5-addons/legacy-table-maintenance',
     ],
     consumerFile: '.github/scripts/update-deps.mjs',
     why: 'the monthly dependency update (npm, pinned actions) every bump-deps workflow runs',
@@ -492,7 +492,7 @@ const manifestArg = process.argv.indexOf('--manifest');
 if (manifestArg !== -1) {
   const who = process.argv[manifestArg + 1];
   if (!who) {
-    console.error('--manifest wants a consumer name, e.g. --manifest samples or --manifest abap2UI5-addons/popups');
+    console.error('--manifest wants a consumer name, e.g. --manifest samples or --manifest abap2UI5-addons/legacy-popups');
     process.exit(2);
   }
   const rows = SHARED
