@@ -315,8 +315,10 @@ break one of those four.
   from a runtime run that such a copy is wrong on a system. **Gate: open** -
   the fix is in the runtime: from `@abaplint/runtime` 2.14.41
   (abaplint/transpiler#1962, the lock here) the copy is exact; arithmetic
-  on a packed field still goes through the double (backlog item
-  runtime-packed-arithmetic-double).
+  on a packed field is exact from abaplint/transpiler#2013 (merged
+  2026-11-30, in the first runtime release after 2.14.41) - until the lock
+  has it, the `set_value_timestampl` skip in `node/setup/abap_transpile.json`
+  stays.
 - **Text into a `d`, a `t` or an `n` converts differently in the runtime.**
   An empty string assigned to a `d` (`t`) is the initial date (time) under
   `npm run unit`; on a system it is eight (six) blanks - not `IS INITIAL`,
