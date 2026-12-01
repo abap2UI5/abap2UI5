@@ -79,6 +79,7 @@ CLASS ltcl_test_client DEFINITION FINAL
     METHODS test_app_state_href_flp   FOR TESTING RAISING cx_static_check.
     METHODS test_follow_up_action     FOR TESTING RAISING cx_static_check.
     METHODS test_follow_up_action_ev  FOR TESTING RAISING cx_static_check.
+    METHODS test_follow_up_action_wired FOR TESTING RAISING cx_static_check.
     METHODS test_follow_up_action_nav FOR TESTING RAISING cx_static_check.
     METHODS test_follow_up_action_ctrl FOR TESTING RAISING cx_static_check.
     METHODS test_ctrl_global_opt      FOR TESTING RAISING cx_static_check.
@@ -657,6 +658,27 @@ CLASS ltcl_test_client IMPLEMENTATION.
                                         act = mo_action->ms_next-s_action-t_custom[ 1 ]-o_json->stringify( ) ).
     cl_abap_unit_assert=>assert_equals( exp = `["LOCATION_RELOAD"]`
                                         act = mo_action->ms_next-s_action-t_custom[ 2 ]-o_json->stringify( ) ).
+
+  ENDMETHOD.
+
+  METHOD test_follow_up_action_wired.
+
+    DATA li_client TYPE REF TO z2ui5_if_client.
+    li_client ?= mo_client.
+
+    " the wired form: a used result is the event wire, nothing is queued as
+    " a roundtrip action and no navigation option is set
+    DATA(lv_wire) = li_client->follow_up_action( val   = z2ui5_if_client=>cs_event-set_title
+                                                 t_arg = VALUE #( ( `My Title` ) ) ).
+    DATA(lv_hash) = li_client->follow_up_action( z2ui5_if_client=>cs_event-hash_routing ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = NEW z2ui5_cl_ui5_srv_event( )->get_event_client( val   = z2ui5_if_client=>cs_event-set_title
+                                                               t_arg = VALUE #( ( `My Title` ) ) )
+        act = lv_wire ).
+    cl_abap_unit_assert=>assert_not_initial( lv_hash ).
+    cl_abap_unit_assert=>assert_initial( mo_action->ms_next-s_action-t_custom ).
+    cl_abap_unit_assert=>assert_initial( mo_action->ms_next-s_nav ).
 
   ENDMETHOD.
 
