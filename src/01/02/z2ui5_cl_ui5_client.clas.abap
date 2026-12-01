@@ -56,14 +56,19 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
   METHOD constructor.
 
     mo_action = action.
-    mo_srv_bind = NEW #( mo_action->mo_app ).
-    mo_srv_event = NEW #( ).
-    mo_frontend = NEW #( mo_action ).
+    CREATE OBJECT mo_srv_bind EXPORTING APP = mo_action->mo_app.
+    CREATE OBJECT mo_srv_event.
+    CREATE OBJECT mo_frontend EXPORTING ACTION = mo_action.
 
   ENDMETHOD.
 
 
   METHOD z2ui5_if_client~follow_up_action.
+    DATA temp151 TYPE string.
+    DATA temp152 TYPE string.
+    DATA lv_arg LIKE temp151.
+        DATA temp153 TYPE z2ui5_if_ui5_types=>ty_s_nav-set_hash_listener.
+        DATA temp1 TYPE xsdboolean.
 
     " The five navigation branches of the CASE below configure how the
     " browser URL has to look after this roundtrip. Router derives ONE
@@ -87,7 +92,12 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DATA(lv_arg) = VALUE string( t_arg[ 1 ] OPTIONAL ).
+    CLEAR temp151.
+    READ TABLE t_arg INTO temp152 INDEX 1.
+    IF sy-subrc = 0.
+      temp151 = temp152.
+    ENDIF.
+    lv_arg = temp151.
 
     CASE val.
       WHEN z2ui5_if_client=>cs_event-hash_routing.
@@ -127,9 +137,12 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
         " travels as a single space - the app_state_set_active encoding. Not
         " remembered on the app: the registration dies with an app switch,
         " and an app asserts it in view_display( ), so every render carries it
-        mo_action->ms_next-s_nav-set_hash_listener = COND #( WHEN lv_arg IS INITIAL
-                                                             THEN ` `
-                                                             ELSE lv_arg ).
+        IF lv_arg IS INITIAL.
+          temp153 = ` `.
+        ELSE.
+          temp153 = lv_arg.
+        ENDIF.
+        mo_action->ms_next-s_nav-set_hash_listener = temp153.
         RETURN.
 
       WHEN z2ui5_if_client=>cs_event-app_state_set_active.
@@ -138,9 +151,8 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
         " in a string_table is the EMPTY string, which the former test
         " `lv_arg <> ` `` read as ON. The single space an app wrote for
         " `false` before still means off
-        mo_action->ms_next-s_nav-set_app_state_active = xsdbool( lines( t_arg ) = 0
-                                                                 OR to_upper( condense( lv_arg ) ) = `X`
-                                                                 OR to_upper( condense( lv_arg ) ) = `TRUE` ).
+        temp1 = boolc( lines( t_arg ) = 0 OR to_upper( condense( lv_arg ) ) = `X` OR to_upper( condense( lv_arg ) ) = `TRUE` ).
+        mo_action->ms_next-s_nav-set_app_state_active = temp1.
         " and remember it on the app, so main_end can re-assert it on the
         " next response (see z2ui5_cl_ui5_app_cont->mv_app_state_active)
         mo_action->mo_app->mv_app_state_active = mo_action->ms_next-s_nav-set_app_state_active.
@@ -168,32 +180,46 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
 
 
   METHOD z2ui5_if_client~check_on_event.
+      DATA temp2 TYPE xsdboolean.
+      DATA temp3 TYPE xsdboolean.
 
     IF val IS NOT INITIAL.
-      result = xsdbool( mo_action->ms_actual-event = val ).
+      temp2 = boolc( mo_action->ms_actual-event = val ).
+      result = temp2.
     ELSE.
-      result = xsdbool( mo_action->ms_actual-event IS NOT INITIAL ).
+      temp3 = boolc( mo_action->ms_actual-event IS NOT INITIAL ).
+      result = temp3.
     ENDIF.
 
   ENDMETHOD.
 
 
   METHOD z2ui5_if_client~get.
+    DATA temp4 TYPE xsdboolean.
+    DATA temp5 TYPE xsdboolean.
+        DATA lo_comp LIKE mo_action->mo_handler->ms_request-s_front-o_comp_data.
+        DATA lo_params TYPE REF TO z2ui5_if_ui5_ajs.
+        DATA temp154 LIKE LINE OF lo_params->mt_json_tree.
+        DATA lr_comp LIKE REF TO temp154.
+          DATA temp155 TYPE z2ui5_if_client=>ty_s_name_value.
 
-    result = VALUE #( event                  = mo_action->ms_actual-event
-                      check_launchpad_active = mo_action->mo_handler->ms_request-s_control-check_launchpad
-                      t_event_arg            = mo_action->ms_actual-t_event_arg
-                      s_draft                = CORRESPONDING #( mo_action->mo_app->ms_draft )
-                      check_on_navigated     = mo_action->ms_actual-check_on_navigated
-                      s_config               = CORRESPONDING #( mo_action->mo_handler->ms_request-s_front )
-                      s_device               = mo_action->mo_handler->ms_request-s_front-s_device
-                      s_focus                = mo_action->mo_handler->ms_request-s_front-s_focus
-                      s_scroll               = mo_action->mo_handler->ms_request-s_front-s_scroll
-                      s_ui5                  = mo_action->mo_handler->ms_request-s_front-s_ui5
-                      r_event_data           = mo_action->ms_actual-r_data
-                      t_model_skipped        = mo_action->ms_actual-t_model_skipped
-                      _s_nav-check_call      = xsdbool( mo_action->ms_next-o_app_call IS NOT INITIAL )
-                      _s_nav-check_leave     = xsdbool( mo_action->ms_next-o_app_leave IS NOT INITIAL ) ).
+    CLEAR result.
+    result-event = mo_action->ms_actual-event.
+    result-check_launchpad_active = mo_action->mo_handler->ms_request-s_control-check_launchpad.
+    result-t_event_arg = mo_action->ms_actual-t_event_arg.
+    MOVE-CORRESPONDING mo_action->mo_app->ms_draft TO result-s_draft.
+    result-check_on_navigated = mo_action->ms_actual-check_on_navigated.
+    MOVE-CORRESPONDING mo_action->mo_handler->ms_request-s_front TO result-s_config.
+    result-s_device = mo_action->mo_handler->ms_request-s_front-s_device.
+    result-s_focus = mo_action->mo_handler->ms_request-s_front-s_focus.
+    result-s_scroll = mo_action->mo_handler->ms_request-s_front-s_scroll.
+    result-s_ui5 = mo_action->mo_handler->ms_request-s_front-s_ui5.
+    result-r_event_data = mo_action->ms_actual-r_data.
+    result-t_model_skipped = mo_action->ms_actual-t_model_skipped.
+    temp4 = boolc( mo_action->ms_next-o_app_call IS NOT INITIAL ).
+    result-_s_nav-check_call = temp4.
+    temp5 = boolc( mo_action->ms_next-o_app_leave IS NOT INITIAL ).
+    result-_s_nav-check_leave = temp5.
 
     " the slice/walk below runs at most ONCE per roundtrip: the component
     " data is part of the parsed request and cannot change until the next
@@ -212,7 +238,7 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
         " every later one keeps it in the session as a string, parsed here
         " on demand - not in session_merge for a reader that may never come
         " (z2ui5_if_ui5_types=>ty_s_request-s_front-o_comp_data)
-        DATA(lo_comp) = mo_action->mo_handler->ms_request-s_front-o_comp_data.
+        lo_comp = mo_action->mo_handler->ms_request-s_front-o_comp_data.
         IF lo_comp IS NOT BOUND
             AND mo_action->mo_app->ms_session-comp_data IS NOT INITIAL.
           lo_comp = z2ui5_cl_ui5_ajs=>parse( mo_action->mo_app->ms_session-comp_data ).
@@ -220,7 +246,7 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
         IF lo_comp IS NOT BOUND.
           RETURN.
         ENDIF.
-        DATA(lo_params) = lo_comp->slice( `/startupParameters/` ).
+        lo_params = lo_comp->slice( `/startupParameters/` ).
 
         IF lo_params IS NOT BOUND.
           RETURN.
@@ -235,13 +261,13 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
         " element's path is `/foo/` - the parameter name between two slashes,
         " which the two shifts below strip off.
         LOOP AT lo_params->mt_json_tree                 "#EC CI_SORTSEQ
-             REFERENCE INTO DATA(lr_comp)
+             REFERENCE INTO lr_comp
              WHERE name = `1`.
 
-          INSERT VALUE #( n = shift_left( val = shift_right( val = lr_comp->path
-                                                             sub = `/` )
-                                          sub = `/` )
-                          v = lr_comp->value ) INTO TABLE mt_comp_params.
+          CLEAR temp155.
+          temp155-n = shift_left( val = shift_right( val = lr_comp->path sub = `/` ) sub = `/` ).
+          temp155-v = lr_comp->value.
+          INSERT temp155 INTO TABLE mt_comp_params.
         ENDLOOP.
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.
@@ -257,11 +283,16 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     " t_comp_params, else ..." in the apps of one installation did, once:
     " the first source that has the parameter with a value - the order is
     " the one the interface documents
-    DATA(lv_name) = z2ui5_cl_ui5_util_context=>c_trim_lower( name ).
+    DATA lv_name TYPE string.
+    DATA ls_get TYPE z2ui5_if_client=>ty_s_get.
+    DATA temp156 LIKE LINE OF ls_get-t_comp_params.
+    DATA lr_param LIKE REF TO temp156.
+    DATA lv_shell TYPE string.
+    lv_name = z2ui5_cl_ui5_util_context=>c_trim_lower( name ).
     IF lv_name IS INITIAL.
       RETURN.
     ENDIF.
-    DATA(ls_get) = z2ui5_if_client~get( ).
+    ls_get = z2ui5_if_client~get( ).
 
     " 1. the URL query - url_param_get_tab unpacks sap-startup-params and
     " lower-cases the names
@@ -272,7 +303,7 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     ENDIF.
 
     " 2. the launchpad startupParameters, under the tile's own spelling
-    LOOP AT ls_get-t_comp_params REFERENCE INTO DATA(lr_param).
+    LOOP AT ls_get-t_comp_params REFERENCE INTO lr_param.
       IF z2ui5_cl_ui5_util_context=>c_trim_lower( lr_param->n ) = lv_name
           AND lr_param->v IS NOT INITIAL.
         result = lr_param->v.
@@ -283,7 +314,7 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     " 3. the query of the launchpad intent - the shell's part of the hash
     " (`#Object-action?p=v&/app-route`). A raw location hash: a bare
     " intent without the separator is all shell
-    DATA(lv_shell) = z2ui5_cl_ui5_handler=>hash_get_shell_part( iv_hash            = ls_get-s_config-hash
+    lv_shell = z2ui5_cl_ui5_handler=>hash_get_shell_part( iv_hash            = ls_get-s_config-hash
                                                                check_bare_is_shell = abap_true ).
     IF lv_shell CS `?`.
       result = z2ui5_cl_ui5_util_context=>url_param_get( val = lv_name
@@ -302,12 +333,21 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
 
   METHOD z2ui5_if_client~get_event_arg.
 
-    result = VALUE #( mo_action->ms_actual-t_event_arg[ v ] OPTIONAL ).
+    DATA temp157 TYPE string.
+    DATA temp158 TYPE string.
+    CLEAR temp157.
+    READ TABLE mo_action->ms_actual-t_event_arg INTO temp158 INDEX v.
+    IF sy-subrc = 0.
+      temp157 = temp158.
+    ENDIF.
+    result = temp157.
 
   ENDMETHOD.
 
 
   METHOD z2ui5_if_client~get_app.
+      DATA lo_app TYPE REF TO z2ui5_cl_ui5_app_cont.
+      DATA temp159 TYPE REF TO z2ui5_if_app.
 
     " get( )-s_draft-id is the id minted for THIS roundtrip - its draft is
     " written only when the roundtrip ends, so loading it raised
@@ -316,8 +356,9 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     IF id IS INITIAL OR id = mo_action->mo_app->ms_draft-id.
       result = get_if_app( ).
     ELSE.
-      DATA(lo_app) = z2ui5_cl_ui5_app_cont=>db_load( id ).
-      result = CAST #( lo_app->mo_app ).
+      lo_app = z2ui5_cl_ui5_app_cont=>db_load( id ).
+      temp159 ?= lo_app->mo_app.
+      result = temp159.
     ENDIF.
 
   ENDMETHOD.
@@ -381,11 +422,12 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
 
 
   METHOD z2ui5_if_client~nav_app_leave.
+          DATA lx_prev TYPE REF TO cx_root.
 
     IF app IS NOT SUPPLIED.
       TRY.
           app = z2ui5_if_client~get_app( mo_action->mo_app->ms_draft-id_prev_app_stack ).
-        CATCH cx_root INTO DATA(lx_prev).
+        CATCH cx_root INTO lx_prev.
           " a caller draft that is there and does not restore (its class
           " changed under it) is no expiry: told as one, the cause - which
           " attribute, which source position - was lost and the stack dropped
@@ -510,14 +552,16 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     " screens: the frontend plays navBack only when the page on screen
     " belongs to another app instance, transition_back always. The browser
     " Back button is the frontend's to recognize (core/Router.js).
-    DATA(lv_nav_back) = mo_action->ms_actual-check_nav_back.
+    DATA lv_nav_back LIKE mo_action->ms_actual-check_nav_back.
+    DATA lv_instance TYPE string.
+    lv_nav_back = mo_action->ms_actual-check_nav_back.
 
     " The app INSTANCE the view belongs to - what that comparison reads. An
     " app that never took the MAIN slot, a popup-as-app (the shape of every
     " built-in popup), leaves its caller's page on screen, and the return
     " from it must not animate that page away from itself. Minted only where
     " a transition is in play, so a plain display sends what it always did.
-    DATA(lv_instance) = ``.
+    lv_instance = ``.
     IF transition IS NOT INITIAL OR transition_back = abap_true OR lv_nav_back = abap_true.
       lv_instance = nav_app_set_id( get_if_app( ) ).
     ENDIF.
@@ -542,27 +586,29 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     " own default. No TRY around the construction: the two local classes
     " have no constructor that can raise
     DATA li_filter TYPE REF TO z2ui5_if_ui5_ajs_filter.
+    DATA temp160 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
     IF omit_initial_paths IS NOT INITIAL.
       " scoped: only the listed columns are dropped when initial, so a
       " boolean that must send abap_false survives
-      li_filter = NEW lcl_initial_paths_filter( omit_initial_paths ).
+      CREATE OBJECT li_filter TYPE lcl_initial_paths_filter EXPORTING IT_PATHS = omit_initial_paths.
     ELSEIF omit_initial = abap_true.
       " NOT the vendored create_empty_filter: that one also drops a table
       " ROW whose fields are all initial, which reindexes the client array
       " against the backend table and corrupts the write-back (whole-table
       " and __delta) - see the local class
-      li_filter = NEW lcl_empty_filter_keep_rows( ).
+      CREATE OBJECT li_filter TYPE lcl_empty_filter_keep_rows.
     ENDIF.
 
     " val and tab take the data or a data reference to it, like window_bind_tab( )
+    CLEAR temp160.
+    temp160-path_only = path.
+    temp160-custom_filter = li_filter.
+    temp160-tab = val_as_data_ref( tab ).
+    temp160-tab_index = tab_index.
+    temp160-switch_default_model = switch_default_model.
+    temp160-check_json = json.
     result = mo_srv_bind->main( val    = val_as_data_ref( val )
-                                config = VALUE #(
-                                    path_only            = path
-                                    custom_filter        = li_filter
-                                    tab                  = val_as_data_ref( tab )
-                                    tab_index            = tab_index
-                                    switch_default_model = switch_default_model
-                                    check_json           = json ) ).
+                                config = temp160 ).
 
   ENDMETHOD.
 
@@ -570,15 +616,16 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
   METHOD z2ui5_if_client~window_bind_tab.
 
     " the table itself, or a data reference to it - see val_as_data_ref
-    result = mo_srv_bind->main( val    = val_as_data_ref( val )
-                                config = VALUE #( window           = nmax( val1 = window
-                                                                       val2     = 1 )
-                                                  window_total     = nmax( val1 = total
-                                                                       val2     = 0 )
-                                                  " the attribute the total is - read
-                                                  " anew on every response
-                                                  window_total_ref = REF #( total )
-                                                  window_event     = event ) ).
+    DATA temp161 LIKE REF TO total.
+DATA temp16 TYPE z2ui5_if_ui5_types=>ty_s_bind_config.
+    GET REFERENCE OF total INTO temp161.
+CLEAR temp16.
+temp16-window = nmax( val1 = window val2 = 1 ).
+temp16-window_total = nmax( val1 = total val2 = 0 ).
+temp16-window_total_ref = temp161.
+temp16-window_event = event.
+result = mo_srv_bind->main( val    = val_as_data_ref( val )
+                                config = temp16 ).
 
   ENDMETHOD.
 
@@ -622,9 +669,12 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     " two spellings cannot produce different wires. IS SUPPLIED rather than
     " IS NOT INITIAL - an argument passed as empty on purpose is a filled
     " slot, and dropping it would shift every following position.
-    DATA(lt_arg) = t_arg.
+    DATA lt_arg LIKE t_arg.
+      DATA temp162 LIKE LINE OF lt_arg.
+    lt_arg = t_arg.
     IF arg IS SUPPLIED.
-      INSERT CONV string( arg ) INTO TABLE lt_arg.
+      temp162 = arg.
+      INSERT temp162 INTO TABLE lt_arg.
     ENDIF.
 
     result = mo_srv_event->get_event( val   = val
@@ -675,8 +725,12 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     " in ONE backend place, next to its app-part half (see
     " z2ui5_cl_ui5_handler=>hash_get_shell_part, which mirrors
     " Router.splitHash) - never re-implement it here.
-    DATA(ls_front) = mo_action->mo_handler->ms_request-s_front.
-    DATA(lv_state) = |z2ui5-xapp-state={ mo_action->mo_app->ms_draft-id }|.
+    DATA ls_front LIKE mo_action->mo_handler->ms_request-s_front.
+    DATA lv_state TYPE string.
+    DATA lv_shell TYPE string.
+    DATA temp163 TYPE string.
+    ls_front = mo_action->mo_handler->ms_request-s_front.
+    lv_state = |z2ui5-xapp-state={ mo_action->mo_app->ms_draft-id }|.
     " the link outlives this session: pruning the chain (draft_keep_per_chain)
     " must keep the draft it names. On the app, so it is in the draft this
     " roundtrip writes - which also makes the state differ from the draft
@@ -688,13 +742,16 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     " '#So-action' (FLP intent, no app part yet) is all shell - without it
     " the composed link would be FLP-URL#/state, which the launchpad cannot
     " route back into this app
-    DATA(lv_shell) = z2ui5_cl_ui5_handler=>hash_get_shell_part(
+    lv_shell = z2ui5_cl_ui5_handler=>hash_get_shell_part(
                          iv_hash             = ls_front-hash
                          check_bare_is_shell = abap_true ).
 
-    result = COND #( WHEN lv_shell IS INITIAL
-                     THEN |{ ls_front-origin }{ ls_front-pathname }{ ls_front-search }#/{ lv_state }|
-                     ELSE |{ ls_front-origin }{ ls_front-pathname }{ ls_front-search }#{ lv_shell }&/{ lv_state }| ).
+    IF lv_shell IS INITIAL.
+      temp163 = |{ ls_front-origin }{ ls_front-pathname }{ ls_front-search }#/{ lv_state }|.
+    ELSE.
+      temp163 = |{ ls_front-origin }{ ls_front-pathname }{ ls_front-search }#{ lv_shell }&/{ lv_state }|.
+    ENDIF.
+    result = temp163.
 
   ENDMETHOD.
 
@@ -704,7 +761,14 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     " no early return on the container's own flag: after a hop the called
     " app runs in a fresh container whose flag is down even in a stateful
     " session, and its switch-off was ignored - the session stayed pinned
-    mo_action->ms_next-s_stateful-active = COND #( WHEN val = abap_true THEN 1 ELSE 0 ).
+    DATA temp164 TYPE z2ui5_if_ui5_types=>ty_s_http_res-s_stateful-active.
+    DATA temp6 TYPE xsdboolean.
+    IF val = abap_true.
+      temp164 = 1.
+    ELSE.
+      temp164 = 0.
+    ENDIF.
+    mo_action->ms_next-s_stateful-active = temp164.
     mo_action->mo_app->mv_check_sticky = val.
 
     " switched says "the state at the END of this roundtrip differs from the
@@ -718,21 +782,26 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     " switching on in the same roundtrip toggle back to abap_false - the
     " session would never go stateful, B would still be marked sticky, its
     " draft never saved, and the next click a NO_DRAFT_ENTRY 500
-    mo_action->ms_next-s_stateful-switched = xsdbool( val <> mo_action->mv_check_sticky_start ).
+    temp6 = boolc( val <> mo_action->mv_check_sticky_start ).
+    mo_action->ms_next-s_stateful-switched = temp6.
 
   ENDMETHOD.
 
 
   METHOD z2ui5_if_client~check_app_prev_stack.
 
-    result = xsdbool( mo_action->mo_app->ms_draft-id_prev_app_stack IS NOT INITIAL ).
+    DATA temp7 TYPE xsdboolean.
+    temp7 = boolc( mo_action->mo_app->ms_draft-id_prev_app_stack IS NOT INITIAL ).
+    result = temp7.
 
   ENDMETHOD.
 
 
   METHOD z2ui5_if_client~check_on_init.
 
-    result = xsdbool( mo_action->mo_app->mv_check_initialized = abap_false ).
+    DATA temp8 TYPE xsdboolean.
+    temp8 = boolc( mo_action->mo_app->mv_check_initialized = abap_false ).
+    result = temp8.
 
   ENDMETHOD.
 
@@ -755,8 +824,9 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
 
     " the same two references get( )-_s_nav reads, asked without building
     " the whole ty_s_get around them
-    result = xsdbool( mo_action->ms_next-o_app_call IS NOT INITIAL
-                   OR mo_action->ms_next-o_app_leave IS NOT INITIAL ).
+    DATA temp9 TYPE xsdboolean.
+    temp9 = boolc( mo_action->ms_next-o_app_call IS NOT INITIAL OR mo_action->ms_next-o_app_leave IS NOT INITIAL ).
+    result = temp9.
 
   ENDMETHOD.
 
@@ -795,9 +865,10 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
       z2ui5_if_client~timer_stop( ).
       RETURN.
     ENDIF.
-    mo_action->mo_app->ms_timer = VALUE #( event    = event
-                                           delay_ms = delay_ms
-                                           no_busy  = no_busy ).
+    CLEAR mo_action->mo_app->ms_timer.
+    mo_action->mo_app->ms_timer-event = event.
+    mo_action->mo_app->ms_timer-delay_ms = delay_ms.
+    mo_action->mo_app->ms_timer-no_busy = no_busy.
 
   ENDMETHOD.
 
@@ -820,7 +891,9 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
 
   METHOD get_if_app.
 
-    result = CAST z2ui5_if_app( mo_action->mo_app->mo_app ).
+    DATA temp165 TYPE REF TO z2ui5_if_app.
+    temp165 ?= mo_action->mo_app->mo_app.
+    result = temp165.
 
   ENDMETHOD.
 

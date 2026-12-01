@@ -140,10 +140,12 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD main_attri_db_load.
+    DATA temp1 LIKE LINE OF mt_attri->*.
+    DATA lr_attri LIKE REF TO temp1.
 
     main_attri_db_load_resolve( ).
 
-    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri)   "#EC CI_SORTSEQ
+    LOOP AT mt_attri->* REFERENCE INTO lr_attri   "#EC CI_SORTSEQ
          WHERE name_ref IS NOT INITIAL.
       CASE lr_attri->type_kind.
         WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
@@ -163,7 +165,12 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     " (attri_get_val_ref). Visiting every row without an owner would cost
     " a dynamic ASSIGN and an RTTI call each, only to rebuild a descriptor
     " the prefilter does not read.
-    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri)   "#EC CI_SORTSEQ
+    DATA temp2 LIKE LINE OF mt_attri->*.
+    DATA lr_attri LIKE REF TO temp2.
+          DATA lr_ref TYPE REF TO data.
+      FIELD-SYMBOLS <live> TYPE data.
+          DATA x TYPE REF TO cx_root.
+    LOOP AT mt_attri->* REFERENCE INTO lr_attri   "#EC CI_SORTSEQ
          WHERE name_ref IS INITIAL
                AND srtti_data IS NOT INITIAL.
 
@@ -171,7 +178,7 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
       " the class it was taken from, so an attribute renamed or deleted in
       " the class meanwhile simply has no address.
       TRY.
-          DATA(lr_ref) = mo_model->attri_get_val_ref( lr_attri->name ).
+          lr_ref = mo_model->attri_get_val_ref( lr_attri->name ).
         CATCH cx_root.
           " ...with one exception: a row that sits behind a reference the
           " save cleared - a dref whose target is itself a dref (`MR_REF->*`
@@ -206,7 +213,7 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
       " and skipping here keeps the way back through get_app( id ) from
       " parsing the same payload a second time into the object the first
       " parse built
-      ASSIGN lr_ref->* TO FIELD-SYMBOL(<live>).
+      ASSIGN lr_ref->* TO <live>.
       IF <live> IS NOT INITIAL.
         CLEAR: lr_attri->srtti_data, lr_attri->srtti_type.
         CONTINUE.
@@ -237,7 +244,7 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
       TRY.
           <live> = attri_srtti_parse( lr_attri->* ).
           CLEAR: lr_attri->srtti_data, lr_attri->srtti_type.
-        CATCH cx_root INTO DATA(x).
+        CATCH cx_root INTO x.
           IF check_attri_bound( lr_attri->name ) = abap_false.
             CONTINUE.
           ENDIF.
@@ -277,7 +284,8 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     FIELD-SYMBOLS <parent> TYPE any.
     DATA lr_new TYPE REF TO data.
 
-    DATA(lr_parent) = mo_model->attri_get_val_ref( iv_name ).
+    DATA lr_parent TYPE REF TO data.
+    lr_parent = mo_model->attri_get_val_ref( iv_name ).
     ASSIGN lr_parent->* TO <parent>.
     IF <parent> IS NOT INITIAL.
       RETURN.
@@ -294,15 +302,19 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     " every bound row, and the chain of parents above it: the method used
     " to look one level down only, while its promise (and the restore that
     " decides on it) is about every dissolved child
-    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri)   "#EC CI_SORTSEQ
+    DATA temp3 LIKE LINE OF mt_attri->*.
+    DATA lr_attri LIKE REF TO temp3.
+      DATA lv_name LIKE lr_attri->name.
+        DATA lr_up TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
+    LOOP AT mt_attri->* REFERENCE INTO lr_attri   "#EC CI_SORTSEQ
          WHERE bind = abap_true.
-      DATA(lv_name) = lr_attri->name.
+      lv_name = lr_attri->name.
       WHILE lv_name IS NOT INITIAL.
         IF lv_name = iv_name.
           result = abap_true.
           RETURN.
         ENDIF.
-        READ TABLE mt_attri->* REFERENCE INTO DATA(lr_up)
+        READ TABLE mt_attri->* REFERENCE INTO lr_up
              WITH TABLE KEY name = lv_name.
         IF sy-subrc <> 0.
           EXIT.
@@ -314,6 +326,10 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD main_attri_db_load_table.
+    DATA lr_ref_source TYPE REF TO data.
+    DATA lr_attri_parent TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
+    DATA lv_parent_path TYPE string.
+    FIELD-SYMBOLS <parent_ref> TYPE any.
 
     " only the `<name>->*` row is the alias of a table. The row BELOW a
     " struct alias - `<alias>->comp`, carrying `<owner>-comp` as name_ref
@@ -332,14 +348,13 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     " taken from, and a host that holds its sub-app in a REF TO object can
     " have swapped it for an instance of another class (sample 338) - the
     " rows of the old class name attributes the new one does not have
-    DATA lr_ref_source TYPE REF TO data.
     TRY.
         lr_ref_source = mo_model->attri_get_val_ref( ir_attri->name_ref ).
       CATCH cx_root.
         RETURN.
     ENDTRY.
 
-    READ TABLE mt_attri->* REFERENCE INTO DATA(lr_attri_parent)
+    READ TABLE mt_attri->* REFERENCE INTO lr_attri_parent
          WITH TABLE KEY name = ir_attri->name_parent.
     IF sy-subrc <> 0.
       RETURN.
@@ -353,8 +368,8 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
 
     " IS ASSIGNED, not sy-subrc, after a dynamic ASSIGN (#1937); the symbols
     " are declared in this method, so a failed ASSIGN leaves them unassigned
-    DATA(lv_parent_path) = |MO_APP->{ lr_attri_parent->name }|.
-    ASSIGN (lv_parent_path) TO FIELD-SYMBOL(<parent_ref>).
+    lv_parent_path = |MO_APP->{ lr_attri_parent->name }|.
+    ASSIGN (lv_parent_path) TO <parent_ref>.
     IF <parent_ref> IS NOT ASSIGNED.
       RETURN.
     ENDIF.
@@ -374,21 +389,26 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     " owner both paths name the SAME variable, and following the row made
     " it point at itself, the payload lost on restore. The owner's own row
     " restores that component whenever it is an alias of its own
-    READ TABLE mt_attri->* REFERENCE INTO DATA(lr_attri_parent)
+    DATA lr_attri_parent TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
+    DATA lv_source_path TYPE string.
+    FIELD-SYMBOLS <source_ref> TYPE any.
+    DATA lv_target_path TYPE string.
+    FIELD-SYMBOLS <parent_ref> TYPE any.
+    READ TABLE mt_attri->* REFERENCE INTO lr_attri_parent
          WITH TABLE KEY name = ir_attri->name_parent.
     IF sy-subrc = 0 AND lr_attri_parent->name_ref IS NOT INITIAL.
       RETURN.
     ENDIF.
 
     " IS ASSIGNED, not sy-subrc - see main_attri_db_load_table
-    DATA(lv_source_path) = |MO_APP->{ ir_attri->name_ref }|.
-    ASSIGN (lv_source_path) TO FIELD-SYMBOL(<source_ref>).
+    lv_source_path = |MO_APP->{ ir_attri->name_ref }|.
+    ASSIGN (lv_source_path) TO <source_ref>.
     IF <source_ref> IS NOT ASSIGNED.
       RETURN.
     ENDIF.
 
-    DATA(lv_target_path) = |MO_APP->{ ir_attri->name }|.
-    ASSIGN (lv_target_path) TO FIELD-SYMBOL(<parent_ref>).
+    lv_target_path = |MO_APP->{ ir_attri->name }|.
+    ASSIGN (lv_target_path) TO <parent_ref>.
     IF <parent_ref> IS NOT ASSIGNED.
       RETURN.
     ENDIF.
@@ -396,11 +416,23 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     " dynamic ASSIGN above), so # has no type to infer the reference from -
     " a system refuses that with "Unexpected operator REF", abaplint's
     " check_syntax too (2.120.125)
-    <parent_ref> = REF data( <source_ref> ).
+    GET REFERENCE OF <source_ref> INTO <parent_ref>.
 
   ENDMETHOD.
 
   METHOD main_attri_db_save_srtti.
+    DATA lt_dref TYPE z2ui5_cl_ui5_srv_model=>ty_t_ref_idx.
+    FIELD-SYMBOLS <dref> TYPE any.
+    FIELD-SYMBOLS <val_deref> TYPE any.
+    DATA temp4 LIKE LINE OF mt_attri->*.
+    DATA lr_attri LIKE REF TO temp4.
+      DATA lv_path_dref TYPE string.
+      DATA temp5 TYPE REF TO data.
+DATA temp1 TYPE z2ui5_cl_ui5_srv_model=>ty_s_ref_idx.
+      DATA lo_descr TYPE REF TO cl_abap_typedescr.
+    DATA temp6 LIKE LINE OF lt_dref.
+    DATA lr_dref LIKE REF TO temp6.
+        DATA temp7 TYPE z2ui5_cl_ui5_srv_model=>ty_s_ref_idx.
 
     " what an earlier save on this instance detached is gone: put back by
     " main_attri_reattach, or replaced by the parse of main_attri_db_load.
@@ -417,14 +449,11 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     " reference whose target is itself a reference (`MR_REF->*` holds the
     " payload) is reached through its parent, which has to stay bound
     " until every payload is taken
-    DATA lt_dref TYPE z2ui5_cl_ui5_srv_model=>ty_t_ref_idx.
-    FIELD-SYMBOLS <dref>      TYPE any.
-    FIELD-SYMBOLS <val_deref> TYPE any.
 
-    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri)   "#EC CI_SORTSEQ
+    LOOP AT mt_attri->* REFERENCE INTO lr_attri   "#EC CI_SORTSEQ
          WHERE type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref.
 
-      DATA(lv_path_dref) = |MO_APP->{ lr_attri->name }|.
+      lv_path_dref = |MO_APP->{ lr_attri->name }|.
       " UNASSIGN + IS ASSIGNED, not sy-subrc - see main_attri_reattach
       UNASSIGN <dref>.
       ASSIGN (lv_path_dref) TO <dref>.
@@ -439,8 +468,11 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
       IF <dref> = mt_attri.
         CONTINUE.
       ENDIF.
-      INSERT VALUE #( name = lr_attri->name
-                      ref  = REF #( <dref> ) ) INTO TABLE lt_dref.
+GET REFERENCE OF <dref> INTO temp5.
+CLEAR temp1.
+temp1-name = lr_attri->name.
+temp1-ref = temp5.
+INSERT temp1 INTO TABLE lt_dref.
 
       IF dref_check_payload( ir_attri = lr_attri
                              iv_dref  = <dref> ) = abap_false.
@@ -451,7 +483,7 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
       IF <val_deref> IS NOT ASSIGNED.
         CONTINUE.
       ENDIF.
-      DATA(lo_descr) = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data( <val_deref> ).
+      lo_descr = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data( <val_deref> ).
 
       CASE lo_descr->type_kind.
 
@@ -504,11 +536,13 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     " and clearing the target itself is unnecessary. The reference is kept
     " aside for main_attri_reattach - the live instance gets the same
     " object back instead of a parsed copy
-    LOOP AT lt_dref REFERENCE INTO DATA(lr_dref).
+    LOOP AT lt_dref REFERENCE INTO lr_dref.
       ASSIGN lr_dref->ref->* TO <dref>.
       IF <dref> IS BOUND.
-        INSERT VALUE #( name = lr_dref->name
-                        ref  = <dref> ) INTO TABLE mo_model->mt_detached.
+        CLEAR temp7.
+        temp7-name = lr_dref->name.
+        temp7-ref = <dref>.
+        INSERT temp7 INTO TABLE mo_model->mt_detached.
       ENDIF.
       CLEAR <dref>.
     ENDLOOP.
@@ -555,7 +589,10 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     " search compares travels as text (type_name, type_kind, kind)
     DATA lt_total TYPE string_table.
 
-    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri)   "#EC CI_SORTSEQ
+    DATA temp8 LIKE LINE OF mt_attri->*.
+    DATA lr_attri LIKE REF TO temp8.
+      DATA ls_row TYPE z2ui5_if_ui5_types=>ty_s_attri.
+    LOOP AT mt_attri->* REFERENCE INTO lr_attri   "#EC CI_SORTSEQ
          WHERE window_total_name IS NOT INITIAL.
       INSERT lr_attri->window_total_name INTO TABLE lt_total.
     ENDLOOP.
@@ -565,7 +602,7 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
                              it_total = lt_total ) = abap_false.
         CONTINUE.
       ENDIF.
-      DATA(ls_row) = lr_attri->*.
+      ls_row = lr_attri->*.
       CLEAR ls_row-o_typedescr.
       INSERT ls_row INTO TABLE result.
     ENDLOOP.
@@ -576,17 +613,25 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
 
     " a row without a kind (written by a draft older than the component)
     " is kept: nothing says it is a leaf
+    DATA temp9 LIKE sy-subrc.
+    DATA temp10 LIKE sy-subrc.
+    DATA lv_parent LIKE ir_attri->name_parent.
+      DATA lr_up TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
+    temp10 = sy-subrc.
+    READ TABLE it_total WITH KEY table_line = ir_attri->name TRANSPORTING NO FIELDS.
+    temp9 = sy-subrc.
+    sy-subrc = temp10.
     IF ir_attri->bind = abap_true
         OR ir_attri->kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_kind_elem
         OR ir_attri->name_ref IS NOT INITIAL
-        OR line_exists( it_total[ table_line = ir_attri->name ] ). "#EC CI_SORTSEQ
+        OR temp9 = 0. "#EC CI_SORTSEQ
       result = abap_true.
       RETURN.
     ENDIF.
 
-    DATA(lv_parent) = ir_attri->name_parent.
+    lv_parent = ir_attri->name_parent.
     WHILE lv_parent IS NOT INITIAL.
-      READ TABLE mt_attri->* REFERENCE INTO DATA(lr_up)
+      READ TABLE mt_attri->* REFERENCE INTO lr_up
            WITH TABLE KEY name = lv_parent.
       IF sy-subrc <> 0.
         RETURN.
@@ -604,8 +649,13 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
 
     FIELD-SYMBOLS <dref> TYPE any.
 
-    LOOP AT mo_model->mt_detached REFERENCE INTO DATA(lr_detached).
-      DATA(lv_path) = |MO_APP->{ lr_detached->name }|.
+    DATA temp11 LIKE LINE OF mo_model->mt_detached.
+    DATA lr_detached LIKE REF TO temp11.
+      DATA lv_path TYPE string.
+    DATA temp12 LIKE LINE OF mt_attri->*.
+    DATA lr_attri LIKE REF TO temp12.
+    LOOP AT mo_model->mt_detached REFERENCE INTO lr_detached.
+      lv_path = |MO_APP->{ lr_detached->name }|.
       " IS ASSIGNED after an UNASSIGN, not sy-subrc: a successful dynamic
       " ASSIGN does not reset sy-subrc on every release (#1937), and inside
       " this loop the symbol still points at the previous row's reference
@@ -621,7 +671,7 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
 
     " the payloads served their purpose in the draft; on the live rows they
     " would only be stale by the next save, which writes them again
-    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri) "#EC CI_SORTSEQ
+    LOOP AT mt_attri->* REFERENCE INTO lr_attri "#EC CI_SORTSEQ
          WHERE srtti_data IS NOT INITIAL.
       CLEAR: lr_attri->srtti_data, lr_attri->srtti_type.
     ENDLOOP.
@@ -641,6 +691,7 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD dref_check_payload.
+    DATA temp1 TYPE xsdboolean.
 
     " a reference the app CLEARed points at nothing - and its dissolved
     " children still carry the alias of the target it pointed at
@@ -657,14 +708,17 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
 
     " a payload only for a reference that OWNS its target - an alias
     " (name_ref) is pointed at its owner again on the load
-    result = xsdbool( ir_attri->name_ref IS INITIAL ).
+    temp1 = boolc( ir_attri->name_ref IS INITIAL ).
+    result = temp1.
 
   ENDMETHOD.
 
   METHOD check_raise_read_only.
 
     FIELD-SYMBOLS <dref> TYPE any.
-    LOOP AT it_dref REFERENCE INTO DATA(lr_dref).
+    DATA temp13 LIKE LINE OF it_dref.
+    DATA lr_dref LIKE REF TO temp13.
+    LOOP AT it_dref REFERENCE INTO lr_dref.
       " an initial reference is not written by the detach's CLEAR either
       " (the reattach has nothing to put back) - an app with a READ-ONLY
       " reference it never fills keeps saving

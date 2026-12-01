@@ -122,7 +122,8 @@ CLASS z2ui5_cl_ui5_srv_model DEFINITION PUBLIC CREATE PUBLIC.
         owner TYPE string,
         names TYPE string_table,
       END OF ty_s_read_only.
-    DATA mt_read_only TYPE HASHED TABLE OF ty_s_read_only WITH UNIQUE KEY owner.
+    TYPES temp1_abc1e4e2ec TYPE HASHED TABLE OF ty_s_read_only WITH UNIQUE KEY owner.
+DATA mt_read_only TYPE temp1_abc1e4e2ec.
 
     " how many REFERENCE hops (`->`) a dissolved name may carry - the bound
     " that ends a cyclic object graph (an attribute pointing back at its
@@ -250,17 +251,20 @@ ENDCLASS.
 
 CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
   METHOD ns_split.
+    DATA lv_rest TYPE string.
+    DATA lv_off TYPE i.
+    DATA lv_last TYPE i.
 
     CLEAR: ev_ns, ev_field.
     " `/ABC/FIELD`: a leading slash, a namespace, a second slash, a name
     IF strlen( iv_name ) < 4 OR iv_name(1) <> `/`.
       RETURN.
     ENDIF.
-    DATA(lv_rest) = substring( val = iv_name
+    lv_rest = substring( val = iv_name
                                off = 1 ).
-    DATA(lv_off) = find( val = lv_rest
+    lv_off = find( val = lv_rest
                          sub = `/` ).
-    DATA(lv_last) = strlen( lv_rest ) - 1.
+    lv_last = strlen( lv_rest ) - 1.
     IF lv_off < 1 OR lv_off >= lv_last.
       RETURN.
     ENDIF.
@@ -273,12 +277,16 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
 
   METHOD ref_idx_put.
 
-    READ TABLE mt_ref_idx REFERENCE INTO DATA(lr_idx) WITH TABLE KEY name = iv_name.
+    DATA lr_idx TYPE REF TO z2ui5_cl_ui5_srv_model=>ty_s_ref_idx.
+      DATA temp643 TYPE z2ui5_cl_ui5_srv_model=>ty_s_ref_idx.
+    READ TABLE mt_ref_idx REFERENCE INTO lr_idx WITH TABLE KEY name = iv_name.
     IF sy-subrc = 0.
       lr_idx->ref = ir_ref.
     ELSE.
-      INSERT VALUE #( name = iv_name
-                      ref  = ir_ref ) INTO TABLE mt_ref_idx.
+      CLEAR temp643.
+      temp643-name = iv_name.
+      temp643-ref = ir_ref.
+      INSERT temp643 INTO TABLE mt_ref_idx.
     ENDIF.
 
   ENDMETHOD.
@@ -356,11 +364,12 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
     " keeps (mt_ref_idx) is a PREFILTER for the binding search whose every
     " hit is confirmed here before it counts - see attri_search.
     FIELD-SYMBOLS <attri> TYPE any.
+      DATA lv_name TYPE string.
 
     IF iv_path IS INITIAL.
       ASSIGN mo_app TO <attri>.
     ELSE.
-      DATA(lv_name) = |MO_APP->{ iv_path }|.
+      lv_name = |MO_APP->{ iv_path }|.
       ASSIGN (lv_name) TO <attri>.
     ENDIF.
 
@@ -371,7 +380,7 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
                 |it still exists and is PUBLIC, and that a data reference on the way to it is bound|.
     ENDIF.
 
-    result = REF #( <attri> ).
+    GET REFERENCE OF <attri> INTO result.
 
   ENDMETHOD.
 
@@ -384,7 +393,12 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
 
   METHOD attri_search.
 
-    DATA(lo_datadescr) = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( val ).
+    DATA lo_datadescr TYPE REF TO cl_abap_typedescr.
+    DATA temp644 LIKE LINE OF mt_ref_idx.
+    DATA lr_idx LIKE REF TO temp644.
+      DATA lr_hit TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
+          DATA lr_fresh TYPE REF TO data.
+    lo_datadescr = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( val ).
 
     IF lo_datadescr->type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
         OR lo_datadescr->type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
@@ -399,8 +413,8 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
     " app that re-pointed the reference since is caught here, and the scan
     " below then decides as if there had been no index. A sequential scan
     " on purpose - see ty_t_ref_idx for the key the runtime refuses
-    LOOP AT mt_ref_idx REFERENCE INTO DATA(lr_idx) WHERE ref = val. "#EC CI_SORTSEQ
-      READ TABLE mt_attri->* REFERENCE INTO DATA(lr_hit)
+    LOOP AT mt_ref_idx REFERENCE INTO lr_idx WHERE ref = val. "#EC CI_SORTSEQ
+      READ TABLE mt_attri->* REFERENCE INTO lr_hit
            WITH TABLE KEY name = lr_idx->name.
       IF sy-subrc <> 0 OR lr_hit->name_ref IS NOT INITIAL
           OR lr_hit->type_kind <> lo_datadescr->type_kind
@@ -408,7 +422,7 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
         CONTINUE.
       ENDIF.
       TRY.
-          DATA(lr_fresh) = attri_get_val_ref( lr_hit->name ).
+          lr_fresh = attri_get_val_ref( lr_hit->name ).
         CATCH cx_root.
           CONTINUE.
       ENDTRY.
@@ -442,15 +456,21 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
 
   METHOD attri_search_scan.
 
-    DATA(lv_name_val) = io_descr->absolute_name.
-    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri)   "#EC CI_SORTSEQ
+    DATA lv_name_val LIKE io_descr->absolute_name.
+    DATA temp645 LIKE LINE OF mt_attri->*.
+    DATA lr_attri LIKE REF TO temp645.
+      DATA temp1 TYPE xsdboolean.
+          DATA lr_ref TYPE REF TO data.
+    lv_name_val = io_descr->absolute_name.
+    LOOP AT mt_attri->* REFERENCE INTO lr_attri   "#EC CI_SORTSEQ
          WHERE name_ref IS INITIAL
                AND type_kind = io_descr->type_kind
                AND kind = io_descr->kind.
 
       " which rows this pass visits - see attri_search
       READ TABLE mt_ref_idx WITH TABLE KEY name = lr_attri->name TRANSPORTING NO FIELDS.
-      IF xsdbool( sy-subrc = 0 ) <> iv_indexed.
+      temp1 = boolc( sy-subrc = 0 ).
+      IF temp1 <> iv_indexed.
         CONTINUE.
       ENDIF.
 
@@ -473,7 +493,7 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
       ENDIF.
 
       TRY.
-          DATA(lr_ref) = attri_get_val_ref( lr_attri->name ).
+          lr_ref = attri_get_val_ref( lr_attri->name ).
         CATCH cx_root.
           CONTINUE.
       ENDTRY.
@@ -490,32 +510,41 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
 
   METHOD attri_create_new.
 
-    DATA(lr_ref) = attri_get_val_ref( name ).
+    DATA lr_ref TYPE REF TO data.
+    DATA lo_descr TYPE REF TO cl_abap_typedescr.
+    DATA temp646 TYPE z2ui5_if_ui5_types=>ty_s_attri.
+    lr_ref = attri_get_val_ref( name ).
     ref_idx_put( iv_name = name
                  ir_ref  = lr_ref ).
-    DATA(lo_descr) = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( lr_ref ).
-    result = VALUE z2ui5_if_ui5_types=>ty_s_attri( name        = name
-                                                   o_typedescr = lo_descr
-                                                   type_name   = lo_descr->absolute_name
-                                                   type_kind   = lo_descr->type_kind
-                                                   kind        = lo_descr->kind ).
+    lo_descr = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( lr_ref ).
+    CLEAR temp646.
+    temp646-name = name.
+    temp646-o_typedescr = lo_descr.
+    temp646-type_name = lo_descr->absolute_name.
+    temp646-type_kind = lo_descr->type_kind.
+    temp646-kind = lo_descr->kind.
+    result = temp646.
 
   ENDMETHOD.
 
   METHOD diss_dref.
 
-    DATA(lr_ref_tmp) = attri_get_val_ref( ir_attri->name ).
+    DATA lr_ref_tmp TYPE REF TO data.
+    DATA lr_ref TYPE REF TO data.
+    DATA lo_descr TYPE REF TO cl_abap_typedescr.
+        DATA temp647 TYPE z2ui5_if_ui5_types=>ty_s_attri.
+    lr_ref_tmp = attri_get_val_ref( ir_attri->name ).
 
-    IF z2ui5_cl_ui5_util_context=>check_unassign_initial( lr_ref_tmp ).
+    IF z2ui5_cl_ui5_util_context=>check_unassign_initial( lr_ref_tmp ) IS NOT INITIAL.
       RETURN.
     ENDIF.
 
-    DATA(lr_ref) = z2ui5_cl_ui5_util_context=>unassign_data( lr_ref_tmp ).
+    lr_ref = z2ui5_cl_ui5_util_context=>unassign_data( lr_ref_tmp ).
     IF lr_ref IS INITIAL.
       RETURN.
     ENDIF.
 
-    DATA(lo_descr) = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( lr_ref ).
+    lo_descr = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( lr_ref ).
 
     CASE lo_descr->kind.
 
@@ -524,12 +553,14 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
 
       WHEN OTHERS.
 
-        INSERT VALUE #( name        = |{ ir_attri->name }->*|
-                        name_parent = ir_attri->name
-                        o_typedescr = lo_descr
-                        type_name   = lo_descr->absolute_name
-                        type_kind   = lo_descr->type_kind
-                        kind        = lo_descr->kind ) INTO TABLE result.
+        CLEAR temp647.
+        temp647-name = |{ ir_attri->name }->*|.
+        temp647-name_parent = ir_attri->name.
+        temp647-o_typedescr = lo_descr.
+        temp647-type_name = lo_descr->absolute_name.
+        temp647-type_kind = lo_descr->type_kind.
+        temp647-kind = lo_descr->kind.
+        INSERT temp647 INTO TABLE result.
 
     ENDCASE.
 
@@ -537,13 +568,22 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
 
   METHOD diss_oref.
 
-    DATA(lr_val) = attri_get_val_ref( ir_attri->name ).
+    DATA lr_val TYPE REF TO data.
+    DATA lr_ref TYPE REF TO object.
+    DATA li_client TYPE REF TO z2ui5_if_client.
+    DATA lt_attri TYPE abap_attrdescr_tab.
+    DATA temp648 TYPE string.
+    DATA lv_prefix LIKE temp648.
+    DATA temp649 LIKE LINE OF lt_attri.
+    DATA lr_attri LIKE REF TO temp649.
+          DATA ls_new TYPE z2ui5_if_ui5_types=>ty_s_attri.
+    lr_val = attri_get_val_ref( ir_attri->name ).
 
-    IF z2ui5_cl_ui5_util_context=>check_unassign_initial( lr_val ).
+    IF z2ui5_cl_ui5_util_context=>check_unassign_initial( lr_val ) IS NOT INITIAL.
       RETURN.
     ENDIF.
 
-    DATA(lr_ref) = z2ui5_cl_ui5_util_context=>unassign_object( lr_val ).
+    lr_ref = z2ui5_cl_ui5_util_context=>unassign_object( lr_val ).
 
     " Nothing bindable lives behind the framework's own client object, and
     " walking it walks the whole roundtrip graph: client -> action -> handler
@@ -559,24 +599,28 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
     " would close a cycle (client -> srv_bind -> app_cont -> this class).
     " The shipped client is the one implementation; a stand-in client an
     " app holds has nothing bindable behind it either
-    DATA li_client TYPE REF TO z2ui5_if_client.
     IF z2ui5_cl_ui5_util_context=>rtti_check_class_impl_intf(
            class = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( lr_ref )
            intf  = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_client ) ) = abap_true.
       RETURN.
     ENDIF.
 
-    DATA(lt_attri) = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_oref( lr_ref ).
+    lt_attri = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_oref( lr_ref ).
 
-    DATA(lv_prefix) = COND string( WHEN ir_attri->name IS NOT INITIAL THEN |{ ir_attri->name }->| ).
+    IF ir_attri->name IS NOT INITIAL.
+      temp648 = |{ ir_attri->name }->|.
+    ELSE.
+      CLEAR temp648.
+    ENDIF.
+    lv_prefix = temp648.
 
-    LOOP AT lt_attri REFERENCE INTO DATA(lr_attri) "#EC CI_SORTSEQ
+    LOOP AT lt_attri REFERENCE INTO lr_attri "#EC CI_SORTSEQ
          WHERE visibility   = z2ui5_cl_ui5_util_context=>cv_objectdescr_public
                AND is_interface = abap_false
                AND is_class     = abap_false
                AND is_constant  = abap_false.
       TRY.
-          DATA(ls_new) = attri_create_new( lv_prefix && lr_attri->name ).
+          ls_new = attri_create_new( lv_prefix && lr_attri->name ).
           ls_new-name_parent = ir_attri->name.
           INSERT ls_new INTO TABLE result.
 
@@ -605,24 +649,34 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
     " descriptor, which not every runtime fills. One row per data object:
     " a _bind( ) of either spelling finds the alias row and answers its
     " path, and the attribute is written and read back once
-    DATA lt_refs TYPE STANDARD TABLE OF REF TO data WITH EMPTY KEY.
+    TYPES temp2 TYPE STANDARD TABLE OF REF TO data WITH DEFAULT KEY.
+DATA lt_refs TYPE temp2.
 
-    LOOP AT ct_result REFERENCE INTO DATA(lr_row).
+    DATA temp650 LIKE LINE OF ct_result.
+    DATA lr_row LIKE REF TO temp650.
+    DATA temp651 LIKE LINE OF it_attri.
+    DATA lr_attri LIKE REF TO temp651.
+          DATA ls_new TYPE z2ui5_if_ui5_types=>ty_s_attri.
+          DATA lr_ref TYPE REF TO data.
+          DATA temp652 LIKE sy-subrc.
+    LOOP AT ct_result REFERENCE INTO lr_row.
       TRY.
           INSERT attri_get_val_ref( lr_row->name ) INTO TABLE lt_refs.
         CATCH cx_root ##NO_HANDLER.
       ENDTRY.
     ENDLOOP.
 
-    LOOP AT it_attri REFERENCE INTO DATA(lr_attri) "#EC CI_SORTSEQ
+    LOOP AT it_attri REFERENCE INTO lr_attri "#EC CI_SORTSEQ
          WHERE visibility   = z2ui5_cl_ui5_util_context=>cv_objectdescr_public
                AND is_interface = abap_true
                AND is_class     = abap_false
                AND is_constant  = abap_false.
       TRY.
-          DATA(ls_new) = attri_create_new( iv_prefix && lr_attri->name ).
-          DATA(lr_ref) = attri_get_val_ref( ls_new-name ).
-          IF line_exists( lt_refs[ table_line = lr_ref ] ). "#EC CI_SORTSEQ
+          ls_new = attri_create_new( iv_prefix && lr_attri->name ).
+          lr_ref = attri_get_val_ref( ls_new-name ).
+          READ TABLE lt_refs WITH KEY table_line = lr_ref TRANSPORTING NO FIELDS.
+          temp652 = sy-subrc.
+          IF temp652 = 0. "#EC CI_SORTSEQ
             CONTINUE.
           ENDIF.
           ls_new-name_parent = iv_parent.
@@ -636,11 +690,18 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
 
   METHOD diss_struc.
 
-    DATA(lr_val) = attri_get_val_ref( ir_attri->name ).
+    DATA lr_val TYPE REF TO data.
+      DATA lv_name TYPE string.
+      DATA lr_ref TYPE REF TO data.
+    DATA lt_attri TYPE abap_component_tab.
+    DATA temp653 LIKE LINE OF lt_attri.
+    DATA lr_comp LIKE REF TO temp653.
+      DATA ls_new TYPE z2ui5_if_ui5_types=>ty_s_attri.
+    lr_val = attri_get_val_ref( ir_attri->name ).
 
     IF ir_attri->o_typedescr->kind = z2ui5_cl_ui5_util_context=>cv_typedescr_kind_ref.
-      DATA(lv_name) = |{ ir_attri->name }->|.
-      DATA(lr_ref) = z2ui5_cl_ui5_util_context=>unassign_data( lr_val ).
+      lv_name = |{ ir_attri->name }->|.
+      lr_ref = z2ui5_cl_ui5_util_context=>unassign_data( lr_val ).
     ELSE.
       lv_name = |{ ir_attri->name }-|.
       lr_ref = lr_val.
@@ -650,9 +711,9 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DATA(lt_attri) = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_any( lr_ref ).
-    LOOP AT lt_attri REFERENCE INTO DATA(lr_comp).
-      DATA(ls_new) = attri_create_new( lv_name && lr_comp->name ).
+    lt_attri = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_any( lr_ref ).
+    LOOP AT lt_attri REFERENCE INTO lr_comp.
+      ls_new = attri_create_new( lv_name && lr_comp->name ).
       ls_new-name_parent = ir_attri->name.
       INSERT ls_new INTO TABLE result.
     ENDLOOP.
@@ -660,6 +721,7 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD dissolve.
+      DATA temp654 LIKE sy-subrc.
 
     " DO ... TIMES with the pending check inside the body, not
     " WHILE line_exists( ... ): the v702 downport of the transpiled browser
@@ -677,8 +739,10 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
       " EXIT, not RETURN - attri_update_entry_refs must still run for the
       " already dissolved rows, otherwise name_ref stays empty and the
       " serialize/deserialize ref de-duplication silently breaks
+      READ TABLE mt_attri->* WITH KEY check_dissolved = abap_false TRANSPORTING NO FIELDS.
+      temp654 = sy-subrc.
       IF mt_attri->* IS NOT INITIAL
-          AND NOT line_exists( mt_attri->*[ check_dissolved = abap_false ] ). "#EC CI_SORTSEQ
+          AND NOT temp654 = 0. "#EC CI_SORTSEQ
         EXIT.
       ENDIF.
 
@@ -716,23 +780,32 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
     DATA lt_resolved TYPE ty_t_resolved.
     FIELD-SYMBOLS <ref> TYPE any.
 
-    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri)   "#EC CI_SORTSEQ
+    DATA temp655 LIKE LINE OF mt_attri->*.
+    DATA lr_attri LIKE REF TO temp655.
+          DATA lr_ref TYPE REF TO data.
+      DATA temp656 TYPE ty_s_resolved.
+      DATA ls_resolved LIKE temp656.
+    DATA temp657 LIKE LINE OF lt_resolved.
+    DATA lr_res LIKE REF TO temp657.
+    LOOP AT mt_attri->* REFERENCE INTO lr_attri   "#EC CI_SORTSEQ
          WHERE check_dissolved = abap_true
                AND (    type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table
                      OR type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
                      OR type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
                      OR type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2 ).
       TRY.
-          DATA(lr_ref) = attri_get_val_ref( lr_attri->name ).
+          lr_ref = attri_get_val_ref( lr_attri->name ).
         CATCH cx_root.
           CONTINUE.
       ENDTRY.
       ref_idx_put( iv_name = lr_attri->name
                    ir_ref  = lr_ref ).
-      DATA(ls_resolved) = VALUE ty_s_resolved( name      = lr_attri->name
-                                               type_kind = lr_attri->type_kind
-                                               attri     = lr_attri
-                                               ref       = lr_ref ).
+      CLEAR temp656.
+      temp656-name = lr_attri->name.
+      temp656-type_kind = lr_attri->type_kind.
+      temp656-attri = lr_attri.
+      temp656-ref = lr_ref.
+      ls_resolved = temp656.
       IF lr_attri->type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref.
         ASSIGN lr_ref->* TO <ref>.
         ls_resolved-deref = <ref>.
@@ -742,7 +815,7 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
 
     " the aliases already known come first: one that no longer holds is
     " dropped here and paired again below
-    LOOP AT lt_resolved REFERENCE INTO DATA(lr_res).
+    LOOP AT lt_resolved REFERENCE INTO lr_res.
       IF lr_res->attri->name_ref IS NOT INITIAL.
         entry_refs_recheck( ir_res      = lr_res
                             it_resolved = lt_resolved ).
@@ -766,12 +839,14 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD entry_refs_pair_table.
+    DATA temp658 LIKE LINE OF it_resolved.
+    DATA lr_other LIKE REF TO temp658.
 
     IF check_alias_capable( ir_res->name ) = abap_false.
       RETURN.
     ENDIF.
 
-    LOOP AT it_resolved REFERENCE INTO DATA(lr_other) "#EC CI_SORTSEQ
+    LOOP AT it_resolved REFERENCE INTO lr_other "#EC CI_SORTSEQ
          WHERE type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table
                AND ref = ir_res->ref
                AND name <> ir_res->name.
@@ -798,15 +873,20 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
 
     DATA lv_holds TYPE abap_bool.
 
-    READ TABLE it_resolved REFERENCE INTO DATA(lr_owner)
+    DATA lr_owner TYPE REF TO z2ui5_cl_ui5_srv_model=>ty_s_resolved.
+        DATA temp2 TYPE xsdboolean.
+        DATA temp3 TYPE xsdboolean.
+    READ TABLE it_resolved REFERENCE INTO lr_owner
          WITH TABLE KEY name = ir_res->attri->name_ref.
     IF sy-subrc = 0.
       " a table row points at the owner's object; a data reference (the
       " struct alias) dereferences to it
       IF ir_res->type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref.
-        lv_holds = xsdbool( ir_res->deref IS BOUND AND ir_res->deref = lr_owner->ref ).
+        temp2 = boolc( ir_res->deref IS BOUND AND ir_res->deref = lr_owner->ref ).
+        lv_holds = temp2.
       ELSE.
-        lv_holds = xsdbool( ir_res->ref = lr_owner->ref ).
+        temp3 = boolc( ir_res->ref = lr_owner->ref ).
+        lv_holds = temp3.
       ENDIF.
     ENDIF.
     IF lv_holds = abap_true.
@@ -824,28 +904,35 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
 
   METHOD check_alias_capable.
 
-    DATA(lv_len) = strlen( iv_name ).
+    DATA lv_len TYPE i.
+    DATA lv_off TYPE i.
+    DATA lv_tail TYPE string.
+    DATA temp4 TYPE xsdboolean.
+    lv_len = strlen( iv_name ).
     IF lv_len < 3.
       RETURN.
     ENDIF.
-    DATA(lv_off) = lv_len - 3.
+    lv_off = lv_len - 3.
     " substring( ), not iv_name+lv_off(3): the caller passes a component of a
     " dereferenced data reference, and offset/length access on that
     " parameter dumps with GETWA_NOT_ASSIGNED on 7.02 kernels
-    DATA(lv_tail) = substring( val = iv_name
+    lv_tail = substring( val = iv_name
                                off = lv_off
                                len = 3 ).
-    result = xsdbool( lv_tail = `->*` ).
+    temp4 = boolc( lv_tail = `->*` ).
+    result = temp4.
 
   ENDMETHOD.
 
   METHOD entry_refs_pair_dref.
+    DATA temp659 LIKE LINE OF it_resolved.
+    DATA lr_other LIKE REF TO temp659.
 
     IF ir_res->deref IS NOT BOUND.
       RETURN.
     ENDIF.
 
-    LOOP AT it_resolved REFERENCE INTO DATA(lr_other) "#EC CI_SORTSEQ
+    LOOP AT it_resolved REFERENCE INTO lr_other "#EC CI_SORTSEQ
          WHERE (    type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
                  OR type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2 )
                AND ref = ir_res->deref
@@ -883,7 +970,9 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
 
   METHOD refs_below_set.
 
-    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_child) USING KEY parent
+    DATA temp660 LIKE LINE OF mt_attri->*.
+    DATA lr_child LIKE REF TO temp660.
+    LOOP AT mt_attri->* REFERENCE INTO lr_child USING KEY parent
          WHERE name_parent = iv_parent.
       IF iv_to IS INITIAL.
         CLEAR lr_child->name_ref.
@@ -899,22 +988,37 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD dissolve_run.
+      DATA temp661 TYPE z2ui5_if_ui5_types=>ty_s_attri.
+      DATA ls_attri LIKE temp661.
+      DATA temp662 LIKE REF TO ls_attri.
+DATA lt_init TYPE z2ui5_if_ui5_types=>ty_t_attri.
+    DATA temp663 TYPE z2ui5_if_ui5_types=>ty_t_attri.
+    DATA lt_attri_new LIKE temp663.
+    DATA temp664 LIKE LINE OF mt_attri->*.
+    DATA lr_attri LIKE REF TO temp664.
+        DATA ls_entry TYPE z2ui5_if_ui5_types=>ty_s_attri.
+          DATA lt_attri_struc TYPE z2ui5_if_ui5_types=>ty_t_attri.
+              DATA lt_attri_oref TYPE z2ui5_if_ui5_types=>ty_t_attri.
+              DATA lt_attri_dref TYPE z2ui5_if_ui5_types=>ty_t_attri.
 
     IF mt_attri->* IS INITIAL.
-      DATA(ls_attri) = VALUE z2ui5_if_ui5_types=>ty_s_attri( ).
-      DATA(lt_init) = diss_oref( REF #( ls_attri ) ).
+      CLEAR temp661.
+      ls_attri = temp661.
+      GET REFERENCE OF ls_attri INTO temp662.
+lt_init = diss_oref( temp662 ).
       INSERT LINES OF lt_init INTO TABLE mt_attri->*.
     ENDIF.
 
-    DATA(lt_attri_new) = VALUE z2ui5_if_ui5_types=>ty_t_attri( ).
+    CLEAR temp663.
+    lt_attri_new = temp663.
 
-    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri)   "#EC CI_SORTSEQ
+    LOOP AT mt_attri->* REFERENCE INTO lr_attri   "#EC CI_SORTSEQ
          WHERE check_dissolved = abap_false.
 
       lr_attri->check_dissolved = abap_true.
 
       IF lr_attri->o_typedescr IS NOT BOUND.
-        DATA(ls_entry) = attri_create_new( lr_attri->name ).
+        ls_entry = attri_create_new( lr_attri->name ).
         lr_attri->o_typedescr = ls_entry-o_typedescr.
       ENDIF.
 
@@ -930,7 +1034,7 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
       CASE lr_attri->o_typedescr->kind.
 
         WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_kind_struct.
-          DATA(lt_attri_struc) = diss_struc( lr_attri ).
+          lt_attri_struc = diss_struc( lr_attri ).
           INSERT LINES OF lt_attri_struc INTO TABLE lt_attri_new.
 
         WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_kind_ref.
@@ -938,10 +1042,10 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
           CASE lr_attri->o_typedescr->type_kind.
 
             WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
-              DATA(lt_attri_oref) = diss_oref( lr_attri ).
+              lt_attri_oref = diss_oref( lr_attri ).
               INSERT LINES OF lt_attri_oref INTO TABLE lt_attri_new.
             WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref.
-              DATA(lt_attri_dref) = diss_dref( lr_attri ).
+              lt_attri_dref = diss_dref( lr_attri ).
               INSERT LINES OF lt_attri_dref INTO TABLE lt_attri_new.
             WHEN OTHERS.
               " an unexpected ref type_kind is left as a non-dissolvable leaf -
@@ -964,7 +1068,12 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
     " instead of the whole table copied and then the unbound majority
     " deleted from the copy again
     DATA lt_attri TYPE z2ui5_if_ui5_types=>ty_t_attri.
-    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_bound)   "#EC CI_SORTSEQ
+    DATA temp665 LIKE LINE OF mt_attri->*.
+    DATA lr_bound LIKE REF TO temp665.
+    DATA temp666 LIKE LINE OF lt_attri.
+    DATA lr_old LIKE REF TO temp666.
+      DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
+    LOOP AT mt_attri->* REFERENCE INTO lr_bound   "#EC CI_SORTSEQ
          WHERE bind = abap_true.
       INSERT lr_bound->* INTO TABLE lt_attri.
       " a bound attribute an interface declares is only found again with
@@ -977,8 +1086,8 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
 
     dissolve( ).
 
-    LOOP AT lt_attri REFERENCE INTO DATA(lr_old).
-      READ TABLE mt_attri->* REFERENCE INTO DATA(lr_attri) WITH TABLE KEY name = lr_old->name.
+    LOOP AT lt_attri REFERENCE INTO lr_old.
+      READ TABLE mt_attri->* REFERENCE INTO lr_attri WITH TABLE KEY name = lr_old->name.
       IF sy-subrc = 0.
         " restore everything update_model_attri stored on the bound attribute -
         " dropping the filter ref here would silently serialize the attribute
@@ -1003,9 +1112,24 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
     DATA lo_owner TYPE REF TO object.
     FIELD-SYMBOLS <owner> TYPE any.
 
-    DATA(lv_name) = CONV string( iv_name ).
-    DATA(lv_owner) = ``.
-    DATA(lv_cut) = find( val = lv_name
+    DATA temp667 TYPE string.
+    DATA lv_name LIKE temp667.
+    DATA lv_owner TYPE string.
+    DATA lv_cut TYPE i.
+    DATA lv_rest TYPE string.
+    FIELD-SYMBOLS <known> TYPE z2ui5_cl_ui5_srv_model=>ty_s_read_only.
+      DATA temp668 TYPE z2ui5_cl_ui5_srv_model=>ty_s_read_only.
+            DATA lr_owner TYPE REF TO data.
+            DATA lt_attri TYPE abap_attrdescr_tab.
+            DATA ls_attri LIKE LINE OF lt_attri.
+                DATA temp669 LIKE LINE OF <known>-names.
+    DATA temp670 TYPE string.
+    DATA temp158 LIKE sy-subrc.
+    DATA temp5 TYPE xsdboolean.
+    temp667 = iv_name.
+    lv_name = temp667.
+    lv_owner = ``.
+    lv_cut = find( val = lv_name
                          sub = `->`
                          occ = -1 ).
     IF lv_cut >= 0.
@@ -1015,21 +1139,23 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
                             off = lv_cut + 2 ).
     ENDIF.
     " a component of a structure is protected with its attribute
-    SPLIT lv_name AT `-` INTO lv_name DATA(lv_rest) ##NEEDED.
+    SPLIT lv_name AT `-` INTO lv_name lv_rest ##NEEDED.
     IF lv_name IS INITIAL OR lv_name(1) = `*`.
       RETURN.
     ENDIF.
 
-    ASSIGN mt_read_only[ owner = lv_owner ] TO FIELD-SYMBOL(<known>). "#EC CI_SORTSEQ
+    READ TABLE mt_read_only WITH KEY owner = lv_owner ASSIGNING <known>. "#EC CI_SORTSEQ
     IF <known> IS NOT ASSIGNED.
-      INSERT VALUE #( owner = lv_owner ) INTO TABLE mt_read_only ASSIGNING <known>.
+      CLEAR temp668.
+      temp668-owner = lv_owner.
+      INSERT temp668 INTO TABLE mt_read_only ASSIGNING <known>.
       TRY.
           IF lv_owner IS INITIAL.
             lo_owner = mo_app.
           ELSE.
             " the owner may as well be a data reference (`MR_X->*-...`):
             " only an object reference has attributes of its own
-            DATA(lr_owner) = attri_get_val_ref( lv_owner ).
+            lr_owner = attri_get_val_ref( lv_owner ).
             ASSIGN lr_owner->* TO <owner>.
             IF <owner> IS ASSIGNED
                 AND z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <owner> )
@@ -1038,10 +1164,11 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
             ENDIF.
           ENDIF.
           IF lo_owner IS BOUND.
-            DATA(lt_attri) = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_oref( lo_owner ).
-            LOOP AT lt_attri INTO DATA(ls_attri).
+            lt_attri = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_oref( lo_owner ).
+            LOOP AT lt_attri INTO ls_attri.
               IF ls_attri-is_read_only = abap_true.
-                INSERT CONV string( ls_attri-name ) INTO TABLE <known>-names.
+                temp669 = ls_attri-name.
+                INSERT temp669 INTO TABLE <known>-names.
               ENDIF.
             ENDLOOP.
           ENDIF.
@@ -1050,7 +1177,11 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
       ENDTRY.
     ENDIF.
 
-    result = xsdbool( line_exists( <known>-names[ table_line = to_upper( lv_name ) ] ) ). "#EC CI_SORTSEQ
+    temp670 = to_upper( lv_name ).
+    READ TABLE <known>-names WITH KEY table_line = temp670 TRANSPORTING NO FIELDS.
+    temp158 = sy-subrc.
+    temp5 = boolc( temp158 = 0 ).
+    result = temp5. "#EC CI_SORTSEQ
 
   ENDMETHOD.
 

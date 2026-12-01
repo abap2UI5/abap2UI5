@@ -139,6 +139,8 @@ ENDCLASS.
 CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
 
   METHOD get_instance.
+    DATA lv_class_name TYPE string.
+    DATA lv_known TYPE abap_bool.
 
     " latched only together with an ANSWERED lookup: a raised lookup leaves
     " gv_exit_class_known unset (see below), and an early return on the
@@ -150,8 +152,6 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DATA lv_class_name TYPE string.
-    DATA lv_known      TYPE abap_bool.
 
     IF gv_exit_class_known = abap_true.
       lv_class_name = gv_exit_class.
@@ -176,7 +176,7 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     ENDIF.
 
     IF gi_me IS NOT BOUND.
-      go_shipped = NEW z2ui5_cl_ui5_user_exit( ).
+      CREATE OBJECT go_shipped TYPE z2ui5_cl_ui5_user_exit.
       gi_me      = go_shipped.
     ENDIF.
     gv_exit_class       = lv_class_name.
@@ -186,6 +186,8 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD set_instance.
+    DATA lo_shipped TYPE REF TO z2ui5_cl_ui5_user_exit.
+      DATA lo_default TYPE REF TO z2ui5_cl_ui5_user_exit.
 
     CLEAR gi_me.
     CLEAR gi_user_exit.
@@ -209,7 +211,6 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     " call) IS that shipped body - it would find gi_user_exit bound, call
     " itself, and dump on the first request. Installed as gi_me the
     " subclass's own redefinitions run, and everything else is the default
-    DATA lo_shipped TYPE REF TO z2ui5_cl_ui5_user_exit.
     TRY.
         lo_shipped ?= io_exit.
       CATCH cx_sy_move_cast_error ##NO_HANDLER.
@@ -218,14 +219,14 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
       gi_me = io_exit.
       " the shipped class itself and not a subclass of it: the defaults
       " and nothing else (see go_shipped). Asked once, at installation
-      DATA(lo_default) = NEW z2ui5_cl_ui5_user_exit( ).
+      CREATE OBJECT lo_default TYPE z2ui5_cl_ui5_user_exit.
       IF z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( lo_shipped )
           = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( lo_default ).
         go_shipped = lo_shipped.
       ENDIF.
     ELSE.
       gi_user_exit   = io_exit.
-      go_shipped     = NEW z2ui5_cl_ui5_user_exit( ).
+      CREATE OBJECT go_shipped TYPE z2ui5_cl_ui5_user_exit.
       gi_me          = go_shipped.
       gv_exit_class  = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( io_exit ).
     ENDIF.
@@ -234,6 +235,7 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD exit_instantiate.
+        DATA lx TYPE REF TO cx_root.
 
     " The lookup may legitimately name nothing - no exit installed, a
     " runtime without a class repository - and the framework then runs on
@@ -258,7 +260,7 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
         " (CX_SY_CREATE_OBJECT_ERROR), closed, like every other class that
         " cannot be used
         CREATE OBJECT gi_user_exit TYPE (iv_class_name).
-      CATCH cx_root INTO DATA(lx).
+      CATCH cx_root INTO lx.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
             val = lx.
@@ -298,10 +300,13 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     DATA lo_shipped TYPE REF TO z2ui5_cl_ui5_user_exit.
     DATA lv_intf    TYPE string.
     DATA lv_shipped TYPE string.
+    DATA exit_classes TYPE z2ui5_cl_ui5_util_context=>ty_t_classes.
+    DATA temp27 TYPE string.
+    DATA temp28 TYPE z2ui5_cl_ui5_util_context=>ty_s_class_descr.
 
     lv_intf    = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_exit ).
     lv_shipped = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( lo_shipped ).
-    DATA(exit_classes) = z2ui5_cl_ui5_util_context=>rtti_get_classes_impl_intf( lv_intf ).
+    exit_classes = z2ui5_cl_ui5_util_context=>rtti_get_classes_impl_intf( lv_intf ).
     DELETE exit_classes WHERE classname = lv_shipped.
 
     " One interface, one lookup - there is no fallback name.
@@ -313,11 +318,17 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     " transport or a system copy. Sorting makes it reproducible.
     SORT exit_classes BY classname.
 
-    result = VALUE #( exit_classes[ 1 ]-classname OPTIONAL ).
+    CLEAR temp27.
+    READ TABLE exit_classes INTO temp28 INDEX 1.
+    IF sy-subrc = 0.
+      temp27 = temp28-classname.
+    ENDIF.
+    result = temp27.
 
   ENDMETHOD.
 
   METHOD z2ui5_if_ui5_exit~set_config_http_get.
+      DATA lv_ui5_hosts TYPE string.
 
     " No title here: the page carries a constant <title> (see
     " z2ui5_cl_ui5_http_handler), and an app that wants its own tab title sets
@@ -342,7 +353,7 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
       " cdnjs) - nothing the framework ships loads from them, and every allowed script host is a host whose compromise is
       " script execution in an authenticated SAP session. An exit that needs
       " another host adds it - to the one directive that needs it.
-      DATA(lv_ui5_hosts) =
+      lv_ui5_hosts =
         `ui5.sap.com *.ui5.sap.com ` &&
         `sapui5.hana.ondemand.com *.sapui5.hana.ondemand.com ` &&
         `openui5.hana.ondemand.com *.openui5.hana.ondemand.com ` &&
@@ -461,21 +472,33 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     " the reasoning for what is NOT in this table - cache-control, HSTS,
     " Cross-Origin-Opener-Policy - is where it is assigned
     " (set_config_http_get)
-    result = VALUE #(
-        ( n = `X-Content-Type-Options` v = `nosniff` )
-        ( n = `X-Frame-Options`        v = `SAMEORIGIN` )
-        ( n = `Referrer-Policy`        v = `strict-origin-when-cross-origin` )
-        ( n = `Permissions-Policy`     v = `geolocation=(self), microphone=(self), camera=(self), payment=(), usb=()` )
-        " sever cross-origin embedding of the shell - cheap, and
-        " X-Frame-Options above already forbids the framing case it would
-        " otherwise soften
-        ( n = `Cross-Origin-Resource-Policy` v = `same-origin` ) ).
+    DATA temp29 TYPE z2ui5_if_client=>ty_t_name_value.
+    DATA temp30 LIKE LINE OF temp29.
+    CLEAR temp29.
+    temp30-n = `X-Content-Type-Options`.
+    temp30-v = `nosniff`.
+    INSERT temp30 INTO TABLE temp29.
+    temp30-n = `X-Frame-Options`.
+    temp30-v = `SAMEORIGIN`.
+    INSERT temp30 INTO TABLE temp29.
+    temp30-n = `Referrer-Policy`.
+    temp30-v = `strict-origin-when-cross-origin`.
+    INSERT temp30 INTO TABLE temp29.
+    temp30-n = `Permissions-Policy`.
+    temp30-v = `geolocation=(self), microphone=(self), camera=(self), payment=(), usb=()`.
+    INSERT temp30 INTO TABLE temp29.
+    temp30-n = `Cross-Origin-Resource-Policy`.
+    temp30-v = `same-origin`.
+    INSERT temp30 INTO TABLE temp29.
+    result = temp29.
 
   ENDMETHOD.
 
   METHOD security_headers.
 
-    DATA(li_exit) = get_instance( ).
+    DATA li_exit TYPE REF TO z2ui5_if_ui5_exit.
+    DATA ls_config TYPE z2ui5_if_ui5_exit=>ty_s_http_config.
+    li_exit = get_instance( ).
 
     " no customer code anywhere: no exit behind the shipped one, and the
     " shipped one is the instance this class created of itself. The rows
@@ -486,13 +509,13 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DATA ls_config TYPE z2ui5_if_ui5_exit=>ty_s_http_config.
     li_exit->set_config_http_get( CHANGING cs_config = ls_config ).
     result = ls_config-t_security_header.
 
   ENDMETHOD.
 
   METHOD config_http_post.
+    DATA li_exit TYPE REF TO z2ui5_if_ui5_exit.
 
     IF gv_config_post_set = abap_true.
       cs_config = gs_config_post.
@@ -502,7 +525,7 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     " the caller's structure goes to the exit itself, not a copy: what the
     " exit wrote before it raised is the caller's to read (see the method's
     " documentation)
-    DATA(li_exit) = get_instance( ).
+    li_exit = get_instance( ).
     li_exit->set_config_http_post( CHANGING cs_config = cs_config ).
 
     " reached only when the exit returned - and kept only for a request
@@ -575,6 +598,8 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD init_context.
+    DATA temp31 TYPE z2ui5_if_client=>ty_s_name_value-v.
+    DATA temp32 TYPE z2ui5_if_client=>ty_s_name_value.
 
     " a new request: nothing the exit said for the previous one stands. A
     " stateful session keeps these statics across requests, so the memo is
@@ -583,7 +608,7 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     CLEAR gv_config_post_set.
     gv_context_open = abap_true.
 
-    gs_context = CORRESPONDING #( http_info ).
+    MOVE-CORRESPONDING http_info TO gs_context.
     " normalized the way request_app_start reads the parameter - the SAME
     " method: trimmed, upper-cased, a percent-encoded namespace unpacked,
     " the launchpad spelling -ns-class spelled back - so an exit keyed on
@@ -593,8 +618,13 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     " URI) and when the app is named by the hash route, which never reaches
     " the server - a hint for the page request, not the authority on what
     " runs (see the interface doc)
+    CLEAR temp31.
+    READ TABLE http_info-t_params INTO temp32 WITH KEY n = `app_start`.
+    IF sy-subrc = 0.
+      temp31 = temp32-v.
+    ENDIF.
     gs_context-app_start = z2ui5_cl_ui5_handler=>app_start_normalize(
-        VALUE #( http_info-t_params[ n = `app_start` ]-v OPTIONAL ) ). "#EC CI_SORTSEQ
+        temp31 ). "#EC CI_SORTSEQ
 
   ENDMETHOD.
 
