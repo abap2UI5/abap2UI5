@@ -123,7 +123,7 @@ src/
     └── 02/   BSP Z2UI5 — GENERATED from app_source/webapp/, never edit (rule 2)
 ```
 
-- **Layer 0** — self-contained utilities. `noIssues` in `abaplint.jsonc` suppresses lint for all of `src/00`.
+- **Layer 0** — self-contained utilities. `noIssues` in `abaplint.jsonc` exempts the two vendored mirrors, `src/00/01` and `src/00/02`; `src/00/03` is linted.
 - **Layer 1** — the engine. `z2ui5_cl_ui5f_*` (**f**rontend) are the generated classes in `src/01/03`; the bare
   `z2ui5_cl_ui5_*` segment is everything hand-written.
   `z2ui5_cl_ui5_srv_model` is the attribute table (dissolve, binding search); `_srv_mdl_out` (ABAP to JSON),
