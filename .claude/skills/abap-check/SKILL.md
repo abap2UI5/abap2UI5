@@ -717,7 +717,7 @@ One pull of abap-util, business-api and pdf-forms into a system, all green in
 CI (abaplint at v750, v702 and ABAP Cloud, the transpiled unit tests). Each
 shape was measured afterwards against abaplint **2.120.127** with every rule on
 (`abaplint --default`) and a control finding firing; only the first is caught
-there. Fixed in abap-util/abap-util#147, #148, abap-util/business-api#22 and
+there. Fixed in abap-util/technical-api#147, #148, abap-util/business-api#22 and
 abap2UI5-addons/pdf-forms#15, #16.
 
 - **A by-reference formal `TYPE f` given a `p`.** `text_draw( y = element-y )`,
@@ -859,6 +859,23 @@ system did. The rest are the regex and WHERE-operand items above. The
 abap2UI5-linter directive goes behind the declaration on its line instead
 (`abap2ui5lint-disable-line`): a directive above the declaration is a comment
 between the block and it.
+
+Fixing the findings without switching the rules on does not hold: the pull
+of app-system-cockpit on 2026-12-01 brought eleven warnings of the same
+three kinds again (`wrong_abapdoc_position` four, `strict_sql` four - one
+of them `FOR ALL ENTRIES`, three a dynamic `SELECT ... BYPASSING BUFFER`
+whose comment kept `INTO` before `WHERE` for the 7.02 downport, which
+`check:702` downports fine with `INTO` last - and `abapdoc_html_tag` one
+line, reported twice). Its `abaplint.jsonc` had none of the three rules on;
+with them on, abaplint 2.120.121 reports eight of the nine lines. The one it
+misses even then:
+`abapdoc_html_tag` does not check the ABAP Doc block in front of `CLASS ...
+DEFINITION` (`"! ... <request>` in the class header - same tag in front of a
+`METHODS` is reported). Fix: `&lt;request&gt;`, and switch on all three
+rules in a repository's `abaplint.jsonc`, not only fix what they would have
+found.
+
+**Backlog:** abaplint · abaplint-abapdoc-html-tag-class-header
 
 Partly gated by `npm run check:atc`
 (`.github/scripts/extended-check-gate.mjs`). Prose was tried first and did not

@@ -440,7 +440,7 @@ breaking change for any downstream app that still references it.
       repository next to abap2UI5 and keeps working; the table and its data
       stay in the system, they only change repository.
       - The successor question was answered with
-        [abap-util](https://github.com/abap-util/abap-util): every addon but
+        [abap-util](https://github.com/abap-util/technical-api): every addon but
         layout-management carries its own renamed copy; layout-management
         declares abap2UI5-ext as a dependency.
       - Since 2026-11-25 they ship, with the rest of `src/99`, from

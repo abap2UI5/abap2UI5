@@ -8,7 +8,7 @@ first_seen: 2026-11-30
 checked_upstream: 2026-11-30
 upstream: abaplint/abaplint
 evidence:
-  - 'abap-util/abap-util#147 and abap2UI5-addons/pdf-forms#15: a user''s pull (2026-11-30) refused zabaputil_cl_util_context->conv_get_text_by_user (and its renamed copy in pdf-forms) with "Format directive "NUMBER" cannot be applied to the embedded expression" - the field symbol points at a CREATE DATA ... TYPE p LENGTH 16 DECIMALS n, but is typed TYPE any. Typed TYPE p, it activates'
+  - 'abap-util/technical-api#147 and abap2UI5-addons/pdf-forms#15: a user''s pull (2026-11-30) refused zabaputil_cl_util_context->conv_get_text_by_user (and its renamed copy in pdf-forms) with "Format directive "NUMBER" cannot be applied to the embedded expression" - the field symbol points at a CREATE DATA ... TYPE p LENGTH 16 DECIMALS n, but is typed TYPE any. Typed TYPE p, it activates'
   - 'probed 2026-11-30 against abaplint 2.120.127, every rule on from `abaplint --default`, a control finding firing: `result = |{ <number> NUMBER = USER }|.` with <number> TYPE any - no finding'
   - 'searched abaplint/abaplint issues 2026-11-30 for "NUMBER = USER": nothing on this'
 ---
