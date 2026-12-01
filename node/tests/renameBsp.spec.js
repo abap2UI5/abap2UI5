@@ -73,7 +73,7 @@ const NODE = (url, name, handler) =>
 
 test("the ICF nodes of a namespace keep the namespace in their url", async () => {
   const { deriveNames, transformSicf } = await load();
-  for (const ns of ["kro", "abapgit", "z2ui5"]) {
+  for (const ns of ["abc", "abapgit", "z2ui5"]) {
     const N = deriveNames(`/${ns}/`);
     expect(transformSicf(NODE("/sap/bc/z2ui5/", "z2ui5", "Z2UI5_CL_UI5_ICF_HANDLER"), N)).toBe(
       NODE(`/sap/bc/${ns}/ui5/`, "ui5", `/${ns.toUpperCase()}/CL_UI5_ICF_HANDLER`),
@@ -96,7 +96,7 @@ test("the ICF nodes of a customer name, also one that keeps the prefix", async (
 
 test("the MIME folder of a namespace, also one that holds the old name", async () => {
   const { deriveNames, transformSmim } = await load();
-  for (const ns of ["KRO", "Z2UI5"]) {
+  for (const ns of ["ABC", "Z2UI5"]) {
     const N = deriveNames(`/${ns}/`);
     expect(transformSmim("<URL>/SAP/BC/BSP/SAP/Z2UI5</URL>", N)).toBe(`<URL>/SAP/BC/BSP/${ns}/UI5</URL>`);
     expect(transformSmim("/sap/bc/bsp/sap/z2ui5", N)).toBe(`/sap/bc/bsp/${ns.toLowerCase()}/ui5`);
