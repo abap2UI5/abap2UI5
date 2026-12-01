@@ -135,6 +135,9 @@ Rules that follow from the role:
   the gate is named in its `EXCEPTIONS` list, which only shrinks.
 - `license` is set in every `package.json`; the LICENSE file is MIT and names
   the same holder across the organisation.
+  A repository that is a mirror or a fork of somebody else's project keeps
+  that project's copyright line in its LICENSE - the holder of the
+  organisation is added, never put in its place.
 - `@abaplint/cli` and `@abap2ui5/linter` are on the same version in every
   repository that lints ABAP. A repository that pins deliberately — because it
   must match what another repository syntax-checks with, or because the
@@ -185,6 +188,7 @@ never both hand-maintained and copied.
 | `SECURITY.md` | every repository that ships code | Where to report a vulnerability. |
 | `changelog.txt` | every repository that cuts releases | The record of what shipped, `unreleased` on top, one line per user-visible change. Machine-read: `release.yaml` builds the release notes from the section under the tag and `check:release` refuses a tag whose entry is missing. `CHANGELOG.md` is the same file under the Keep-a-Changelog spelling for the npm-published products (`linter`, `mcp-server`, `vscode-extension`); a repository has one of the two, never both. |
 | `RELEASING.md` | every repository that cuts releases | The human checklist; the mechanics live in the release workflow (`release.yaml`, or `release.yml` where the repository already uses that extension, §2). |
+| `LICENSES-THIRD-PARTY.txt` | every repository that carries the work of others - vendored classes (ajson, S-RTTI, the utility classes of abap-util), a library generated into a class, a font, a table taken from a project | For each: what it is and where it is in the repository, its copyright notice and the text of its licence. MIT, BSD and Apache ask for that with every copy, and a link in the README is not it. Whoever copies something in adds it there in the same change; a delivery that is assembled from several repositories carries the files of all of them. What a repository only builds or checks with - npm tooling that is not shipped - does not belong there. |
 
 English for code, comments, commit messages, pull requests and issues. All text
 files are LF-only, enforced by `.gitattributes` in every repository that carries
