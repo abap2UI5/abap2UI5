@@ -8,7 +8,7 @@ first_seen: 2026-11-30
 checked_upstream: 2026-11-30
 upstream: abaplint/abaplint
 evidence:
-  - 'abap-util/abap-util#147: a user''s pull (2026-11-30) warned on a test class of zabaputil_cl_util_context: "The value "20240230" does not match type "D". Admissible: "20240229 (yyyymmdd)"" - CONV d( `20240230` ), on purpose (the test checks that an invalid date raises); moved into a variable'
+  - 'abap-util/technical-api#147: a user''s pull (2026-11-30) warned on a test class of zabaputil_cl_util_context: "The value "20240230" does not match type "D". Admissible: "20240229 (yyyymmdd)"" - CONV d( `20240230` ), on purpose (the test checks that an invalid date raises); moved into a variable'
   - 'probed 2026-11-30 against abaplint 2.120.127, every rule on from `abaplint --default`, a control finding firing: DATA(lv_date) = CONV d( `20240230` ) - no finding'
 ---
 

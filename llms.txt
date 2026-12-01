@@ -44,7 +44,7 @@ has been replaced. If you remember the left side, write the right side:
   your own for a dialog - section 6 of the agent guide, nothing to install
 - `z2ui5_cl_util=>…` -> not part of the framework any more and no API for
   apps; write the few lines yourself or copy them from
-  [abap-util](https://github.com/abap-util/abap-util)
+  [abap-util](https://github.com/abap-util/technical-api)
 
 Every replaced name, with old and new code side by side:
 [Deprecations](https://abap2ui5.github.io/docs/resources/deprecations.html),

@@ -15,14 +15,16 @@ that nobody stands behind. See [README](README.md) for the mechanism.
 
 ---
 
-## Filed upstream
+_Empty. Nothing is waiting to be filed against this one._
 
-_an issue or PR exists; when it merges the item moves to done_
+---
 
-| Item | What | Priority | In stock since | Upstream |
-|---|---|---|---|---|
-| [`linter-handler-without-event-window-bind-tab`](items/linter-handler-without-event-window-bind-tab.md) | 'client->window_bind_tab( val total event = `ROWS` ) raises ROWS whenever the table needs rows, but the rule only counts _event( ) and the onclose of the two message displays - so the ROWS handler of every windowed table is reported as dead'<br><sub>https://github.com/abap2UI5/linter/pull/232</sub> | low | 2026-11-30 | abap2UI5/linter |
-| [`linter-namespaced-row-binding-template-prefix`](items/linter-namespaced-row-binding-template-prefix.md) | 'cells->tag( `Text` )->a( n = `text` v = \|\\{{ name }\\}\| ) with name = \|COL{ sy-index WIDTH = 2 ... }\| gets the dynamic-case hint, although the name begins with the literal COL and can never be /NS/COLUMN'<br><sub>https://github.com/abap2UI5/linter/pull/232</sub> | low | 2026-11-30 | abap2UI5/linter |
+## Done upstream
+
+_merged or fixed upstream - it may not be in a release yet_
+
+- 2026-12-01 [`linter-handler-without-event-window-bind-tab`](items/linter-handler-without-event-window-bind-tab.md) — abap2UI5/linter#232
+- 2026-12-01 [`linter-namespaced-row-binding-template-prefix`](items/linter-namespaced-row-binding-template-prefix.md) — abap2UI5/linter#232
 
 ---
 

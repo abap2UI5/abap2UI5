@@ -4,7 +4,7 @@
   "tests": true,
   "mirrors": [
     {
-      "repo": "abap-util/abap-util",
+      "repo": "abap-util/technical-api",
       "path": "src/00/01",
       "target": "src/00/01",
       "names": {
@@ -25,7 +25,7 @@
       ]
     },
     {
-      "repo": "abap-util/abap-util",
+      "repo": "abap-util/technical-api",
       "path": "src/00/02",
       "target": "src/00/02",
       "names": {

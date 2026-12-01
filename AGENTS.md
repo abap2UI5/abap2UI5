@@ -165,14 +165,14 @@ branching happens inside the class (`check_abap_cloud( )`, dynamic calls).
 
 **When the function you need is missing:**
 
-1. **Look in [abap-util](https://github.com/abap-util/abap-util) first** — the master catalog.
+1. **Look in [abap-util](https://github.com/abap-util/technical-api) first** — the master catalog.
 2. **If it exists there, copy it into `z2ui5_cl_ui5_util_context`** with its private helpers, renamed to this namespace.
 3. **If it does not, write it directly in `z2ui5_cl_ui5_util_context`.** No upstream-first step.
 4. **Then it goes up**: the same change into abap-util, with its tests, and `commit` of `.github/abap-util.json`
    moves to the abap-util commit that has it - every other consumer takes it from there. The workflow `sync`
    fails while a copy differs from the master at that commit and the difference is neither synced back nor
    named under `settled` with its reason; abap-util's workflow `consumers` fails while the copies here are
-   behind its `main` ([its AGENTS.md](https://github.com/abap-util/abap-util/blob/main/AGENTS.md), the rule
+   behind its `main` ([its AGENTS.md](https://github.com/abap-util/technical-api/blob/main/AGENTS.md), the rule
    both ways: a fix never lives in one place only).
 
 So:

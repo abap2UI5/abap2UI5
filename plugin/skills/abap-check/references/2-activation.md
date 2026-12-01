@@ -394,7 +394,7 @@ One pull of abap-util, business-api and pdf-forms into a system, all green in
 CI (abaplint at v750, v702 and ABAP Cloud, the transpiled unit tests). Each
 shape was measured afterwards against abaplint **2.120.127** with every rule on
 (`abaplint --default`) and a control finding firing; only the first is caught
-there. Fixed in abap-util/abap-util#147, #148, abap-util/business-api#22 and
+there. Fixed in abap-util/technical-api#147, #148, abap-util/business-api#22 and
 abap2UI5-addons/pdf-forms#15, #16.
 
 - **A by-reference formal `TYPE f` given a `p`.** `text_draw( y = element-y )`,
