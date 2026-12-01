@@ -203,6 +203,40 @@ precisely because no gate will catch it.
   `7bit_ascii` rule applies. Build non-ASCII runtime strings at run time, never
   as a literal.
 
+### A data reference the framework does not dissolve (2026-12-01)
+
+The framework stores the data references that are PUBLIC attributes of the
+app as S-RTTI before it writes the draft, because `CALL TRANSFORMATION id`
+refuses a reference to data of a type without a name -
+`CX_REFERENCE_NOT_SERIALIZABLE`, "The (Anonymous) data object referenced has
+only got a technical type". It finds the attributes of the app. A `REF TO
+data` in a line of one of its tables, in a structure, or in another object
+the app holds goes into the asXML as it is, and the first request ends in
+`APP_SERIALIZATION_ERROR` as soon as it points to a select-option, to a table
+declared `DATA ... TYPE STANDARD TABLE OF`, or to a copy made with `CREATE
+DATA ... LIKE` of one.
+
+abap2UI5-addons/abap-cloud-gui had both forms: a copy of every field of the
+selection screen in the lines of a table of the report, and the copies of a
+grid's table and field catalog in the grid object. Nothing saw it until
+@abap2ui5/node-runtime 1.152.0, whose open-abap-core refuses such a reference
+as a system does - then 28 of the 52 runtime tests of its converter failed on
+the first screen. Fixed in abap2UI5-addons/abap-cloud-gui#108: the copies are
+text, asXML where an attribute gives the type back and S-RTTI where nothing
+does.
+
+- Keep generic data as a PUBLIC `REF TO data` attribute of the app, or as
+  text. Never below an attribute.
+- The linter's `nonpublic-data-reference` covers the attributes of the app
+  class; a component of a line type and an attribute of a held object are the
+  rule candidate below. No script here decides it: whether the reference is a
+  defect depends on what it points to at run time.
+- A test that never binds a select-option, or only shows tables of named
+  types, passes on every runtime. Give the draft test of an app one field of
+  each kind.
+
+**Backlog:** abap2ui5-linter · linter-data-reference-below-app-attribute
+
 ### Two the transpiled suite cannot see — found by a user's unit-test run (2026-09-02)
 
 - **A failed conversion clears its target on a system.** `<comp> = 'abc'`

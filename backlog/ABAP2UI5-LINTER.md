@@ -15,7 +15,13 @@ that nobody stands behind. See [README](README.md) for the mechanism.
 
 ---
 
-_Empty. Nothing is waiting to be filed against this one._
+## Ready to file
+
+_nothing exists upstream yet — this is the stock_
+
+| Item | What | Priority | In stock since | Upstream |
+|---|---|---|---|---|
+| [`linter-data-reference-below-app-attribute`](items/linter-data-reference-below-app-attribute.md) | 'abap2UI5 turns the data references that are PUBLIC attributes of the app into S-RTTI before the draft is written; a REF TO data that is a component of a structure or table line of an app attribute, or an instance attribute of another class the app keeps an object of, goes into CALL TRANSFORMATION as it is and is refused when it points to data of a type without a name (a select-option, DATA ... TYPE STANDARD TABLE OF, a copy made with CREATE DATA ... LIKE): APP_SERIALIZATION_ERROR / CX_REFERENCE_NOT_SERIALIZABLE on the first roundtrip. nonpublic-data-reference looks at the attributes of the app class only'<br><sub>written up in [A data reference the framework does not dissolve (2026-12-01)](../.claude/skills/abap-check/SKILL.md)</sub> | high | 2026-12-01 | abap2UI5/linter |
 
 ---
 
