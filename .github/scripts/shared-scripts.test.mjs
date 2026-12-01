@@ -20,7 +20,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { objectOf, outRefusal, parseJsonc, prefixOf, renamedSource, runConfig, skipPattern } from "../shared/rename.mjs";
+import { objectOf, outRefusal, parseJsonc, pinnedRef, prefixOf, renamedSource, runConfig, skipPattern } from "../shared/rename.mjs";
 import { formatLike, nextSpec, pinActions, transpilerOf, withoutSecrets } from "../shared/update-deps.mjs";
 
 test("JSONC: comments, trailing commas, // inside a string", () => {
@@ -118,6 +118,24 @@ test("rename: an ICF node's name, padded or exactly 15 characters long", () => {
   assert.equal(objectOf("src/zxxxxxxxx_agent8dc23e1f0a9b4c7d2e6f1a0b6.sicf.xml").name, "zxxxxxxxx_agent");
   assert.equal(objectOf("src/zcl_x_app.clas.xml").name, "zcl_x_app");
   assert.equal(objectOf("src/#abc#cl_x.clas.xml").name, "/abc/cl_x");
+});
+
+test("rename: a dependency is cloned at the commit .github/deps.json pins, on the branch the config names", () => {
+  const sha = "a8e7a781629fc5faa22b8d7badf1dc0830bf4624";
+  const pins = { "abap2UI5-addons/ui-toolkit": { branch: "main", sha } };
+  // the url as abaplint.jsonc writes it, any case, with or without .git
+  assert.equal(pinnedRef(pins, "https://github.com/abap2UI5-addons/ui-toolkit", "main"), sha);
+  assert.equal(pinnedRef(pins, "https://github.com/abap2ui5-addons/UI-Toolkit.git", "main"), sha);
+  // no branch in the config: the default branch, the pin applies
+  assert.equal(pinnedRef(pins, "https://github.com/abap2UI5-addons/ui-toolkit", undefined), sha);
+  // another branch (a release tag, 702) is not what the pin was taken from
+  assert.equal(pinnedRef(pins, "https://github.com/abap2UI5-addons/ui-toolkit", "702"), undefined);
+  // not pinned, no pins, no usable sha: the branch tip
+  assert.equal(pinnedRef(pins, "https://github.com/abap2UI5/abap2UI5", "1.152.0"), undefined);
+  assert.equal(pinnedRef(undefined, "https://github.com/abap2UI5-addons/ui-toolkit", "main"), undefined);
+  assert.equal(pinnedRef({ "abap2UI5-addons/ui-toolkit": { branch: "main", sha: "main; rm -rf /" } }, "https://github.com/abap2UI5-addons/ui-toolkit", "main"), undefined);
+  // a short sha cannot be fetched by name
+  assert.equal(pinnedRef({ "abap2UI5-addons/ui-toolkit": { branch: "main", sha: "a8e7a78" } }, "https://github.com/abap2UI5-addons/ui-toolkit", "main"), undefined);
 });
 
 test("update-deps: the transpiler a runtime package records", () => {
