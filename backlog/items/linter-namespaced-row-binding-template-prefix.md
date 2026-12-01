@@ -3,8 +3,9 @@ target: abap2ui5-linter
 title: 'namespaced-row-binding: a template that cannot start with a slash is not a namespaced column'
 summary: 'cells->tag( `Text` )->a( n = `text` v = |\{{ name }\}| ) with name = |COL{ sy-index WIDTH = 2 ... }| gets the dynamic-case hint, although the name begins with the literal COL and can never be /NS/COLUMN'
 priority: low
-state: filed
+state: done
 filed: https://github.com/abap2UI5/linter/pull/232
+done: 2026-12-01
 first_seen: 2026-11-30
 evidence:
   - 'abap2UI5/samples-stack z2ui5_cl_smps_app_027:127 (2026-11-30, @abap2ui5/linter 0.13.0): twelve columns COL01..COL12 built in a DO loop with DATA(name) = |COL{ sy-index WIDTH = 2 ALIGN = RIGHT PAD = `0` }| get the namespaced-row-binding hint "builds a row binding around name"'
