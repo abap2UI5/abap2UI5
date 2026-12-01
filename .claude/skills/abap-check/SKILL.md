@@ -875,6 +875,17 @@ DEFINITION` (`"! ... <request>` in the class header - same tag in front of a
 rules in a repository's `abaplint.jsonc`, not only fix what they would have
 found.
 
+Moving `INTO` last has a follow-up of its own: `BYPASSING BUFFER` (and
+`UP TO n ROWS`) then go behind `INTO`, or the system refuses the statement
+(*The addition "BYPASSING BUFFER" must only be placed after the
+INTO/APPENDING clause*, an error). `strict_sql` reports it from abaplint
+2.120.122 on - a repository whose lock holds an older one passes the fix
+above and fails on the system, as app-system-cockpit did on 2026-12-01 with
+2.120.121. And the 702 downport of 2.120.120 leaves `BYPASSING BUFFER`
+behind `INTO`, which 7.02 does not take (fixed in 2.120.121): a unit run that
+builds in an abap2UI5 release with that abaplint (1.151.0) fails with a
+parser error - pin 1.152.0 or later.
+
 **Backlog:** abaplint · abaplint-abapdoc-html-tag-class-header
 
 Partly gated by `npm run check:atc`
