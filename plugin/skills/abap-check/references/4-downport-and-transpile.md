@@ -11,7 +11,35 @@ transpiled to JS (`npm run auto_transpile`), and is linted against
 `check:standard` and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
-**Backlog:** open-abap · runtime-packed-round-half-away, core-seo-interface-implem-get-all, runtime-alpha-in-width, runtime-importing-copy-by-type-name, runtime-create-object-classic-exceptions, runtime-default-inherited-constant, core-serialize-object-identity, core-deserialize-nested-data-ref, transpiler-new-data-type-components, transpiler-raise-resumable, transpiler-super-constructor-root-class, runtime-absolute-class-name, transpiler-ref-with-type, transpiler-let-field-symbol, core-abap-matcher-create, transpiler-void-superclass
+**Backlog:** open-abap · runtime-packed-round-half-away, core-seo-interface-implem-get-all, runtime-alpha-in-width, runtime-importing-copy-by-type-name, runtime-create-object-classic-exceptions, runtime-default-inherited-constant, core-serialize-object-identity, core-deserialize-nested-data-ref, transpiler-new-data-type-components, transpiler-raise-resumable, transpiler-super-constructor-root-class, runtime-absolute-class-name, transpiler-ref-with-type, transpiler-let-field-symbol, core-abap-matcher-create, transpiler-void-superclass, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
+
+- **`ALPHA = OUT` in a string template keeps the width of the value in the
+  transpiled runtime.** `|{ `0000004711` ALPHA = OUT }|` is `4711` followed by
+  six blanks there, for a string and for a `c` field (measured 2026-12-01,
+  @abaplint/runtime 2.14.41) - a transpiled test that compares the text fails,
+  and a key built from it carries the blanks. Found in abap-util's edit mask
+  helper, which cuts the blanks itself now (`shift_right( val = ... sub = ` ` )`).
+  That a system answers `4711` is the keyword documentation's word, not a
+  measurement.
+- **`CALL TRANSFORMATION id ... RESULT data = itab` does not empty a table
+  for an empty node in the transpiled runtime.** The asXML of an empty table
+  is `<DATA></DATA>`; read back into a table that has rows, the rows stay
+  (measured 2026-12-01 for a table of strings and one of structures; an
+  elementary field is overwritten). Code that restores state from a document
+  it wrote earlier gets the rows the object has grown since: a report of
+  abap2UI5-addons/abap-cloud-gui summed "420" in its second run where the
+  first said "210". `CLEAR` the target before the call - right on a system as
+  well, where a node that is missing leaves the target alone.
+- **`VALUE #( )` for a parameter typed `REF TO object` is not downported.**
+  `take( app = VALUE #( ) names = VALUE #( ( `A` ) ) )`: `abaplint --fix` at
+  v702 moves the table constructor into a temporary and leaves the reference
+  one where it stands, so the 7.02 gate fails with `parser_error` on the
+  statement and nothing names the constructor (measured 2026-12-01, abaplint
+  2.120.125; with `REF TO <class>` the same call is downported). Found in two
+  unit tests of abap2UI5-addons/ui-toolkit - declare a reference variable and
+  pass that.
+
+  **Backlog:** abaplint · abaplint-downport-value-ref-to-object
 
 - **A test guarded with `IF sy-sysid = 'ABC'. RETURN.` never runs under `npm run unit`** -
   `ABC` is the fixed `sy-sysid` of `@abaplint/runtime`, so the guard is a Node skip in

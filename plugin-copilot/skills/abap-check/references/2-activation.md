@@ -473,6 +473,35 @@ caught. Fixed in abap2UI5-addons/ui-toolkit#14.
 
 **Backlog:** abaplint · abaplint-syntax-strict-sql-lists-without-commas, abaplint-syntax-select-into-incompatible-table, abaplint-syntax-deep-table-not-convertible, abaplint-syntax-tables-parameter-standard-table
 
+### A float function and a decfloat function in one expression (2026-12-01)
+
+A pull of abap2UI5-addons/abap-cloud-gui `main` into a system, green in its
+CI (abaplint v750 and ABAP Cloud, the 702 gate, the transpiled unit tests of
+the class). The class that draws the pie chart did not activate:
+
+```abap
+DATA(lv_x1) = lv_cx + round( val = lc_radius * sin( lv_angle ) dec = 0 ).
+" Illegal combination of mathematical functions.
+```
+
+`sin( )`, `cos( )`, `sqrt( )`, `exp( )`, `log( )` and their kin calculate with
+binary floats, `round( )` and `rescale( )` are functions of decimal floats,
+and an arithmetic expression takes one of each family at most. Measured
+against abaplint **2.120.125** with every rule on (`abaplint --default`), one
+isolated class, a control finding firing: nothing. The transpiled runtime has
+no calculation type and computes it. Write the float part in a statement of
+its own and round the variable:
+
+```abap
+lv_dx = lc_radius * sin( lv_angle ).            " lv_dx TYPE f
+DATA(lv_x1) = lv_cx + round( val = lv_dx dec = 0 ).
+```
+
+Fixed in abap2UI5-addons/abap-cloud-gui#106. No script here can decide it -
+it needs the type of the expression, which is `check_syntax`'s.
+
+**Backlog:** abaplint · abaplint-syntax-float-and-decfloat-functions
+
 ### Do not depend on DDIC objects that are not everywhere
 
 A sample that selects from `VBAK` compiles here — abaplint resolves it from the

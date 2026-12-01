@@ -796,6 +796,35 @@ caught. Fixed in abap2UI5-addons/ui-toolkit#14.
 
 **Backlog:** abaplint · abaplint-syntax-strict-sql-lists-without-commas, abaplint-syntax-select-into-incompatible-table, abaplint-syntax-deep-table-not-convertible, abaplint-syntax-tables-parameter-standard-table
 
+### A float function and a decfloat function in one expression (2026-12-01)
+
+A pull of abap2UI5-addons/abap-cloud-gui `main` into a system, green in its
+CI (abaplint v750 and ABAP Cloud, the 702 gate, the transpiled unit tests of
+the class). The class that draws the pie chart did not activate:
+
+```abap
+DATA(lv_x1) = lv_cx + round( val = lc_radius * sin( lv_angle ) dec = 0 ).
+" Illegal combination of mathematical functions.
+```
+
+`sin( )`, `cos( )`, `sqrt( )`, `exp( )`, `log( )` and their kin calculate with
+binary floats, `round( )` and `rescale( )` are functions of decimal floats,
+and an arithmetic expression takes one of each family at most. Measured
+against abaplint **2.120.125** with every rule on (`abaplint --default`), one
+isolated class, a control finding firing: nothing. The transpiled runtime has
+no calculation type and computes it. Write the float part in a statement of
+its own and round the variable:
+
+```abap
+lv_dx = lc_radius * sin( lv_angle ).            " lv_dx TYPE f
+DATA(lv_x1) = lv_cx + round( val = lv_dx dec = 0 ).
+```
+
+Fixed in abap2UI5-addons/abap-cloud-gui#106. No script here can decide it -
+it needs the type of the expression, which is `check_syntax`'s.
+
+**Backlog:** abaplint · abaplint-syntax-float-and-decfloat-functions
+
 ### Do not depend on DDIC objects that are not everywhere
 
 A sample that selects from `VBAK` compiles here — abaplint resolves it from the
@@ -1491,7 +1520,35 @@ transpiled to JS (`npm run auto_transpile`), and is linted against
 `check:standard` and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
-**Backlog:** open-abap · runtime-packed-round-half-away, core-seo-interface-implem-get-all, runtime-alpha-in-width, runtime-importing-copy-by-type-name, runtime-create-object-classic-exceptions, runtime-default-inherited-constant, core-serialize-object-identity, core-deserialize-nested-data-ref, transpiler-new-data-type-components, transpiler-raise-resumable, transpiler-super-constructor-root-class, runtime-absolute-class-name, transpiler-ref-with-type, transpiler-let-field-symbol, core-abap-matcher-create, transpiler-void-superclass
+**Backlog:** open-abap · runtime-packed-round-half-away, core-seo-interface-implem-get-all, runtime-alpha-in-width, runtime-importing-copy-by-type-name, runtime-create-object-classic-exceptions, runtime-default-inherited-constant, core-serialize-object-identity, core-deserialize-nested-data-ref, transpiler-new-data-type-components, transpiler-raise-resumable, transpiler-super-constructor-root-class, runtime-absolute-class-name, transpiler-ref-with-type, transpiler-let-field-symbol, core-abap-matcher-create, transpiler-void-superclass, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
+
+- **`ALPHA = OUT` in a string template keeps the width of the value in the
+  transpiled runtime.** `|{ `0000004711` ALPHA = OUT }|` is `4711` followed by
+  six blanks there, for a string and for a `c` field (measured 2026-12-01,
+  @abaplint/runtime 2.14.41) - a transpiled test that compares the text fails,
+  and a key built from it carries the blanks. Found in abap-util's edit mask
+  helper, which cuts the blanks itself now (`shift_right( val = ... sub = ` ` )`).
+  That a system answers `4711` is the keyword documentation's word, not a
+  measurement.
+- **`CALL TRANSFORMATION id ... RESULT data = itab` does not empty a table
+  for an empty node in the transpiled runtime.** The asXML of an empty table
+  is `<DATA></DATA>`; read back into a table that has rows, the rows stay
+  (measured 2026-12-01 for a table of strings and one of structures; an
+  elementary field is overwritten). Code that restores state from a document
+  it wrote earlier gets the rows the object has grown since: a report of
+  abap2UI5-addons/abap-cloud-gui summed "420" in its second run where the
+  first said "210". `CLEAR` the target before the call - right on a system as
+  well, where a node that is missing leaves the target alone.
+- **`VALUE #( )` for a parameter typed `REF TO object` is not downported.**
+  `take( app = VALUE #( ) names = VALUE #( ( `A` ) ) )`: `abaplint --fix` at
+  v702 moves the table constructor into a temporary and leaves the reference
+  one where it stands, so the 7.02 gate fails with `parser_error` on the
+  statement and nothing names the constructor (measured 2026-12-01, abaplint
+  2.120.125; with `REF TO <class>` the same call is downported). Found in two
+  unit tests of abap2UI5-addons/ui-toolkit - declare a reference variable and
+  pass that.
+
+  **Backlog:** abaplint · abaplint-downport-value-ref-to-object
 
 - **A test guarded with `IF sy-sysid = 'ABC'. RETURN.` never runs under `npm run unit`** -
   `ABC` is the fixed `sy-sysid` of `@abaplint/runtime`, so the guard is a Node skip in
@@ -2206,6 +2263,40 @@ precisely because no gate will catch it.
   embedded verbatim into an ABAP class under `src/01/03/`, where abaplint's
   `7bit_ascii` rule applies. Build non-ASCII runtime strings at run time, never
   as a literal.
+
+### A data reference the framework does not dissolve (2026-12-01)
+
+The framework stores the data references that are PUBLIC attributes of the
+app as S-RTTI before it writes the draft, because `CALL TRANSFORMATION id`
+refuses a reference to data of a type without a name -
+`CX_REFERENCE_NOT_SERIALIZABLE`, "The (Anonymous) data object referenced has
+only got a technical type". It finds the attributes of the app. A `REF TO
+data` in a line of one of its tables, in a structure, or in another object
+the app holds goes into the asXML as it is, and the first request ends in
+`APP_SERIALIZATION_ERROR` as soon as it points to a select-option, to a table
+declared `DATA ... TYPE STANDARD TABLE OF`, or to a copy made with `CREATE
+DATA ... LIKE` of one.
+
+abap2UI5-addons/abap-cloud-gui had both forms: a copy of every field of the
+selection screen in the lines of a table of the report, and the copies of a
+grid's table and field catalog in the grid object. Nothing saw it until
+@abap2ui5/node-runtime 1.152.0, whose open-abap-core refuses such a reference
+as a system does - then 28 of the 52 runtime tests of its converter failed on
+the first screen. Fixed in abap2UI5-addons/abap-cloud-gui#108: the copies are
+text, asXML where an attribute gives the type back and S-RTTI where nothing
+does.
+
+- Keep generic data as a PUBLIC `REF TO data` attribute of the app, or as
+  text. Never below an attribute.
+- The linter's `nonpublic-data-reference` covers the attributes of the app
+  class; a component of a line type and an attribute of a held object are the
+  rule candidate below. No script here decides it: whether the reference is a
+  defect depends on what it points to at run time.
+- A test that never binds a select-option, or only shows tables of named
+  types, passes on every runtime. Give the draft test of an app one field of
+  each kind.
+
+**Backlog:** abap2ui5-linter · linter-data-reference-below-app-attribute
 
 ### Two the transpiled suite cannot see — found by a user's unit-test run (2026-09-02)
 
