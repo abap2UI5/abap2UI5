@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 14 | 1 | 4 |
 | abaplint: rename | 8 | 3 | 3 |
-| abaplint: syntax check / parser | 16 | 2 | 7 |
+| abaplint: syntax check / parser | 19 | 2 | 7 |
 | transpiler | 8 | 3 | 3 |
 | transpiler runtime | 12 | 3 | 2 |
 | open-abap (core library, shim) | 8 | 1 | 0 |
-| **total** | **66** | **13** | **19** |
+| **total** | **69** | **13** | **19** |
 
 ### abaplint: downport to 7.02 (15, 4 done)
 
@@ -55,9 +55,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] rename SICF: into a custom namespace, and the namespace node – abaplint/abaplint#4718 · found 2026-11-26, fixed 2026-11-26
 - [x] rename: BSP applications (WAPA) – abaplint/abaplint#4722 · found 2026-11-26, fixed 2026-11-25
 
-### abaplint: syntax check / parser (18, 7 done)
+### abaplint: syntax check / parser (21, 7 done)
 
 - [ ] 🔴 check_syntax: a component named SPACE in a CONSTANTS structure is a syntax error · found 2026-11-30
+- [ ] 🔴 check_syntax: an attribute named like an inherited method · found 2026-12-01
 - [ ] 🔴 check_syntax: in strict ABAP SQL a field list, GROUP BY and ORDER BY without any comma · found 2026-11-30
 - [ ] 🔴 check_syntax: PARAMETER-TABLE and EXCEPTION-TABLE take a variable, not a constructor expression · found 2026-11-30
 - [ ] 🟠 A FOR variable and a later DATA( ) of the same name in one method are not reported – abaplint/abaplint#4790 · found 2026-11-25
@@ -67,7 +68,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🟠 check_syntax does not report a table expression as the target of INSERT ... INTO TABLE · found 2026-11-30
 - [ ] 🟠 check_syntax: a field of type D, T or N is not a CSEQUENCE · found 2026-11-30
 - [ ] 🟠 check_syntax: a TABLES parameter takes a standard table - not a field symbol TYPE ANY TABLE, nor a sorted or hashed table · found 2026-11-30
+- [ ] 🟠 check_syntax: an integer literal as the row of a table with a packed line type · found 2026-12-01
 - [ ] 🟠 check_syntax: assigning an internal table to one whose deep line type is not compatible · found 2026-11-30
+- [ ] 🟠 check_syntax: offset/length on a STRING component in a LOOP ... WHERE · found 2026-12-01
 - [ ] 🟠 check_syntax: SELECT * ... INTO TABLE @itab where the line of itab is not compatible with the database table · found 2026-11-30
 - [ ] 🟠 check_syntax: the formatting option NUMBER = needs a numeric operand - refused for a field symbol TYPE any · found 2026-11-30
 - [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter · found 2026-10-11
