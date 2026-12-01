@@ -129,7 +129,8 @@ jobs:
       run: node .github/scripts/rename-service.mjs "$NAMESPACE"
 
     # branch content: the renamed src tree plus the abapGit descriptor
-    # (version constant turned to the renamed interface) and the license
+    # (version constant turned to the renamed interface), the license and the
+    # third-party notices (the renamed tree still carries ajson and S-RTTI)
     - name: Assemble branch content
       run: |
         src=.github/abaplint/output/src
@@ -141,7 +142,7 @@ jobs:
         rm -rf "$out"
         mkdir -p "$out"
         cp -r "$src" "$out/src"
-        cp LICENSE "$out/"
+        cp LICENSE LICENSES-THIRD-PARTY.txt "$out/"
         prefix_upper=$(printf '%s' "$PREFIX" | tr '[:lower:]' '[:upper:]')
         sed "s|Z2UI5_IF_APP|${prefix_upper}IF_APP|" .abapgit.xml > "$out/.abapgit.xml"
 
@@ -161,7 +162,7 @@ jobs:
         rm -rf "$out"
         mkdir -p "$out"
         cp -r src "$out/src"
-        cp LICENSE "$out/"
+        cp LICENSE LICENSES-THIRD-PARTY.txt "$out/"
         cp ".github/out/$BRANCH/.abapgit.xml" "$out/"
 
     - name: Push renamed branches
