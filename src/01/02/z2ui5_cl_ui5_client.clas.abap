@@ -76,9 +76,10 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     " attribute asks for an event wire and nothing else. The navigation
     " options below are roundtrip actions; wired, they would set their
     " ms_next fields as a side effect of BUILDING the view and hand the
-    " attribute an empty string. (No unit test pins this branch: the NodeJS
-    " runtime answers IS SUPPLIED with false for a RETURNING parameter, so a
-    " consumed result is not detectable there - on a system it is.)
+    " attribute an empty string. The transpiler passes the returning slot
+    " only to a call whose result is used (since @abaplint/transpiler
+    " 2.13.81), so test_follow_up_action_wired pins this branch in the Node
+    " run as well.
     IF result IS SUPPLIED.
       result = mo_srv_event->get_event_client( val   = val
                                                view  = view
