@@ -17,7 +17,7 @@
 //              and in abap-util) - the test classes go, and the XML no longer
 //              declares them
 //   mirrors    [{ repo, path, target, names: { zabaputil_name: own_name }, dropped }]
-//              repo and path: where the objects are (abap-util/abap-util,
+//              repo and path: where the objects are (abap-util/technical-api,
 //              src/00/01); one clone per repository
 //
 // ajson and S-RTTI come from abap-util, not from its mirror repositories:

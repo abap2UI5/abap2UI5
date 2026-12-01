@@ -5,7 +5,7 @@ summary: abap-util's npm run rename is the old mirror of abap2UI5 src/{00,99/01}
 priority: low
 state: open
 first_seen: 2026-11-26
-upstream: abap-util/abap-util
+upstream: abap-util/technical-api
 evidence:
   - 'abap-util origin/main d444ace, npm run rename 2026-11-26: "generic[1, 1] - Error: No files found, ./.github/abaplint/../../input/abap2UI5/src/{00,99/01}/**/*.* undefined (generic_error) [E]" - .github/abaplint/rename.jsonc maps z2ui5_cl_abap2ui5_* to ZABAPUTIL_CL_*, then .github/scripts/mirror_copy.sh (rm -rf src, cp from the output) - the && keeps it from deleting src/ today'
   - 'npm run rename_test (workflow test_rename): zabaputil_ -> zoblomov_, 0 issues, 94 files'
