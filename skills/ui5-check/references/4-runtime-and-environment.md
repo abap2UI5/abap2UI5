@@ -248,6 +248,13 @@ built — inside an aggregation template AND the bound table can be emptied at
 runtime — which is data flow over the ABAP, not a view test. Do not attempt
 the binding side a third time without that half.
 
+**Linter: `enum-binding-no-fallback` ships as a hint - the third attempt,
+with that half.** It reports an enum-typed property under a row template
+bound to a plain relative path, and stands down where the class builds its
+rows from literals (those are `enum-field-unset-on-insert`'s). What is still
+open is the table emptied at RUNTIME: the rule says the binding has no
+fallback, not that the field will be initial.
+
 **Linter: `validating-setter-out-of-range` ships (2026-08-30), and the harvest
 this entry asked for is what made it possible — with one correction that
 matters.** Recording "the setter throws" was too coarse to act on: 23
@@ -326,6 +333,14 @@ should start if it ever ships, because a value the client can write IS
 external input by definition. No rule id is minted here on purpose: the id
 comes with the rule, and a backticked id that resolves to nothing is exactly
 what check:skills exists to refuse.
+
+**Linter: `unescaped-text-in-attribute` ships, with the origin tracking this
+paragraph asks for.** It reports a `v =` value whose origin is data - a
+template that interpolates, a variable or record field whose assignments in
+the class carry no binding vocabulary - and never a literal, a constant, a
+bind, an event or an `escape_literal( )` result. The paragraph above is kept
+as the scope argument the rule was built on; the request-derived signal it
+names is not part of the rule.
 
 - **An `OverflowToolbar` resets its layout on every property change of its
   content - including one set with `setProperty( name, value, true )` - and
