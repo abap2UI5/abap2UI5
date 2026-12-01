@@ -35,6 +35,8 @@
     "copy": "a renamed copy, kept in sync by hand - no pin"
   },
   "retiredTables": {
+    "z2ui5_t_18": "abap2UI5-addons/abap-cloud-gui - its ALV layouts, dropped 2026-11 for ui-toolkit's z2ui5_utk1",
+    "z2ui5_t_19": "abap2UI5-addons/abap-cloud-gui - its selection variants, dropped 2026-11 for ui-toolkit's z2ui5_utk1",
     "z2ui5_t_33": "abap2UI5-addons/app-sql-console - its history, dropped 2026-11 for ui-toolkit's z2ui5_utk4"
   },
   "repos": [
@@ -49,7 +51,7 @@
       "tables": ["z2ui5_t_01"],
       "dependsOn": [
         { "repo": "abap2UI5-addons/embed-ui5-control", "via": "script", "file": "node/setup/fetch-deps.mjs", "field": "sha", "ref": "2d8dd2bf9ff75fdf7a7881ec03e75ef703fe6531" },
-        { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
+        { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.1" },
         { "repo": "abap-util/technical-api", "via": "copy", "file": "src/00/03/z2ui5_cl_ui5_util_context.clas.abap", "field": null, "ref": null, "note": "renamed copy, this copy leads (AGENTS.md, Utilities)" }
       ],
       "check": "npm run gates && npm run verify",
@@ -456,16 +458,19 @@
       "defaultBranch": "main",
       "branches": { "702": ".github/workflows/ci-702.yaml" },
       "release": { "mode": "own", "tags": "vX.Y.Z", "by": ".github/workflows/release.yaml" },
-      "tables": ["z2ui5_t_18", "z2ui5_t_19"],
       "dependsOn": [
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "1.151.0" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "1.151.0" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "1.151.0-702" },
+        { "repo": "abap2UI5-addons/ui-toolkit", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "main" },
+        { "repo": "abap2UI5-addons/ui-toolkit", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "main" },
+        { "repo": "abap2UI5-addons/ui-toolkit", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/ui-toolkit.sha", "ref": "0cdd02c36a2e9132d8bc1110a3fe2ec0be8e64e1", "note": "also the commit check-702.sh downports for .github/abaplint/abap_702.jsonc (a local folder there, no url)" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
         { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
-      "canary": { "lint": ["abaplint.jsonc"], "rename": true }
+      "canary": { "lint": ["abaplint.jsonc"], "rename": true },
+      "note": "builds on ui-toolkit since 2026-11; z2ui5_t_18 (the ALV layouts) and z2ui5_t_19 (the selection variants) gave way to ui-toolkit's z2ui5_utk1"
     },
     {
       "repo": "abap2UI5-addons/app-admin-cockpit",
