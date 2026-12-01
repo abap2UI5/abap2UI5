@@ -30,6 +30,12 @@
  *        the build-rename workflow: the renamed src/ plus .abapgit.xml and
  *        LICENSE in <dir> - a folder of its own: --out refuses the
  *        repository, a folder above it, and the folders the run reads
+ * A dependency is cloned at the commit its repository pins in
+ * .github/deps.json ({ "owner/repo": { "branch", "sha" } }, written by
+ * bump-deps) when that branch is the one abaplint.jsonc names - the commit
+ * the lint and CI read, not the tip of the branch. Without a pin, the tip.
+ * A clone's own dependencies follow the pins of that clone.
+ *
  *   RENAME_DEPS_FROM=<dir> npm run rename
  *        a dependency <dir>/<repository> holds is copied from there instead
  *        of cloned - to check a change that spans several repositories
@@ -68,6 +74,30 @@ import { fileURLToPath } from "node:url";
 
 // ------------------------------------------------------------------ helpers
 // exported for the tests in abap2UI5; nothing below runs on import
+
+// the commit a dependency is pinned to: .github/deps.json of the repository
+// whose abaplint config lists it - { "owner/repo": { "branch", "sha" } } -
+// when the pinned branch is the one the config names (a config on another
+// branch, a release tag, is not what the pin was taken from). A full sha
+// only: git fetches a commit by its full name. undefined without one
+export function pinnedRef(pins, url, branch) {
+  const key = url.toLowerCase().replace(/\.git$/, "").replace(/\/$/, "").replace(/^.*github\.com[/:]/, "");
+  const entry = Object.entries(pins ?? {}).find(([k]) => k.toLowerCase() === key)?.[1];
+  if (!entry || typeof entry.sha !== "string" || !/^[0-9a-f]{40}$/i.test(entry.sha)) return undefined;
+  if (entry.branch && branch && entry.branch !== branch) return undefined;
+  return entry.sha;
+}
+
+// the pins of a repository folder (.github/deps.json), {} without
+function pinsOf(dir) {
+  const file = join(dir, ".github", "deps.json");
+  if (!existsSync(file)) return {};
+  try {
+    return JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    return {};
+  }
+}
 
 // abaplint.jsonc is JSON with comments and trailing commas. An unterminated
 // block comment is an error, not the end of the file: the loop used to
@@ -333,7 +363,8 @@ function main() {
     return typeof files === "string" && files.startsWith("/src/") ? files : "/src/**/*.*";
   };
   const others = new Map(); // key -> dependency entry
-  const queue = (own.dependencies ?? []).map((d) => ({ ...d, level: 0 }));
+  const ownPins = pinsOf(ROOT);
+  const queue = (own.dependencies ?? []).map((d) => ({ ...d, level: 0, pins: ownPins }));
   while (queue.length > 0) {
     const d = queue.shift();
     if (!d.url) continue;
@@ -358,14 +389,25 @@ function main() {
         if (existsSync(join(process.env.RENAME_DEPS_FROM, local, f))) cpSync(join(process.env.RENAME_DEPS_FROM, local, f), join(target, f));
       }
     } else {
-      const cloneArgs = ["-c", "advice.detachedHead=false", "clone", "--quiet", "--depth", "1", ...(d.branch ? ["--branch", d.branch] : []), d.url, target];
-      console.log(`rename: clone ${d.url}${d.branch ? ` (${d.branch})` : ""}`);
-      execFileSync("git", cloneArgs, { stdio: "inherit" });
+      const sha = pinnedRef(d.pins, d.url, d.branch);
+      if (sha) {
+        // the pinned commit, as the lint and CI read it - not the branch tip
+        console.log(`rename: clone ${d.url} (${d.branch ?? "default"} @ ${sha.slice(0, 7)}, .github/deps.json)`);
+        mkdirSync(target, { recursive: true });
+        execFileSync("git", ["init", "--quiet", target], { stdio: "inherit" });
+        execFileSync("git", ["-C", target, "fetch", "--quiet", "--depth", "1", d.url, sha], { stdio: "inherit" });
+        execFileSync("git", ["-c", "advice.detachedHead=false", "-C", target, "checkout", "--quiet", "FETCH_HEAD"], { stdio: "inherit" });
+      } else {
+        const cloneArgs = ["-c", "advice.detachedHead=false", "clone", "--quiet", "--depth", "1", ...(d.branch ? ["--branch", d.branch] : []), d.url, target];
+        console.log(`rename: clone ${d.url}${d.branch ? ` (${d.branch})` : ""}`);
+        execFileSync("git", cloneArgs, { stdio: "inherit" });
+      }
     }
     cloned.set(key, folder);
     clonedFiles.set(key, srcGlob(key, d.files));
     try {
-      queue.push(...(lintConfig(target).dependencies ?? []).map((x) => ({ ...x, level: d.level + 1 })));
+      const pins = pinsOf(target);
+      queue.push(...(lintConfig(target).dependencies ?? []).map((x) => ({ ...x, level: d.level + 1, pins })));
     } catch (e) {
       fail(e.message);
     }
