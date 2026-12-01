@@ -102,6 +102,8 @@ This project thrives thanks to its [contributors](https://github.com/abap2UI5/ab
 * ABAP Cloud & Standard compatibility with [Steampunkification](https://github.com/heliconialabs/steampunkification) [(contributors)](https://github.com/heliconialabs/steampunkification/graphs/contributors)
 * Syntax downporting via the [downport branch](https://github.com/abap2UI5/abap2UI5/tree/702) by [abaplint](https://abaplint.org/) [(larshp)](https://github.com/larshp)
 * Namespace renaming with [abaplint](https://abaplint.org/) [(larshp)](https://github.com/larshp)
+
+ajson, S-RTTI and the utility classes of abap-util are part of the repository - copied in and renamed, because ABAP has no dependency management. Their notices and licences are in [LICENSES-THIRD-PARTY.txt](LICENSES-THIRD-PARTY.txt).
 * Browser testing with [Playwright](https://playwright.dev/) [(contributors)](https://github.com/microsoft/playwright/graphs/contributors)
 * [Live demo](https://abap2ui5.github.io/browser-demo/) built from [browser-demo](https://github.com/abap2UI5/browser-demo) [(larshp)](https://github.com/larshp)
 * Code cleanup with [ABAP Cleaner](https://github.com/SAP/abap-cleaner) [(contributors)](https://github.com/SAP/abap-cleaner/graphs/contributors)

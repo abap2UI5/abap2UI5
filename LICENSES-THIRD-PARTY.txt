@@ -1,0 +1,102 @@
+Third-party work in abap2UI5.
+
+abap2UI5 is licensed under the MIT License (see LICENSE). Where the work of
+others is in its classes - copied in and renamed into its own namespace,
+because ABAP has no dependency management - the notice and the licence of
+that work are given here, as the MIT License asks of every copy.
+
+A project that takes these classes over takes this file along.
+
+============================================================================
+ajson  -  MIT
+https://github.com/sbcgua/ajson
+============================================================================
+
+The classes of src/00/01 (z2ui5_cl_ui5_ajs*, z2ui5_if_ui5_ajs*,
+z2ui5_cx_ui5_ajs_error) are ajson, taken from abap-util (technical-api,
+src/00/01) and renamed into this namespace.
+
+MIT License
+
+Copyright (c) 2020 Alexander Tsybulsky
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+============================================================================
+S-RTTI  -  MIT
+https://github.com/sandraros/S-RTTI
+============================================================================
+
+The classes of src/00/02 (z2ui5_cl_ui5_srt_*, z2ui5_cx_ui5_srt*) are
+S-RTTI, taken from abap-util (technical-api, src/00/02) and renamed into
+this namespace.
+
+MIT License
+
+Copyright (c) 2019 sandraros
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+============================================================================
+abap-util technical-api (abap-toolkit)  -  MIT
+https://github.com/abap-util/technical-api
+============================================================================
+
+z2ui5_cl_ui5_util_context, z2ui5_cl_ui5_util_http and the exception class
+next to them in src/00/03 are copies of the utility classes of abap-util,
+renamed into this namespace and - the context class - trimmed to the
+methods the framework uses.
+
+MIT License
+
+Copyright (c) 2024 oblomov-dev
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
