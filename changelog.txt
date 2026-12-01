@@ -11,6 +11,9 @@ Legend
 
 unreleased
 ----------
+
+2026-12-01 v1.152.0
+-------------------
 ! timer_set( ): a START_TIMER / STOP_TIMER wired in a view runs in the browser alone and leaves the declaration in place - protocol 3 has no field to report it; one queued from a handler with follow_up_action( ) still takes the timer over and drops the declaration
 * Frontend: an event of a slot whose app is not the one answering is held back only while the app answering has a slot of its own - after a response of another APP that displayed nothing every event was dropped and the page was dead (protocol conformance slots.app-change)
 * A key edited into a duplicate of a bound SORTED/HASHED table is refused and traced - the table assignment the first version used is a runtime error (ITAB_DUPLICATE_KEY) on a system
