@@ -8,7 +8,7 @@ first_seen: 2026-11-30
 checked_upstream: 2026-11-30
 upstream: abaplint/abaplint
 evidence:
-  - 'abap-util/abap-util#147: a user''s pull (2026-11-30) warned on zabaputil_cl_util_xml->prop_set ("N = N", n IMPORTING TYPE clike, mt_prop SORTED ... WITH NON-UNIQUE KEY n, n TYPE string) and on zabaputil_cl_util_context->lock_call_function (DELETE lt_extra WHERE name = `_WAIT`, name TYPE abap_parmname): "To optimize the loop, the value on the right side ... should be typed in the same way as the component on the left"'
+  - 'abap-util/technical-api#147: a user''s pull (2026-11-30) warned on zabaputil_cl_util_xml->prop_set ("N = N", n IMPORTING TYPE clike, mt_prop SORTED ... WITH NON-UNIQUE KEY n, n TYPE string) and on zabaputil_cl_util_context->lock_call_function (DELETE lt_extra WHERE name = `_WAIT`, name TYPE abap_parmname): "To optimize the loop, the value on the right side ... should be typed in the same way as the component on the left"'
   - 'probed 2026-11-30 against abaplint 2.120.127, every rule on from `abaplint --default`, a control finding firing: DELETE gt_prop WHERE table_line = iv_val with gt_prop SORTED OF string, iv_val TYPE clike - no finding'
 ---
 

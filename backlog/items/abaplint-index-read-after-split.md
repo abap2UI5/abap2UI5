@@ -7,7 +7,7 @@ state: open
 first_seen: 2026-11-27
 upstream: abaplint/abaplint
 evidence:
-  - 'abap-util/abap-util 3235c85, 2026-11: itab_get_itab_by_csv "failed on an empty input" - SPLIT val AT newline INTO TABLE DATA(lt_rows). SPLIT lt_rows[ 1 ] AT `;` INTO TABLE DATA(lt_cols).; file_get_mimetype "on an empty name" - SPLIT lv_name AT `.` INTO TABLE DATA(lt_parts). DATA(lv_ext) = lt_parts[ lines( lt_parts ) ].'
+  - 'abap-util/technical-api 3235c85, 2026-11: itab_get_itab_by_csv "failed on an empty input" - SPLIT val AT newline INTO TABLE DATA(lt_rows). SPLIT lt_rows[ 1 ] AT `;` INTO TABLE DATA(lt_cols).; file_get_mimetype "on an empty name" - SPLIT lv_name AT `.` INTO TABLE DATA(lt_parts). DATA(lv_ext) = lt_parts[ lines( lt_parts ) ].'
   - 'abap2UI5/samples-stack 7538290, 2026-11: an IF t_result IS INITIAL guard was added in front of t_result[ 1 ] when READ TABLE was replaced'
   - 'abaplint rules folder 2026-11-27: invalid_table_index reports the constant index 0 only, uncaught_exception handles static exceptions only'
 ---

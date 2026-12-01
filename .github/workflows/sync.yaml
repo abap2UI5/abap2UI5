@@ -33,7 +33,7 @@ jobs:
         commit=$(node -p "require('./.github/abap-util.json').commit")
         git init -q "$RUNNER_TEMP/abap-util"
         cd "$RUNNER_TEMP/abap-util"
-        git remote add origin https://github.com/abap-util/abap-util
+        git remote add origin https://github.com/abap-util/technical-api
         git fetch -q --depth 1 origin "$commit" main
         git checkout -q "$commit"
     - name: Copies against the masters they were taken from
