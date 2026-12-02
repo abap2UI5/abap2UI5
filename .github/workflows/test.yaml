@@ -346,7 +346,7 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         repository: abap2UI5/protocol
-        ref: 789bbd254c3a80459fcf363e1fe614b099943af5   # main, protocol 3 revision 0.9 (S_FRONT.TIMER, repeating timer, STOP_TIMER)
+        ref: 7c7c7afe84efedee5bc509baa16acedefb491c5e   # main, protocol 3 revision 0.10 (the windowed tables are an optional extension)
         path: protocol
         persist-credentials: false
     - name: The protocol package, with the runtime packed here
@@ -395,7 +395,7 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         repository: abap2UI5/protocol
-        ref: 789bbd254c3a80459fcf363e1fe614b099943af5   # main, protocol 3 revision 0.9 (S_FRONT.TIMER, repeating timer, STOP_TIMER) - keep equal to conformance_backend
+        ref: 7c7c7afe84efedee5bc509baa16acedefb491c5e   # main, protocol 3 revision 0.10 (the windowed tables are an optional extension) - keep equal to conformance_backend
         path: protocol
         persist-credentials: false
     - uses: ./.github/actions/setup
