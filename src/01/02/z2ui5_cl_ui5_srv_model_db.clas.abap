@@ -55,7 +55,6 @@ CLASS z2ui5_cl_ui5_srv_model_db DEFINITION PUBLIC CREATE PUBLIC.
     METHODS check_attri_stored
       IMPORTING
         ir_attri      TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri
-        it_total      TYPE string_table
       RETURNING
         VALUE(result) TYPE abap_bool.
 
@@ -528,9 +527,8 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     " writes the whole table again (main_attri_search).
     "
     " So only LEAVES are left out: elementary rows (no child can hang below
-    " them) that are not bound, carry no alias, are not the total of a
-    " window and do not sit below a data reference. Every other row stays,
-    " and why it must:
+    " them) that are not bound, carry no alias and do not sit below a data
+    " reference. Every other row stays, and why it must:
     " - tables, structures and references own or alias a data object: the
     "   alias pass (attri_update_entry_refs) clears the name_ref of a row
     "   whose owner row is missing, and the alias comes back from the next
@@ -540,9 +538,6 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     "   kept whole, since every parent is a structure or a reference
     " - every row below a data reference: the payload and its restore are
     "   decided on that chain (main_attri_db_load_resolve, the alias guard)
-    " - the total of a window (window_total_name): window_adopt asks for it
-    "   with main_attri_find, which never rebuilds - a missing row would
-    "   turn a total the app keeps current into the value of one render
     " An unbound row an INTERFACE declares (`LIF~ATTR`) is an ordinary leaf:
     " a binding that misses it rebuilds the table like any other, and
     " main_attri_refresh turns the interface rows on again for a table that
@@ -553,16 +548,8 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     " load cannot use - dissolve_run resolves the descriptor of a row
     " afresh from the live attribute when it needs one, and everything the
     " search compares travels as text (type_name, type_kind, kind)
-    DATA lt_total TYPE string_table.
-
-    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri)   "#EC CI_SORTSEQ
-         WHERE window_total_name IS NOT INITIAL.
-      INSERT lr_attri->window_total_name INTO TABLE lt_total.
-    ENDLOOP.
-
-    LOOP AT mt_attri->* REFERENCE INTO lr_attri.
-      IF check_attri_stored( ir_attri = lr_attri
-                             it_total = lt_total ) = abap_false.
+    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri).
+      IF check_attri_stored( lr_attri ) = abap_false.
         CONTINUE.
       ENDIF.
       DATA(ls_row) = lr_attri->*.
@@ -578,8 +565,7 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     " is kept: nothing says it is a leaf
     IF ir_attri->bind = abap_true
         OR ir_attri->kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_kind_elem
-        OR ir_attri->name_ref IS NOT INITIAL
-        OR line_exists( it_total[ table_line = ir_attri->name ] ). "#EC CI_SORTSEQ
+        OR ir_attri->name_ref IS NOT INITIAL.
       result = abap_true.
       RETURN.
     ENDIF.

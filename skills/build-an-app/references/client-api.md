@@ -9,7 +9,7 @@ the per-parameter documentation, is `src/02/z2ui5_if_client.intf.abap` in
 [abap2UI5/abap2UI5](https://github.com/abap2UI5/abap2UI5/blob/main/src/02/z2ui5_if_client.intf.abap) —
 read a method's block there when this page is not enough.
 
-## Methods (40)
+## Methods (39)
 
 ### `view_destroy`
 
@@ -303,19 +303,6 @@ _bind_path(
 
 The PATH form of _bind( ) under a name of its own: returns the model PATH of val instead of its value - what a bound aggregation, a binding_call filter/sorter and bindElement need. Identical to `_bind( val = ...
 
-### `window_bind_tab`
-
-```abap
-window_bind_tab(
-    val TYPE data
-    total TYPE i
-    event TYPE clike
-    window TYPE i DEFAULT 100 )
-    -> string
-```
-
-Bind a LARGE result to a list control that the APP loads a window at a time - the way an OData service answers $skip, $top, $orderby and $filter.
-
 ### `follow_up_action`
 
 ```abap
@@ -435,5 +422,3 @@ End the timer declared with timer_set( ): the browser stops it with this respons
   `default`, `fresh`, `keep`
 - **`cs_transition`** — the page transitions `view_display( transition = … )` takes:
   `slide`, `base_slide`, `fade`, `flip`, `show`
-- **`cs_window_reason`** — why the list binding of a windowed table asks (`ty_s_window_request-reason`): more rows, or the first window of a new sort or filter:
-  `more`, `sort`, `filter`

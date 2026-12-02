@@ -26,6 +26,24 @@ later one, the deprecation issue linked from the `BREAKING:` line - is
 
 ## 0. Already done (do not re-litigate)
 
+- [x] **The windowed table removed** on 2026-12-02 (maintainer decision, no
+      deprecation release - the feature was too large for what the
+      framework carries): `window_bind_tab( )`, `ty_s_window_request`,
+      `cs_window_reason`, `ty_s_bind_tab_sort` / `ty_t_bind_tab_sort` and
+      `ty_s_bind_tab_filter` / `ty_t_bind_tab_filter` of `z2ui5_if_client`,
+      the request parser of `src/01/02`, the frontend's
+      `core/WindowModel.js` with the queue of window requests, the model
+      key `/__WINDOW` and the wire event `___ZZZ_WIN`. It shipped from
+      1.149.0 to 1.152.0. What breaks: every call of `window_bind_tab( )`
+      and every handler that reads a `ty_s_window_request` - known callers
+      are abap2UI5-addons/abap-cloud-gui (ALV paging, table control),
+      abap2UI5-addons/ui-toolkit (the select popup), abap2UI5-addons/rap-ext
+      (a delegating client), samples 546 and 547 and cap2UI5. Four
+      components left `ty_s_attri`, so a draft written before the update
+      does not deserialize; the next start is a fresh app. Migration: bind
+      the rows on screen with `_bind( )` and page in the app - a More or
+      next-page button with `_event( )`, the total as a bound attribute.
+      Exception 19 in `docs/agents/api-snapshot-exceptions.md`.
 - [x] **`_event_client( )`** removed from `z2ui5_if_client` on 2026-11-28
       (maintainer decision) - deprecated since 1.143.0
       (abap2UI5/abap2UI5#2715), a second name for the wired form of

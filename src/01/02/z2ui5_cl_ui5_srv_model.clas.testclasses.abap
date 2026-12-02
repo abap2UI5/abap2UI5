@@ -1162,8 +1162,6 @@ CLASS ltcl_01_dissolve DEFINITION INHERITING FROM ltcl_00_base FINAL
     METHODS interface_ref_followed   FOR TESTING RAISING cx_static_check.
     " a refresh rebuilds the rows and keeps what a bind wrote on them
     METHODS refresh_keeps_bindings   FOR TESTING RAISING cx_static_check.
-    " ... and the window of a window_bind_tab( ) table with its total and event
-    METHODS refresh_keeps_window     FOR TESTING RAISING cx_static_check.
     " a refresh finds an object that was initial at the first dissolve
     METHODS refresh_finds_late_obj   FOR TESTING RAISING cx_static_check.
     " a refresh drops the rows of an object that is gone
@@ -1389,25 +1387,6 @@ CLASS ltcl_01_dissolve IMPLEMENTATION.
     cl_abap_unit_assert=>assert_bound( lr_after->custom_filter ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true
                                         act = row( `MV_STRING` )-check_json ).
-
-  ENDMETHOD.
-
-  METHOD refresh_keeps_window.
-
-    DATA(lr_attri) = bind( REF #( mo_app->mt_std ) ).
-    lr_attri->window_size  = 100.
-    lr_attri->window_total = 5000.
-    lr_attri->window_event = `ROWS`.
-
-    mo_model->main_attri_refresh( ).
-
-    DATA(lr_after) = row_ref( `MT_STD` ).
-    cl_abap_unit_assert=>assert_equals( exp = 100
-                                        act = lr_after->window_size ).
-    cl_abap_unit_assert=>assert_equals( exp = 5000
-                                        act = lr_after->window_total ).
-    cl_abap_unit_assert=>assert_equals( exp = `ROWS`
-                                        act = lr_after->window_event ).
 
   ENDMETHOD.
 

@@ -313,17 +313,6 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
         iv_json   TYPE any
       RAISING
         z2ui5_cx_ui5_ajs_error.
-
-    "! the state of a window_bind_tab( ) table next to its rows, under
-    "! /__WINDOW/&lt;NAME&gt; of io_result: the total the app reported, the
-    "! rows it loaded, the size of a page and the app event that loads more
-    METHODS window_meta
-      IMPORTING
-        ir_attri  TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri
-        ir_ref    TYPE REF TO data
-        io_result TYPE REF TO z2ui5_if_ui5_ajs
-      RAISING
-        z2ui5_cx_ui5_ajs_error.
   PRIVATE SECTION.
 ENDCLASS.
 
@@ -467,14 +456,6 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
                              CHANGING  ci_default = li_ajson_default
                                        cs_fast    = ls_fast ).
             CONTINUE.
-          ENDIF.
-
-          " window_bind_tab( ): the rows the app loaded, and the window's
-          " state next to them
-          IF lr_attri->window_size > 0.
-            window_meta( ir_attri  = lr_attri
-                         ir_ref    = lr_ref
-                         io_result = li_ajson_result ).
           ENDIF.
 
           " the two token roads - the fast path, then the namespaced one
@@ -1199,41 +1180,6 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
     ENDIF.
     io_result->set( iv_path = iv_path
                     iv_val  = z2ui5_cl_ui5_ajs=>parse( iv_json ) ).
-
-  ENDMETHOD.
-
-  METHOD window_meta.
-
-    FIELD-SYMBOLS <tab> TYPE ANY TABLE.
-
-    DATA(lv_count) = 0.
-    IF z2ui5_cl_ui5_util_context=>rtti_check_table_standard( ir_ref ) = abap_true.
-      ASSIGN ir_ref->* TO <tab>.
-      lv_count = lines( <tab> ).
-    ENDIF.
-
-    " the total as the app holds it now - read from its attribute when it
-    " passed one, the value of the last render otherwise
-    DATA(lv_total) = ir_attri->window_total.
-    IF ir_attri->window_total_name IS NOT INITIAL.
-      TRY.
-          DATA(lr_total) = mo_model->attri_get_val_ref( ir_attri->window_total_name ).
-          ASSIGN lr_total->* TO FIELD-SYMBOL(<total>).
-          lv_total = <total>.
-        CATCH cx_root ##NO_HANDLER.
-      ENDTRY.
-    ENDIF.
-
-    DATA(lv_meta) = |/{ z2ui5_if_ui5_types=>cv_window_model_key }{ ir_attri->name_client }|.
-    io_result->set( iv_path = |{ lv_meta }/TOTAL|
-                    iv_val  = nmax( val1 = lv_total
-                                    val2 = lv_count ) ).
-    io_result->set( iv_path = |{ lv_meta }/COUNT|
-                    iv_val  = lv_count ).
-    io_result->set( iv_path = |{ lv_meta }/SIZE|
-                    iv_val  = ir_attri->window_size ).
-    io_result->set( iv_path = |{ lv_meta }/EVENT|
-                    iv_val  = ir_attri->window_event ).
 
   ENDMETHOD.
 ENDCLASS.

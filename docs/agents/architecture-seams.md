@@ -131,8 +131,8 @@ walked - and only the bound rows are read by the model. `stringify( )` writes
 the rows `z2ui5_cl_ui5_srv_model_db=>main_attri_db_rows( )` answers in place of
 the table and hands the container its own table back afterwards (also when the
 transformation fails), so a sticky session goes on with every row. Left out are
-leaves only: elementary rows that are not bound, carry no alias (`name_ref`),
-are not the total of a window and sit below no data reference. Tables,
+leaves only: elementary rows that are not bound, carry no alias (`name_ref`)
+and sit below no data reference. Tables,
 structures, references and their parent chains stay - the alias pass clears
 the `name_ref` of a row whose owner row is missing, and the alias would come
 back as a copy. A `_bind( )` of a left-out attribute after the load misses,
@@ -163,14 +163,6 @@ narrows once, in `narrow( )`. Note the typed local in its `parse( )` — the
 transformation rebuilds the object from the class named in the asXML and needs
 a concretely typed target, so a `REF TO object` there would give it nothing to
 build into.
-
-**The windowed tables travel inside the container like every other
-attribute.** Since 2026-11-19 a table bound with `window_bind_tab( )` holds
-only the rows the app has loaded (the app loads windows of its source the way
-an OData service does), so it is no larger than what the browser shows and
-needs no path of its own. The frame of kept tables in front of the
-container's asXML (`<!--z2ui5-kept ...-->`), its cache and the detach and
-reattach around the transformation were removed with the server-side window.
 
 What an implementation has to keep is a round trip, not a format:
 `parse( stringify( container ) )` must answer a container the framework can go

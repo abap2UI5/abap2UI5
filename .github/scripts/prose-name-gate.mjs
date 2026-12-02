@@ -205,6 +205,10 @@ const HISTORICAL = new Map([
   // the removal plan records that this popup class was dropped in 1.142.0
   // without a replacement, as the reason not to repeat that for the other 17
   ["Z2UI5_CL_POP_BAL", "docs/removal-plan.md"],
+  // the removal plan's entry of 2026-11-19 says what this class was reduced
+  // to (the request parser of the windowed table); the table went on
+  // 2026-12-02 and the class with it
+  ["Z2UI5_CL_UI5_SRV_WINDOW", "docs/removal-plan.md"],
 ]);
 
 // Same idea again, but for a name that several files have to keep saying. The

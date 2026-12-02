@@ -63,9 +63,7 @@ design, and no framework setting replaces them:
    ([decision](agents/decisions.md)).
 2. **Input validation.** Every attribute bound with `_bind( )` is writable
    from the client model; that is what a binding is. The event data is the
-   browser's too - the arguments of an event (`get( )-t_event_arg`) and
-   `get( )-r_event_data`, among them the sort and filter of a
-   `window_bind_tab( )` request, whose column path the app is told to apply.
+   browser's too - the arguments of an event (`get( )-t_event_arg`).
    A value that drives a database write, a dynamic `WHERE` or `ORDER BY`
    clause or a file name is validated in the app before it is used, exactly
    as a screen field would be. Host variables for SQL, no dynamic tokens

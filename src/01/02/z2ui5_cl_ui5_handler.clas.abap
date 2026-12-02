@@ -919,8 +919,8 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " ...and only once THIS request was parsed: before that, a sticky
     " handler's action is the previous roundtrip's, whose event and draft
     " have nothing to do with the body that just failed
-    " The event name and the draft id come off the request as well (a
-    " window event's name is even an argument of it): the same strip as the
+    " The event name and the draft id come off the request as well: the
+    " same strip as the
     " url below, then the cap - an event or a draft id of a real app is
     " letters, digits and _ - and keeps its spelling.
     IF mo_action IS BOUND AND mv_request_parsed = abap_true.
@@ -1505,18 +1505,6 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
         " in z2ui5_cl_ui5_action=>prepare_app_stack, which queues it for the
         " hop - the one place that does
         li_client->nav_app_leave( ).
-      WHEN z2ui5_if_ui5_types=>cs_event_window.
-        " the list binding of a windowed table wants more rows, or was sorted
-        " or filtered: the APP's event - the one window_bind_tab( ) named -
-        " with the request as get( )-r_event_data. The app loads the rows;
-        " the framework only hands the request over (z2ui5_cl_ui5_srv_window)
-        DATA(ls_window) = z2ui5_cl_ui5_srv_window=>request( mo_action->ms_actual-t_event_arg ).
-        mo_action->ms_actual-event = z2ui5_cl_ui5_srv_window=>event( mo_action->ms_actual-t_event_arg ).
-        mo_action->ms_actual-t_event_arg = VALUE #( ( ls_window-reason )
-                                                    ( |{ ls_window-skip }| )
-                                                    ( |{ ls_window-top }| ) ).
-        mo_action->ms_actual-r_data = z2ui5_cl_ui5_util_context=>conv_copy_ref_data( ls_window ).
-        li_app->main( li_client ).
       WHEN OTHERS.
         li_app->main( li_client ).
     ENDCASE.
