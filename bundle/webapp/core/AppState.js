@@ -239,6 +239,12 @@
 //                     { failedAttempts, nextAllowedAt } (Websocket control)
 //   lastError         the last fatal error shown by ErrorView (title/text/
 //                     onRetry), so a details view can re-show it
+//   errorDetailsHidden  what the last response said about the exit's
+//                     check_hide_error_details (S_FRONT.HIDE_ERROR_DETAILS,
+//                     Server.readHttp): ErrorView then shows one plain
+//                     sentence with Retry / Restart and nothing technical.
+//                     Kept across a restart - the failure it is for, a
+//                     request that got no response, cannot carry it
 //   onBeforeRoundtrip, onAfterRoundtrip, onAfterRendering, onRoundtripEnd,
 //   onBeforeEventFrontend, onErrorDetails  callback arrays, see
 //                     Lib.registerCallback. onErrorDetails is the extension
@@ -390,6 +396,7 @@ sap.ui.define([], () => {
       tableStates: Object.create(null),
       websocketStates: Object.create(null),
       lastError: null,
+      errorDetailsHidden: false,
 
       // Callback arrays (see Lib.registerCallback / Lib.runCallbacks)
       onBeforeRoundtrip: [],
@@ -429,6 +436,7 @@ sap.ui.define([], () => {
     "onAfterRendering",
     "onBeforeEventFrontend",
     "onErrorDetails",
+    "errorDetailsHidden",
   ]);
 
   // Every field of the app back to its default, IN PLACE - the state object

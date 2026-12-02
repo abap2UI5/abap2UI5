@@ -127,6 +127,8 @@ function load({ ui5 = true } = {}) {
         "sap/m/Dialog": makeCtor("Dialog"),
         "sap/m/Button": makeCtor("Button"),
         "sap/m/Text": makeCtor("Text"),
+        // only the dialog without the details asks for it
+        "sap/ui/core/Icon": makeCtor("Icon"),
       }
     : {};
   // Augment the loader-provided sap.ui (which already carries define) with a
@@ -462,6 +464,59 @@ test.describe("ErrorView friendly dialog", () => {
       (b) => b.settings.text,
     );
     expect(labels).toEqual(["Details", "Copy", "Restart"]);
+  });
+
+  // check_hide_error_details of the exit (state.errorDetailsHidden, set from
+  // every response by Server.readHttp): the user gets one plain sentence and
+  // the ways out, nothing technical - the dump stays with the developer tools
+  test("with the details hidden: a plain sentence, Retry and Restart only", () => {
+    const { ErrorView, created, state } = load();
+    state.errorDetailsHidden = true;
+    ErrorView.show("Network error: Failed to fetch - the backend ...", undefined, {
+      onRetry: () => {},
+      summary: "No connection to the server. Check the network and retry.",
+      icon: "sap-icon://disconnected",
+    });
+    const dlg = created.dialogs[0].settings;
+    // a large icon of what happened, then the sentence
+    const [icon, text] = dlg.content;
+    expect(dlg.content).toHaveLength(2);
+    expect(icon.kind).toBe("Icon");
+    expect(icon.settings.src).toBe("sap-icon://disconnected");
+    expect(icon.classes).toEqual(["z2ui5ErrorIcon"]);
+    expect(text.settings.text).toBe(
+      "No connection to the server. Check the network and retry.",
+    );
+    expect(dlg.icon).toBe("sap-icon://disconnected");
+    expect(dlg.buttons.map((b) => b.settings.text)).toEqual([
+      "Retry",
+      "Restart",
+    ]);
+    // each way out carries its icon
+    expect(dlg.buttons.map((b) => b.settings.icon)).toEqual([
+      "sap-icon://refresh",
+      "sap-icon://restart",
+    ]);
+    // the full text is still recorded for the developer tools
+    expect(state.lastError.text).toMatch(/^Network error: Failed to fetch/);
+  });
+
+  test("with the details hidden and no summary: says which way out there is", () => {
+    const { ErrorView, created, state } = load();
+    state.errorDetailsHidden = true;
+    ErrorView.show("ZCX_SECRET in ZCL_INTERNAL line 42");
+    let dlg = created.dialogs[0].settings;
+    expect(dlg.content[0].settings.src).toBe("sap-icon://message-error");
+    expect(dlg.content[1].settings.text).toBe(
+      "Something went wrong. Please restart the app.",
+    );
+    expect(dlg.buttons.map((b) => b.settings.text)).toEqual(["Restart"]);
+
+    ErrorView.show("timeout", undefined, { onRetry: () => {} });
+    dlg = created.dialogs[1].settings;
+    expect(dlg.content[1].settings.text).toBe(
+      "The last step could not be completed. Retry, or restart the app.",
+    );
   });
 
   test("Restart reloads the page", () => {

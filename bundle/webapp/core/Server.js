@@ -130,6 +130,10 @@ sap.ui.define(
     //       "APP": "<app class name>",     // rendered app, for the router
     //       "PROTOCOL": 3,                 // the wire the backend speaks;
     //                                      // a mismatch is reported, not ignored
+    //       "HIDE_ERROR_DETAILS": true,    // only when the exit set
+    //                                      // check_hide_error_details: the
+    //                                      // error dialog shows no technical
+    //                                      // text (state.errorDetailsHidden)
     //       // one entry per slot the roundtrip changes: a display with its
     //       // XML and options, or a teardown. Applied by View1 in ITS order
     //       // (MAIN, NEST, NEST2, POPUP, POPOVER) - the backend sorts nothing
@@ -618,6 +622,12 @@ sap.ui.define(
                     "logon session redirecting to another origin (SSO), a CORS rule, " +
                     "or the backend being offline."
                   : "";
+              // what a user without the details is told instead
+              // (ErrorView.plainText), and the icon that says it without a
+              // word
+              oRetry.summary =
+                "No connection to the server. Check the network and retry.";
+              oRetry.icon = "sap-icon://disconnected";
               this.responseError(
                 ctx,
                 `Network error: ${e.message}${hint}`,
@@ -768,6 +778,13 @@ sap.ui.define(
             );
             return;
           }
+
+          // What the exit says about error details, for the next error
+          // dialog (core/ErrorView.js). Every response answers it anew - a
+          // missing key is "show" - so a switch in the exit takes effect
+          // with the next roundtrip.
+          ctx.state.errorDetailsHidden =
+            responseData.S_FRONT.HIDE_ERROR_DETAILS === true;
 
           // Step 4: hand the parsed response to the success handler.
           ctx.state.responseData = responseData;

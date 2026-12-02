@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
+! check_hide_error_details of the exit reaches the frontend: every response carries it (S_FRONT.HIDE_ERROR_DETAILS), and the error dialog then shows one plain sentence with Retry and Restart - no technical text, no Details, no Copy - also for a failure the backend never saw, such as a lost connection ("No connection to the server. Check the network and retry.", under a large icon). The exit runs per user, so the details can stay on for some users. Without the switch the dialog is as it was, apart from an icon on Retry and Restart and the disconnected icon in the title of a network error
 
 2026-12-01 v1.152.0
 -------------------
