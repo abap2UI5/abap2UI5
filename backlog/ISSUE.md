@@ -9,12 +9,12 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | | backlog | open | done |
 |---|---|---|---|
 | abaplint: downport to 7.02 | 15 | 1 | 4 |
-| abaplint: rename | 8 | 3 | 3 |
+| abaplint: rename | 8 | 2 | 4 |
 | abaplint: syntax check / parser | 20 | 2 | 7 |
 | transpiler | 8 | 3 | 3 |
 | transpiler runtime | 13 | 3 | 2 |
 | open-abap (core library, shim) | 9 | 1 | 0 |
-| **total** | **73** | **13** | **19** |
+| **total** | **73** | **12** | **20** |
 
 ### abaplint: downport to 7.02 (16, 4 done)
 
@@ -39,10 +39,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] The 702 downport does not outline a built-in function used as CASE operand – abaplint/abaplint#4818 · found 2026-11-27, fixed 2026-11-27
 - [x] The 702 downport drops the not-found case: REF #( itab[ ... ] OPTIONAL ) and a bare line_index( ) – abaplint/abaplint#4820 · found 2026-11-25, fixed 2026-11-27
 
-### abaplint: rename (11, 3 done)
+### abaplint: rename (10, 4 done)
 
 - [ ] 🔴 rename: an option to shorten a new name over 30 characters – abaplint/abaplint#3784 · found 2026-11-26
-- [ ] 🔴 rename: optionally rename the old names in string literals – abaplint/abaplint#4719 · found 2026-11-26
 - [ ] 🔴 rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM) · found 2026-11-26
 - [ ] 🔴 rename: authorization objects, fields and default values (SUSO, AUTH, SUSH) · found 2026-11-26
 - [ ] 🔴 rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB) · found 2026-11-26
@@ -52,6 +51,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🔴 rename: the urls option leaves a BSP page line longer than 255 characters · found 2026-11-29
 - [ ] 🟠 rename: optionally rename references to objects of dependencies as well · found 2026-11-27
 - [ ] ⚪ rename: interface methods, method parameters and macros (known upstream) – abaplint/abaplint#3246 · found 2026-11-26
+- [x] rename: optionally rename the old names in string literals – abaplint/abaplint#4719 · found 2026-11-26, fixed 2026-12-01
 - [x] rename: a file outside the folder of the configuration is written outside rename.output since 2.120.122 – abaplint/abaplint#4813 · found 2026-11-27, fixed 2026-11-29
 - [x] rename SICF: into a custom namespace, and the namespace node – abaplint/abaplint#4718 · found 2026-11-26, fixed 2026-11-26
 - [x] rename: BSP applications (WAPA) – abaplint/abaplint#4722 · found 2026-11-26, fixed 2026-11-25
