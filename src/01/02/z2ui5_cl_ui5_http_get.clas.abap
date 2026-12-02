@@ -1070,6 +1070,23 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " page's origin the first time the tools are opened, which script-src
     " 'self' allows - the page's CSP hash covers the inline script alone,
     " and this is a file. No user or app data, the same for everybody.
+    "
+    " Not for a user the exit hides the error details from
+    " (check_hide_error_details): the tools show every request, response
+    " and error in full, so the node refuses their bundle - before the 304,
+    " which would tell a browser to run its cached copy. The frontend does
+    " not ask either (devtools/DevTools.js); this is the half that holds
+    " when it has not heard of the switch yet. An exit that raises ends in
+    " the 500 of _dispatch - closed, like every other reader of it.
+    DATA(ls_config_post) = VALUE z2ui5_if_ui5_exit=>ty_s_http_config_post( ).
+    z2ui5_cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config_post ).
+    IF ls_config_post-check_hide_error_details = abap_true.
+      result-body          = `Forbidden`.
+      result-status_code   = 403.
+      result-status_reason = `Forbidden`.
+      RETURN.
+    ENDIF.
+
     DATA(lv_etag) = _bundle_etag( abap_true ).
 
     result = _http_not_modified( lv_etag ).

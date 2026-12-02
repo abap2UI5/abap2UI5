@@ -998,20 +998,20 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `ise.resolve(null);const loaded=sap.ui.require(DIALOG_MODULE);if(loaded)return Promise.resolve(loaded);if(!record.loading){const fromBundle=()=>{const url=bundleUrl(ctx);return url?loadScript(url):Prom` &&
              `ise.reject(new Error("no endpoint to load the devtools bundle from"))};const plain=()=>requireModules([DIALOG_MODULE]).then(([Dialog])=>Dialog);record.loading=fromBundle().then(plain).catch(e=>{Lib.lo` &&
              `gError("DevTools: loading the developer tools failed",e);return null}).then(Dialog=>{record.loading=null;return Dialog})}return record.loading}function get(ctx){const record=recordOf(ctx);if(!record)r` &&
-             `eturn Promise.resolve(null);if(record.tools)return Promise.resolve(record.tools);return requireDialog(ctx).then(DeveloperTools=>{if(!DeveloperTools||!record.keydown)return null;if(!record.tools){const` &&
-             ` tools=new DeveloperTools;tools.ctx=ctx;record.tools=tools}return record.tools})}function toggle(ctx){return get(ctx).then(tools=>tools?.toggle())}function show(ctx,tabKey){return get(ctx).then(tools=` &&
-             `>tools?.show(tabKey))}function searchParams(){try{return new URLSearchParams(window.location.search)}catch{return null}}function isAutoOpenRequested(){return Boolean(searchParams()?.has(AUTO_OPEN_PARA` &&
-             `M))}function autoOpenTab(){const value=searchParams()?.get(AUTO_OPEN_PARAM);if(value===null||value===undefined)return"";const key=value.toUpperCase();return key==="1"||key==="X"?"":key}function onErro` &&
-             `rDetails(ctx){const reopen=dialog=>{if(dialog)dialog.reopenErrorOnClose=false;ErrorView.reopenErrorDialog(ctx)};return get(ctx).catch(e=>{Lib.logError("DevTools: the error details could not be opened"` &&
-             `,e);return null}).then(dialog=>{if(!dialog){reopen(null);return undefined}dialog.reopenErrorOnClose=true;return Promise.resolve().then(()=>dialog.show("ERROR")).then(()=>{if(dialog._showPending)return` &&
-             `;if(!dialog.oDialog?.isOpen?.())reopen(dialog)},e=>{Lib.logError("DevTools: the error details could not be opened",e);reopen(dialog)})})}function install(ctx){const record=recordOf(ctx);if(!record||re` &&
-             `cord.keydown)return;Recorder.install(ctx);if(ctx.state?.ownsPage){Console.install();record.console=true;record.onConsoleError=()=>{if(record.tools?.oDialog?.isOpen?.())return;show(ctx,"LOG")};Console.` &&
-             `addOnError(record.onConsoleError)}record.errorDetailsHook=()=>onErrorDetails(ctx);Lib.registerCallback(ctx,"onErrorDetails",record.errorDetailsHook);record.keydown=event=>{if(event.ctrlKey&&event.key=` &&
-             `=="F12")toggle(ctx)};document.addEventListener("keydown",record.keydown);if(isAutoOpenRequested())show(ctx,autoOpenTab()||undefined)}function exit(ctx){const record=recordOf(ctx);if(!record)return;if(` &&
-             `record.keydown){document.removeEventListener("keydown",record.keydown);record.keydown=null}if(record.errorDetailsHook){Lib.unregisterCallback(ctx,"onErrorDetails",record.errorDetailsHook);record.error` &&
-             `DetailsHook=null}if(record.onConsoleError){Console.removeOnError(record.onConsoleError);record.onConsoleError=null}if(record.tools){record.tools.destroy();record.tools=null}if(record.console){record.c` &&
-             `onsole=false;Console.uninstall()}Recorder.uninstall(ctx);sap.ui.require(PICKER_MODULE)?.stop(ctx);sap.ui.require(JOURNEY_MODULE)?.stop(ctx);record.loading=null}return{install,exit,toggle,show,isAutoOp` &&
-             `enRequested,autoOpenTab}});` && |\n|.
+             `eturn Promise.resolve(null);if(ctx?.state?.errorDetailsHidden===true)return Promise.resolve(null);if(record.tools)return Promise.resolve(record.tools);return requireDialog(ctx).then(DeveloperTools=>{i` &&
+             `f(!DeveloperTools||!record.keydown)return null;if(!record.tools){const tools=new DeveloperTools;tools.ctx=ctx;record.tools=tools}return record.tools})}function toggle(ctx){return get(ctx).then(tools=>` &&
+             `tools?.toggle())}function show(ctx,tabKey){return get(ctx).then(tools=>tools?.show(tabKey))}function searchParams(){try{return new URLSearchParams(window.location.search)}catch{return null}}function i` &&
+             `sAutoOpenRequested(){return Boolean(searchParams()?.has(AUTO_OPEN_PARAM))}function autoOpenTab(){const value=searchParams()?.get(AUTO_OPEN_PARAM);if(value===null||value===undefined)return"";const key=` &&
+             `value.toUpperCase();return key==="1"||key==="X"?"":key}function onErrorDetails(ctx){const reopen=dialog=>{if(dialog)dialog.reopenErrorOnClose=false;ErrorView.reopenErrorDialog(ctx)};return get(ctx).ca` &&
+             `tch(e=>{Lib.logError("DevTools: the error details could not be opened",e);return null}).then(dialog=>{if(!dialog){reopen(null);return undefined}dialog.reopenErrorOnClose=true;return Promise.resolve().` &&
+             `then(()=>dialog.show("ERROR")).then(()=>{if(dialog._showPending)return;if(!dialog.oDialog?.isOpen?.())reopen(dialog)},e=>{Lib.logError("DevTools: the error details could not be opened",e);reopen(dialo` &&
+             `g)})})}function install(ctx){const record=recordOf(ctx);if(!record||record.keydown)return;Recorder.install(ctx);if(ctx.state?.ownsPage){Console.install();record.console=true;record.onConsoleError=()=>` &&
+             `{if(record.tools?.oDialog?.isOpen?.())return;show(ctx,"LOG")};Console.addOnError(record.onConsoleError)}record.errorDetailsHook=()=>onErrorDetails(ctx);Lib.registerCallback(ctx,"onErrorDetails",record` &&
+             `.errorDetailsHook);record.keydown=event=>{if(event.ctrlKey&&event.key==="F12")toggle(ctx)};document.addEventListener("keydown",record.keydown);if(isAutoOpenRequested())show(ctx,autoOpenTab()||undefine` &&
+             `d)}function exit(ctx){const record=recordOf(ctx);if(!record)return;if(record.keydown){document.removeEventListener("keydown",record.keydown);record.keydown=null}if(record.errorDetailsHook){Lib.unregis` &&
+             `terCallback(ctx,"onErrorDetails",record.errorDetailsHook);record.errorDetailsHook=null}if(record.onConsoleError){Console.removeOnError(record.onConsoleError);record.onConsoleError=null}if(record.tools` &&
+             `){record.tools.destroy();record.tools=null}if(record.console){record.console=false;Console.uninstall()}Recorder.uninstall(ctx);sap.ui.require(PICKER_MODULE)?.stop(ctx);sap.ui.require(JOURNEY_MODULE)?.` &&
+             `stop(ctx);record.loading=null}return{install,exit,toggle,show,isAutoOpenRequested,autoOpenTab}});` && |\n|.
     result = result &&
              `` && |\n| &&
              `},` && |\n| &&
