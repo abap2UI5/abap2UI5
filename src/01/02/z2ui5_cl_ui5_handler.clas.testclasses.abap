@@ -3057,6 +3057,12 @@ CLASS ltcl_05_monitor IMPLEMENTATION.
                                         act = ls_call-bytes_request ).
     cl_abap_unit_assert=>assert_equals( exp = strlen( ls_res-body )
                                         act = ls_call-bytes_response ).
+    " the bodies as they went over the wire - still readable after the
+    " handler released its own references above
+    cl_abap_unit_assert=>assert_equals( exp = lv_payload
+                                        act = ls_call-body_request ).
+    cl_abap_unit_assert=>assert_equals( exp = ls_res-body
+                                        act = ls_call-body_response ).
     " the first render displays a view, so the model travels with it
     cl_abap_unit_assert=>assert_true( xsdbool( ls_call-bytes_model > 0 ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( ls_call-ms_total >= 0 ) ).
@@ -3145,6 +3151,8 @@ CLASS ltcl_05_monitor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_initial( ls_call-draft_id ).
     cl_abap_unit_assert=>assert_initial( ls_call-bytes_response ).
     cl_abap_unit_assert=>assert_initial( ls_call-bytes_model ).
+    cl_abap_unit_assert=>assert_initial( ls_call-body_response ).
+    cl_abap_unit_assert=>assert_not_initial( ls_call-body_request ).
     cl_abap_unit_assert=>assert_initial( ls_call-ms_render ).
 
   ENDMETHOD.

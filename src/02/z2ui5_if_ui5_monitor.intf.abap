@@ -79,6 +79,18 @@ INTERFACE z2ui5_if_ui5_monitor
       bytes_request  TYPE i,
       bytes_response TYPE i,
       bytes_model    TYPE i,
+      " the bodies themselves, as they went over the wire: the request as
+      " the browser sent it and the response JSON the framework answers
+      " with - so a recorder needs no line in the HTTP handler of the
+      " installation. body_response is empty on failure, like
+      " bytes_response; error_text says what the user was shown instead.
+      " They hold every value the user saw and typed: an implementation
+      " that keeps them decides for how long and who may read them. The
+      " wire format is the framework's, not API - read it by name and
+      " tolerate what is missing. No copy is made for them (a string
+      " assignment shares the value), so they cost nothing while unread
+      body_request   TYPE string,
+      body_response  TYPE string,
       " end-to-end time of the PREVIOUS roundtrip as measured by the
       " browser, sent by the frontend with this request; 0 when unknown
       ms_client_prev TYPE i,
