@@ -192,8 +192,9 @@ test.describe("ErrorView friendly dialog", () => {
     expect(detailsButton.settings.text).toBe("Details");
     expect(copyButton.settings.text).toBe("Copy");
     expect(restartButton.settings.text).toBe("Restart");
-    // Restart is emphasized and gets the initial focus.
-    expect(restartButton.settings.type).toBe("Emphasized");
+    // Restart gets the initial focus; it is never emphasized, so it looks
+    // the same next to a Retry
+    expect(restartButton.settings.type).toBeUndefined();
     expect(dlg.initialFocus).toBe(restartButton);
     expect(created.dialogs[0].open_called).toBe(true);
   });
@@ -418,13 +419,17 @@ test.describe("ErrorView friendly dialog", () => {
       onRetry: () => retries.push(true),
     });
     const dialog = created.dialogs[0];
-    const [details, copy, retry, restart] = dialog.settings.buttons;
+    // Retry is the primary action then: last, emphasized, focused
+    const [details, copy, restart, retry] = dialog.settings.buttons;
     expect([details.settings.text, copy.settings.text]).toEqual([
       "Details",
       "Copy",
     ]);
     expect(retry.settings.text).toBe("Retry");
     expect(restart.settings.text).toBe("Restart");
+    expect(retry.settings.type).toBe("Emphasized");
+    expect(restart.settings.type).toBeUndefined();
+    expect(dialog.settings.initialFocus).toBe(retry);
 
     retry.settings.press();
     expect(dialog.open_called).toBe(false); // dialog closed first
@@ -489,13 +494,13 @@ test.describe("ErrorView friendly dialog", () => {
     );
     expect(dlg.icon).toBe("sap-icon://disconnected");
     expect(dlg.buttons.map((b) => b.settings.text)).toEqual([
-      "Retry",
       "Restart",
+      "Retry",
     ]);
     // each way out carries its icon
     expect(dlg.buttons.map((b) => b.settings.icon)).toEqual([
-      "sap-icon://refresh",
       "sap-icon://restart",
+      "sap-icon://refresh",
     ]);
     // the full text is still recorded for the developer tools
     expect(state.lastError.text).toMatch(/^Network error: Failed to fetch/);

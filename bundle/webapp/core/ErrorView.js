@@ -433,13 +433,18 @@ sap.ui.define([], () => {
           ),
         );
       }
-      // Restart is the primary action, so it also gets the initial focus.
+      // Retry, where the caller offered one, is the primary action:
+      // emphasized, last in the footer, with the initial focus. It keeps the
+      // app and what the user entered; Restart throws both away, and the
+      // Enter a barcode scanner sends after every scan lands on whatever has
+      // the focus. Restart looks the same in every dialog - never
+      // emphasized - and has the focus only when it is the one way out.
+      const hasRetry = typeof options.onRetry === "function";
       // The dialog closes first: the app restarts in place, and
       // the page - with this dialog - stays.
       const restartButton = new Button({
         text: "Restart",
         icon: ICON_RESTART,
-        type: "Emphasized",
         press: () => {
           dialog.close();
           restart(ctx);
@@ -486,21 +491,22 @@ sap.ui.define([], () => {
         );
       }
       if (!hidden) buttons.push(copyButton);
-      if (typeof options.onRetry === "function") {
-        buttons.push(
-          new Button({
-            text: "Retry",
-            icon: ICON_RETRY,
-            press: () => {
-              dialog.close();
-              options.onRetry();
-            },
-          }),
-        );
-      }
       buttons.push(restartButton);
+      let primaryButton = restartButton;
+      if (hasRetry) {
+        primaryButton = new Button({
+          text: "Retry",
+          icon: ICON_RETRY,
+          type: "Emphasized",
+          press: () => {
+            dialog.close();
+            options.onRetry();
+          },
+        });
+        buttons.push(primaryButton);
+      }
       // sap.m.Dialog does not allow more than one begin/end button, so use the
-      // `buttons` aggregation to line up Details / Copy / Retry / Restart in
+      // `buttons` aggregation to line up Details / Copy / Restart / Retry in
       // the footer.
       const dialog = new Dialog({
         title: title || "Application Error",
@@ -518,7 +524,7 @@ sap.ui.define([], () => {
         escapeHandler: (oPromise) => oPromise.reject(),
         content,
         buttons,
-        initialFocus: restartButton,
+        initialFocus: primaryButton,
         afterClose: () => {
           if (store.dialog === dialog) store.dialog = null;
           dialog.destroy();
