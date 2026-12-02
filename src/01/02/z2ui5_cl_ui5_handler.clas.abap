@@ -1596,6 +1596,9 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     result = monitor_request_info( ).
     result-timestampl    = ms_monitor_time-start.
     result-bytes_request = strlen( mv_request_json ).
+    " shared, not copied - release_roundtrip clears this handler's
+    " reference after the monitor ran, the monitor's stays valid
+    result-body_request  = mv_request_json.
     monitor_durations( EXPORTING iv_now       = lv_now
                        CHANGING  cs_roundtrip = result ).
 
@@ -1605,6 +1608,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
       result-app            = ms_response-s_front-app.
       result-draft_id       = ms_response-s_front-id.
       result-bytes_response = strlen( mv_response ).
+      result-body_response  = mv_response.
       IF ms_response-model IS NOT INITIAL AND ms_response-model <> `{}`.
         result-bytes_model = strlen( ms_response-model ).
       ENDIF.
