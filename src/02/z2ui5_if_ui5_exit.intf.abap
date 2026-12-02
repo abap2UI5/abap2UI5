@@ -69,7 +69,17 @@ INTERFACE z2ui5_if_ui5_exit
       draft_exp_time_in_hours    TYPE i,
       " when set via the exit, framework errors answer with a generic 500
       " message instead of the raw exception text (avoids leaking internal
-      " details to the client in hardened installations)
+      " details to the client in hardened installations). The frontend
+      " follows: every response says so (S_FRONT.HIDE_ERROR_DETAILS), and
+      " its error dialog then shows one plain sentence with Retry and
+      " Restart - no technical text, no Details, no Copy - also for a failure
+      " the backend never saw, such as a lost connection. The exit runs per
+      " request and per user, so it can show the details to some users only:
+      "   cs_config-check_hide_error_details = xsdbool( sy-uname <> `ADMIN` ).
+      " The developer tools (Ctrl+F12) go with the details: the frontend
+      " opens them for no door, and the node refuses their bundle
+      " (?z2ui5-bundle=devtools) with 403. The browser's own tools are not
+      " the framework's to close
       check_hide_error_details   TYPE abap_bool,
       " a state-changing POST whose Origin/Referer header names a different
       " site than the app's own host is rejected with 403 (CSRF defense).

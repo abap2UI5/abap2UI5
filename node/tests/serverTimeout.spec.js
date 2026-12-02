@@ -359,6 +359,11 @@ test.describe("the timeout and the Retry path", () => {
     expect(errors[0].msg).toContain("CORS");
     expect(errors[0].msg).toContain("offline");
     expect(typeof errors[0].options?.onRetry).toBe("function");
+    // ... and what a user without the details reads instead (ErrorView)
+    expect(errors[0].options.summary).toBe(
+      "No connection to the server. Check the network and retry.",
+    );
+    expect(errors[0].options.icon).toBe("sap-icon://disconnected");
   });
 
   test("a failure that is no TypeError keeps its own message, without the hint", async () => {

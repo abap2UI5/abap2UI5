@@ -150,6 +150,9 @@ const ALLOWED_REQUIRE = new Set([
   'sap/m/Button',
   'sap/m/Dialog',
   'sap/m/Text',
+  'sap/ui/core/Icon',              // every supported release; the error
+                                   // dialog leaves its large icon out when
+                                   // the module is not loaded (ErrorView)
   'sap/ui/core/IconPool',          // every supported release; lazy so the
                                    // ICON_POOL target reports "not available"
                                    // instead of failing the component load

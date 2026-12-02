@@ -320,9 +320,9 @@ INTERFACE z2ui5_if_ui5_types
   TYPES:
     BEGIN OF ty_s_response,
       BEGIN OF s_front,
-        s_action TYPE ty_s_action,
-        id       TYPE string,
-        app      TYPE string,
+        s_action                 TYPE ty_s_action,
+        id                       TYPE string,
+        app                      TYPE string,
         " PROTOCOL has no field here: z2ui5_cl_ui5_handler
         " =>response_abap_to_json stamps c_protocol on every response
         " itself, so no caller can set - or forget - it
@@ -333,11 +333,15 @@ INTERFACE z2ui5_if_ui5_types
         " POPOVER - a nested view is inserted into the main control tree),
         " so nothing here is sorted. Unbound or empty: no slot changes
         " (z2ui5_cl_ui5_frontend=>slots_serialize)
-        o_views  TYPE REF TO z2ui5_if_ui5_ajs,
+        o_views                  TYPE REF TO z2ui5_if_ui5_ajs,
         " NAV: the URL intent of this roundtrip, the options the frontend's
         " Router.sync takes. Unbound: none - the frontend still syncs the
         " URL once per response (z2ui5_cl_ui5_frontend=>nav_serialize)
-        o_nav    TYPE REF TO z2ui5_if_ui5_ajs,
+        o_nav                    TYPE REF TO z2ui5_if_ui5_ajs,
+        " HIDE_ERROR_DETAILS: check_hide_error_details of the exit's POST
+        " config, sent only when set - the frontend's error dialog then
+        " shows a short text and Retry / Restart, nothing technical
+        check_hide_error_details TYPE abap_bool,
       END OF s_front,
       model TYPE string,
     END OF ty_s_response.

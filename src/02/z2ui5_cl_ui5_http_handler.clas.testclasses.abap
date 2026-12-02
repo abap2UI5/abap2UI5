@@ -831,6 +831,8 @@ CLASS ltcl_exit_stub DEFINITION FINAL FOR TESTING.
     " (test_post_asks_exit_once)
     DATA mv_calls_get       TYPE i.
     DATA mv_calls_post      TYPE i.
+    " check_hide_error_details (test_devtools_hidden_refused)
+    DATA mv_hide_error_details TYPE abap_bool.
 
   PROTECTED SECTION.
   PRIVATE SECTION.
@@ -854,6 +856,7 @@ CLASS ltcl_exit_stub IMPLEMENTATION.
     cs_config-draft_exp_time_in_hours    = 4.
     cs_config-check_csrf_active          = abap_true.
     cs_config-check_trust_forwarded_host = mv_trust_forwarded.
+    cs_config-check_hide_error_details   = mv_hide_error_details.
   ENDMETHOD.
 
 ENDCLASS.
@@ -976,6 +979,7 @@ CLASS ltcl_test_http_response DEFINITION FINAL
     " a roundtrip asks the exit once per config, and nothing of the answer
     " outlives the request
     METHODS test_post_asks_exit_once     FOR TESTING RAISING cx_static_check.
+    METHODS test_devtools_hidden_refused FOR TESTING RAISING cx_static_check.
     METHODS test_etag_equal_length       FOR TESTING RAISING cx_static_check.
     METHODS test_etag_position_mix       FOR TESTING RAISING cx_static_check.
     METHODS test_etag_follows_cache_key  FOR TESTING RAISING cx_static_check.
@@ -1472,6 +1476,31 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals( exp = 200
                                         act = mo_mock->mv_status ).
+
+  ENDMETHOD.
+
+  METHOD test_devtools_hidden_refused.
+
+    " an exit that hides the error details also keeps the developer tools
+    " away: their bundle is refused, the page and the frontend are not
+    DATA(lo_exit) = NEW ltcl_exit_stub( ).
+    lo_exit->mv_hide_error_details = abap_true.
+    ltcl_exit_injector=>inject( lo_exit ).
+
+    DATA(ls_result) = z2ui5_cl_ui5_http_handler=>_main( VALUE #(
+        method   = `GET`
+        path     = `/sap/bc/z2ui5`
+        t_params = VALUE #( ( n = `z2ui5-bundle` v = `devtools` ) ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 403
+                                        act = ls_result-status_code ).
+    cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS `z2ui5/devtools/` ) ).
+
+    ls_result = z2ui5_cl_ui5_http_handler=>_main( VALUE #(
+        method   = `GET`
+        path     = `/sap/bc/z2ui5`
+        t_params = VALUE #( ( n = `z2ui5-bundle` ) ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 200
+                                        act = ls_result-status_code ).
 
   ENDMETHOD.
 

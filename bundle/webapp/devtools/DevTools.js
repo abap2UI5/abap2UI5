@@ -275,6 +275,13 @@ sap.ui.define(
     function get(ctx) {
       const record = recordOf(ctx);
       if (!record) return Promise.resolve(null);
+      // The exit hides the error details from this user
+      // (state.errorDetailsHidden, from every response): the tools show
+      // every request, response and error in full, so no door opens them -
+      // Ctrl+F12, the auto open, open-on-error. The node refuses their
+      // bundle as well (z2ui5_cl_ui5_http_get=>_http_get_devtools), which
+      // is what holds before the first response said so.
+      if (ctx?.state?.errorDetailsHidden === true) return Promise.resolve(null);
       if (record.tools) return Promise.resolve(record.tools);
       return requireDialog(ctx).then((DeveloperTools) => {
         if (!DeveloperTools || !record.keydown) return null;

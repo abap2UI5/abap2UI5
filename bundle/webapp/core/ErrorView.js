@@ -41,6 +41,15 @@ sap.ui.define([], () => {
   const DIALOG_CLASS = "z2ui5ErrorDialog";
   const MESSAGE_CLASS = "z2ui5ErrorMessage";
   const HINT_CLASS = "z2ui5ErrorHint";
+  const ICON_CLASS = "z2ui5ErrorIcon";
+
+  // The icons of the dialog: what happened (the caller may name a plainer
+  // one as options.icon - a lost connection) and what each way out does, so
+  // the dialog reads without its English. All in the 1.71 icon font
+  // (AGENTS.md rule 21).
+  const ICON_ERROR = "sap-icon://message-error";
+  const ICON_RETRY = "sap-icon://refresh";
+  const ICON_RESTART = "sap-icon://restart";
 
   // `ctx.errorView` (core/Context.js): the last dialog's inputs (title,
   // details, options), so reopenErrorDialog can re-show the popup after a
@@ -216,6 +225,12 @@ sap.ui.define([], () => {
 .${MESSAGE_CLASS}:last-of-type {
   margin-bottom: 0;
 }
+.${ICON_CLASS} {
+  display: block;
+  margin: 0.5rem 0 1rem 0;
+  text-align: center;
+  color: var(--sapNegativeColor, #bb0000);
+}
 .${HINT_CLASS} {
   display: block;
   margin-top: 0.75rem;
@@ -275,6 +290,25 @@ sap.ui.define([], () => {
     `;
     document.body.appendChild(container);
     return container;
+  }
+
+  // The exit's check_hide_error_details, as the last response reported it
+  // (state.errorDetailsHidden, set by Server.readHttp): the user of this
+  // installation is not shown anything technical - no error text, no
+  // Details, no Copy - only one plain sentence and the ways out. The full
+  // text is still recorded (state.lastError) for the developer tools.
+  function detailsHidden(ctx) {
+    return ctx?.state?.errorDetailsHidden === true;
+  }
+
+  // That one sentence. A caller that knows a plainer cause than "something
+  // failed" hands it over as options.summary (Server.readHttp for a lost
+  // connection); otherwise it only says which way out there is.
+  function plainText(options) {
+    if (options?.summary) return String(options.summary);
+    return typeof options?.onRetry === "function"
+      ? "The last step could not be completed. Retry, or restart the app."
+      : "Something went wrong. Please restart the app.";
   }
 
   // Whether anything can show a detailed view of this error. The overlay
@@ -346,7 +380,10 @@ sap.ui.define([], () => {
       ensureDialogStyles();
       // Show only the extracted error text; a short neutral fallback covers
       // the rare case where nothing could be extracted.
-      const message = buildErrorPreview(details) || "An error occurred.";
+      const hidden = detailsHidden(ctx);
+      const message = hidden
+        ? plainText(options)
+        : buildErrorPreview(details) || "An error occurred.";
       // A framework preview is one message per line: give each message its own
       // Text so the dialog reads as a list of messages instead of a paragraph.
       // Dialog.content stacks its controls vertically, so this needs no layout
@@ -370,10 +407,23 @@ sap.ui.define([], () => {
         }
         return withClass(text, MESSAGE_CLASS);
       });
+      // Without the details the sentence is all there is, so a large icon
+      // above it says what happened at a glance. sap.ui.core.Icon is asked
+      // for like the three controls above and simply left out when it is
+      // not loaded - the dialog must not depend on it.
+      const Icon = hidden ? sap.ui.require("sap/ui/core/Icon") : undefined;
+      if (Icon) {
+        content.unshift(
+          withClass(
+            new Icon({ src: options.icon || ICON_ERROR, size: "3rem" }),
+            ICON_CLASS,
+          ),
+        );
+      }
       // Everything the popup left out - the exception chain, the source
       // positions, the system context - is behind Details and in Copy. Say so,
       // otherwise the shortened popup looks like all there is.
-      if (String(details || "").trim() !== message) {
+      if (!hidden && String(details || "").trim() !== message) {
         content.push(
           withClass(
             new Text({
@@ -383,12 +433,18 @@ sap.ui.define([], () => {
           ),
         );
       }
-      // Restart is the primary action, so it also gets the initial focus.
+      // Retry, where the caller offered one, is the primary action:
+      // emphasized, last in the footer, with the initial focus. It keeps the
+      // app and what the user entered; Restart throws both away, and the
+      // Enter a barcode scanner sends after every scan lands on whatever has
+      // the focus. Restart looks the same in every dialog - never
+      // emphasized - and has the focus only when it is the one way out.
+      const hasRetry = typeof options.onRetry === "function";
       // The dialog closes first: the app restarts in place, and
       // the page - with this dialog - stays.
       const restartButton = new Button({
         text: "Restart",
-        type: "Emphasized",
+        icon: ICON_RESTART,
         press: () => {
           dialog.close();
           restart(ctx);
@@ -422,7 +478,8 @@ sap.ui.define([], () => {
       // dropped connection forced a full restart.
       const buttons = [];
       // Only offered when a details provider registered - see hasErrorDetails.
-      if (hasErrorDetails(ctx)) {
+      // Neither Details nor Copy when the exit hides the details.
+      if (!hidden && hasErrorDetails(ctx)) {
         buttons.push(
           new Button({
             text: "Details",
@@ -433,27 +490,29 @@ sap.ui.define([], () => {
           }),
         );
       }
-      buttons.push(copyButton);
-      if (typeof options.onRetry === "function") {
-        buttons.push(
-          new Button({
-            text: "Retry",
-            press: () => {
-              dialog.close();
-              options.onRetry();
-            },
-          }),
-        );
-      }
+      if (!hidden) buttons.push(copyButton);
       buttons.push(restartButton);
+      let primaryButton = restartButton;
+      if (hasRetry) {
+        primaryButton = new Button({
+          text: "Retry",
+          icon: ICON_RETRY,
+          type: "Emphasized",
+          press: () => {
+            dialog.close();
+            options.onRetry();
+          },
+        });
+        buttons.push(primaryButton);
+      }
       // sap.m.Dialog does not allow more than one begin/end button, so use the
-      // `buttons` aggregation to line up Details / Copy / Retry / Restart in
+      // `buttons` aggregation to line up Details / Copy / Restart / Retry in
       // the footer.
       const dialog = new Dialog({
         title: title || "Application Error",
         type: "Message",
         state: "Error",
-        icon: "sap-icon://message-error",
+        icon: options.icon || ICON_ERROR,
         // Without a width the message dialog sizes itself to the longest
         // unbreakable run of the error text - a URL or a class name stretches
         // it across the screen. A fixed content width keeps the box the same
@@ -465,7 +524,7 @@ sap.ui.define([], () => {
         escapeHandler: (oPromise) => oPromise.reject(),
         content,
         buttons,
-        initialFocus: restartButton,
+        initialFocus: primaryButton,
         afterClose: () => {
           if (store.dialog === dialog) store.dialog = null;
           dialog.destroy();
@@ -754,7 +813,7 @@ sap.ui.define([], () => {
       const pre = ownerDocument.createElement("pre");
       pre.style.cssText =
         "margin:0;padding:1rem;font-family:monospace;font-size:0.75rem;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;";
-      pre.textContent = errorMessage;
+      pre.textContent = detailsHidden(ctx) ? plainText(options) : errorMessage;
       return pre;
     };
 

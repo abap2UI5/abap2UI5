@@ -127,6 +127,8 @@ function load({ ui5 = true } = {}) {
         "sap/m/Dialog": makeCtor("Dialog"),
         "sap/m/Button": makeCtor("Button"),
         "sap/m/Text": makeCtor("Text"),
+        // only the dialog without the details asks for it
+        "sap/ui/core/Icon": makeCtor("Icon"),
       }
     : {};
   // Augment the loader-provided sap.ui (which already carries define) with a
@@ -190,8 +192,9 @@ test.describe("ErrorView friendly dialog", () => {
     expect(detailsButton.settings.text).toBe("Details");
     expect(copyButton.settings.text).toBe("Copy");
     expect(restartButton.settings.text).toBe("Restart");
-    // Restart is emphasized and gets the initial focus.
-    expect(restartButton.settings.type).toBe("Emphasized");
+    // Restart gets the initial focus; it is never emphasized, so it looks
+    // the same next to a Retry
+    expect(restartButton.settings.type).toBeUndefined();
     expect(dlg.initialFocus).toBe(restartButton);
     expect(created.dialogs[0].open_called).toBe(true);
   });
@@ -416,13 +419,17 @@ test.describe("ErrorView friendly dialog", () => {
       onRetry: () => retries.push(true),
     });
     const dialog = created.dialogs[0];
-    const [details, copy, retry, restart] = dialog.settings.buttons;
+    // Retry is the primary action then: last, emphasized, focused
+    const [details, copy, restart, retry] = dialog.settings.buttons;
     expect([details.settings.text, copy.settings.text]).toEqual([
       "Details",
       "Copy",
     ]);
     expect(retry.settings.text).toBe("Retry");
     expect(restart.settings.text).toBe("Restart");
+    expect(retry.settings.type).toBe("Emphasized");
+    expect(restart.settings.type).toBeUndefined();
+    expect(dialog.settings.initialFocus).toBe(retry);
 
     retry.settings.press();
     expect(dialog.open_called).toBe(false); // dialog closed first
@@ -462,6 +469,59 @@ test.describe("ErrorView friendly dialog", () => {
       (b) => b.settings.text,
     );
     expect(labels).toEqual(["Details", "Copy", "Restart"]);
+  });
+
+  // check_hide_error_details of the exit (state.errorDetailsHidden, set from
+  // every response by Server.readHttp): the user gets one plain sentence and
+  // the ways out, nothing technical - the dump stays with the developer tools
+  test("with the details hidden: a plain sentence, Retry and Restart only", () => {
+    const { ErrorView, created, state } = load();
+    state.errorDetailsHidden = true;
+    ErrorView.show("Network error: Failed to fetch - the backend ...", undefined, {
+      onRetry: () => {},
+      summary: "No connection to the server. Check the network and retry.",
+      icon: "sap-icon://disconnected",
+    });
+    const dlg = created.dialogs[0].settings;
+    // a large icon of what happened, then the sentence
+    const [icon, text] = dlg.content;
+    expect(dlg.content).toHaveLength(2);
+    expect(icon.kind).toBe("Icon");
+    expect(icon.settings.src).toBe("sap-icon://disconnected");
+    expect(icon.classes).toEqual(["z2ui5ErrorIcon"]);
+    expect(text.settings.text).toBe(
+      "No connection to the server. Check the network and retry.",
+    );
+    expect(dlg.icon).toBe("sap-icon://disconnected");
+    expect(dlg.buttons.map((b) => b.settings.text)).toEqual([
+      "Restart",
+      "Retry",
+    ]);
+    // each way out carries its icon
+    expect(dlg.buttons.map((b) => b.settings.icon)).toEqual([
+      "sap-icon://restart",
+      "sap-icon://refresh",
+    ]);
+    // the full text is still recorded for the developer tools
+    expect(state.lastError.text).toMatch(/^Network error: Failed to fetch/);
+  });
+
+  test("with the details hidden and no summary: says which way out there is", () => {
+    const { ErrorView, created, state } = load();
+    state.errorDetailsHidden = true;
+    ErrorView.show("ZCX_SECRET in ZCL_INTERNAL line 42");
+    let dlg = created.dialogs[0].settings;
+    expect(dlg.content[0].settings.src).toBe("sap-icon://message-error");
+    expect(dlg.content[1].settings.text).toBe(
+      "Something went wrong. Please restart the app.",
+    );
+    expect(dlg.buttons.map((b) => b.settings.text)).toEqual(["Restart"]);
+
+    ErrorView.show("timeout", undefined, { onRetry: () => {} });
+    dlg = created.dialogs[1].settings;
+    expect(dlg.content[1].settings.text).toBe(
+      "The last step could not be completed. Retry, or restart the app.",
+    );
   });
 
   test("Restart reloads the page", () => {

@@ -11,6 +11,8 @@ Legend
 
 unreleased
 ----------
+! check_hide_error_details of the exit reaches the frontend: every response carries it (S_FRONT.HIDE_ERROR_DETAILS), and the error dialog then shows one plain sentence with Retry and Restart - no technical text, no Details, no Copy - also for a failure the backend never saw, such as a lost connection ("No connection to the server. Check the network and retry.", under a large icon). The developer tools go with the details: no door opens them (Ctrl+F12, ?z2ui5-devtools, open-on-error) and the node refuses their bundle with 403. The exit runs per user, so the details can stay on for some users. Without the switch the dialog is as it was, apart from an icon on Retry and Restart and the disconnected icon in the title of a network error
+! Error dialog: where a Retry is offered it is the primary action - emphasized, last in the footer, with the initial focus - and no longer Restart, which throws away what the user entered; Restart is never emphasized, so it looks the same in every dialog. The Enter a barcode scanner sends lands on the focused button
 
 2026-12-01 v1.152.0
 -------------------

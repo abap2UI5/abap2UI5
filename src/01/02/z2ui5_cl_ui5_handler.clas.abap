@@ -767,6 +767,14 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
         " caller so no response can leave without it.
         li_ajson_result->set_integer( iv_path = `/PROTOCOL`
                                       iv_val  = z2ui5_if_ui5_types=>c_protocol ).
+        " check_hide_error_details of the exit, for the frontend's error
+        " dialog - only when it is set, like every other key that says
+        " nothing. The frontend keeps the last answer: the failure the
+        " switch is for (no response at all) cannot carry it
+        IF val-s_front-check_hide_error_details = abap_true.
+          li_ajson_result->set_boolean( iv_path = `/HIDE_ERROR_DETAILS`
+                                        iv_val  = abap_true ).
+        ENDIF.
 
         " The sections are taken over as they are: an action array carries
         " empty strings as positional placeholders and a display may carry
@@ -1347,12 +1355,19 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " names the id main_end_reuse settled on
     mv_draft_reused = main_end_reuse( ).
 
-    ms_response = VALUE #( s_front-s_action = mo_action->ms_next-s_action
-                           s_front-o_views  = li_views
-                           s_front-o_nav    = li_nav
-                           s_front-id       = mo_action->mo_app->ms_draft-id
-                           s_front-app      = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( mo_action->mo_app->mo_app )
-                           model            = lv_model ).
+    " the request's POST config - the exit has usually answered it already
+    " (the CSRF gate), then this is no call into customer code. Read before
+    " the response is built: check_hide_error_details travels with it
+    DATA(ls_config) = VALUE z2ui5_if_ui5_exit=>ty_s_http_config_post( ).
+    z2ui5_cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config ).
+
+    ms_response = VALUE #( s_front-s_action                 = mo_action->ms_next-s_action
+                           s_front-o_views                  = li_views
+                           s_front-o_nav                    = li_nav
+                           s_front-id                       = mo_action->mo_app->ms_draft-id
+                           s_front-app                      = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( mo_action->mo_app->mo_app )
+                           s_front-check_hide_error_details = ls_config-check_hide_error_details
+                           model                            = lv_model ).
 
     mv_response = response_abap_to_json( ms_response ).
 

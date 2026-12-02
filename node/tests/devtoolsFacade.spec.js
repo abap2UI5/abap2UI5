@@ -311,6 +311,23 @@ test.describe("install", () => {
 });
 
 test.describe("Ctrl+F12", () => {
+  // check_hide_error_details of the exit (state.errorDetailsHidden): the
+  // tools show every request and error in full, so no door opens them
+  test("opens nothing for a user the exit hides the error details from", async () => {
+    const h = loadDevTools();
+    h.ctx.state.errorDetailsHidden = true;
+    h.DevTools.install(h.ctx);
+    h.press(CTRL_F12);
+    await h.tick();
+    expect(h.instances.length).toBe(0);
+    // ... and the bundle is not even asked for
+    expect(h.scripts.length).toBe(0);
+    // the switch off again: the next press opens them
+    h.ctx.state.errorDetailsHidden = false;
+    await h.open();
+    expect(h.instances.length).toBe(1);
+  });
+
   test("creates the dialog on first press, with its context, and toggles it after", async () => {
     const h = loadDevTools();
     h.DevTools.install(h.ctx);

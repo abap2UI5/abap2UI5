@@ -311,6 +311,24 @@ test.describe("a 2xx that is no response", () => {
   });
 });
 
+// check_hide_error_details of the exit, for the error dialog
+// (core/ErrorView.js): every response answers it anew
+test.describe("the error details switch (S_FRONT.HIDE_ERROR_DETAILS)", () => {
+  test("true hides the details, a response without the key shows them again", async () => {
+    const env = load();
+    await answer(
+      env,
+      response({ json: { S_FRONT: { ID: "x", HIDE_ERROR_DETAILS: true } } }),
+    );
+    expect(env.ctx.state.errorDetailsHidden).toBe(true);
+
+    const shown = load();
+    shown.ctx.state.errorDetailsHidden = true;
+    await answer(shown, response({ json: { S_FRONT: { ID: "y" } } }));
+    expect(shown.ctx.state.errorDetailsHidden).toBe(false);
+  });
+});
+
 test.describe("the wire version (S_FRONT.PROTOCOL)", () => {
   test("a different number is a mismatch, reported with both numbers", async () => {
     const env = load();

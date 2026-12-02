@@ -1325,6 +1325,7 @@ CLASS ltcl_02_response DEFINITION FINAL INHERITING FROM ltcl_00_base
     METHODS test_response_no_model FOR TESTING RAISING cx_static_check.
     METHODS test_response_control_chars FOR TESTING RAISING cx_static_check.
     METHODS test_response_actions_embedded FOR TESTING RAISING cx_static_check.
+    METHODS test_response_hide_details FOR TESTING RAISING cx_static_check.
     METHODS test_view_update_flag FOR TESTING RAISING cx_static_check.
     METHODS test_view_update_popup FOR TESTING RAISING cx_static_check.
     METHODS test_view_update_none FOR TESTING RAISING cx_static_check.
@@ -1412,6 +1413,24 @@ CLASS ltcl_02_response IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_false( xsdbool( lv_json CA lv_ctrl ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_json CS `"MODEL":{"NAME":"a\u0001b"}` ) ).
+
+  ENDMETHOD.
+
+  METHOD test_response_hide_details.
+
+    " check_hide_error_details of the exit travels as HIDE_ERROR_DETAILS -
+    " and only when it is set: the frontend reads a missing key as "show"
+    DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
+    DATA ls_response TYPE z2ui5_if_ui5_types=>ty_s_response.
+    lo_handler = NEW #( val = `` ).
+    ls_response-s_front-id = `ID123`.
+
+    DATA(lv_json) = lo_handler->response_abap_to_json( ls_response ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_json CS `HIDE_ERROR_DETAILS` ) ).
+
+    ls_response-s_front-check_hide_error_details = abap_true.
+    lv_json = lo_handler->response_abap_to_json( ls_response ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_json CS `"HIDE_ERROR_DETAILS":true` ) ).
 
   ENDMETHOD.
 
