@@ -219,6 +219,7 @@ field comes from:
 | `uname`, `check_sticky` | `sy-uname`; the app container's `mv_check_sticky` |
 | `timestampl`, `ms_*` | `GET TIME STAMP` at the start of `main( )`, after `main_begin( )` and around `main_end( )`; the phase a failure ends is closed at the failure, a phase never reached stays 0 |
 | `bytes_*` | `strlen` of the request body, of the response JSON and of the model it carries (0 for no model and on failure — the 500 body is built later, above the engine) |
+| `body_request`, `body_response` | the request body as `main( )` received it and the response JSON it answers with — shared strings, no copy; `body_response` is empty on failure. They exist so a recorder (the admin cockpit's) needs no line in the installation's HTTP handler, which the shipped node's handler could not carry |
 | `ms_client_prev` | `S_FRONT.MS_CLIENT_PREV`, the previous roundtrip as `core/Server.js` measured it (POST to parsed response); 0 when absent or unreadable |
 | `check_error`, `error_text`, `error_class` | the exception: `z2ui5_cx_ui5_util_error=>get_text_full( )` and the class of the innermost `previous` |
 
