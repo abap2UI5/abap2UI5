@@ -141,34 +141,6 @@ CLASS ltcl_ser_app_deep IMPLEMENTATION.
 ENDCLASS.
 
 
-" an app with a windowed table (window_bind_tab( )): the rows travel next to
-" the container's asXML, in the frame of the draft, not inside it
-CLASS ltcl_ser_app_win DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
-
-  PUBLIC SECTION.
-    INTERFACES z2ui5_if_app.
-
-    TYPES:
-      BEGIN OF ty_s_row,
-        id   TYPE i,
-        name TYPE string,
-      END OF ty_s_row.
-    TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.
-
-    DATA mt_rows TYPE ty_t_row.
-    DATA mv_text TYPE string.
-ENDCLASS.
-
-
-CLASS ltcl_ser_app_win IMPLEMENTATION.
-
-  METHOD z2ui5_if_app~main ##NEEDED.
-  ENDMETHOD.
-
-ENDCLASS.
-
-
 " the shipped serializer whose transformation fails the first N times -
 " the seam the class is not FINAL for (see its class comment)
 CLASS ltcl_ser_failing DEFINITION INHERITING FROM z2ui5_cl_ui5_serializer
@@ -267,14 +239,6 @@ CLASS ltcl_test DEFINITION FINAL
     " the live instance after a stringify is the same instance with the
     " same data - nothing parsed, nothing copied
     METHODS live_instance_untouched    FOR TESTING RAISING cx_static_check.
-    " a windowed table travels in the container like every other
-    " attribute - the rows the app loaded, and its window state with it
-    METHODS window_roundtrip           FOR TESTING RAISING cx_static_check.
-
-    "! a container around an app with three rows in a windowed MT_ROWS
-    METHODS win_cont
-      RETURNING
-        VALUE(result) TYPE REF TO z2ui5_cl_ui5_app_cont.
 
     METHODS load
       IMPORTING
@@ -508,61 +472,6 @@ CLASS ltcl_test IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD win_cont.
-
-    DATA(lo_app) = NEW ltcl_ser_app_win( ).
-    lo_app->mv_text = `text`.
-    lo_app->mt_rows = VALUE #( ( id = 1 name = `first` )
-                               ( id = 2 name = `second` )
-                               ( id = 3 name = `third` ) ).
-    result = NEW #( ).
-    result->mo_app      = lo_app.
-    result->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
-    " the rows of the attributes, and MT_ROWS made a window - what
-    " window_bind_tab( ) leaves on the row
-    NEW z2ui5_cl_ui5_srv_model( attri = result->mt_attri
-                                app   = result->mo_app )->main_attri_refresh( ).
-    ASSIGN result->mt_attri->*[ name = `MT_ROWS` ] TO FIELD-SYMBOL(<attri>).
-    cl_abap_unit_assert=>assert_true( act = xsdbool( <attri> IS ASSIGNED )
-                                      msg = `no row for MT_ROWS` ).
-    DATA(lr_attri) = REF #( <attri> ).
-    lr_attri->bind         = abap_true.
-    lr_attri->window_size  = 2.
-    lr_attri->window_total = 5000.
-    lr_attri->window_event = `ROWS`.
-
-  ENDMETHOD.
-
-  METHOD window_roundtrip.
-
-    DATA(lo_cont) = win_cont( ).
-    DATA(lo_app) = CAST ltcl_ser_app_win( lo_cont->mo_app ).
-    DATA(lo_serializer) = NEW z2ui5_cl_ui5_serializer( ).
-
-    DATA(lv_xml) = lo_serializer->z2ui5_if_ui5_serializer~stringify( lo_cont ).
-
-    " the live instance goes on with its rows
-    cl_abap_unit_assert=>assert_equals( exp = 3
-                                        act = lines( lo_app->mt_rows ) ).
-
-    DATA(lo_parsed) = CAST z2ui5_cl_ui5_app_cont( lo_serializer->z2ui5_if_ui5_serializer~parse( lv_xml ) ).
-    DATA(lo_back) = CAST ltcl_ser_app_win( lo_parsed->mo_app ).
-    cl_abap_unit_assert=>assert_equals( exp = lo_app->mt_rows
-                                        act = lo_back->mt_rows ).
-    cl_abap_unit_assert=>assert_equals( exp = `text`
-                                        act = lo_back->mv_text ).
-    ASSIGN lo_parsed->mt_attri->*[ name = `MT_ROWS` ] TO FIELD-SYMBOL(<attri>).
-    cl_abap_unit_assert=>assert_true( act = xsdbool( <attri> IS ASSIGNED )
-                                      msg = `no row for MT_ROWS after the parse` ).
-    cl_abap_unit_assert=>assert_equals( exp = 2
-                                        act = <attri>-window_size ).
-    cl_abap_unit_assert=>assert_equals( exp = 5000
-                                        act = <attri>-window_total ).
-    cl_abap_unit_assert=>assert_equals( exp = `ROWS`
-                                        act = <attri>-window_event ).
-
-  ENDMETHOD.
-
   METHOD set_serializer_honoured.
 
     z2ui5_cl_ui5_app_cont=>set_serializer( NEW ltcl_ser_double( ) ).
@@ -598,8 +507,8 @@ ENDINTERFACE.
 
 " an app shaped like the ones whose drafts the attribute table can
 " swell: a big public structure nothing binds, a few bound values, a
-" windowed table whose total is an attribute, an alias onto that table,
-" a generic reference with a payload and an interface attribute
+" bound table, an alias onto that table, a generic reference with a
+" payload and an interface attribute
 CLASS ltcl_ser_app_rows DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
@@ -639,7 +548,6 @@ CLASS ltcl_ser_app_rows DEFINITION FINAL
 
     DATA mv_name  TYPE string.
     DATA mv_note  TYPE string.
-    DATA mv_total TYPE i.
     DATA ms_big   TYPE ty_s_big.
     DATA ms_big2  TYPE ty_s_big.
     DATA mt_items TYPE ty_t_item.
@@ -661,7 +569,6 @@ CLASS ltcl_ser_app_rows IMPLEMENTATION.
 
     mv_name  = `name`.
     mv_note  = `note`.
-    mv_total = 500.
     ms_big-f01 = `big`.
     ms_big-f05 = 5.
     ms_big2-f03 = `big2`.
@@ -728,7 +635,6 @@ CLASS ltcl_stored_rows DEFINITION FINAL
     METHODS draft_stable               FOR TESTING RAISING cx_static_check.
     METHODS rebind_without_rebuild     FOR TESTING RAISING cx_static_check.
     METHODS bind_new_rebuilds          FOR TESTING RAISING cx_static_check.
-    METHODS window_total_kept          FOR TESTING RAISING cx_static_check.
     METHODS intf_binding_roundtrips    FOR TESTING RAISING cx_static_check.
     METHODS dref_payload_unchanged     FOR TESTING RAISING cx_static_check.
     METHODS sticky_live_table_kept     FOR TESTING RAISING cx_static_check.
@@ -764,12 +670,8 @@ CLASS ltcl_stored_rows IMPLEMENTATION.
     DATA(lo_app) = CAST ltcl_ser_app_rows( io_cont->mo_app ).
     bind( io_cont = io_cont
           ir_val  = REF #( lo_app->mv_name ) ).
-    bind( io_cont   = io_cont
-          ir_val    = REF #( lo_app->mt_items )
-          is_config = VALUE #( window           = 10
-                               window_total     = lo_app->mv_total
-                               window_total_ref = REF #( lo_app->mv_total )
-                               window_event     = `ROWS` ) ).
+    bind( io_cont = io_cont
+          ir_val  = REF #( lo_app->mt_items ) ).
     bind( io_cont = io_cont
           ir_val  = REF #( lo_app->lif_ser_state~mv_state ) ).
     ASSIGN lo_app->mr_elem->* TO <elem>.
@@ -803,8 +705,8 @@ CLASS ltcl_stored_rows IMPLEMENTATION.
     DATA(lo_loaded) = roundtrip( mo_cont ).
 
     " forty rows of components and the interface rows nobody binds stay
-    " out; what stays is bound, owns or aliases data, sits below a data
-    " reference or is the total of a window
+    " out; what stays is bound, owns or aliases data or sits below a data
+    " reference
     cl_abap_unit_assert=>assert_equals(
         exp = VALUE string_table( ( `LIF_SER_STATE~MV_STATE` )
                                   ( `MR_ALIAS` )
@@ -814,8 +716,7 @@ CLASS ltcl_stored_rows IMPLEMENTATION.
                                   ( `MS_BIG` )
                                   ( `MS_BIG2` )
                                   ( `MT_ITEMS` )
-                                  ( `MV_NAME` )
-                                  ( `MV_TOTAL` ) )
+                                  ( `MV_NAME` ) )
         act = stored_names( lo_loaded ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_live > 50 ) ).
 
@@ -914,34 +815,11 @@ CLASS ltcl_stored_rows IMPLEMENTATION.
                                                     ir_val  = REF #( lo_app->ms_big-f05 ) ) ).
     " the rebuild kept what was bound
     cl_abap_unit_assert=>assert_true( lo_loaded->mt_attri->*[ name = `MV_NAME` ]-bind ).
-    cl_abap_unit_assert=>assert_equals( exp = `MV_TOTAL`
-                                        act = lo_loaded->mt_attri->*[ name = `MT_ITEMS` ]-window_total_name ).
+    cl_abap_unit_assert=>assert_true( lo_loaded->mt_attri->*[ name = `MT_ITEMS` ]-bind ).
 
     DATA(lv_json) = roundtrip( lo_loaded )->model_json_stringify( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_json CS `note` ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_json CS `"F05":5` ) ).
-
-  ENDMETHOD.
-
-  METHOD window_total_kept.
-
-    DATA(lo_loaded) = roundtrip( mo_cont ).
-    DATA(lo_app) = CAST ltcl_ser_app_rows( lo_loaded->mo_app ).
-    DATA(lv_rows) = lines( lo_loaded->mt_attri->* ).
-
-    " window_adopt asks for the total without a rebuild (main_attri_find):
-    " its row has to be in the draft, or the total froze at this render
-    bind( io_cont   = lo_loaded
-          ir_val    = REF #( lo_app->mt_items )
-          is_config = VALUE #( window           = 10
-                               window_total     = lo_app->mv_total
-                               window_total_ref = REF #( lo_app->mv_total )
-                               window_event     = `ROWS` ) ).
-
-    cl_abap_unit_assert=>assert_equals( exp = `MV_TOTAL`
-                                        act = lo_loaded->mt_attri->*[ name = `MT_ITEMS` ]-window_total_name ).
-    cl_abap_unit_assert=>assert_equals( exp = lv_rows
-                                        act = lines( lo_loaded->mt_attri->* ) ).
 
   ENDMETHOD.
 

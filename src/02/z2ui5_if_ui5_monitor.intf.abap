@@ -50,9 +50,7 @@ INTERFACE z2ui5_if_ui5_monitor
       " an app was resolved
       app            TYPE string,
       " the event of this roundtrip as the request carried it, empty on a
-      " first start / navigation. The raw request event: for the request of
-      " a windowed table (window_bind_tab) it is ___ZZZ_WIN, while the app's
-      " client->get( )-event is the event it named for the window
+      " first start / navigation
       event          TYPE string,
       " the draft id the response carries (new id), and the one the request
       " came with - empty on a first start; draft_id is empty on failure

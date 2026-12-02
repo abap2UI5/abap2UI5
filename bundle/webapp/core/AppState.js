@@ -175,14 +175,6 @@
 //                     does not tick again (ViewOps). Dropped with its view,
 //                     on an app switch, by Server.reset / restoreFromRoute /
 //                     responseError
-//   oQueuedWindow     the window requests of windowed tables that came
-//                     while a roundtrip ran (WindowModel), null or
-//                     { <model path of the table>: { model, slotKey, args,
-//                     noBusy } } - kept and dispatched by actions/Slots
-//                     (keepWindowRequest, dispatchQueuedWindows), one per
-//                     table, the last one winning unless it is a request
-//                     for more rows behind a kept sort or filter
-//                     (WindowModel.keepRestart). Sent after oQueuedEvent
 //   aRenderEvents     [{ controller, token, args }] - the events controls
 //                     fired WHILE the response in process was building their
 //                     view (a Storage control answering from its
@@ -307,7 +299,6 @@ sap.ui.define([], () => {
       oQueuedEvent: null,
       tickInFlight: false,
       oTickQueuedEvent: null,
-      oQueuedWindow: null,
       aRenderEvents: [],
       renderEventChain: 0,
       oSentModel: null,

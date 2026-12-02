@@ -935,9 +935,8 @@ INTERFACE z2ui5_if_client
   "!                  be bound (BINDING_ERROR). Or a DATA REFERENCE to it -
   "!                  REF #( mt_rows ), an attribute TYPE REF TO data holding
   "!                  a table typed at runtime - bound as what it points to,
-  "!                  so no ASSIGN is needed to bind it (the same two forms
-  "!                  window_bind_tab( ) takes). A reference that points nowhere
-  "!                  yet raises BINDING_ERROR.
+  "!                  so no ASSIGN is needed to bind it. A reference that
+  "!                  points nowhere yet raises BINDING_ERROR.
   "! @parameter path | abap_true returns the model PATH of val instead of the
   "!                  value binding - what a bound aggregation, a binding_call
   "!                  filter or sorter and bindElement need; _bind_path( ) is
@@ -1070,112 +1069,6 @@ INTERFACE z2ui5_if_client
   METHODS _bind_path
     IMPORTING
       val           TYPE data
-    RETURNING
-      VALUE(result) TYPE string.
-
-  TYPES:
-    "! One sorter of a window request (ty_s_window_request): the column (the
-    "! upper-case component name of the row) and the direction, in the order
-    "! the browser listed them. The browser chose the path: only A-Z, 0-9, _
-    "! and / reach the app, still check it against the row's components
-    "! before it goes into a dynamic ORDER BY. A column the model writes as a
-    "! level arrives as a path of levels: a namespaced one `/ABC/NAME` as
-    "! `ABC/NAME`, a field of a sub-structure `ADDR-CITY` as `ADDR/CITY`.
-    BEGIN OF ty_s_bind_tab_sort,
-      path       TYPE string,
-      descending TYPE abap_bool,
-    END OF ty_s_bind_tab_sort.
-  TYPES ty_t_bind_tab_sort TYPE STANDARD TABLE OF ty_s_bind_tab_sort WITH EMPTY KEY.
-
-  TYPES:
-    "! One condition of the filter of a window request (ty_s_window_request).
-    "! The conditions of one group are ORed, the groups ANDed - the conditions
-    "! on one column ORed, the columns ANDed, as UI5 combines a list binding's
-    "! filters. operator is a sap.ui.model.FilterOperator: EQ NE LT LE GT GE
-    "! BT NB Contains NotContains StartsWith NotStartsWith EndsWith
-    "! NotEndsWith; value2 is the upper bound of BT / NB. The values are the
-    "! browser's text - a date as yyyy-MM-dd. Applying them is the app's.
-    "! A condition with another operator, or a path of other characters than
-    "! A-Z, 0-9, _ and /, is dropped before the app sees it; the path is still
-    "! the browser's choice and the values its text - check the path against
-    "! the row's components and pass the values as host variables, never as
-    "! tokens of a dynamic WHERE.
-    BEGIN OF ty_s_bind_tab_filter,
-      group    TYPE i,
-      path     TYPE string,
-      operator TYPE string,
-      value1   TYPE string,
-      value2   TYPE string,
-    END OF ty_s_bind_tab_filter.
-  TYPES ty_t_bind_tab_filter TYPE STANDARD TABLE OF ty_s_bind_tab_filter WITH EMPTY KEY.
-
-  CONSTANTS:
-    "! Why the browser asks (ty_s_window_request-reason).
-    BEGIN OF cs_window_reason,
-      "! more rows: append top rows after the skip the browser has
-      more   TYPE string VALUE `MORE`,
-      "! the binding was sorted - load from the start in t_sort / t_filter
-      sort   TYPE string VALUE `SORT`,
-      "! the binding was filtered - load from the start in t_sort / t_filter
-      filter TYPE string VALUE `FILTER`,
-    END OF cs_window_reason.
-
-  TYPES:
-    "! A request of a windowed table's list binding (window_bind_tab( )), as
-    "! the app's event finds it in client->get( )-r_event_data - a reference
-    "! to this type: `ASSIGN lr_data->* TO &lt;req&gt;` with &lt;req&gt; TYPE
-    "! z2ui5_if_client=>ty_s_window_request.
-    BEGIN OF ty_s_window_request,
-      "! the model path of the table, `/MT_ROWS` - which table asks, when
-      "! several share one event
-      path     TYPE string,
-      "! a cs_window_reason value
-      reason   TYPE string,
-      "! the rows the browser holds - for MORE where to go on; 0 otherwise
-      skip     TYPE i,
-      "! the rows the browser wants now
-      top      TYPE i,
-      "! the binding's sorters - for SORT and FILTER; empty for MORE
-      t_sort   TYPE ty_t_bind_tab_sort,
-      "! the binding's filter - for SORT and FILTER; empty for MORE
-      t_filter TYPE ty_t_bind_tab_filter,
-    END OF ty_s_window_request.
-
-  "! Bind a LARGE result to a list control that the APP loads a window at a
-  "! time - the way an OData service answers $skip, $top, $orderby and
-  "! $filter. Returns the value binding like _bind( )
-  "! (`items = client->window_bind_tab( val = mt_rows total = mv_total
-  "! event = `ROWS` )`); the rows of the template bind relative (`\{NAME\}`).
-  "!
-  "! val holds the rows the app has loaded so far, in the order the browser
-  "! shows them, and total says how many there are in all - so a growing
-  "! sap.m.Table shows "More [100 / 5000]" and a sap.ui.table.Table a
-  "! scrollbar for all of them. When the browser needs more rows, or the
-  "! binding is sorted or filtered (the column menu of sap.ui.table, a
-  "! cs_event-binding_call sort or filter), the app's main( ) runs with
-  "! event and the request in get( )-r_event_data
-  "! (ty_s_window_request): for MORE it appends top rows after skip, for
-  "! SORT and FILTER it starts again from the first row in the new order.
-  "! The framework neither sorts nor filters nor counts - where the rows
-  "! come from (a SELECT with OFFSET, a CDS view, an RFC, an internal
-  "! table) is the app's, and so is what a sort or a filter means.
-  "!
-  "! Because val is exactly what the browser shows, a row, a cell edit or a
-  "! selection is the row of val with the same index - nothing to map.
-  "!
-  "! @parameter val    | the loaded rows - a public STANDARD table attribute
-  "!                     of the app, passed by reference like _bind( ), or a
-  "!                     data reference to one.
-  "! @parameter total  | the rows there are in all - what the list shows as
-  "!                     its length.
-  "! @parameter event  | the app's event the browser's requests arrive as.
-  "! @parameter window | the rows the browser asks for at a time; at least 1.
-  METHODS window_bind_tab
-    IMPORTING
-      val           TYPE data
-      total         TYPE i
-      event         TYPE clike
-      window        TYPE i DEFAULT 100
     RETURNING
       VALUE(result) TYPE string.
 

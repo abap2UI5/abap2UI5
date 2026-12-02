@@ -102,8 +102,8 @@ sap.ui.define(
           const previousApp = state.renderedApp;
           if (oResponse.APP && previousApp !== oResponse.APP) {
             // ... and with it everything else kept back for later: the
-            // click that met a tick, a window request of its tables, what
-            // a control of the leaving app fired while its view was built
+            // click that met a tick, what a control of the leaving app
+            // fired while its view was built
             Lib.dropQueuedEvents(state);
             // a repeating START_TIMER belongs to the app that armed it - a
             // poll of the leaving app must not tick into the next one, and
@@ -394,12 +394,7 @@ sap.ui.define(
       // screen the backend had just closed. The view the event was typed
       // into has to be the one still showing in that slot.
       //
-      // The keystroke first - it belongs to the screen the response built -
-      // then the window requests of the tables (oQueuedWindow, kept by
-      // actions/Slots, one per table); when the keystroke started a
-      // roundtrip they stay where they are, for the end of that one.
-      //
-      // Ahead of both goes the oldest event a control fired while its view
+      // Ahead of the keystroke goes the oldest event a control fired while its view
       // was being built (aRenderEvents): one per landed roundtrip, the rest
       // wait for the next one, in the order they fired. The chain counter
       // is what ends an app that answers such an event with a view that
@@ -467,9 +462,6 @@ sap.ui.define(
             queued.controller.eB(...queued.args);
           }
         }
-        // the window requests of the tables wait in a place of their own,
-        // one per table, and go out whenever the app is idle
-        Slots.dispatchQueuedWindows(this.ctx);
       },
 
       // Execute the follow-up actions stashed by Server.responseSuccess.
@@ -803,7 +795,7 @@ sap.ui.define(
         // backend runs it in that draft's app. While a popup app answers
         // (nav_app_call to an app that opens only a dialog) MAIN, its nested
         // views and a dialog of its own still show the CALLER, and their
-        // events - a control, a Websocket push, a table's window request -
+        // events - a control, a Websocket push -
         // run on THEIR slot's controller. Sent, they reached the popup app,
         // which does not know them: the event was lost. The popup app's own
         // events come from the slot it filled, and what the framework fires

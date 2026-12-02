@@ -12,23 +12,6 @@ INTERFACE z2ui5_if_ui5_types
 
   CONSTANTS cs_event_nav_app_leave TYPE string VALUE `___ZZZ_NAL`.
 
-  " The transport of a WINDOWED table's request (window_bind_tab( )): the
-  " frontend's list binding wants more rows, or was sorted or filtered. The
-  " handler turns it into the APP's event - the one window_bind_tab( ) named -
-  " with the request as get( )-r_event_data (z2ui5_cl_ui5_srv_window=>request)
-  " and calls main( ), which loads, sorts and filters. Spelled as the
-  " frontend sends it - bundle/webapp/core/WindowModel.js, EVENT - so never a
-  " literal. Arguments: the model path of the table, the app's event, the
-  " reason (MORE / SORT / FILTER), skip, top - and, whatever the reason, the
-  " sorters and the filter groups, as JSON (z2ui5_cl_ui5_srv_window=>parse_sort
-  " and parse_filter)
-  CONSTANTS cs_event_window TYPE string VALUE `___ZZZ_WIN`.
-
-  " The model key the window state of every windowed table travels under -
-  " /__WINDOW/<NAME>/TOTAL, COUNT, SIZE and EVENT - read by the frontend's
-  " list binding and bindable by the app (`{/__WINDOW/MT_ROWS/TOTAL}` rows)
-  CONSTANTS cv_window_model_key TYPE string VALUE `__WINDOW`.
-
   " The VIEW_SLOTS system-action vocabulary, spelled as the frontend's
   " ViewSlots module dispatches it. Every backend-side call (the system
   " actions, the nav-app teardown, the popup_close mapping) uses these -
@@ -71,41 +54,34 @@ INTERFACE z2ui5_if_ui5_types
       tab_index            TYPE i,
       switch_default_model TYPE abap_bool,
       check_json           TYPE abap_bool,
-      " window_bind_tab( ): the rows the browser asks for at a time, the
-      " rows there are in all - its value, and a reference to it to find the
-      " attribute it is - and the app's event for the browser's requests
-      window               TYPE i,
-      window_total         TYPE i,
-      window_total_ref     TYPE REF TO data,
-      window_event         TYPE string,
     END OF ty_s_bind_config.
 
 
   TYPES:
     BEGIN OF ty_s_attri,
-      name              TYPE string,
-      name_client       TYPE string,
-      name_parent       TYPE string,
-      name_ref          TYPE string,
-      bind              TYPE abap_bool,
-      srtti_data        TYPE string,
+      name            TYPE string,
+      name_client     TYPE string,
+      name_parent     TYPE string,
+      name_ref        TYPE string,
+      bind            TYPE abap_bool,
+      srtti_data      TYPE string,
       " the S-RTTI descriptor of srtti_data as a document of its own, so the
       " restore parses each once (z2ui5_cl_ui5_util_context=>xml_srtti_parse_pair)
       " instead of lexing one combined document twice. A draft without this
       " element deserializes with an empty type and is restored from the
       " combined document
-      srtti_type        TYPE string,
-      check_dissolved   TYPE abap_bool,
+      srtti_type      TYPE string,
+      check_dissolved TYPE abap_bool,
       " omit_initial / omit_initial_paths, see ty_s_bind_config. Removing a
       " component of this structure is a draft-format break, see type_name
       " below
-      custom_filter     TYPE REF TO z2ui5_if_ui5_ajs_filter,
+      custom_filter   TYPE REF TO z2ui5_if_ui5_ajs_filter,
       " the bound string carries JSON - serialize it as a node, not as text
-      check_json        TYPE abap_bool,
+      check_json      TYPE abap_bool,
       " live only: the draft stores the row without it
       " (z2ui5_cl_ui5_srv_model_db=>main_attri_db_rows), dissolve_run resolves
       " it again from the attribute when it needs one
-      o_typedescr       TYPE REF TO cl_abap_typedescr,
+      o_typedescr     TYPE REF TO cl_abap_typedescr,
       " the absolute type name as a STRING, next to the descriptor it is
       " taken from: the descriptor is an object reference and does not
       " survive the draft, the name does - so the binding search can
@@ -119,21 +95,9 @@ INTERFACE z2ui5_if_ui5_types
       " within hours (z2ui5_cl_ui5_srv_draft=>cleanup), so the window is the
       " upgrade itself; a roundtrip on such a draft answers with the
       " framework's error page once, the next start is a fresh app
-      type_name         TYPE string,
-      type_kind         TYPE string,
-      kind              TYPE string,
-      " window_bind_tab( ): the table is the rows the app has loaded, in the
-      " order the browser shows them; window_total is how many there are in
-      " all - read anew from the app's attribute window_total_name on every
-      " response when the app passed one, so a window event that changes it
-      " needs no new view - window_size how many the browser asks for at a
-      " time, and window_event the app's event its requests arrive as. The framework
-      " neither sorts nor filters nor keeps an order - the app does, in
-      " main( ) (z2ui5_cl_ui5_srv_window=>request).
-      window_size       TYPE i,
-      window_total      TYPE i,
-      window_total_name TYPE string,
-      window_event      TYPE string,
+      type_name       TYPE string,
+      type_kind       TYPE string,
+      kind            TYPE string,
     END OF ty_s_attri.
   " the secondary key serves the two reads that walk a row's CHILDREN (the
   " save of a generic reference, the alias pass) - a sequential scan of

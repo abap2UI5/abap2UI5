@@ -1118,7 +1118,6 @@ test.describe("showBusy / hideBusy / dropQueuedEvents", () => {
       state: {
         oQueuedEvent: { args: [] },
         oTickQueuedEvent: { args: [] },
-        oQueuedWindow: { "/T": {} },
         aRenderEvents: [{ args: [] }],
         timerRepeat: { event: "POLL" },
       },
@@ -1126,7 +1125,6 @@ test.describe("showBusy / hideBusy / dropQueuedEvents", () => {
     Lib.dropQueuedEvents(state);
     expect(state.oQueuedEvent).toBeNull();
     expect(state.oTickQueuedEvent).toBeNull();
-    expect(state.oQueuedWindow).toBeNull();
     expect(state.aRenderEvents).toEqual([]);
     // the timer is not an event: its callers decide on it
     expect(state.timerRepeat).toEqual({ event: "POLL" });

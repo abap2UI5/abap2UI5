@@ -12,22 +12,6 @@ CLASS z2ui5_cl_ui5_srv_model DEFINITION PUBLIC CREATE PUBLIC.
         val           TYPE REF TO data
       RETURNING
         VALUE(result) TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
-
-    "! The row of the attribute val points at, or nothing - the search of
-    "! main_attri_search WITHOUT its second and third attempt: no dissolve,
-    "! no main_attri_refresh, no exception. For a caller that asks whether a
-    "! value IS an attribute and takes "no" for an answer
-    "! (window_bind_tab( total = lines( lt_all ) )): a miss costs one scan
-    "! and leaves the attribute table exactly as it was, so a row reference
-    "! the caller holds stays valid. What it cannot find is an attribute
-    "! that only a rebuilt table would show - one behind a reference bound
-    "! since the table was last dissolved; such a caller is answered as if
-    "! the value were none
-    METHODS main_attri_find
-      IMPORTING
-        val           TYPE REF TO data
-      RETURNING
-        VALUE(result) TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri.
     METHODS main_attri_refresh.
 
     DATA mt_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
@@ -325,17 +309,6 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
     RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
       EXPORTING
         val = `BINDING_ERROR - No class attribute for binding found - Please check if the bound values are public attributes of your class`.
-
-  ENDMETHOD.
-
-  METHOD main_attri_find.
-
-    " attri_search refuses a reference to a reference with an exception -
-    " that is "no attribute" here as well
-    TRY.
-        result = attri_search( val ).
-      CATCH cx_root ##NO_HANDLER.
-    ENDTRY.
 
   ENDMETHOD.
 
@@ -982,17 +955,11 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
       IF sy-subrc = 0.
         " restore everything update_model_attri stored on the bound attribute -
         " dropping the filter ref here would silently serialize the attribute
-        " unfiltered after a refresh, and dropping the window of a
-        " window_bind_tab( ) table would send it without its total and the
-        " app event that loads more
-        lr_attri->bind                = lr_old->bind.
-        lr_attri->name_client         = lr_old->name_client.
-        lr_attri->custom_filter       = lr_old->custom_filter.
-        lr_attri->check_json          = lr_old->check_json.
-        lr_attri->window_size         = lr_old->window_size.
-        lr_attri->window_total        = lr_old->window_total.
-        lr_attri->window_total_name   = lr_old->window_total_name.
-        lr_attri->window_event        = lr_old->window_event.
+        " unfiltered after a refresh
+        lr_attri->bind          = lr_old->bind.
+        lr_attri->name_client   = lr_old->name_client.
+        lr_attri->custom_filter = lr_old->custom_filter.
+        lr_attri->check_json    = lr_old->check_json.
       ENDIF.
     ENDLOOP.
 

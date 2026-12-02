@@ -554,7 +554,7 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
       li_filter = NEW lcl_empty_filter_keep_rows( ).
     ENDIF.
 
-    " val and tab take the data or a data reference to it, like window_bind_tab( )
+    " val and tab take the data or a data reference to it - see val_as_data_ref
     result = mo_srv_bind->main( val    = val_as_data_ref( val )
                                 config = VALUE #(
                                     path_only            = path
@@ -563,22 +563,6 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
                                     tab_index            = tab_index
                                     switch_default_model = switch_default_model
                                     check_json           = json ) ).
-
-  ENDMETHOD.
-
-
-  METHOD z2ui5_if_client~window_bind_tab.
-
-    " the table itself, or a data reference to it - see val_as_data_ref
-    result = mo_srv_bind->main( val    = val_as_data_ref( val )
-                                config = VALUE #( window           = nmax( val1 = window
-                                                                       val2     = 1 )
-                                                  window_total     = nmax( val1 = total
-                                                                       val2     = 0 )
-                                                  " the attribute the total is - read
-                                                  " anew on every response
-                                                  window_total_ref = REF #( total )
-                                                  window_event     = event ) ).
 
   ENDMETHOD.
 

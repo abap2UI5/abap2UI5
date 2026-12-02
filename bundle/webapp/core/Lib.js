@@ -170,19 +170,17 @@ sap.ui.define(
 
     // Drop every event the frontend kept back to send later: the keystroke a
     // check_queue_last wire kept while a roundtrip ran (oQueuedEvent), the
-    // click that met a timer tick (oTickQueuedEvent), the window requests of
-    // windowed tables (oQueuedWindow) and the events controls fired while
-    // their view was built (aRenderEvents). Each was fired into a screen
+    // click that met a timer tick (oTickQueuedEvent) and the events controls
+    // fired while their view was built (aRenderEvents). Each was fired into a screen
     // that is about to go - a teardown (Server.reset), a Back/Forward restore
     // (Server.restoreFromRoute), the fatal overlay (Server.responseError), a
     // response of another app (View1) - and dispatched afterwards it would
-    // reach the next screen under its draft id. One list, so a fifth kind of
+    // reach the next screen under its draft id. One list, so a fourth kind of
     // kept event cannot be dropped at three of the four sites only.
     function dropQueuedEvents(state) {
       if (!state) return;
       state.oQueuedEvent = null;
       state.oTickQueuedEvent = null;
-      state.oQueuedWindow = null;
       state.aRenderEvents = [];
     }
 
@@ -807,9 +805,7 @@ sap.ui.define(
         // bound dereferenced) is the node <attr>/* of the model, so its cell
         // edit is "/<attr>/*/<row>/<field>": the __delta goes on that node,
         // where the backend looks for it (z2ui5_cl_ui5_srv_model, the
-        // attribute's client name). Shipping the whole <attr> instead lost the
-        // edit of a windowed table (window_bind_tab) - the backend never
-        // writes back a table the browser holds only a window of.
+        // attribute's client name).
         let depth = 1;
         while (parts[depth] === "*") depth += 1;
         const steps = parseDeltaSteps(parts.slice(depth));

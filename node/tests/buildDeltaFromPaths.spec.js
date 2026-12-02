@@ -407,10 +407,7 @@ test.describe("Overwrite / priority behavior", () => {
 // ── 8. A table behind a data reference ──────────────────────────────────
 test.describe("Table behind a data reference (/<attr>/*) → __delta on its node", () => {
   // an attribute TYPE REF TO data bound dereferenced is the node <attr>/*
-  // of the model; the backend looks for the delta there. Shipped whole, the
-  // edit of a windowed table (window_bind_tab) was dropped by the backend -
-  // the pick of abap-cloud-gui's value help (a TableSelectDialog over a
-  // data reference) selected nothing
+  // of the model; the backend looks for the delta there
   const REF_MODEL = {
     MR_VIEW: { "*": [{ WERKS: "1000", ZZSELKZ: false }, { WERKS: "3000", ZZSELKZ: true }] },
     MR_STRUC: { "*": { TAB: [{ F: "a" }] } },

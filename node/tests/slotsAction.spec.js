@@ -12,15 +12,14 @@ const { specContext, contextStub, bindContext } = require("./loadLibModule");
 // nested display destructured `mOptions` right away.
 // `byIdBySlot`: per-slot answers of ViewSlots.byId (key -> control), for
 // the lookups that depend on which slot is asked; `byId` answers every slot
-// `controller`: what ViewSlots.getController answers for every slot - the
-// way a windowed list's request leaves a slot's model (_z2ui5WindowSend)
+// `controller`: what ViewSlots.getController answers for every slot
 function load({
   resolveById = null,
   byId = null,
   byIdBySlot = null,
   controller = null,
   // the views ViewSlots.getView answers per slot key - none unless a spec
-  // fills it (the window requests ask whether their table is still there)
+  // fills it
   openViews = {},
   // what core/CustomControls.ensure answers for a view - by default the
   // controls are simply there; a spec hands in a pending or a rejected load
@@ -53,10 +52,6 @@ function load({
     }
     destroy() {}
   }
-  // the one static of core/WindowModel the slots call: the real merge of
-  // two window requests of one table is windowModel.spec.js's - here a
-  // marker shows that it was asked, and with what
-  JSONModel.keepRestart = (args, kept) => [...args, { kept }];
 
   const fragment = {
     destroyed: false,
@@ -117,9 +112,6 @@ function load({
         },
       },
       "sap/ui/model/json/JSONModel": JSONModel,
-      // the framework model of a slot (actions/Slots) - a JSONModel with
-      // the windowed list binding, the same stub stands in for it
-      "z2ui5/core/WindowModel": JSONModel,
       "sap/ui/model/odata/v2/ODataModel": class {},
       "z2ui5/core/Context": contextStub(ctx),
       "z2ui5/core/Lib": {
@@ -167,7 +159,7 @@ function load({
       },
     },
   });
-  const Slots = bindContext(module, ctx, ["action", "dispatchQueuedWindows"]);
+  const Slots = bindContext(module, ctx, ["action"]);
 
   return {
     Slots,
@@ -440,9 +432,6 @@ test.describe("the fragment slots build through the serialized chain", () => {
           },
         },
         "sap/ui/model/json/JSONModel": JSONModel,
-        // the framework model of a slot (actions/Slots) - a JSONModel with
-        // the windowed list binding, the same stub stands in for it
-        "z2ui5/core/WindowModel": JSONModel,
         "z2ui5/core/Context": contextStub(ctx),
         "z2ui5/core/Lib": {
           logError: () => {},
@@ -467,7 +456,7 @@ test.describe("the fragment slots build through the serialized chain", () => {
         },
       },
     });
-    const Slots = bindContext(module, ctx, ["action", "dispatchQueuedWindows"]);
+    const Slots = bindContext(module, ctx, ["action"]);
     return { Slots, ctx, destroyed, setViews, loads, fragment, flush, models };
   }
 
@@ -643,105 +632,5 @@ test.describe("displayNestedView: the parent's destroy and insert methods", () =
     ]);
     expect(errors).toEqual([]);
     expect(setViews.map((entry) => entry.key)).toEqual(["NEST"]);
-  });
-});
-
-test.describe("a slot's model sends the window requests of its tables", () => {
-  // the request's own flag - a window request never shows the overlay
-  const EVENT = [undefined, { noBusy: true }];
-
-  async function popupModel() {
-    const sent = [];
-    const controller = { eB: (...args) => sent.push(args) };
-    const openViews = {};
-    const loaded = load({ controller, openViews });
-    await loaded.Slots.action("display", "POPUP", "<core:FragmentDefinition/>");
-    const model = loaded.fragment.model;
-    // the popup is open, and its model is the slot's
-    openViews.POPUP = { getModel: () => model };
-    return { ...loaded, controller, sent, model, openViews };
-  }
-
-  test("through the eB of the slot while the app is idle", async () => {
-    const { model, sent, state } = await popupModel();
-    model._z2ui5WindowSend(["/MT_ROWS", "100"], true);
-    expect(sent).toEqual([[EVENT, "/MT_ROWS", "100"]]);
-    expect(state.oQueuedWindow).toBeNull();
-  });
-
-  test("kept behind a running roundtrip, and sent once the app is idle", async () => {
-    const { Slots, model, sent, state } = await popupModel();
-    state.isBusy = true;
-
-    model._z2ui5WindowSend(["/MT_ROWS", "100"], true);
-
-    expect(sent).toEqual([]);
-    expect(Object.keys(state.oQueuedWindow)).toEqual(["/MT_ROWS"]);
-
-    // still busy: nothing goes out
-    Slots.dispatchQueuedWindows();
-    expect(sent).toEqual([]);
-
-    state.isBusy = false;
-    Slots.dispatchQueuedWindows();
-    expect(sent).toEqual([[EVENT, "/MT_ROWS", "100"]]);
-    expect(state.oQueuedWindow).toBeNull();
-  });
-
-  // Three windowed lists on one page, all asking for their rows while a
-  // response renders (the window e2e): with ONE place for every table the
-  // last list's request was the only one kept.
-  test("the requests of two tables do not overwrite each other - one roundtrip each", async () => {
-    const { Slots, model, sent, state, controller } = await popupModel();
-    state.isBusy = true;
-    model._z2ui5WindowSend(["/MT_ROWS", "100"], true);
-    model._z2ui5WindowSend(["/MT_LIST", "20"], true);
-    expect(Object.keys(state.oQueuedWindow)).toEqual(["/MT_ROWS", "/MT_LIST"]);
-
-    // the first one is the roundtrip, the second waits for its end
-    state.isBusy = false;
-    controller.eB = (...args) => {
-      sent.push(args);
-      state.isBusy = true;
-    };
-    Slots.dispatchQueuedWindows();
-    expect(sent).toEqual([[EVENT, "/MT_ROWS", "100"]]);
-    expect(Object.keys(state.oQueuedWindow)).toEqual(["/MT_LIST"]);
-
-    state.isBusy = false;
-    Slots.dispatchQueuedWindows();
-    expect(sent).toEqual([
-      [EVENT, "/MT_ROWS", "100"],
-      [EVENT, "/MT_LIST", "20"],
-    ]);
-    expect(state.oQueuedWindow).toBeNull();
-  });
-
-  test("a request waiting for the same table is weighed against the new one", async () => {
-    const { model, state } = await popupModel();
-    // sort( ) came while a roundtrip ran, then a request for more rows
-    state.isBusy = true;
-    model._z2ui5WindowSend(["/MT_ROWS", "50", "[SORT]"], true);
-    model._z2ui5WindowSend(["/MT_ROWS", "100"], true);
-    // what stays is WindowModel.keepRestart's answer (stubbed: both)
-    expect(state.oQueuedWindow["/MT_ROWS"].args).toEqual([
-      "/MT_ROWS",
-      "100",
-      { kept: ["/MT_ROWS", "50", "[SORT]"] },
-    ]);
-  });
-
-  test("a request whose table is gone by then is dropped", async () => {
-    const { Slots, model, sent, state, openViews } = await popupModel();
-    state.isBusy = true;
-    model._z2ui5WindowSend(["/MT_ROWS", "100"], true);
-
-    // the response closed the popup - or put another model into the slot
-    openViews.POPUP = { getModel: () => ({}) };
-    state.isBusy = false;
-    Slots.dispatchQueuedWindows();
-
-    expect(sent).toEqual([]);
-    expect(state.oQueuedWindow).toBeNull();
   });
 });

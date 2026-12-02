@@ -445,46 +445,14 @@ reasoning:
   authors it), and a string that does not parse raises rather than shipping
   broken JSON. Where the sample keeps one manifest per file, bind its URL
   instead — that path needs no flag.
-- A **large table** — more rows than the screen shows — binds with
-  `client->window_bind_tab( val = t_rows total = mv_total event = `ROWS` window = 100 )`
-  instead of `_bind( )`. The **app** loads the rows a window at a time, the
-  way an OData service answers `$skip`, `$top`, `$orderby` and `$filter`:
-  `t_rows` holds the rows loaded so far, in the order the browser shows them,
-  and `mv_total` how many there are in all (a growing `sap.m.Table` shows
-  "More [100 / 5000]", a `sap.ui.table.Table` a scrollbar for all of them).
-  When the browser needs more rows, or the binding is sorted or filtered (the
-  column menu of `sap.ui.table` via `sortProperty`/`filterProperty`, a
-  `cs_event-binding_call` sort or filter, e.g. from a `SearchField`), the app's
-  `main( )` runs with the event `ROWS` and the request in `get( )-r_event_data`:
-
-  ```abap
-  WHEN `ROWS`.
-    FIELD-SYMBOLS <req> TYPE z2ui5_if_client=>ty_s_window_request.
-    DATA(lr_req) = client->get( )-r_event_data.
-    ASSIGN lr_req->* TO <req>.
-    CASE <req>-reason.
-      WHEN z2ui5_if_client=>cs_window_reason-more.
-        " append <req>-top rows after the lines( t_rows ) the browser has
-      WHEN OTHERS.
-        " SORT / FILTER: <req>-t_sort and <req>-t_filter are the binding's
-        " whole state - load from the first row again and set mv_total
-    ENDCASE.
-  ```
-
-  `t_sort` and `t_filter` are the browser's: the framework drops a path that
-  could not name a component and an operator off the documented list, but
-  which column is asked for and every value are the user's choice. Check a
-  path against the components of your row type before it goes into a
-  dynamic `ORDER BY` / `WHERE`, and pass the values as host variables (`@`),
-  never as text of the clause. The framework neither sorts nor filters nor
-  counts, and no view is rendered again: change `t_rows` and `mv_total` and the push does the rest
-  (`mv_total` is read anew on every response when it is an attribute of the
-  app). Because `t_rows` is exactly what the browser shows, a row index, a
-  cell edit or a selection is the row of `t_rows` with that index. `val` may
-  also be a data reference to the table (`REF #( )`, an attribute `TYPE REF
-  TO data`). The total is `/__WINDOW/<path>/TOTAL` in the model — build it
-  from `client->_bind_path( t_rows )`. Only a STANDARD table, bound whole;
-  sorters and filters written into the binding info are not applied.
+- A **large table** — more rows than the screen shows — is the app's to
+  page: keep only the rows on screen in the bound table (`_bind( t_rows )`),
+  read them with `OFFSET` / `UP TO n ROWS`, and offer a "More" or a
+  next-page button with an ordinary `_event( )` whose handler appends or
+  replaces the rows. Show the count from a bound `mv_total`. Sorting and
+  filtering go the same way: an event, a new `SELECT`, the first page
+  again. The framework has no windowed binding; a table bound whole
+  travels whole.
 - **Bound data changed in an event handler is pushed automatically** — the
   framework compares the model before and after `main( )` on every event
   round-trip and, when it differs, sends it to every open view slot (MAIN,

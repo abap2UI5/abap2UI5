@@ -591,7 +591,6 @@ test.describe("_processAfterRendering (action-free responses)", () => {
             applied.push(`${method} ${key}`);
             return hooks.onRunSystem?.();
           },
-          dispatchQueuedWindows: () => {},
         },
         "z2ui5/core/ViewSlots": {
           // the order the VIEWS entries are applied in
@@ -1379,9 +1378,6 @@ test.describe("a MAIN display takes the standalone slots with it", () => {
         "z2ui5/core/Env": classEnv,
         "sap/ui/core/mvc/XMLView": { create: async () => oView },
         "sap/ui/model/json/JSONModel": JSONModel,
-        // the framework model of a slot (actions/Slots) - a JSONModel with
-        // the windowed list binding, the same stub stands in for it
-        "z2ui5/core/WindowModel": JSONModel,
         "z2ui5/core/Context": contextStub(ctx),
         "z2ui5/core/Lib": {
           usesXmlTemplating: () => false,
@@ -1553,9 +1549,6 @@ test.describe("framework-created OData clients die with the MAIN view", () => {
         },
         "sap/ui/core/Fragment": {},
         "sap/ui/model/json/JSONModel": JSONModel,
-        // the framework model of a slot (actions/Slots) - a JSONModel with
-        // the windowed list binding, the same stub stands in for it
-        "z2ui5/core/WindowModel": JSONModel,
       },
     });
     const Slots = { action: (...a) => SlotsModule.action(odataCtx, ...a) };
@@ -1685,7 +1678,6 @@ test.describe("eB busy guard with check_queue_last (queued last event)", () => {
     const roundtrips = [];
     const busy = [];
     const pendingHash = [];
-    const windowDispatches = [];
     const logged = [];
     const ctx = specContext();
     ctx.server.requestSeq = 1;
@@ -1747,9 +1739,6 @@ test.describe("eB busy guard with check_queue_last (queued last event)", () => {
         "z2ui5/core/actions/Slots": {
           action: () => {},
           resolveTrackedModel: () => model,
-          // the window requests have a place of their own, kept and sent by
-          // actions/Slots (slotsAction.spec.js) - here only that View1 asks
-          dispatchQueuedWindows: () => windowDispatches.push("asked"),
         },
         "z2ui5/core/ViewSlots": {
           keyOfController: () => slot.key,
@@ -1780,7 +1769,6 @@ test.describe("eB busy guard with check_queue_last (queued last event)", () => {
       roundtrips,
       busy,
       pendingHash,
-      windowDispatches,
       model,
       type,
       app,
@@ -1969,22 +1957,6 @@ test.describe("eB busy guard with check_queue_last (queued last event)", () => {
     expect(state.oQueuedEvent.args).toEqual([QUEUED, "abc"]);
     // the same steady overlay a dropped click shows, once per firing
     expect(busy).toEqual(["show(0)", "show(0)", "show(0)"]);
-  });
-
-  test("the window requests of the tables are sent after the keystroke, by actions/Slots", () => {
-    const { ctrl, state, roundtrips, windowDispatches } = loadForQueue();
-    state.isBusy = true;
-    ctrl.eB(QUEUED, "abc");
-
-    // the response lands: the keystroke goes out, then Slots is asked for
-    // the window requests it kept (it sends none while that one runs)
-    state.isBusy = false;
-    ctrl._dispatchQueuedEvent();
-
-    expect(roundtrips).toHaveLength(1);
-    expect(roundtrips[0].ARGUMENTS).toEqual([QUEUED, "abc"]);
-    expect(state.oQueuedEvent).toBeNull();
-    expect(windowDispatches).toEqual(["asked"]);
   });
 
   test("a wire without the flag is dropped as before", () => {
