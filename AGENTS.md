@@ -461,7 +461,7 @@ again:
   load that fails falls back to the addon's former BSP - no registry, no interface in `src/02`, and `z2ui5_ccc` stays
   a BSP. Reasoning: `docs/agents/decisions.md`.
 - **The core ships no language model client and no copy of the app guide as a class** - an app that calls a
-  model uses [abap2UI5-addons/abap-agent-runtime](https://github.com/abap2UI5-addons/abap-agent-runtime).
+  model uses [abap2UI5-addons/mcp-app-endpoint](https://github.com/abap2UI5-addons/mcp-app-endpoint).
 - **The model parts depend on the model, never the reverse** - no facade on `z2ui5_cl_ui5_srv_model` (`cyclic_oo`),
   and the parts are not merged again.
 - **No app base class and no lifecycle hooks on `z2ui5_if_app`**; the repeated dispatcher is not duplication.

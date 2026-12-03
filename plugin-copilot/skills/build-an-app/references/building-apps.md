@@ -1093,7 +1093,7 @@ open them; they are a frontend affair.
 
 The framework ships no language model client (the seam `z2ui5_if_ui5_llm`
 of 1.150.0 and 1.151.0 was removed). Install
-[abap2UI5-addons/abap-agent-runtime](https://github.com/abap2UI5-addons/abap-agent-runtime):
+[abap2UI5-addons/mcp-app-endpoint](https://github.com/abap2UI5-addons/mcp-app-endpoint):
 `z2ui5_cl_agent_llm=>create( )` answers the model an administrator
 configured in the addon's settings app (provider, destination or key, model -
 none of it in a class), and `chat( )` takes one request - `system`, the

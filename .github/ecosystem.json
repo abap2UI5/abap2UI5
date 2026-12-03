@@ -338,7 +338,7 @@
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "1.151.0" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "1.151.0-702" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": true }
@@ -361,7 +361,7 @@
         { "repo": "abap2UI5-addons/legacy-layout-management", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "702" },
         { "repo": "abap2UI5-addons/legacy-layout-management", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/layout-management.sha", "ref": "f6baf2a616d1490edfb24101e844bc708a37919c" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": true }
@@ -384,7 +384,7 @@
         { "repo": "abap2UI5-addons/legacy-popups", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5-addons/legacy-popups", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/popups.sha", "ref": "cd04fc200e19f5e1896d3a25daef3694c62ee0de" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": true }
@@ -402,14 +402,15 @@
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "702" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": true }
     },
     {
-      "repo": "abap2UI5-addons/custom-controls-customer",
-      "checkout": "custom-controls-customer",
+      "repo": "abap2UI5-addons/customer-frontend-extension",
+      "formerly": ["abap2UI5-addons/custom-controls-customer"],
+      "checkout": "customer-frontend-extension",
       "kind": "addon",
       "status": "active",
       "defaultBranch": "main",
@@ -419,14 +420,15 @@
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "702" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": true }
     },
     {
-      "repo": "abap2UI5-addons/abap-agent-runtime",
-      "checkout": "abap-agent-runtime",
+      "repo": "abap2UI5-addons/mcp-app-endpoint",
+      "formerly": ["abap2UI5-addons/abap-agent-runtime"],
+      "checkout": "mcp-app-endpoint",
       "kind": "addon",
       "status": "active",
       "defaultBranch": "main",
@@ -445,7 +447,7 @@
         { "repo": "abap2UI5/headless-frontend", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "702" },
         { "repo": "abap2UI5/headless-frontend", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5/headless-frontend.sha", "ref": "89aeb1cd6d068fd73ee5231408930322eea3d9ba" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": true }
@@ -466,7 +468,7 @@
         { "repo": "abap2UI5-addons/ui-toolkit", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5-addons/ui-toolkit", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/ui-toolkit.sha", "ref": "0cdd02c36a2e9132d8bc1110a3fe2ec0be8e64e1", "note": "also the commit check-702.sh downports for .github/abaplint/abap_702.jsonc (a local folder there, no url)" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": true },
@@ -488,7 +490,7 @@
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "702" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_standalone.jsonc", "field": "dependencies[].branch", "ref": "1.146.0" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": true }
@@ -506,7 +508,7 @@
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "702" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": true },
@@ -525,7 +527,7 @@
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "702" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": true }
@@ -545,7 +547,7 @@
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "702" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": true }
@@ -568,7 +570,7 @@
         { "repo": "abap2UI5-addons/legacy-range-filter", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": null },
         { "repo": "abap2UI5-addons/legacy-range-filter", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/range-filter.sha", "ref": "ba9bacd4ede6686ae2f62cf4e0dac8faf0f0dbde" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": true }
@@ -590,7 +592,7 @@
         { "repo": "abap2UI5-addons/legacy-popups", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/popups.sha", "ref": "aeb0a161c9384d327f84669737c828cfcb3f8c1e" },
         { "repo": "abap2UI5-addons/legacy-layout-management", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/layout-management.sha", "ref": "f6baf2a616d1490edfb24101e844bc708a37919c" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": true }
@@ -609,7 +611,7 @@
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "702" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": false }
@@ -629,7 +631,7 @@
         { "repo": "abap2UI5/abap2UI5", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/node-runtime", "ref": "1.151.0" },
         { "repo": "abap2UI5-addons/embed-ui5-control", "via": "npm", "file": "package.json", "field": "dependencies.@abap2ui5/embed-control", "ref": "0.3.0" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": true }
@@ -665,8 +667,8 @@
       "note": "a web component around the transpiled runtime; no ABAP of its own, so no canary"
     },
     {
-      "repo": "abap2UI5-addons/connector-launchpad-kpi",
-      "formerly": ["abap2UI5-addons/launchpad-kpi"],
+      "repo": "abap2UI5-addons/launchpad-kpi",
+      "formerly": ["abap2UI5-addons/connector-launchpad-kpi"],
       "checkout": "launchpad-kpi",
       "kind": "addon",
       "status": "active",
@@ -677,14 +679,15 @@
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "702" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": false }
     },
     {
-      "repo": "abap2UI5-addons/rap-ext",
-      "checkout": "rap-ext",
+      "repo": "abap2UI5-addons/rap-runtime",
+      "formerly": ["abap2UI5-addons/rap-ext"],
+      "checkout": "rap-runtime",
       "kind": "addon",
       "status": "active",
       "defaultBranch": "main",
@@ -713,7 +716,7 @@
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "702" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": false }
@@ -736,7 +739,7 @@
         { "repo": "abap2UI5-addons/ui-toolkit", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5-addons/ui-toolkit", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/ui-toolkit.sha", "ref": "908f5b9128eaea75478bd4141df1e5c3f222af8e", "note": "also the commit check-702.sh downports for .github/abaplint/abap_702.jsonc (a local folder there, no url)" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": true },
@@ -758,7 +761,7 @@
         { "repo": "abap2UI5-addons/ui-toolkit", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5-addons/ui-toolkit", "via": "deps-json", "file": ".github/deps.json", "field": "abap2UI5-addons/ui-toolkit.sha", "ref": "908f5b9128eaea75478bd4141df1e5c3f222af8e", "note": "also the commit check-702.sh downports for .github/abaplint/abap_702.jsonc (a local folder there, no url)" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": true },
@@ -786,7 +789,7 @@
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": false },
-      "note": "its own CI (ci.yaml), not the shared template of rap-ext; no rename script. Also depends on abap-util/abap-pdf, not a repository of this map: abaplint with no branch key (702 in abap_702.jsonc), and the commit 4025914490dc838ca130a8696663d07501ebad6f in .github/upstream.json"
+      "note": "its own CI (ci.yaml), not the shared template of rap-runtime; no rename script. Also depends on abap-util/abap-pdf, not a repository of this map: abaplint with no branch key (702 in abap_702.jsonc), and the commit 4025914490dc838ca130a8696663d07501ebad6f in .github/upstream.json"
     },
     {
       "repo": "abap2UI5-addons/ui-toolkit",
@@ -803,7 +806,7 @@
         { "repo": "abap-util/technical-api", "via": "script", "file": ".github/abap-util.json", "field": "commit", "ref": "11a0ec906f44f245ce8fb8b1715a1c2beb6ba3fc", "note": "the master commit the renamed copies in src/00 are held to (ci.yaml, job sync)" },
         { "repo": "abap-util/technical-api", "via": "copy", "file": ".github/vendor-mirror.json", "field": null, "ref": null, "note": "ajson and S-RTTI (src/00/01, src/00/02) renamed from abap-util's main; vendor-mirror.yaml opens a pull request monthly" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
-        { "repo": "abap2UI5-addons/rap-ext", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
+        { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
       "canary": { "lint": ["abaplint.jsonc"], "rename": true },

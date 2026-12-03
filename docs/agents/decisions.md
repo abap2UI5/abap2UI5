@@ -146,7 +146,7 @@ The following items may look like gaps but are intentional design choices:
   `z2ui5_cl_agent_llm` (settings, audit, structured output) and the provider
   classes of samples-stack's package 10 - so the core's copy was the third
   client and the one with the least around it. An app that calls a model
-  uses [abap2UI5-addons/abap-agent-runtime](https://github.com/abap2UI5-addons/abap-agent-runtime).
+  uses [abap2UI5-addons/mcp-app-endpoint](https://github.com/abap2UI5-addons/mcp-app-endpoint).
   The guide stays what it was before 1.150.0: `docs/agents/building-apps.md`,
   the `build-an-app` skill and the MCP server's `app_guide`. Removed without
   a deprecation release, which the maintainer accepted for this one.

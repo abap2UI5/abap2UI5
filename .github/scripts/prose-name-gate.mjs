@@ -103,7 +103,7 @@ const EXTERNAL = new Map([
   ["Z2UI5_CL_CCI_SIGNATURE", "ships in abap2UI5-addons/custom-controls"],
   ["Z2UI5_CL_CCI_NET_STATUS", "ships in abap2UI5-addons/custom-controls"],
   ["Z2UI5_CL_CCI_RICH_TEXT", "ships in abap2UI5-addons/custom-controls"],
-  ["Z2UI5_CL_CCC", "ships in abap2UI5-addons/custom-controls-customer"],
+  ["Z2UI5_CL_CCC", "ships in abap2UI5-addons/customer-frontend-extension"],
   ["Z2UI5_CL_SQL_NATIVE_CONSOLE_ST", "ships in abap2UI5-addons/sql-console"],
   ["Z2UI5_CL_LOCK_APP_SM12", "ships in abap2UI5-addons/lock-manager"],
   ["Z2UI5_CL_CONFIG_SERVICE", "ships in abap2UI5-addons/config-management"],
@@ -177,8 +177,8 @@ const EXTERNAL_PATTERNS = [
     re: /^Z2UI5_(CL|CX|IF)_(DEMO|DMO|SMP|SMPC|SMPS)_/,
     why: "the sample repositories' own namespaces - not this repository's to ship",
   },
-  // The addons of abap2UI5-addons: `cgui` is abap-cloud-gui, `rap` is rap-ext,
-  // `cockpit` is app-admin-cockpit, `agent` is abap-agent-runtime, `utk` is
+  // The addons of abap2UI5-addons: `cgui` is abap-cloud-gui, `rap` is rap-runtime,
+  // `cockpit` is app-admin-cockpit, `agent` is mcp-app-endpoint, `utk` is
   // ui-toolkit, `asc` is app-basis-tools.
   // abap-check and backlog/ cite their classes by name when a system run over
   // an addon finds a case for this catalogue.
