@@ -3,10 +3,12 @@ target: abaplint
 title: 'allowed_object_types: accept named objects of a type that is otherwise not allowed'
 summary: 'the rule takes a list of types only, so "no TABL except the one drafts table" and "no SICF except these three nodes" are written as exclude patterns over abapGit file names - for an ICF node that is a 25-character hash, and an exclude accepts every type at that path'
 priority: low
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/4929
 first_seen: 2026-12-03
 upstream: abaplint/abaplint
 evidence:
+  - 'abaplint/abaplint#4929 (opened 2026-12-03) adds allowedNames: regular expressions per object type against the object name, for SICF also against the URL of the service; run over abap2UI5 src it reports the table, the BSP and the three ICF nodes without the option and nothing with it'
   - 'abap2UI5 abaplint.jsonc, allowed_object_types: CLAS, DEVC, INTF allowed, the one table accepted through exclude "/src/01/01/z2ui5_t_01\\.tabl\\.xml$"'
   - 'abap2UI5 .github/abaplint/abap_service.jsonc, allowed_object_types: the BSP and three ICF nodes accepted through four exclude patterns, three of them naming the hash of the SICF file name'
   - 'probed 2026-12-03 with abaplint 2.120.125: a second table and a fourth ICF node are reported under these excludes; a folder pattern in exclude ("/src/03/02/") accepts any object type placed there'
