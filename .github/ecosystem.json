@@ -6,7 +6,7 @@
     "Facts were read from the default branch of every repository on 2026-11-26. A value that could not be established is null with a 'note' saying so - never a guess.",
     "The four cap2UI5 repositories (kind 'host') were added on 2026-11-27, read from their default branches that day. They pin the core through the npm package, not through a branch: the canary's lint does not reach them, and what tells that a core change breaks them is cap2UI5's own CI job that builds the runtime from main.",
     "Eight more abap2UI5-addons repositories (config-management, embed-excel, embed-mobile, embed-webcomponent, launchpad-kpi, rap-ext, rfc-connector, sql-console) and every addon's pin on the shared CI template in rap-ext were added on 2026-11-27, read from their default branches that day.",
-    "Three more abap2UI5-addons repositories (app-system-cockpit, app-pdf-forms, ui-toolkit) were added on 2026-11-30, read from their default branches that day; the pins --live reported as stale that day were corrected to what the repositories said then (app-sql-console now builds on ui-toolkit and ships z2ui5_t_32 alone).",
+    "Three more abap2UI5-addons repositories (app-system-cockpit - app-basis-tools since 2026-12-03 -, app-pdf-forms, ui-toolkit) were added on 2026-11-30, read from their default branches that day; the pins --live reported as stale that day were corrected to what the repositories said then (app-sql-console now builds on ui-toolkit and ships z2ui5_t_32 alone).",
     "'tables' are the z2ui5_t_NN tables a repository ships (its own, not a dependency's copy): all addons share one numbering, and two of them taking the same number collide silently on a system - the second pull overwrites the first table. The checker refuses a number listed twice or listed in 'retiredTables' (shipped once and dropped - still on the systems that pulled it) and names the next free one; with --live it compares each list with the repository's tree. Read 2026-11-27.",
     "A pin's 'ref' is what the file names today: a branch or tag for an abaplint dependency (null = no \"branch\" key, abaplint clones the default branch), a commit for .github/deps.json / A2UI5_PIN / a script pin, a version range for npm."
   ],
@@ -743,8 +743,8 @@
       "note": "builds on ui-toolkit since 2026-11; z2ui5_t_33 (the history) gave way to ui-toolkit's key/value store z2ui5_utk4 (its README)"
     },
     {
-      "repo": "abap2UI5-addons/app-system-cockpit",
-      "checkout": "app-system-cockpit",
+      "repo": "abap2UI5-addons/app-basis-tools",
+      "checkout": "app-basis-tools",
       "kind": "addon",
       "status": "active",
       "defaultBranch": "main",
