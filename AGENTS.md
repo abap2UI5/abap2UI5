@@ -302,6 +302,9 @@ needs it, inline declarations used selectively (`prefer_inline: false`), no abap
   `parser_702_chaining` in `.github/abaplint/abap_702.jsonc` report both (the second only checks at v702)
 - An `abap_bool` is compared to `abap_true` / `abap_false`, never asked with `IS INITIAL` (the `check_on_*( )`
   predicative form is the `build-an-app` skill's rule)
+- `abap_bool` is the one boolean type: no `boolean`, `xsdboolean`, `xfeld`, `flag`, `char1`, … after `TYPE`, in a
+  signature either (`generic_regex` in `abaplint.jsonc`). A declaration that needs the other type on purpose — a
+  test of how the serializers treat it — carries `"#EC BOOL_OK` on its line
 - No DB operations in loops; SQL host variables escaped with `@`; `forbidden_void_type` — use `abap_bool`, `i`,
   `string`, …
 
