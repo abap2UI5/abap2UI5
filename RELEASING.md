@@ -202,7 +202,7 @@ tab: same gates, same notes, no tag and no release.
   nothing else. The repositories `.github/ecosystem.json` marks `with-core`
   (the corpora, the template, the docs, the protocol, the extension, the
   addons layout-management, popups, table-maintenance, custom-controls and
-  custom-controls-customer, abap-util) get the same version from `npm run release:ecosystem`,
+  customer-frontend-extension, abap-util) get the same version from `npm run release:ecosystem`,
   by hand, after this release - see "Release order" below. The others are
   versioned on their own (`own`) or not at all (`none`).
 

@@ -12,10 +12,10 @@ The pieces are there, in five places:
   Copilot plugins (`plugin/`, `plugin-copilot/`) with the
   [MCP server](https://github.com/abap2UI5/mcp-server); an app that calls a
   model itself uses the language model client of the
-  [agent add-on](https://github.com/abap2UI5-addons/abap-agent-runtime).
+  [agent add-on](https://github.com/abap2UI5-addons/mcp-app-endpoint).
 - **Where a model operates** - the four agent tools (`app_list`,
   `app_start`, `app_describe`, `app_act`) in the MCP server and, in the
-  system, in the [agent add-on](https://github.com/abap2UI5-addons/abap-agent-runtime).
+  system, in the [agent add-on](https://github.com/abap2UI5-addons/mcp-app-endpoint).
 - **Where it runs before a system** - the playground, which transpiles and
   runs the class in the browser, with the checks in its panel.
 

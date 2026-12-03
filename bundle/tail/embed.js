@@ -61,7 +61,7 @@
       //                     with this path and rebases them
       //   ccResourceRoot    the BSP of abap2UI5-addons/custom-controls
       //   cccResourceRoot   the BSP of the customer's own frontend artefacts
-      //                     (abap2UI5-addons/custom-controls-customer)
+      //                     (abap2UI5-addons/customer-frontend-extension)
       // @abap2ui5/embed-control 0.3.0 reads componentName and componentData
       // itself and creates the component with them.
       componentData: {

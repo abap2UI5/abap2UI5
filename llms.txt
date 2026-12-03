@@ -109,7 +109,7 @@ machine-readable as
   - [abap-cloud-gui](https://github.com/abap2UI5-addons/abap-cloud-gui): the
     classic report model, selection screen, list and ALV - a subclass of
     `z2ui5_cl_cgui_report`
-  - [rap-ext](https://github.com/abap2UI5-addons/rap-ext): list report,
+  - [rap-runtime](https://github.com/abap2UI5-addons/rap-runtime): list report,
     object page and value help from a CDS view -
     `z2ui5_cl_rap_list_report` and its siblings (experimental)
   - [custom-controls](https://github.com/abap2UI5-addons/custom-controls):

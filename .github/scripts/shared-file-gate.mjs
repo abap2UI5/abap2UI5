@@ -62,7 +62,7 @@ const repoEntry = (id) => REPOS.find((e) => sameRepo(e, consumerRef(id)));
 /* The branch a consumer OFF the ecosystem list publishes from, where it is not
  * `main` (an entry ON the list names its own). */
 const OFF_LIST_BRANCH = {
-  'abap2UI5-addons/connector-launchpad-kpi': 'standard',
+  'abap2UI5-addons/launchpad-kpi': 'standard',
 };
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -304,7 +304,7 @@ const SHARED = [
      * 2026-11-27, when they became consumers of the rename script below and
      * had no pull of their own (no bump-deps.yaml; app-template's
      * sync-mirrors.yml regenerates, it does not copy). The addons pull in
-     * their monthly pull request instead (rap-ext's addon-bump-deps.yaml),
+     * their monthly pull request instead (rap-runtime's addon-bump-deps.yaml),
      * and so do samples-controls and headless-frontend (their own
      * bump-deps.yaml) - sync-shared stands down where bump-deps.yaml is. */
     consumers: ['samples', 'samples-controls', 'samples-stack',
@@ -331,15 +331,15 @@ const SHARED = [
    * shared-scripts.test.mjs tests both.
    *
    * The addons pull them in their monthly pull request
-   * (abap2UI5-addons/rap-ext, addon-bump-deps.yaml: `--manifest
+   * (abap2UI5-addons/rap-runtime, addon-bump-deps.yaml: `--manifest
    * $GITHUB_REPOSITORY`), so they are named owner/repo here. */
   {
     file: '.github/shared/rename.mjs',
     consumers: [
       'samples-controls', 'abap2UI5-local', 'app-template', 'headless-frontend', 'abap2UI5-ext',
-      'abap2UI5-addons/abap-agent-runtime', 'abap2UI5-addons/abap-cloud-gui',
+      'abap2UI5-addons/mcp-app-endpoint', 'abap2UI5-addons/abap-cloud-gui',
       'abap2UI5-addons/app-admin-cockpit', 'abap2UI5-addons/custom-controls',
-      'abap2UI5-addons/custom-controls-customer', 'abap2UI5-addons/embed-excel',
+      'abap2UI5-addons/customer-frontend-extension', 'abap2UI5-addons/embed-excel',
       'abap2UI5-addons/connector-http', 'abap2UI5-addons/legacy-layout-management',
       'abap2UI5-addons/lock-manager', 'abap2UI5-addons/legacy-popups', 'abap2UI5-addons/legacy-range-filter',
       'abap2UI5-addons/legacy-se16n', 'abap2UI5-addons/legacy-table-content-loader',
@@ -360,13 +360,13 @@ const SHARED = [
     file: '.github/shared/update-deps.mjs',
     consumers: [
       'samples', 'samples-controls', 'headless-frontend',
-      'abap2UI5-addons/abap-agent-runtime', 'abap2UI5-addons/abap-cloud-gui',
+      'abap2UI5-addons/mcp-app-endpoint', 'abap2UI5-addons/abap-cloud-gui',
       'abap2UI5-addons/abap2UI5-addons.github.io', 'abap2UI5-addons/app-admin-cockpit',
       'abap2UI5-addons/config-management', 'abap2UI5-addons/custom-controls',
-      'abap2UI5-addons/custom-controls-customer', 'abap2UI5-addons/embed-excel',
-      'abap2UI5-addons/connector-http', 'abap2UI5-addons/connector-launchpad-kpi',
+      'abap2UI5-addons/customer-frontend-extension', 'abap2UI5-addons/embed-excel',
+      'abap2UI5-addons/connector-http', 'abap2UI5-addons/launchpad-kpi',
       'abap2UI5-addons/legacy-layout-management', 'abap2UI5-addons/lock-manager',
-      'abap2UI5-addons/legacy-popups', 'abap2UI5-addons/legacy-range-filter', 'abap2UI5-addons/rap-ext',
+      'abap2UI5-addons/legacy-popups', 'abap2UI5-addons/legacy-range-filter', 'abap2UI5-addons/rap-runtime',
       'abap2UI5-addons/connector-rfc', 'abap2UI5-addons/legacy-se16n', 'abap2UI5-addons/app-sql-console',
       'abap2UI5-addons/legacy-table-content-loader', 'abap2UI5-addons/legacy-table-maintenance',
     ],
@@ -486,7 +486,7 @@ const SHARED = [
  * once. They are still gated: drift is reported, and a human carries it.
  */
 /* The consumer is asked for as `owner/repo` ($GITHUB_REPOSITORY, what
- * rap-ext's addon-bump-deps.yaml passes) or as the bare name of an abap2UI5
+ * rap-runtime's addon-bump-deps.yaml passes) or as the bare name of an abap2UI5
  * repository (the name without its owner, what sync-shared.yaml passes). */
 const manifestArg = process.argv.indexOf('--manifest');
 if (manifestArg !== -1) {

@@ -71,7 +71,7 @@ const REPOS = [
   { org: 'abap2UI5-addons', repo: 'legacy-range-filter' },
   { org: 'abap2UI5-addons', repo: 'lock-manager' },
   { org: 'abap2UI5-addons', repo: 'custom-controls' },
-  { org: 'abap2UI5-addons', repo: 'rap-ext' },
+  { org: 'abap2UI5-addons', repo: 'rap-runtime' },
   { org: 'abap2UI5-addons', repo: 'fork-abapToC' },
   /* Added 2026-10-03, the day it got the package.json the rule asks for
    * (abap2UI5-addons/config-management#6). Before that it had no package.json
@@ -90,7 +90,7 @@ const REPOS = [
   /* Added 2026-10-11, once their main met the rule: abap-agent-runtime and
    * admin-cockpit got .nvmrc and a `test` script (abap-agent-runtime#9,
    * admin-cockpit#21), abap-cloud-gui got .nvmrc (abap-cloud-gui#13). */
-  { org: 'abap2UI5-addons', repo: 'abap-agent-runtime' },
+  { org: 'abap2UI5-addons', repo: 'mcp-app-endpoint' },
   { org: 'abap2UI5-addons', repo: 'app-admin-cockpit' },
   { org: 'abap2UI5-addons', repo: 'abap-cloud-gui' },
 ].map((e) => (typeof e === 'string' ? { org: 'abap2UI5', repo: e } : e));
