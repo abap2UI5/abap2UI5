@@ -312,6 +312,8 @@ needs it, inline declarations used selectively (`prefer_inline: false`), no abap
 
 - Classes `Z2UI5_CL_*` / `Z2UI5_CX_*`, interfaces `Z2UI5_IF_*`; object types `CLAS`, `DEVC`, `INTF`, `TABL` only —
   plus the `SICF` nodes and the `WAPA` (BSP) of `src/03`, which are that package's whole point and stay there.
+  `allowed_object_types` allows `CLAS`, `DEVC`, `INTF` and accepts the table, the BSP and the nodes **by name**
+  (`abaplint.jsonc`, `.github/abaplint/abap_service.jsonc`), so a second one of any of them is a finding.
 - **No new dictionary objects** — no `TABL`, `DTEL`, `DOMA`, `DDLS` or `BDEF`. A type an app needs is a `TYPES` in
   an interface, a constant a `CONSTANTS`, a lookup table an internal table. The one remaining table is
   `z2ui5_t_01` (the drafts). A new one needs a maintainer decision first. Table numbers are shared with the

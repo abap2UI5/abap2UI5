@@ -219,12 +219,20 @@
     "align_parameters": false,
     "smim_consistency": true,
     "allowed_object_naming": true,
+    // Classes, interfaces and their packages - nothing else. The one table
+    // of the framework, the drafts, is accepted by NAME rather than by
+    // allowing TABL: a second table (AGENTS.md, "No new dictionary objects")
+    // is a finding here, not a review comment. src/03 has its own list in
+    // .github/abaplint/abap_service.jsonc.
+    // Measured on 2.120.125: 0 findings over src, control probe fired
     "allowed_object_types": {
+      "exclude": [
+        "/src/01/01/z2ui5_t_01\\.tabl\\.xml$"
+      ],
       "allowed": [
         "CLAS",
         "DEVC",
-        "INTF",
-        "TABL"
+        "INTF"
       ]
     },
     "ambiguous_statement": true,
