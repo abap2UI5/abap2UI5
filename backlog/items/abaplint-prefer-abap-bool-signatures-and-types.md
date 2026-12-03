@@ -51,7 +51,7 @@ declaration whose type stands on the next line.
 - An option `types` (uppercase names; default the four of today) so a
   repository can extend the list. The default does not change for anybody.
   (Not needed if a general `forbidden_types` rule exists -
-  `abaplint-forbidden-types`; the signature half below stands either way.)
+  `abaplint-forbidden-types`; the signature half above stands either way.)
 - A pseudo comment, for example `"#EC PREFER_ABAP_BOOL`, that accepts one
   statement.
 
