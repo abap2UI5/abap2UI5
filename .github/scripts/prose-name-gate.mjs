@@ -179,7 +179,7 @@ const EXTERNAL_PATTERNS = [
   },
   // The addons of abap2UI5-addons: `cgui` is abap-cloud-gui, `rap` is rap-ext,
   // `cockpit` is app-admin-cockpit, `agent` is abap-agent-runtime, `utk` is
-  // ui-toolkit, `asc` is app-system-cockpit.
+  // ui-toolkit, `asc` is app-basis-tools.
   // abap-check and backlog/ cite their classes by name when a system run over
   // an addon finds a case for this catalogue.
   {

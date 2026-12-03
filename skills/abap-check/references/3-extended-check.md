@@ -34,7 +34,7 @@ switch on - `wrong_abapdoc_position` (a `" abap2ui5lint-disable-next-line`
 comment between an ABAP Doc block and its `DATA`, five times; a block in front
 of a chained `TYPES:`), `abapdoc_html_tag` (three) and `strict_sql`. Its
 `abaplint.jsonc` lists its rules one by one, so a rule that ships upstream
-does not reach it by moving the pin (section 3, ABAP Doc). app-system-cockpit
+does not reach it by moving the pin (section 3, ABAP Doc). app-basis-tools
 had the same two shapes, 24 times, found there with the same rules before a
 system did. The rest are the regex and WHERE-operand items above. The
 abap2UI5-linter directive goes behind the declaration on its line instead
@@ -42,7 +42,7 @@ abap2UI5-linter directive goes behind the declaration on its line instead
 between the block and it.
 
 Fixing the findings without switching the rules on does not hold: the pull
-of app-system-cockpit on 2026-12-01 brought eleven warnings of the same
+of app-basis-tools on 2026-12-01 brought eleven warnings of the same
 three kinds again (`wrong_abapdoc_position` four, `strict_sql` four - one
 of them `FOR ALL ENTRIES`, three a dynamic `SELECT ... BYPASSING BUFFER`
 whose comment kept `INTO` before `WHERE` for the 7.02 downport, which
@@ -61,7 +61,7 @@ Moving `INTO` last has a follow-up of its own: `BYPASSING BUFFER` (and
 (*The addition "BYPASSING BUFFER" must only be placed after the
 INTO/APPENDING clause*, an error). `strict_sql` reports it from abaplint
 2.120.122 on - a repository whose lock holds an older one passes the fix
-above and fails on the system, as app-system-cockpit did on 2026-12-01 with
+above and fails on the system, as app-basis-tools did on 2026-12-01 with
 2.120.121. And the 702 downport of 2.120.120 leaves `BYPASSING BUFFER`
 behind `INTO`, which 7.02 does not take (fixed in 2.120.121): a unit run that
 builds in an abap2UI5 release with that abaplint (1.151.0) fails with a
