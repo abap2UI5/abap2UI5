@@ -219,12 +219,20 @@
     "align_parameters": false,
     "smim_consistency": true,
     "allowed_object_naming": true,
+    // Classes, interfaces and their packages - nothing else. The one table
+    // of the framework, the drafts, is accepted by NAME rather than by
+    // allowing TABL: a second table (AGENTS.md, "No new dictionary objects")
+    // is a finding here, not a review comment. src/03 has its own list in
+    // .github/abaplint/abap_service.jsonc.
+    // Measured on 2.120.125: 0 findings over src, control probe fired
     "allowed_object_types": {
+      "exclude": [
+        "/src/01/01/z2ui5_t_01\\.tabl\\.xml$"
+      ],
       "allowed": [
         "CLAS",
         "DEVC",
-        "INTF",
-        "TABL"
+        "INTF"
       ]
     },
     "ambiguous_statement": true,
@@ -595,6 +603,21 @@
     "wrong_abapdoc_position": true,
     "xml_bom": true,
     "xml_consistency": true,
+    // abap_bool is the one boolean type of the framework. Every other
+    // boolean-looking dictionary type is refused after TYPE, in a signature
+    // as much as in a DATA statement. prefer_abap_bool only reads DATA / TYPES
+    // statements and names four types, and forbidden_void_type never fires
+    // for these: with the dependencies loaded boolean, char1, flag, xfeld and
+    // xsdboolean are known types, not void ones (the rest is unknown_types).
+    // A declaration that needs the other type on purpose - a test pinning
+    // that the serializers write an xsdboolean as a JSON boolean - carries
+    // the comment "#EC BOOL_OK on its line; the pattern steps over it.
+    // Measured on 2.120.125: 0 findings over src, control probe fired
+    "generic_regex": {
+      "regexes": [
+        "\\btype\\s+(?:[a-z ]*\\bof\\s+|ref\\s+to\\s+)?(?:abap_boolean|as4flag|bapi_flag|boole_d|boolean|char01|char1|ddbool_d|flag|os_boolean|sap_bool|wdy_boolean|xfeld|xsdboolean)\\b(?!.*\"#EC BOOL_OK)"
+      ]
+    },
     "forbidden_void_type": {
       "check": [
         "^boole_d$",

@@ -26,6 +26,22 @@
       "errorNamespace": "."
     },
     "rules": {
+      // The handler class and the packages - plus, by NAME, the BSP and the
+      // three ICF nodes that are this package's whole point. Allowing WAPA
+      // and SICF as types would accept a second page or node unseen.
+      // Measured on 2.120.125: 0 findings over src/03, control probe fired
+      "allowed_object_types": {
+        "exclude": [
+          "/src/03/02/z2ui5\\.wapa\\.",
+          "/src/03/01/z2ui5 {10}aba643b150c02b2e28e7a7e17\\.sicf\\.xml$",
+          "/src/03/02/z2ui5 {10}0ec96042f38e7e75ceadd96a5\\.sicf\\.xml$",
+          "/src/03/02/z2ui5 {10}cc3e0011031e2f3f4be478dc5\\.sicf\\.xml$"
+        ],
+        "allowed": [
+          "CLAS",
+          "DEVC"
+        ]
+      },
       "begin_end_names": true,
       "check_include": true,
       "check_syntax": true,

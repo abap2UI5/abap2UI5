@@ -302,6 +302,9 @@ needs it, inline declarations used selectively (`prefer_inline: false`), no abap
   `parser_702_chaining` in `.github/abaplint/abap_702.jsonc` report both (the second only checks at v702)
 - An `abap_bool` is compared to `abap_true` / `abap_false`, never asked with `IS INITIAL` (the `check_on_*( )`
   predicative form is the `build-an-app` skill's rule)
+- `abap_bool` is the one boolean type: no `boolean`, `xsdboolean`, `xfeld`, `flag`, `char1`, … after `TYPE`, in a
+  signature either (`generic_regex` in `abaplint.jsonc`). A declaration that needs the other type on purpose — a
+  test of how the serializers treat it — carries `"#EC BOOL_OK` on its line
 - No DB operations in loops; SQL host variables escaped with `@`; `forbidden_void_type` — use `abap_bool`, `i`,
   `string`, …
 
@@ -309,6 +312,8 @@ needs it, inline declarations used selectively (`prefer_inline: false`), no abap
 
 - Classes `Z2UI5_CL_*` / `Z2UI5_CX_*`, interfaces `Z2UI5_IF_*`; object types `CLAS`, `DEVC`, `INTF`, `TABL` only —
   plus the `SICF` nodes and the `WAPA` (BSP) of `src/03`, which are that package's whole point and stay there.
+  `allowed_object_types` allows `CLAS`, `DEVC`, `INTF` and accepts the table, the BSP and the nodes **by name**
+  (`abaplint.jsonc`, `.github/abaplint/abap_service.jsonc`), so a second one of any of them is a finding.
 - **No new dictionary objects** — no `TABL`, `DTEL`, `DOMA`, `DDLS` or `BDEF`. A type an app needs is a `TYPES` in
   an interface, a constant a `CONSTANTS`, a lookup table an internal table. The one remaining table is
   `z2ui5_t_01` (the drafts). A new one needs a maintainer decision first. Table numbers are shared with the

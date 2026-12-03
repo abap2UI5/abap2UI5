@@ -276,7 +276,7 @@ CLASS ltcl_fast_json DEFINITION FINAL
         v_d      TYPE d,
         v_t      TYPE t,
         v_bool   TYPE abap_bool,
-        v_xsd    TYPE xsdboolean,
+        v_xsd    TYPE xsdboolean, "#EC BOOL_OK
         za_last  TYPE string,
         a_first  TYPE string,
       END OF ty_s_kinds.
