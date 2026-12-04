@@ -483,7 +483,7 @@
       "defaultBranch": "main",
       "branches": { "702": ".github/workflows/ci-702.yaml", "standalone": ".github/workflows/publish-standalone.yaml" },
       "release": { "mode": "none" },
-      "tables": ["z2ui5_t_20", "z2ui5_t_21", "z2ui5_t_22", "z2ui5_t_23", "z2ui5_t_24", "z2ui5_t_25", "z2ui5_t_26", "z2ui5_t_27", "z2ui5_t_28"],
+      "tables": ["z2ui5_t_20", "z2ui5_t_21", "z2ui5_t_22", "z2ui5_t_23", "z2ui5_t_24", "z2ui5_t_25", "z2ui5_t_26", "z2ui5_t_27", "z2ui5_t_28", "z2ui5_t_34", "z2ui5_t_35", "z2ui5_t_36", "z2ui5_t_37", "z2ui5_t_38"],
       "dependsOn": [
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "main" },
