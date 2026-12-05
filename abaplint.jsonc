@@ -131,6 +131,22 @@
     "constant_condition": true,
     // Measured on 2.120.92: 0 findings over src, control probe fired
     "copy_of_initial_variable": true,
+    // DATA(a) = b. where neither a nor b changes afterwards - read b. One of
+    // three rules that keep a variable from only passing a value on, the
+    // plain-ABAP rule of AGENTS.md. Measured on 2.120.125: 0 findings over
+    // src, control probe fired
+    "alias_never_reassigned": true,
+    // a local variable that only carries a value from one variable to
+    // another. Measured on 2.120.125: 0 findings over src, control probe fired
+    "copy_chain": true,
+    // DATA(a) = b. where a is read exactly once. Measured on 2.120.125: 0
+    // findings over src, control probe fired
+    "unnecessary_copy": true,
+    // SELECT / DELETE / UPDATE / MODIFY ... WHERE (lv) whose lv can reach the
+    // statement empty - the statement then works on every row. Filed from this
+    // repository's backlog (abaplint/abaplint#4794, 2.120.116+). Measured on
+    // 2.120.125: 0 findings over src, control probe fired
+    "dynamic_where_empty": true,
     // DELETE itab INDEX sy-tabix in a LOOP over itab after another statement
     // may have overwritten sy-tabix (abaplint/abaplint#4418). Measured on
     // 2.120.75: 0 findings over src, control probe fired
@@ -299,7 +315,6 @@
     // trap as a CHANGING parameter, without the name that warns about it.
     // Measured on 2.120.71: 0 findings over src, control probe fired
     "clear_exporting_parameters": true,
-    "cloud_types": true,
     "colon_missing_space": true,
     "commented_code": false,
     "constant_classes": true,
@@ -335,7 +350,9 @@
       "deleteTextpool": true,
       "deleteDynpro": true,
       "exportDynpro": true,
-      "dynamicSQL": true
+      "editorCallForReport": true,
+      "dynamicSQL": true,
+      "ignoreRAPQueryProvider": true
     },
     "db_operation_in_loop": true,
     "definitions_top": false,
@@ -348,6 +365,7 @@
     "empty_statement": true,
     "empty_structure": {
       "loop": false,
+      "loopAllowIfSubrc": true,
       "if": true,
       "while": true,
       "case": true,
@@ -423,7 +441,8 @@
       "statements": 50,
       "errorWhenEmpty": false,
       "ignoreTestClasses": true,
-      "checkForms": true
+      "checkForms": true,
+      "checkFunctionModules": true
     },
     "method_overwrites_builtin": {
       "exclude": [],
@@ -510,9 +529,12 @@
     // control probe fired. It replaced check:atc's `preferred_param`
     // (2026-11-29); src/03, outside this config, has it in abap_service.jsonc
     "preferred_parameter_ignored": true,
-    "prefix_is_current_class": {
-      "severity": "Warning"
-    },
+    // `true`, not an object: a rule given as an object takes the options it
+    // names and nothing else, so { "severity": "Warning" } left
+    // omitMeInstanceCalls off (me-> was never reported) - and a warning does
+    // not fail the run either, the CLI exits 1 on errors only. Measured on
+    // 2.120.125: 0 findings over src, control probe fired
+    "prefix_is_current_class": true,
     "reduce_string_templates": true,
     // catches `x = CONV string( x )` only - SLIN's "Redundant conversion for
     // type STRING" is wider (it fires on any CONV that is the whole
@@ -534,9 +556,11 @@
     "select_performance": true,
     "selection_screen_naming": true,
     "selection_screen_texts_missing": false,
-    "sequential_blank": {
-      "severity": "Warning"
-    },
+    // `true`, not an object: { "severity": "Warning" } had no `lines`, and the
+    // rule compares the number of blank lines with it - undefined, so it never
+    // reported anything. Measured on 2.120.125: 0 findings over src, control
+    // probe fired
+    "sequential_blank": true,
     "short_case": true,
     "sicf_consistency": true,
     "slow_parameter_passing": true,
