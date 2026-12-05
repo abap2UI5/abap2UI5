@@ -34,6 +34,13 @@
     "errorNamespace": "."
   },
   "rules": {
+    // Every finding is an error. The CLI exits 1 on errors only
+    // (abaplint/abaplint#3996), and nine rules default to Warning - written
+    // as `true`, a finding of theirs never failed a pull request. Those are
+    // objects with "severity": "Error"; an object takes only the options it
+    // names, so each names all of them. npm run check:rule-options holds
+    // every configuration to both.
+    //
     // statements with a successor that this repository no longer uses -
     // listed so they do not come back (abaplint 2.120.116+). The successors
     // are the "Style Rules" of AGENTS.md: READ TABLE -> line_exists( ),
@@ -119,7 +126,11 @@
     // pattern, an operand of && / CONCATENATE / a string template
     // (abaplint/abaplint#4582). Measured on 2.120.109: 0 findings over src,
     // control probe fired
-    "character_field_literal_blanks": true,
+    "character_field_literal_blanks": {
+      "severity": "Error",
+      "searchPattern": true,
+      "concatenation": true
+    },
     // Measured on 2.120.92: 0 findings over src after three CLEARs right after
     // the declaration left two test classes, control probe fired
     "clear_after_declaration": true,
@@ -176,7 +187,9 @@
     "inline_generic_source": true,
     // a failed ASSIGN in a loop keeps the previous binding, so IS ASSIGNED
     // after it lies. Measured on 2.120.92: 0 findings over src, control probe fired
-    "is_assigned_in_loop": true,
+    "is_assigned_in_loop": {
+      "severity": "Error"
+    },
     // an inner LOOP reusing the outer target, INTO <fs> where ASSIGNING was
     // meant (abaplint/abaplint#4585). Measured on 2.120.109: 0 findings over
     // src, control probe fired
@@ -192,11 +205,17 @@
     // on a SORTED table that cannot use the primary key - ATC's "possible
     // sequential read", silenced by "#EC CI_SORTSEQ (abaplint/abaplint#4573).
     // Measured on 2.120.108: 0 findings over src, control probe fired
-    "sequential_read_sorted": true,
+    "sequential_read_sorted": {
+      "severity": "Error"
+    },
     // READ ... BINARY SEARCH / DELETE ADJACENT DUPLICATES ... COMPARING on a
     // table no SORT put in that order (abaplint/abaplint#4587). Measured on
     // 2.120.112: 0 findings over src, control probe fired
-    "sort_required": true,
+    "sort_required": {
+      "severity": "Error",
+      "binarySearch": true,
+      "adjacentDuplicates": true
+    },
     // SORT / DELETE ADJACENT DUPLICATES without BY / COMPARING on a table with
     // an empty key (abaplint/abaplint#4419). Measured on 2.120.75: 0 findings
     // over src, control probe fired
@@ -204,15 +223,24 @@
     // a WHILE whose condition the body never changes - zero runs or endless
     // (abaplint/abaplint#4588). Measured on 2.120.112: 0 findings over src,
     // control probe fired
-    "suspicious_loop": true,
+    "suspicious_loop": {
+      "severity": "Error",
+      "unchangedCondition": true
+    },
     // a sy-subrc check right after a method call without EXCEPTIONS, which
     // does not set it (abaplint/abaplint#4581). Measured on 2.120.109: 0
     // findings over src, control probe fired
-    "stale_subrc": true,
+    "stale_subrc": {
+      "severity": "Error"
+    },
     // an assertion that cannot fail, ASSERT in a FOR TESTING class
     // (abaplint/abaplint#4583). Measured on 2.120.109: 0 findings over src,
     // control probe fired
-    "unit_test_assertions": true,
+    "unit_test_assertions": {
+      "severity": "Error",
+      "cannotFail": true,
+      "assertStatement": true
+    },
     // classic exceptions (abaplint/abaplint#4594, #4597): missingOthers - an
     // EXCEPTIONS list without OTHERS; missingExceptions - a method with classic
     // EXCEPTIONS called without them (the open-abap runtime declares them since
@@ -280,7 +308,9 @@
     // the same 16 sites as the detector that gate ran (11 in the frozen src/99,
     // 5 in the mirrors src/00/01 and src/00/02), and 0 in the packages this
     // ruleset reports on
-    "subrc_after_assign": true,
+    "subrc_after_assign": {
+      "severity": "Error"
+    },
     "tables_declared_locally": true,
     "unused_macros": true,
     "align_type_expressions": false,

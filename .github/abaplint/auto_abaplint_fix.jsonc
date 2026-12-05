@@ -36,8 +36,17 @@
     // exactly that line, and because `npm run verify` runs check:abap2ui5
     // BEFORE check:app2abap, the run reported green and left the file behind
     // in the state its own gate rejects.
+    //
+    // Every option is named: a rule given as an object takes only those, and
+    // without blockStatements this rule checked no continuation of IF, WHEN,
+    // WHILE, ... at all (check:rule-options). 0, not the default 2: the house
+    // layout puts an OR / AND continuation under the condition it continues,
+    // four sites in src/01/02 that 2 would move. Measured on 2.120.125: 0
+    // findings with 0, 4 with 2
     "in_statement_indentation": {
-      "exclude": ["z2ui5_cl_ui5_app_start\\.clas\\.abap$", "z2ui5_cl_ui5_app_hi_world\\.clas\\.abap$"]
+      "exclude": ["z2ui5_cl_ui5_app_start\\.clas\\.abap$", "z2ui5_cl_ui5_app_hi_world\\.clas\\.abap$"],
+      "blockStatements": 0,
+      "ignoreExceptions": true
     },
     "indentation": true,
     "double_space": true,
@@ -55,8 +64,12 @@
     "keyword_case": true,
     "contains_tab": true,
     "colon_missing_space": true,
+    // count named as well, so check:rule-options holds every rule object to
+    // the same shape - on 2.120.125 the rule reports the same without it,
+    // the next version need not. Measured: 0 findings with the default 1
     "line_break_multiple_parameters": {
-      "exclude": ["z2ui5_cl_ui5_app_start\\.clas\\.abap$", "z2ui5_cl_ui5_app_hi_world\\.clas\\.abap$"]
+      "exclude": ["z2ui5_cl_ui5_app_start\\.clas\\.abap$", "z2ui5_cl_ui5_app_hi_world\\.clas\\.abap$"],
+      "count": 1
     },
     "line_only_punc": true,
     "max_one_method_parameter_per_line": true,
