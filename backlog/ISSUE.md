@@ -9,12 +9,12 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | | backlog | open | done |
 |---|---|---|---|
 | abaplint: downport to 7.02 | 9 | 1 | 10 |
-| abaplint: rename | 8 | 2 | 4 |
+| abaplint: rename | 7 | 3 | 4 |
 | abaplint: syntax check / parser | 20 | 2 | 7 |
 | transpiler | 8 | 2 | 4 |
 | transpiler runtime | 13 | 3 | 2 |
 | open-abap (core library, shim) | 9 | 1 | 0 |
-| **total** | **67** | **11** | **27** |
+| **total** | **66** | **12** | **27** |
 
 ### abaplint: downport to 7.02 (10, 10 done)
 
@@ -42,13 +42,13 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 ### abaplint: rename (10, 4 done)
 
 - [ ] 🔴 rename: an option to shorten a new name over 30 characters – abaplint/abaplint#3784 · found 2026-11-26
+- [ ] 🔴 rename: the urls option leaves a BSP page line longer than 255 characters – abaplint/abaplint#4952 · found 2026-11-29
 - [ ] 🔴 rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM) · found 2026-11-26
 - [ ] 🔴 rename: authorization objects, fields and default values (SUSO, AUTH, SUSH) · found 2026-11-26
 - [ ] 🔴 rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB) · found 2026-11-26
 - [ ] 🔴 rename: function groups (FUGR) and their function modules · found 2026-11-26
 - [ ] 🔴 rename: SAP Gateway objects (IWPR, IWSV, IWMO, IWOM, IWSG, G4BA) · found 2026-11-26
 - [ ] 🔴 rename: the business catalog (SIA1) and its app assignment (SIA7) of ABAP Cloud · found 2026-11-26
-- [ ] 🔴 rename: the urls option leaves a BSP page line longer than 255 characters · found 2026-11-29
 - [ ] 🟠 rename: optionally rename references to objects of dependencies as well · found 2026-11-27
 - [ ] ⚪ rename: interface methods, method parameters and macros (known upstream) – abaplint/abaplint#3246 · found 2026-11-26
 - [x] rename: optionally rename the old names in string literals – abaplint/abaplint#4719 · found 2026-11-26, fixed 2026-12-01
