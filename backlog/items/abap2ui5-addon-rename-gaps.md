@@ -5,6 +5,7 @@ summary: thirteen addons have abap2UI5's namespace rename (rename.mjs, build-ren
 priority: medium
 state: open
 first_seen: 2026-11-03
+checked_upstream: 2026-12-05
 upstream: abap2UI5-addons
 evidence:
   - 'abap2UI5-addons, 2026-11-03 - namespace rename rolled out to admin-cockpit, http-connector, layout-management, lock-manager, open-source-libs, popups, range-filter, se16n, table-content-loader and table-maintenance (branch claude/addon-repo-namespaces-dnjqev): npm run rename green in all ten with the worst-case name of 10 characters (http-connector: 6), ZMYUI5 and /CA2UI5/ built for popups'
@@ -20,6 +21,7 @@ evidence:
   - 'the shared rename.mjs gained optional package.json options on 2026-11-26 (renameSkip, renameLiterals, renameOwn, renameSource, renameLint, renameMaxLengthWhy; the root is the nearest folder with a package.json) and went out byte-identical to every repository that has it - additive, every existing npm run rename unchanged and green'
   - '2026-11-29: abaplint renames a BSP application (WAPA, abaplint/abaplint#4722) and an ICF node into a registered namespace with the node of the namespace (#4717, #4718) since 2.120.121 - an addon whose pin is 2.120.121 or later can take its BSP out of config.renameSkip (custom-controls, custom-controls-customer) or get the rename at all (embed-excel); the items that tracked the upstream half (abaplint-rename-wapa, abaplint-rename-sicf-namespace) are deleted'
   - 'layout-management 2a91e97 and table-maintenance 1ac9421 (2026-11-27) pinned @abaplint/cli to 2.120.121 because the --rename of 2.120.122 to 2.120.125 writes a file above the configuration folder outside rename.output; fixed by abaplint/abaplint#4813 (merged 2026-11-29, after 2.120.125) - lift the pin with the first release after it'
+  - 'upstream search 2026-12-05 (open issues and pull requests of abap2UI5-addons with rename): none'
 ---
 
 # Namespace rename: the addons that do not have it yet, and why
