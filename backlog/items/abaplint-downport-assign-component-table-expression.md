@@ -3,8 +3,9 @@ target: abaplint
 title: 'downport: ASSIGN COMPONENT ... OF STRUCTURE itab[ ... ] drops the component and assigns the row'
 summary: 'the 702 downport writes READ TABLE itab ... ASSIGNING <fs> for ASSIGN COMPONENT comp OF STRUCTURE itab[ ... ] TO <fs> - the component is lost, a generic <fs> points at the whole row; filed as abaplint/abaplint#4943'
 priority: high
-state: filed
+state: done
 filed: https://github.com/abaplint/abaplint/pull/4943
+done: 2026-12-05
 first_seen: 2026-11-29
 checked_upstream: 2026-12-05
 upstream: abaplint/abaplint
@@ -13,6 +14,7 @@ evidence:
   - 'abap2UI5-addons/abap-cloud-gui report testclasses:1724, abap-util and table-content-loader xlsx testclasses:1541 read the row into a field symbol first and assign the component from it (from the duplicate abaplint-downport-assign-component-of-table-expression, merged here 2026-11-29)'
   - 'probed 2026-11-29 (ecosystem workaround audit) with abaplint 2.120.125 and abaplint main 126de9d, both the same: the lowering still drops COMPONENT ... OF STRUCTURE for a table expression operand'
   - 'abaplint/abaplint#4943 opened 2026-12-05: the row is read into a field symbol of its own and the component is assigned from it when the row was found'
+  - 'abaplint/abaplint#4943 merged 2026-12-05; no release carries it yet'
 ---
 
 # downport: `ASSIGN COMPONENT … OF STRUCTURE itab[ … ]` drops the component
