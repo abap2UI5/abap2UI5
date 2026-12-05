@@ -1,6 +1,6 @@
 {
   "note": "The abaplint rule set for abap2UI5 APP repositories, and its source: samples, samples-controls and samples-stack carry it as the rule block of their abaplint.jsonc (all but object_naming), held to it by .github/scripts/shared-file-gate.mjs here and scripts/check-app-rules.mjs there; abap2UI5/protocol carries it the same way in conformance/apps/abaplint.jsonc, held to it by the same gate. Change it here first, then copy it into all four.",
-  "version": 1,
+  "version": 2,
   "excluded": {
     "object_naming": "each repository names its own object prefixes"
   },
@@ -16,8 +16,11 @@
     "abapdoc_html_tag": true,
     "abapdoc_leading_at": true,
     "abapdoc_parameter_names": true,
+    "abapdoc_short_link": true,
+    "abapdoc_shorttext_length": true,
     "add_test_attributes": true,
     "aff_and_xml": true,
+    "alias_never_reassigned": true,
     "align_parameters": false,
     "align_pseudo_comments": true,
     "align_type_expressions": true,
@@ -53,9 +56,14 @@
       "exportToMemory": true,
       "exportToDatabase": true
     },
+    "bdef_check_syntax": true,
+    "bdef_parser_error": true,
     "begin_end_names": true,
     "begin_single_include": true,
+    "boolean_flag_via_if": true,
+    "bound_check_after_create": true,
     "call_transaction_authority_check": true,
+    "cast_via_generic_reference": true,
     "catch_and_raise": true,
     "cds_association_name": true,
     "cds_check_syntax": true,
@@ -79,6 +87,11 @@
     "chain_mainly_declarations": true,
     "change_if_to_case": true,
     "changing_sorted_line": true,
+    "character_field_literal_blanks": {
+      "severity": "Error",
+      "searchPattern": true,
+      "concatenation": true
+    },
     "check_abstract": {
       "exclude": [
         "z2ui5_cl_smps_bp_[a-z]+\\.clas\\."
@@ -98,7 +111,9 @@
       "deleteDatabase": true,
       "readTable": true,
       "assign": true,
-      "find": true
+      "find": true,
+      "callFunction": true,
+      "callMethod": true
     },
     "check_syntax": {
       "exclude": [
@@ -109,13 +124,18 @@
     "check_transformation_exists": true,
     "class_attribute_names": false,
     "classic_exceptions_overlap": true,
+    "clear_after_declaration": true,
+    "clear_before_overwrite": true,
     "clear_exporting_parameters": true,
     "cloud_types": true,
     "colon_missing_space": true,
     "commented_code": true,
     "constant_classes": true,
+    "constant_condition": true,
     "constructor_visibility_public": true,
     "contains_tab": true,
+    "copy_chain": true,
+    "copy_of_initial_variable": true,
     "cyclic_oo": true,
     "cyclomatic_complexity": true,
     "dangerous_statement": {
@@ -146,6 +166,7 @@
       "afterColon": true
     },
     "downport": true,
+    "dynamic_where_empty": true,
     "dynpro_checks": true,
     "easy_to_find_messages": true,
     "else_after_all_returns": true,
@@ -167,9 +188,15 @@
     "exit_or_check": true,
     "expand_macros": true,
     "exporting": true,
+    "field_symbol_never_assigned": true,
     "final_newline": true,
     "fm_global_parameters_obsolete": true,
     "forbidden_identifier": true,
+    "forbidden_kernel_write": {
+      "allow": [
+        "^$"
+      ]
+    },
     "forbidden_pseudo_and_pragma": true,
     "forbidden_statement": {
       "statements": [
@@ -205,6 +232,7 @@
       ]
     },
     "fully_type_itabs": true,
+    "function_module_parameter_names": false,
     "function_module_recommendations": true,
     "functional_writing": true,
     "generic_regex": false,
@@ -221,9 +249,13 @@
     "indentation": false,
     "index_completely_contained": true,
     "inline_data_old_versions": true,
+    "inline_generic_source": true,
     "inline_packed_computation": true,
     "intf_referencing_clas": true,
     "invalid_table_index": true,
+    "is_assigned_in_loop": {
+      "severity": "Error"
+    },
     "keep_single_parameter_on_one_line": false,
     "keyword_case": {
       "style": "upper",
@@ -251,6 +283,7 @@
     },
     "local_testclass_consistency": true,
     "local_variable_names": false,
+    "loop_target_misuse": true,
     "macro_naming": true,
     "main_file_contents": true,
     "many_parentheses": true,
@@ -317,6 +350,7 @@
         "z2ui5_cl_smps_app_485\\.clas\\."
       ]
     },
+    "prefer_raise_message": true,
     "prefer_returning_to_exporting": true,
     "prefer_string_template": false,
     "prefer_xsdbool": true,
@@ -326,6 +360,7 @@
     "range_row_values": true,
     "reduce_procedural_code": true,
     "reduce_string_templates": true,
+    "redundant_cast": true,
     "redundant_conversion": true,
     "release_idoc": true,
     "remove_descriptions": true,
@@ -343,37 +378,69 @@
     "sequential_blank": {
       "lines": 3
     },
+    "sequential_read_sorted": {
+      "severity": "Error"
+    },
     "short_case": true,
     "sicf_consistency": true,
+    "single_use_expression_temp": false,
     "slow_parameter_passing": true,
     "smim_consistency": false,
     "sort_empty_key": true,
+    "sort_required": {
+      "severity": "Error",
+      "binarySearch": true,
+      "adjacentDuplicates": true
+    },
     "space_before_colon": true,
     "space_before_dot": true,
     "sql_escape_host_variables": true,
     "sql_value_conversion": true,
+    "stale_subrc": {
+      "severity": "Error"
+    },
     "start_at_tab": true,
     "static_call_via_instance": true,
     "strict_sql": true,
-    "subrc_after_assign": true,
+    "subrc_after_assign": {
+      "severity": "Error"
+    },
     "superclass_final": {
       "exclude": [
         "z2ui5_cl_smps_app_489_ws\\.clas\\."
       ]
     },
     "superfluous_value": true,
+    "suspicious_loop": {
+      "severity": "Error",
+      "unchangedCondition": true
+    },
     "sy_modification": true,
     "sy_read_restriction": true,
     "tabl_enhancement_category": true,
     "tables_declared_locally": true,
+    "try_cast_empty_catch": false,
     "try_without_catch": true,
     "type_form_parameters": true,
     "types_naming": {
       "pattern": "^TY_"
     },
     "uncaught_exception": true,
+    "unhandled_classic_exception": {
+      "severity": "Error",
+      "missingOthers": true,
+      "missingExceptions": true,
+      "allowLiteralArguments": true,
+      "missingErrorMessage": false
+    },
+    "unit_test_assertions": {
+      "severity": "Error",
+      "cannotFail": true,
+      "assertStatement": true
+    },
     "unknown_types": true,
     "unnecessary_chaining": true,
+    "unnecessary_copy": true,
     "unnecessary_loop_guard": true,
     "unnecessary_pragma": true,
     "unnecessary_return": true,
@@ -402,7 +469,8 @@
     "use_message_class": {
       "exclude": [
         "z2ui5_cl_smps_app_489_ws\\.clas\\."
-      ]
+      ],
+      "allowExceptions": true
     },
     "use_new": true,
     "when_others_last": true,
