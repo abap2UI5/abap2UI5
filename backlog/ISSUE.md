@@ -8,22 +8,19 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 | | backlog | open | done |
 |---|---|---|---|
-| abaplint: downport to 7.02 | 15 | 1 | 4 |
+| abaplint: downport to 7.02 | 11 | 2 | 7 |
 | abaplint: rename | 8 | 2 | 4 |
 | abaplint: syntax check / parser | 20 | 2 | 7 |
-| transpiler | 8 | 3 | 3 |
+| transpiler | 8 | 2 | 4 |
 | transpiler runtime | 13 | 3 | 2 |
 | open-abap (core library, shim) | 9 | 1 | 0 |
-| **total** | **73** | **12** | **20** |
+| **total** | **69** | **12** | **24** |
 
-### abaplint: downport to 7.02 (16, 4 done)
+### abaplint: downport to 7.02 (13, 7 done)
 
-- [ ] 🔴 downport: a CAST or CONV in a COND result is run before the IF, also when its branch is not taken · found 2026-11-29
-- [ ] 🔴 downport: ASSIGN COMPONENT ... OF STRUCTURE itab[ ... ] drops the component and assigns the row · found 2026-11-29
+- [ ] 🔴 The 702 downport of a chained table expression itab[ i ]-sub[ k ] loses the inner key – abaplint/abaplint#4945 · found 2026-11-29
 - [ ] 🔴 downport: report the objects and statements that have no 7.02 form (EML, behavior pools, CDS, RAP) · found 2026-11-26
-- [ ] 🔴 The 702 downport drops @ from an Open SQL host variable - a variable named like a column then compares the column with itself · found 2026-11-29
 - [ ] 🔴 The 702 downport hoists a table expression out of a WHILE condition - unguarded and read once · found 2026-11-30
-- [ ] 🔴 The 702 downport of a chained table expression itab[ i ]-sub[ k ] loses the inner key · found 2026-11-29
 - [ ] 🟠 The 702 downport leaves a CATCH cx_sy_itab_line_not_found standing around the table expression it lowers – abaplint/abaplint#1372 · found 2026-11-30
 - [ ] 🟠 The 702 downport evaluates a line_exists( ) in a WHILE condition once, before the loop · found 2026-11-29
 - [ ] 🟠 The 702 downport joins xsdbool( ) / boolc( ), COND and multi-line && onto one line over 255 characters · found 2026-11-29
@@ -34,6 +31,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] ⚪ The 702 downport does not lower DELETE itab[ ... ]-comp WHERE ... · found 2026-11-29
 - [ ] ⚪ The 702 downport does not lower READ TABLE ... WITH TABLE KEY k = <expression> · found 2026-11-29
 - [ ] ⚪ The 702 downport refuses an inline declaration or # whose type is a named void type · found 2026-11-27
+- [x] downport: a CAST or CONV in a COND result is run before the IF, also when its branch is not taken – abaplint/abaplint#4942 · found 2026-11-29, fixed 2026-12-05
+- [x] downport: ASSIGN COMPONENT ... OF STRUCTURE itab[ ... ] drops the component and assigns the row – abaplint/abaplint#4943 · found 2026-11-29, fixed 2026-12-05
+- [x] The 702 downport drops @ from an Open SQL host variable - a variable named like a column then compares the column with itself – abaplint/abaplint#4944 · found 2026-11-29, fixed 2026-12-05
 - [x] The 702 downport of itab[ KEY primary_key COMPONENTS ... ] writes a READ TABLE that does not compile – abaplint/abaplint#4822 · found 2026-11-25, fixed 2026-11-29
 - [x] The 702 downport of VALUE #( ( 'lit' ) ) writes INSERT 'lit' INTO TABLE, which does not convert the literal – abaplint/abaplint#4816 · found 2026-11-26, fixed 2026-11-29
 - [x] The 702 downport does not outline a built-in function used as CASE operand – abaplint/abaplint#4818 · found 2026-11-27, fixed 2026-11-27
@@ -88,19 +88,19 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] SELECT FROM @itab: an unknown column in ORDER BY is not reported – abaplint/abaplint#4791 · found 2026-11-25, fixed 2026-11-27
 - [x] check_syntax: RAISE EXCEPTION (and a RAISING clause) in a method or function module that declares classic EXCEPTIONS – abaplint/abaplint#4547 · found 2026-10-24, fixed 2026-11-20
 
-### transpiler (11, 3 done)
+### transpiler (10, 4 done)
 
 - [ ] 🟠 transpiler: a variable, parameter or field symbol named abap emits `let abap` and collides with the runtime global - SyntaxError or TDZ ReferenceError for the whole method – abaplint/transpiler#2023 · found 2026-10-22
 - [ ] 🟠 transpiler 2.14.35: line_exists( <fs>[ ... ] ) on a field symbol of a table - "table.getRowType is not a function" · found 2026-11-26
 - [ ] 🟠 transpiler: `NEW ty( comp = VALUE #( ... ) )` for a data type - the inner `VALUE #` is typed as the outer type: a runtime TypeError, and with a table inside the build stops · found 2026-10-24
 - [ ] 🟠 transpiler: the generated unit runner takes no filter, runs class_setup/setup outside its TRY and prints text only - three abap2UI5 tools patch or replace index.mjs by string surgery · found 2026-10-22
-- [ ] ⚪ transpiler: run( ) replaces the registry's configuration for its validation and leaves it in place - a host that keeps the registry for its own linting gets the transpiler's rules back – abaplint/transpiler#2027 · found 2026-10-22
 - [ ] ⚪ transpiler: validation failures are thrown as one Error whose message is every issue joined by newline - a host that wants file, line and text per issue parses the string with a regex – abaplint/transpiler#2026 · found 2026-10-22
 - [ ] ⚪ transpiler: `LET <fs> = ...` stops the build - "LetTranspiler, Expected Field" · found 2026-10-24
 - [ ] ⚪ transpiler: `RAISE RESUMABLE EXCEPTION` stops the build - "RaiseTranspiler, RESUMABLE not implemented" · found 2026-10-24
 - [ ] ⚪ transpiler: `REF type( dobj )` with a type stops the build - "transpiler: REF # todo1" · found 2026-10-24
 - [ ] ⚪ transpiler: `super->constructor( )` in a class without a superclass fails at runtime - "(intermediate value).constructor_ is not a function" · found 2026-10-24
 - [ ] ⚪ transpiler: `unknownTypes: "runtimeError"` does not cover an unknown super class - the whole run stops · found 2026-11-03
+- [x] transpiler: run( ) replaces the registry's configuration for its validation and leaves it in place - a host that keeps the registry for its own linting gets the transpiler's rules back – abaplint/transpiler#2027 · found 2026-10-22, fixed 2026-12-05
 - [x] transpiler: FOR TESTING methods inherited from a local test base class are not listed - a subclass with no methods of its own never runs – abaplint/transpiler#2025 · found 2026-10-22, fixed 2026-11-29
 - [x] transpiler: an option that refuses WRITE '@KERNEL …' outside allow-listed objects - today any ABAP file can emit raw JavaScript into the host – abaplint/transpiler#2034 · found 2026-10-22, fixed 2026-11-27
 - [x] transpiler: `CASE TYPE OF` with a `WHEN TYPE` without `INTO` crashes the build - "Traverse, node undefined" – abaplint/transpiler#2156 · found 2026-10-24, fixed 2026-11-21

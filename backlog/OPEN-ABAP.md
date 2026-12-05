@@ -65,7 +65,6 @@ _an issue or PR exists; when it merges the item moves to done_
 | [`runtime-decfloat16-missing`](items/runtime-decfloat16-missing.md) | '`transpile_types.ts` maps only `DecFloat34Type`; a `decfloat16` declaration becomes `new abap.types.typeTodoDecFloat16Type()`, a TypeError when the module loads, so every class touching the type is out of the transpiled suite (abap2UI5 tests cover decfloat34 only)'<br><sub>https://github.com/abaplint/transpiler/issues/963</sub> | medium | 2026-10-22 | abaplint/transpiler |
 | [`runtime-integer-overflow-unchecked`](items/runtime-integer-overflow-unchecked.md) | '`types/integer.ts` keeps the value in a JS number and the range check in `set( )` is commented out, so `i = i + 1` past 2^31-1 and `i = p` with an 11-digit p both succeed; code that relies on the exception (or on the dump) passes the transpiled suite and fails on a system'<br><sub>https://github.com/abaplint/transpiler/pull/2014</sub> | medium | 2026-10-22 | abaplint/transpiler |
 | [`transpiler-local-named-abap`](items/transpiler-local-named-abap.md) | '`DATA abap TYPE i` becomes `let abap = …` in a scope where the generated code reads the `abap` global (`abap.types`, `abap.statements`); the module fails with `Identifier ''abap'' has already been declared` at top level or `Cannot access ''abap'' before initialization` in a method. Reserved JS words are escaped since #1840; `abap` is not, and samples-controls'' overview app was down a week for a local named `abap`'<br><sub>https://github.com/abaplint/transpiler/pull/2023</sub> | medium | 2026-10-22 | abaplint/transpiler |
-| [`transpiler-run-restores-config`](items/transpiler-run-restores-config.md) | '`validation.ts` calls `reg.setConfig(conf)` with the transpiler''s own config (OpenABAP syntax, void everything) and never restores the caller''s; an editor that reuses the registry for abaplint diagnostics has to save and restore the config and reparse after every transpile'<br><sub>https://github.com/abaplint/transpiler/pull/2027</sub> | low | 2026-10-22 | abaplint/transpiler |
 | [`transpiler-structured-errors`](items/transpiler-structured-errors.md) | '`run( )` collects abaplint issues and throws `new Error(messages.join("\\n"))`; the playground splits the message and matches `/^(.*), file:\\/\\/\\/([^:]+):(\\d+)$/` to get its editor markers back, which breaks with the next change of the text format'<br><sub>https://github.com/abaplint/transpiler/pull/2026</sub> | low | 2026-10-22 | abaplint/transpiler |
 
 ---
@@ -88,6 +87,7 @@ _a decision was made not to do this now, and why_
 
 _merged or fixed upstream - it may not be in a release yet_
 
+- 2026-12-05 [`transpiler-run-restores-config`](items/transpiler-run-restores-config.md) — abaplint/transpiler#2027
 - 2026-11-30 [`runtime-packed-arithmetic-double`](items/runtime-packed-arithmetic-double.md) — abaplint/transpiler#2013
 - 2026-11-29 [`transpiler-unit-tests-inherited-methods`](items/transpiler-unit-tests-inherited-methods.md) — abaplint/transpiler#2025
 - 2026-11-27 [`transpiler-kernel-allowlist`](items/transpiler-kernel-allowlist.md) — abaplint/transpiler#2034
