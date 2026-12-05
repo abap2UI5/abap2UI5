@@ -366,15 +366,18 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     DATA lv_end     TYPE i.
     DATA lv_stop    TYPE i.
     DATA lv_sources TYPE string.
+    DATA lv_source TYPE string.
+    DATA lv_source_lower TYPE string.
+    DATA lv_lower TYPE string.
 
     result = val.
-    DATA(lv_source) = |'{ z2ui5_cl_ui5f_preload=>script_hash }'|.
-    DATA(lv_source_lower) = to_lower( lv_source ).
+    lv_source = |'{ z2ui5_cl_ui5f_preload=>script_hash }'|.
+    lv_source_lower = to_lower( lv_source ).
     IF val IS INITIAL.
       RETURN.
     ENDIF.
 
-    DATA(lv_lower) = to_lower( result ).
+    lv_lower = to_lower( result ).
     DO.
       lv_hit = find( val = lv_lower
                      sub = c_csp_script_src
@@ -427,6 +430,7 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
   METHOD _csp_script_src_end.
 
     DATA lv_char TYPE string.
+    DATA lv_end TYPE i.
 
     result = -1.
     " a directive starts the policy or follows a separator - a blank, the
@@ -445,7 +449,7 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
       ENDIF.
     ENDIF.
 
-    DATA(lv_end) = iv_hit + strlen( c_csp_script_src ).
+    lv_end = iv_hit + strlen( c_csp_script_src ).
     IF strlen( iv_lower ) >= lv_end + 5.
       lv_char = substring( val = iv_lower
                            off = lv_end
@@ -477,15 +481,18 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD _csp_directive_stop.
+    DATA lv_semicolon TYPE i.
+    DATA lv_quote TYPE i.
+    DATA lv_comma TYPE i.
 
     result = strlen( iv_lower ).
-    DATA(lv_semicolon) = find( val = iv_lower
+    lv_semicolon = find( val = iv_lower
                                sub = `;`
                                off = iv_off ).
     IF lv_semicolon >= 0.
       result = lv_semicolon.
     ENDIF.
-    DATA(lv_quote) = find( val = iv_lower
+    lv_quote = find( val = iv_lower
                            sub = `"`
                            off = iv_off ).
     IF lv_quote >= 0 AND lv_quote < result.
@@ -494,7 +501,7 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " a header may carry several policies, separated by a comma - the
     " directive ends there too, or the hash went into the next policy and
     " the first one, which the browser enforces as well, had none
-    DATA(lv_comma) = find( val = iv_lower
+    lv_comma = find( val = iv_lower
                            sub = `,`
                            off = iv_off ).
     IF lv_comma >= 0 AND lv_comma < result.
@@ -504,9 +511,10 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD config_http_get.
+      DATA lo_user_exit TYPE REF TO z2ui5_if_ui5_exit.
 
     IF sv_config_http_get_set = abap_false.
-      DATA(lo_user_exit) = z2ui5_cl_ui5_user_exit=>get_instance( ).
+      lo_user_exit = z2ui5_cl_ui5_user_exit=>get_instance( ).
       lo_user_exit->set_config_http_get( CHANGING cs_config = ss_config_http_get ).
       sv_config_http_get_set = abap_true.
     ENDIF.
@@ -522,9 +530,13 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " name - letters, digits, `_ . - :`, not starting with a digit or one of
     " `. - :` (the XML name rule the view builder holds its names to) - and
     " a row whose name is not one is left out
-    LOOP AT t_add_config REFERENCE INTO DATA(lr_config).
-      DATA(lv_name) = lr_config->n.
-      DATA(lv_first) = substring( val = lv_name && ` `
+    DATA temp1 LIKE LINE OF t_add_config.
+    DATA lr_config LIKE REF TO temp1.
+      DATA lv_name LIKE lr_config->n.
+      DATA lv_first TYPE string.
+    LOOP AT t_add_config REFERENCE INTO lr_config.
+      lv_name = lr_config->n.
+      lv_first = substring( val = lv_name && ` `
                                   len = 1 ).
       IF lv_name IS INITIAL
          OR lv_name CN `abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-:`
@@ -583,7 +595,8 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " between the browser and the system: the path here would say one thing
     " and the address bar the other. The page still works - the bundle is
     " then loaded once more, by the control.
-    DATA(lv_len) = strlen( iv_path ).
+    DATA lv_len TYPE i.
+    lv_len = strlen( iv_path ).
     IF lv_len = 0.
       RETURN.
     ENDIF.
@@ -623,8 +636,11 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " nothing breaks without it - the component still loads sap.m when it
     " is created.
     " Attribute names are case-insensitive, hence to_lower.
-    LOOP AT t_add_config REFERENCE INTO DATA(lr_config).
-      DATA(lv_name) = to_lower( lr_config->n ).
+    DATA temp2 LIKE LINE OF t_add_config.
+    DATA lr_config LIKE REF TO temp2.
+      DATA lv_name TYPE string.
+    LOOP AT t_add_config REFERENCE INTO lr_config.
+      lv_name = to_lower( lr_config->n ).
       IF lv_name = `data-sap-ui-libs`.
         RETURN.
       ENDIF.
@@ -639,25 +655,37 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
 
   METHOD _http_get_page.
 
-    DATA(ls_config) = config_http_get( ).
+    DATA ls_config TYPE z2ui5_if_ui5_exit=>ty_s_http_config.
+    DATA lv_bundle_preload TYPE string.
+    DATA lv_libs TYPE string.
+    DATA lv_cache_key TYPE string.
+    DATA temp3 LIKE LINE OF ls_config-t_add_config.
+    DATA lr_config_key LIKE REF TO temp3.
+      DATA lv_etag LIKE sv_get_etag.
+    DATA lv_style_exit TYPE string.
+    DATA lv_settings TYPE string.
+    DATA lv_preconnect TYPE string.
+    DATA lv_origin TYPE string.
+    DATA lv_add_config TYPE string.
+    ls_config = config_http_get( ).
 
     " the two hints that let the browser start on the frontend while UI5
     " boots - each decided in its own method, and both part of the key
     " below: the page differs with them
-    DATA(lv_bundle_preload) = _bundle_preload( iv_path ).
-    DATA(lv_libs) = _bootstrap_libs( ls_config-t_add_config ).
+    lv_bundle_preload = _bundle_preload( iv_path ).
+    lv_libs = _bootstrap_libs( ls_config-t_add_config ).
 
     " every config part the body is built from, length-prefixed so two
     " different configs can never concatenate to the same key. The embedded
     " frontend needs no key part: it is constant for the life of this class
     " load, and the cache does not outlive it
-    DATA(lv_cache_key) = |{ strlen( ls_config-theme ) }:{ ls_config-theme }| &&
+    lv_cache_key = |{ strlen( ls_config-theme ) }:{ ls_config-theme }| &&
                          |{ strlen( ls_config-src ) }:{ ls_config-src }| &&
                          |{ strlen( ls_config-content_security_policy ) }:{ ls_config-content_security_policy }| &&
                          |{ strlen( ls_config-styles_css ) }:{ ls_config-styles_css }| &&
                          |{ strlen( lv_bundle_preload ) }:{ lv_bundle_preload }| &&
                          |{ strlen( lv_libs ) }:{ lv_libs }|.
-    LOOP AT ls_config-t_add_config REFERENCE INTO DATA(lr_config_key).
+    LOOP AT ls_config-t_add_config REFERENCE INTO lr_config_key.
       lv_cache_key = lv_cache_key &&
                      |{ strlen( lr_config_key->n ) }:{ lr_config_key->n }| &&
                      |{ strlen( lr_config_key->v ) }:{ lr_config_key->v }|.
@@ -674,7 +702,7 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " pay the full build for a reply without a body. The tag of the cached body is
     " reused when the key still matches - a hash over the key otherwise
     IF sv_get_etag_key = lv_cache_key AND sv_get_etag IS NOT INITIAL.
-      DATA(lv_etag) = sv_get_etag.
+      lv_etag = sv_get_etag.
     ELSE.
       lv_etag = _get_etag( lv_cache_key ).
     ENDIF.
@@ -701,7 +729,7 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " generation time. Every < becomes the CSS escape \3c (the blank ends the
     " escape), which reads back as the same character in a string, a url( )
     " or a selector - an admin-supplied </style> cannot end the element
-    DATA(lv_style_exit) = ``.
+    lv_style_exit = ``.
     IF ls_config-styles_css IS NOT INITIAL.
       lv_style_exit = |<style>{ replace( val   = ls_config-styles_css
                                           sub  = `<`
@@ -724,7 +752,7 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " bundle is the version the control asks the frontend by (its
     " bundleVersion), so the browser keeps the bundle without asking again -
     " see the cache policy in set_response.
-    DATA(lv_settings) = |\{"id" : "z2ui5", "componentData" : \{"checkLocal" : true, | &&
+    lv_settings = |\{"id" : "z2ui5", "componentData" : \{"checkLocal" : true, | &&
                         |"bundle" : "{ z2ui5_cl_ui5f_preload=>build_hash }"\}\}|.
 
     " The one inline script of the page - onInitComponent with the preload of
@@ -758,8 +786,8 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " own: the frontend bundle, whose URL this node defines - and only
     " where that URL is certain to be the one the control asks for
     " (_bundle_preload)
-    DATA(lv_preconnect) = ``.
-    DATA(lv_origin) = z2ui5_cl_ui5_util_context=>url_get_origin( ls_config-src ).
+    lv_preconnect = ``.
+    lv_origin = z2ui5_cl_ui5_util_context=>url_get_origin( ls_config-src ).
     IF lv_origin IS NOT INITIAL.
       lv_origin = z2ui5_cl_ui5_util_context=>c_escape_html( lv_origin ).
       lv_preconnect = |<link rel="preconnect" href="{ lv_origin }">\n| &&
@@ -795,7 +823,7 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " it), and unescaped that is a quote-breakout into the bootstrap script
     " tag. The CSP value stays raw on purpose - it is a whole meta TAG, not
     " an attribute
-    DATA(lv_add_config) = _bootstrap_attributes( ls_config-t_add_config ).
+    lv_add_config = _bootstrap_attributes( ls_config-t_add_config ).
 
     result-body = result-body && lv_add_config &&
                   | ></script></head>\n| &&
@@ -816,11 +844,23 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " the name only - the parameter carries no value worth reading (the
     " names come lower-cased from url_param_get_tab); a handful of URL
     " parameters, read sequentially
-    result = xsdbool( line_exists( it_params[ n = c_bundle_param ] ) ). "#EC CI_SORTSEQ
+    DATA temp4 LIKE sy-subrc.
+    DATA temp1 TYPE xsdboolean.
+    READ TABLE it_params WITH KEY n = c_bundle_param TRANSPORTING NO FIELDS.
+    temp4 = sy-subrc.
+    temp1 = boolc( temp4 = 0 ).
+    result = temp1. "#EC CI_SORTSEQ
 
   ENDMETHOD.
 
   METHOD _is_bundle_versioned.
+      DATA temp5 LIKE sy-subrc.
+      DATA temp2 TYPE xsdboolean.
+      DATA lv_cci_hash TYPE string.
+      DATA temp6 LIKE sy-subrc.
+      DATA temp3 TYPE xsdboolean.
+    DATA temp7 LIKE sy-subrc.
+    DATA temp4 TYPE xsdboolean.
 
     " The custom controls bundle carries its version in a parameter of its
     " own (c_bundle_version). Asked for with another digest - a page that
@@ -828,8 +868,10 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " with the controls of today, and revalidated like a bundle asked for
     " without a version: the URL does not name these bytes.
     IF _is_cc_request( it_params ) = abap_true.
-      result = xsdbool( line_exists( it_params[ n = c_bundle_version
-                                                v = z2ui5_cl_ui5f_preload=>cc_hash ] ) ). "#EC CI_SORTSEQ
+      READ TABLE it_params WITH KEY n = c_bundle_version v = z2ui5_cl_ui5f_preload=>cc_hash TRANSPORTING NO FIELDS.
+      temp5 = sy-subrc.
+      temp2 = boolc( temp5 = 0 ).
+      result = temp2. "#EC CI_SORTSEQ
       RETURN.
     ENDIF.
 
@@ -838,45 +880,63 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " addon generates each URL with the digest of the file), its controls
     " without one, which revalidates.
     IF _is_cci_request( it_params ) = abap_true.
-      DATA(lv_cci_hash) = _cci_call( iv_method = `HASH`
+      lv_cci_hash = _cci_call( iv_method = `HASH`
                                      iv_name   = _cci_name( it_params ) ).
-      result = xsdbool( lv_cci_hash IS NOT INITIAL
-                        AND line_exists( it_params[ n = c_bundle_version
-                                                    v = lv_cci_hash ] ) ). "#EC CI_SORTSEQ
+      READ TABLE it_params WITH KEY n = c_bundle_version v = lv_cci_hash TRANSPORTING NO FIELDS.
+      temp6 = sy-subrc.
+      temp3 = boolc( lv_cci_hash IS NOT INITIAL AND temp6 = 0 ).
+      result = temp3. "#EC CI_SORTSEQ
       RETURN.
     ENDIF.
 
     " the one parameter with the one value - the hash is lower-case hex
-    result = xsdbool( line_exists( it_params[ n = c_bundle_param
-                                              v = z2ui5_cl_ui5f_preload=>build_hash ] ) ). "#EC CI_SORTSEQ
+    READ TABLE it_params WITH KEY n = c_bundle_param v = z2ui5_cl_ui5f_preload=>build_hash TRANSPORTING NO FIELDS.
+    temp7 = sy-subrc.
+    temp4 = boolc( temp7 = 0 ).
+    result = temp4. "#EC CI_SORTSEQ
 
   ENDMETHOD.
 
   METHOD _is_devtools_request.
 
     " the one parameter with the one value - see c_bundle_devtools
-    result = xsdbool( line_exists( it_params[ n = c_bundle_param
-                                              v = c_bundle_devtools ] ) ). "#EC CI_SORTSEQ
+    DATA temp8 LIKE sy-subrc.
+    DATA temp5 TYPE xsdboolean.
+    READ TABLE it_params WITH KEY n = c_bundle_param v = c_bundle_devtools TRANSPORTING NO FIELDS.
+    temp8 = sy-subrc.
+    temp5 = boolc( temp8 = 0 ).
+    result = temp5. "#EC CI_SORTSEQ
 
   ENDMETHOD.
 
   METHOD _is_cc_request.
 
     " the one parameter with the one value - see c_bundle_cc
-    result = xsdbool( line_exists( it_params[ n = c_bundle_param
-                                              v = c_bundle_cc ] ) ). "#EC CI_SORTSEQ
+    DATA temp9 LIKE sy-subrc.
+    DATA temp6 TYPE xsdboolean.
+    READ TABLE it_params WITH KEY n = c_bundle_param v = c_bundle_cc TRANSPORTING NO FIELDS.
+    temp9 = sy-subrc.
+    temp6 = boolc( temp9 = 0 ).
+    result = temp6. "#EC CI_SORTSEQ
 
   ENDMETHOD.
 
   METHOD _is_cci_request.
 
     " the one parameter with the one value - see c_bundle_cci
-    result = xsdbool( line_exists( it_params[ n = c_bundle_param
-                                              v = c_bundle_cci ] ) ). "#EC CI_SORTSEQ
+    DATA temp10 LIKE sy-subrc.
+    DATA temp7 TYPE xsdboolean.
+    READ TABLE it_params WITH KEY n = c_bundle_param v = c_bundle_cci TRANSPORTING NO FIELDS.
+    temp10 = sy-subrc.
+    temp7 = boolc( temp10 = 0 ).
+    result = temp7. "#EC CI_SORTSEQ
 
   ENDMETHOD.
 
   METHOD _is_css_request.
+    DATA lv_name TYPE string.
+    DATA lv_len TYPE i.
+    DATA temp8 TYPE xsdboolean.
 
     " The one thing this class reads off the name: a stylesheet has to go
     " out as text/css - under nosniff a <link rel="stylesheet"> refuses
@@ -884,13 +944,14 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     IF _is_cci_request( it_params ) = abap_false.
       RETURN.
     ENDIF.
-    DATA(lv_name) = to_lower( _cci_name( it_params ) ).
-    DATA(lv_len) = strlen( lv_name ).
+    lv_name = to_lower( _cci_name( it_params ) ).
+    lv_len = strlen( lv_name ).
     IF lv_len < 4.
       RETURN.
     ENDIF.
     lv_len = lv_len - 4.
-    result = xsdbool( lv_name+lv_len(4) = `.css` ).
+    temp8 = boolc( lv_name+lv_len(4) = `.css` ).
+    result = temp8.
 
   ENDMETHOD.
 
@@ -902,7 +963,8 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " Those two are decoded and nothing else - a name is letters, digits,
     " `_`, `-` and `.`, and what the addon does not know it answers with
     " nothing (it looks the name up, it never builds anything from it).
-    ASSIGN it_params[ n = c_bundle_name ] TO FIELD-SYMBOL(<ls_param>). "#EC CI_SORTSEQ
+    FIELD-SYMBOLS <ls_param> TYPE z2ui5_if_client=>ty_s_name_value.
+    READ TABLE it_params WITH KEY n = c_bundle_name ASSIGNING <ls_param>. "#EC CI_SORTSEQ
     IF <ls_param> IS NOT ASSIGNED.
       RETURN.
     ENDIF.
@@ -927,6 +989,7 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD _cci_call.
+        DATA lv_class TYPE string.
 
     " Dynamic, because the class is the addon's: the core does not depend
     " on it, the dependency runs the other way. No class (the addon is not
@@ -939,7 +1002,7 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
       RETURN.
     ENDIF.
     TRY.
-        DATA(lv_class) = _cci_class( ).
+        lv_class = _cci_class( ).
         CALL METHOD (lv_class)=>(iv_method)
           EXPORTING
             name   = iv_name
@@ -958,7 +1021,8 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " before CL_, the prefix both repositories are renamed with
     DATA lo_self TYPE REF TO z2ui5_cl_ui5_http_get.
 
-    DATA(lv_self) = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( lo_self ).
+    DATA lv_self TYPE string.
+    lv_self = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( lo_self ).
     result = substring_before( val = lv_self
                                sub = `CL_UI5_HTTP_GET` ) && c_class_cci_bundle.
 
@@ -969,8 +1033,10 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " the addon's digest of what the name answers, in the key like the
     " digests of the bundles of this repository (_bundle_etag) - with the
     " name, so two files never share a tag
-    DATA(lv_name) = _cci_name( it_params ).
-    DATA(lv_hash) = _cci_call( iv_method = `HASH`
+    DATA lv_name TYPE string.
+    DATA lv_hash TYPE string.
+    lv_name = _cci_name( it_params ).
+    lv_hash = _cci_call( iv_method = `HASH`
                                iv_name   = lv_name ).
     IF lv_hash IS INITIAL.
       RETURN.
@@ -996,8 +1062,10 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " digest is asked for first and on its own: the addon answers it from
     " constants, the text only by joining it. No user or app data, the same
     " for everybody. What the addon does not know is a 404.
-    DATA(lv_name) = _cci_name( it_params ).
-    DATA(lv_etag) = _cci_etag( it_params ).
+    DATA lv_name TYPE string.
+    DATA lv_etag TYPE string.
+    lv_name = _cci_name( it_params ).
+    lv_etag = _cci_etag( it_params ).
 
     IF lv_etag IS NOT INITIAL.
       result = _http_not_modified( lv_etag ).
@@ -1044,7 +1112,8 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
   METHOD _http_not_modified.
 
     " consumed once - see sv_if_none_match
-    DATA(lv_if_none_match) = sv_if_none_match.
+    DATA lv_if_none_match LIKE sv_if_none_match.
+    lv_if_none_match = sv_if_none_match.
     CLEAR sv_if_none_match.
     IF z2ui5_cl_ui5_util_context=>http_check_etag_match( if_none_match = lv_if_none_match
                                                          etag          = iv_etag ) = abap_true.
@@ -1078,7 +1147,11 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " not ask either (devtools/DevTools.js); this is the half that holds
     " when it has not heard of the switch yet. An exit that raises ends in
     " the 500 of _dispatch - closed, like every other reader of it.
-    DATA(ls_config_post) = VALUE z2ui5_if_ui5_exit=>ty_s_http_config_post( ).
+    DATA temp11 TYPE z2ui5_if_ui5_exit=>ty_s_http_config_post.
+    DATA ls_config_post LIKE temp11.
+    DATA lv_etag TYPE string.
+    CLEAR temp11.
+    ls_config_post = temp11.
     z2ui5_cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config_post ).
     IF ls_config_post-check_hide_error_details = abap_true.
       result-body          = `Forbidden`.
@@ -1087,7 +1160,7 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DATA(lv_etag) = _bundle_etag( abap_true ).
+    lv_etag = _bundle_etag( abap_true ).
 
     result = _http_not_modified( lv_etag ).
     IF result IS NOT INITIAL.
@@ -1114,7 +1187,8 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " version as the frontend does, kept by the browser without asking
     " (set_response). A <script> element of the page's origin, which
     " script-src 'self' allows. No user or app data, the same for everybody.
-    DATA(lv_etag) = _bundle_etag( iv_devtools = abap_false
+    DATA lv_etag TYPE string.
+    lv_etag = _bundle_etag( iv_devtools = abap_false
                                   iv_cc       = abap_true ).
 
     result = _http_not_modified( lv_etag ).
@@ -1173,7 +1247,8 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " Caching needs nothing extra: a browser caches per URL, so the bundle
     " of one node path never answers for another, and the tag stays the
     " bundle's own.
-    DATA(lv_etag) = _get_etag( c_bundle_param ).
+    DATA lv_etag TYPE string.
+    lv_etag = _get_etag( c_bundle_param ).
 
     result = _http_not_modified( lv_etag ).
     IF result IS NOT INITIAL.
@@ -1210,7 +1285,8 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " On a stack where the byte conversion is unavailable the checksum is
     " empty, so is the tag, and set_response skips ETag/304 - conditional GET
     " degrades, nothing breaks.
-    DATA(lv_checksum) = z2ui5_cl_ui5_util_context=>hash_checksum( val ).
+    DATA lv_checksum TYPE string.
+    lv_checksum = z2ui5_cl_ui5_util_context=>hash_checksum( val ).
     IF lv_checksum IS INITIAL.
       RETURN.
     ENDIF.
