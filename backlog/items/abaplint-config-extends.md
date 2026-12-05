@@ -34,7 +34,7 @@ are still equal.
   ],
   "global": { "files": "/src/**/*.*" },
   "rules": {
-    "object_naming": { "clas": "^Z2UI5_CL_SMP" },   // local deviation
+    "object_naming": { "clas": "^ZCL_MYAPP_" },      // local deviation
     "7bit_ascii": false                              // local opt-out
   }
 }

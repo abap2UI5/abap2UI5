@@ -8,7 +8,7 @@ first_seen: 2026-12-05
 checked_upstream: 2026-12-05
 upstream: abaplint/abaplint
 evidence:
-  - 'abap2UI5 #2564: a rename carried into the interface literal of the exit lookup produced `Z2UI5_IF_USER_EXIT` - an interface that does not exist; from that commit no user exit was found on any system (no theme, no CSP override, no error), until a user noticed. abap2UI5 .github/scripts/dynamic-name-gate.mjs (115 lines) checks it since, without a parser'
+  - 'abap2UI5 #2564: a rename carried into the interface literal of the exit lookup produced the name of an interface that does not exist; from that commit no user exit was found on any system (no theme, no CSP override, no error), until a user noticed. abap2UI5 .github/scripts/dynamic-name-gate.mjs (115 lines) checks it since, without a parser'
   - 'abaplint 2.120.125: check_syntax resolves a static TYPE REF TO zcl_missing (unknown_types, error namespace) but not a literal in a dynamic position; the same name is reported or not depending on whether it is written as a reference or as a string'
 ---
 
