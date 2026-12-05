@@ -8,21 +8,21 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 | | backlog | open | done |
 |---|---|---|---|
-| abaplint: downport to 7.02 | 11 | 2 | 7 |
+| abaplint: downport to 7.02 | 9 | 4 | 7 |
 | abaplint: rename | 8 | 2 | 4 |
 | abaplint: syntax check / parser | 20 | 2 | 7 |
 | transpiler | 8 | 2 | 4 |
 | transpiler runtime | 13 | 3 | 2 |
 | open-abap (core library, shim) | 9 | 1 | 0 |
-| **total** | **69** | **12** | **24** |
+| **total** | **67** | **14** | **24** |
 
 ### abaplint: downport to 7.02 (13, 7 done)
 
+- [ ] 🔴 The 702 downport hoists a table expression out of a WHILE condition - unguarded and read once – abaplint/abaplint#4949 · found 2026-11-30
 - [ ] 🔴 The 702 downport of a chained table expression itab[ i ]-sub[ k ] loses the inner key – abaplint/abaplint#4945 · found 2026-11-29
 - [ ] 🔴 downport: report the objects and statements that have no 7.02 form (EML, behavior pools, CDS, RAP) · found 2026-11-26
-- [ ] 🔴 The 702 downport hoists a table expression out of a WHILE condition - unguarded and read once · found 2026-11-30
+- [ ] 🟠 The 702 downport evaluates a line_exists( ) in a WHILE condition once, before the loop – abaplint/abaplint#4949 · found 2026-11-29
 - [ ] 🟠 The 702 downport leaves a CATCH cx_sy_itab_line_not_found standing around the table expression it lowers – abaplint/abaplint#1372 · found 2026-11-30
-- [ ] 🟠 The 702 downport evaluates a line_exists( ) in a WHILE condition once, before the loop · found 2026-11-29
 - [ ] 🟠 The 702 downport joins xsdbool( ) / boolc( ), COND and multi-line && onto one line over 255 characters · found 2026-11-29
 - [ ] 🟠 The 702 downport moves a line_exists( ) read ahead of the condition that guards it · found 2026-11-29
 - [ ] 🟠 The 702 downport writes CREATE OBJECT for NEW of a data type in an operand position or into a component target · found 2026-11-27
