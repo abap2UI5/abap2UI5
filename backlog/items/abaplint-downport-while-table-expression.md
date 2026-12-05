@@ -3,8 +3,9 @@ target: abaplint
 title: 'The 702 downport hoists a table expression out of a WHILE condition - unguarded and read once'
 summary: 'WHILE lines( it ) >= i AND it[ i ] = x. becomes READ TABLE it INDEX i ... RAISE EXCEPTION TYPE cx_sy_itab_line_not_found in front of the WHILE - the guard on its left does not protect it, and the row is not read again when i changes in the loop; the same shape in an IF is lowered correctly (the READ inside the guard)'
 priority: high
-state: filed
+state: done
 filed: https://github.com/abaplint/abaplint/pull/4949
+done: 2026-12-05
 first_seen: 2026-11-30
 checked_upstream: 2026-12-05
 upstream: abaplint/abaplint
@@ -14,6 +15,7 @@ evidence:
   - 'related, not the same: abaplint-downport-while-line-exists (line_exists( ) in a WHILE condition is read once) - the shape here also raises, and loses the guard'
   - 'upstream search 2026-11-30: nothing open on it'
   - 'abaplint/abaplint#4949 opened 2026-12-05: a WHILE whose condition needs downporting becomes DO. IF <condition>. ELSE. EXIT. ENDIF. ... ENDDO., the IF is then downported inside the loop'
+  - 'abaplint/abaplint#4949 merged 2026-12-05; no release carries it yet'
 ---
 
 # The 702 downport: a table expression in a `WHILE` condition

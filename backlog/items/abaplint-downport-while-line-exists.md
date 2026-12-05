@@ -3,8 +3,9 @@ target: abaplint
 title: 'The 702 downport evaluates a line_exists( ) in a WHILE condition once, before the loop'
 summary: 'WHILE line_exists( itab[ ... ] ). becomes READ TABLE ... temp = sy-subrc. WHILE temp = 0. - the read is never repeated, so the loop runs forever or never; abap2UI5 writes a DO ... TIMES with the check inside the body instead'
 priority: medium
-state: filed
+state: done
 filed: https://github.com/abaplint/abaplint/pull/4949
+done: 2026-12-05
 first_seen: 2026-11-29
 checked_upstream: 2026-12-05
 upstream: abaplint/abaplint
@@ -14,6 +15,7 @@ evidence:
   - 'upstream search 2026-11-29: nothing open on it'
   - 'the same workaround outside abap2UI5 (audit 2026-11-29): abap-util util_context:5621 and pdf:979, table-content-loader tcl_context:1141 - a table expression in a WHILE condition is read once before the loop'
   - 'abaplint/abaplint#4949 opened 2026-12-05: a WHILE whose condition needs downporting becomes DO. IF <condition>. ELSE. EXIT. ENDIF. ... ENDDO., the IF is then downported inside the loop'
+  - 'abaplint/abaplint#4949 merged 2026-12-05; no release carries it yet'
 ---
 
 # The 702 downport: `line_exists( )` in a `WHILE` condition
