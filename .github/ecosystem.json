@@ -481,14 +481,13 @@
       "kind": "addon",
       "status": "active",
       "defaultBranch": "main",
-      "branches": { "702": ".github/workflows/ci-702.yaml", "standalone": ".github/workflows/publish-standalone.yaml" },
+      "branches": { "702": ".github/workflows/ci-702.yaml" },
       "release": { "mode": "none" },
       "tables": ["z2ui5_t_20", "z2ui5_t_21", "z2ui5_t_22", "z2ui5_t_23", "z2ui5_t_24", "z2ui5_t_25", "z2ui5_t_26", "z2ui5_t_27", "z2ui5_t_28", "z2ui5_t_34", "z2ui5_t_35", "z2ui5_t_36", "z2ui5_t_37", "z2ui5_t_38"],
       "dependsOn": [
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "main" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_702.jsonc", "field": "dependencies[].branch", "ref": "702" },
-        { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_standalone.jsonc", "field": "dependencies[].branch", "ref": "1.146.0" },
         { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.13.0" },
         { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
