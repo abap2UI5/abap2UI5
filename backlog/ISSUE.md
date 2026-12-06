@@ -9,12 +9,12 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | | backlog | open | done |
 |---|---|---|---|
 | abaplint: downport to 7.02 | 9 | 1 | 10 |
-| abaplint: rename | 4 | 3 | 7 |
+| abaplint: rename | 5 | 2 | 7 |
 | abaplint: syntax check / parser | 16 | 1 | 12 |
 | transpiler | 7 | 2 | 5 |
-| transpiler runtime | 10 | 4 | 4 |
+| transpiler runtime | 10 | 3 | 5 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **54** | **12** | **39** |
+| **total** | **55** | **10** | **40** |
 
 ### abaplint: downport to 7.02 (10, 10 done)
 
@@ -42,7 +42,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 ### abaplint: rename (7, 7 done)
 
 - [ ] 🔴 rename: an option to shorten a new name over 30 characters – abaplint/abaplint#4966 · found 2026-11-26
-- [ ] 🔴 rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM) – abaplint/abaplint#4965 · found 2026-11-26
+- [ ] 🔴 rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM) · found 2026-11-26
 - [ ] 🔴 rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB) · found 2026-11-26
 - [ ] 🔴 rename: function groups (FUGR) and their function modules · found 2026-11-26
 - [ ] 🔴 rename: SAP Gateway objects (IWPR, IWSV, IWMO, IWOM, IWSG, G4BA) · found 2026-11-26
@@ -105,9 +105,8 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] transpiler: an option that refuses WRITE '@KERNEL …' outside allow-listed objects - today any ABAP file can emit raw JavaScript into the host – abaplint/transpiler#2034 · found 2026-10-22, fixed 2026-11-27
 - [x] transpiler: `CASE TYPE OF` with a `WHEN TYPE` without `INTO` crashes the build - "Traverse, node undefined" – abaplint/transpiler#2156 · found 2026-10-24, fixed 2026-11-21
 
-### transpiler runtime (14, 4 done)
+### transpiler runtime (13, 5 done)
 
-- [ ] 🟠 DEFAULT with a constant of the superclass: `IMPORTING mode TYPE i DEFAULT false` is `$false`, undefined in JavaScript – abaplint/transpiler#2321 · found 2026-10-24
 - [ ] 🟠 runtime: i overflows silently - 2147483647 + 1 answers 2147483648 and a 1e10 packed value fits into an i, where a system raises CX_SY_ARITHMETIC_OVERFLOW / CX_SY_CONVERSION_OVERFLOW – abaplint/transpiler#2014 · found 2026-10-22
 - [ ] 🟠 runtime: no DecFloat16 type - a DATA … TYPE decfloat16 transpiles to abap.types.typeTodoDecFloat16Type and fails at load time – abaplint/transpiler#963 · found 2026-10-22
 - [ ] 🟠 String templates: ALPHA = IN ignores WIDTH - `|{ `100` ALPHA = IN WIDTH = 4 }|` is `100 `, not `0100` – abaplint/transpiler#2126 · found 2026-10-24
@@ -121,6 +120,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] ⚪ runtime: RTTI and conversions dispatch on constructor.name - a minified bundle (keepNames off) describes an abap.types.String as whatever the minifier called it, and CONVT_NO_NUMBER follows · found 2026-10-22
 - [ ] ⚪ runtime: sy-datum / sy-uzeit are set once when ABAP( ) is constructed and only GET TIME refreshes them - a long-lived host answers yesterday's date after midnight · found 2026-10-22
 - [ ] ⚪ String templates: ALPHA = OUT keeps the width of the value - `|{ `0000004711` ALPHA = OUT }|` is `4711 ` · found 2026-12-01
+- [x] DEFAULT with a constant of the superclass: `IMPORTING mode TYPE i DEFAULT false` is `$false`, undefined in JavaScript – abaplint/transpiler#2321 · found 2026-10-24, fixed 2026-12-06
 - [x] runtime: a dynamic LOOP … WHERE (lv_cond) is run through JS eval( ) - the condition text is executable JavaScript – abaplint/transpiler#2320 · found 2026-10-22, fixed 2026-12-06
 - [x] runtime: a number assigned to a packed field rounds a negative half towards zero - `p = -10 + -5 / 10` (DECIMALS 0) is -10, not -11 – abaplint/transpiler#2209 · found 2026-11-11, fixed 2026-12-06
 - [x] runtime: + - * DIV MOD on a packed field go through a JS double - a TIMESTAMPL + '0.0000001' answers .1235968, p MOD 100 answers 0 – abaplint/transpiler#2013 · found 2026-10-22, fixed 2026-11-30
