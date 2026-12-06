@@ -1523,7 +1523,7 @@ transpiled to JS (`npm run auto_transpile`), and is linted against
 `check:standard` and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
-**Backlog:** open-abap · core-seo-interface-implem-get-all, runtime-alpha-in-width, runtime-importing-copy-by-type-name, runtime-create-object-classic-exceptions, core-deserialize-nested-data-ref, transpiler-new-data-type-components, transpiler-raise-resumable, transpiler-super-constructor-root-class, runtime-absolute-class-name, transpiler-ref-with-type, transpiler-let-field-symbol, core-abap-matcher-create, transpiler-void-superclass, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
+**Backlog:** open-abap · core-seo-interface-implem-get-all, runtime-alpha-in-width, runtime-importing-copy-by-type-name, core-deserialize-nested-data-ref, transpiler-new-data-type-components, transpiler-raise-resumable, transpiler-super-constructor-root-class, runtime-absolute-class-name, transpiler-ref-with-type, transpiler-let-field-symbol, core-abap-matcher-create, transpiler-void-superclass, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
 
 - **A negative half assigned to a packed field rounds towards zero** in
   @abaplint/runtime before 2.14.40 (`p = -10 + -5 / 10` with `DECIMALS 0` is
@@ -1535,6 +1535,11 @@ break one of those four.
   was transpiled to `$false`, a `ReferenceError` once the parameter is
   omitted; other names were fine. The transpiler covers it from
   abaplint/transpiler#2321 on.
+
+- **`CREATE OBJECT ... EXCEPTIONS` dropped the clause in the transpiled code**:
+  a classic exception raised by the constructor ended the run as
+  `ClassicError` instead of setting `sy-subrc`. The transpiler covers it from
+  abaplint/transpiler#2322 on.
 
 - **`ALPHA = OUT` in a string template keeps the width of the value in the
   transpiled runtime.** `|{ `0000004711` ALPHA = OUT }|` is `4711` followed by
