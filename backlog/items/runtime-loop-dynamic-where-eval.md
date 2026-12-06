@@ -3,7 +3,8 @@ target: open-abap
 title: 'runtime: a dynamic LOOP … WHERE (lv_cond) is run through JS eval( ) - the condition text is executable JavaScript'
 summary: '`statements/loop.ts` rewrites the dynamic WHERE text and hands it to `eval(text)`, so a condition like `table_line EQ table_line OR (globalThis.x=1)` runs arbitrary JS in the host; the MCP server flags every dynamic WHERE it migrates and gives child processes an environment allowlist because of it'
 priority: medium
-state: filed
+state: done
+done: 2026-12-06
 filed: https://github.com/abaplint/transpiler/pull/2320
 first_seen: 2026-10-22
 upstream: abaplint/transpiler

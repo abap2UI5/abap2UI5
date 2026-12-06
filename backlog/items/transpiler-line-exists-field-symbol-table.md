@@ -3,7 +3,8 @@ target: open-abap
 title: 'transpiler 2.14.35: line_exists( <fs>[ ... ] ) on a field symbol of a table - "table.getRowType is not a function"'
 summary: transpiler 2.14.35 (the one @abap2ui5/node-runtime 1.151.0 is built with) hands the field symbol itself instead of the table it points to into the table expression of line_exists( ), and the runtime fails with TypeError table.getRowType is not a function; 2.14.33 ran the same code; abap-cloud-gui works around it by reading through the typed data reference
 priority: medium
-state: filed
+state: done
+done: 2026-12-06
 filed: https://github.com/abaplint/transpiler/pull/2319
 first_seen: 2026-11-26
 checked_upstream: 2026-12-06
