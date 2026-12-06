@@ -11,7 +11,7 @@ transpiled to JS (`npm run auto_transpile`), and is linted against
 `check:standard` and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
-**Backlog:** open-abap · core-seo-interface-implem-get-all, runtime-alpha-in-width, runtime-importing-copy-by-type-name, runtime-create-object-classic-exceptions, runtime-default-inherited-constant, core-serialize-object-identity, core-deserialize-nested-data-ref, transpiler-new-data-type-components, transpiler-raise-resumable, transpiler-super-constructor-root-class, runtime-absolute-class-name, transpiler-ref-with-type, transpiler-let-field-symbol, core-abap-matcher-create, transpiler-void-superclass, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
+**Backlog:** open-abap · core-seo-interface-implem-get-all, runtime-alpha-in-width, runtime-importing-copy-by-type-name, runtime-create-object-classic-exceptions, runtime-default-inherited-constant, core-deserialize-nested-data-ref, transpiler-new-data-type-components, transpiler-raise-resumable, transpiler-super-constructor-root-class, runtime-absolute-class-name, transpiler-ref-with-type, transpiler-let-field-symbol, core-abap-matcher-create, transpiler-void-superclass, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
 
 - **A negative half assigned to a packed field rounds towards zero** in
   @abaplint/runtime before 2.14.40 (`p = -10 + -5 / 10` with `DECIMALS 0` is
@@ -26,6 +26,12 @@ break one of those four.
   helper, which cuts the blanks itself now (`shift_right( val = ... sub = ` ` )`).
   That a system answers `4711` is the keyword documentation's word, not a
   measurement.
+- **`CALL TRANSFORMATION id` of objects that refer to each other** hung in
+  open-abap-core before open-abap/open-abap-core#1383 (a cycle recursed until
+  the request died, and one object held in two places came back as two).
+  open-abap-core covers it from that change on; a host on an older
+  open-abap-core still sees it.
+
 - **`CALL TRANSFORMATION id ... RESULT data = itab` does not empty a table
   for an empty node in the transpiled runtime.** The asXML of an empty table
   is `<DATA></DATA>`; read back into a table that has rows, the rows stay
