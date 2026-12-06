@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 9 | 1 | 10 |
 | abaplint: rename | 4 | 1 | 9 |
-| abaplint: syntax check / parser | 5 | 3 | 21 |
+| abaplint: syntax check / parser | 4 | 4 | 21 |
 | transpiler | 7 | 2 | 5 |
 | transpiler runtime | 8 | 4 | 6 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **41** | **12** | **52** |
+| **total** | **40** | **13** | **52** |
 
 ### abaplint: downport to 7.02 (10, 10 done)
 
@@ -60,8 +60,8 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 - [ ] 🟠 check_syntax at v702 does not report RETURNING next to EXPORTING or CHANGING, and downport does not lower such a call – abaplint/abaplint#4987 · found 2026-11-30
 - [ ] 🟠 check_syntax does not check member visibility in a function module or a program – abaplint/abaplint#4982 · found 2026-11-30
+- [ ] 🟠 check_syntax: assigning an internal table to one whose deep line type is not compatible – abaplint/abaplint#4988 · found 2026-11-30
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343 · found 2026-10-11
-- [ ] 🟠 check_syntax: assigning an internal table to one whose deep line type is not compatible · found 2026-11-30
 - [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter · found 2026-10-11
 - [ ] ⚪ check_syntax at v702 does not report a built-in function in the WHERE of LOOP, DELETE and MODIFY on an internal table · found 2026-11-29
 - [ ] ⚪ check_syntax does not report the use of a private TYPES of another class · found 2026-11-29

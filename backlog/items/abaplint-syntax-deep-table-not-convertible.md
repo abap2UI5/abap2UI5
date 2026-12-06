@@ -3,7 +3,8 @@ target: abaplint
 title: 'check_syntax: assigning an internal table to one whose deep line type is not compatible'
 summary: 'result = select_layouts( ) with result a table of INCLUDE TYPE ztab plus two columns and the method returning a table of ztab (which has a string column) - "The result type of the functional method cannot be converted into the type of RESULT"; abaplint reports nothing'
 priority: medium
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/4988
 first_seen: 2026-11-30
 checked_upstream: 2026-11-30
 upstream: abaplint/abaplint
@@ -11,6 +12,7 @@ evidence:
   - 'a user''s pull of a downstream addon (2026-11-30) did not activate a popup class: "The result type of the functional method cannot be converted into the type of RESULT." for `result = <class>=>select_layouts( ... )`, the method returning STANDARD TABLE OF <dbtab> (the table has a STRING column), RESULT a STANDARD TABLE of `INCLUDE TYPE <dbtab>` plus `selkz TYPE abap_bool` and `active TYPE c LENGTH 1`. Copying row by row with MOVE-CORRESPONDING fixed it'
   - 'probed 2026-11-30 against abaplint 2.120.127, every rule on from `abaplint --default`, a control finding firing: `result = heads( )` and `result = it_head` (an IMPORTING parameter of the head table type) with the line types above and a DDIC table that has a STRG column - no finding'
   - 'searched abaplint/abaplint issues 2026-11-30 for "internal table not convertible" and "deep structure convertible" - nothing'
+  - 'filed 2026-12-06 as abaplint/abaplint#4988 (table into table, both lines known structures, one deep, fragment views differ); every check_syntax finding of a main build and a branch build compared over the 15 ecosystem repositories: none added, none removed'
 ---
 
 # check_syntax: a deep table line that does not convert
