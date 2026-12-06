@@ -3,13 +3,15 @@ target: open-abap
 title: 'runtime: a dynamic LOOP … WHERE (lv_cond) is run through JS eval( ) - the condition text is executable JavaScript'
 summary: '`statements/loop.ts` rewrites the dynamic WHERE text and hands it to `eval(text)`, so a condition like `table_line EQ table_line OR (globalThis.x=1)` runs arbitrary JS in the host; the MCP server flags every dynamic WHERE it migrates and gives child processes an environment allowlist because of it'
 priority: medium
-state: open
+state: filed
+filed: https://github.com/abaplint/transpiler/pull/2320
 first_seen: 2026-10-22
 upstream: abaplint/transpiler
 evidence:
   - 'read 2026-10-22 in abaplint/transpiler main 53a708f - `packages/runtime/src/statements/loop.ts:149-152`: the dynamic WHERE string is rewritten and `return eval(text)` evaluates it per row'
   - 'abap2UI5/mcp-server `lib/migrate.mjs:106-114` (2026-10): ''evaluates a dynamic WHERE condition with eval() after rewriting the … `table_line EQ table_line OR (globalThis.x=1)` sets x''; `:195-210` emits a warning per dynamic WHERE; `SECURITY.md:112-118`, `AGENTS.md:1436-1441`; `lib/runtime.mjs:2085-2095` gives child processes an env allowlist for the same reason'
   - 'still on main faae4d4 (2.14.46, 2026-12-06): statements/loop.ts dynamicToWhere( ) rewrites the text and returns eval(text) per row (lines 101-153); no issue or PR upstream'
+  - 'filed as abaplint/transpiler#2320 (2026-12-06): statements/_dynamic_where.ts tokenizes and parses the condition into a tree (AND/OR/NOT, parentheses, comparisons, [NOT] IN, [NOT] BETWEEN, IS [NOT] INITIAL) and evaluates it with the compare functions; anything else raises CX_SY_ITAB_DYN_LOOP. The runtime does not depend on @abaplint/core (its only dependency is temporal-polyfill), so the parser is a small one of its own'
 checked_upstream: 2026-12-06
 ---
 
@@ -36,9 +38,8 @@ On a system the text is parsed as an ABAP condition and anything else is
 
 ## Proposed change
 
-Parse the condition with abaplint's expression parser (the runtime
-already depends on `@abaplint/core` for the dynamic `SELECT … WHERE`
-path, see `statements/select.ts`) into a small AST of `AND`/`OR`/`NOT`,
+Parse the condition with a small parser of the runtime's own (the
+runtime does not depend on `@abaplint/core`) into a small AST of `AND`/`OR`/`NOT`,
 comparisons and `IN`, and evaluate that against the row with the
 existing `compare/*` functions. A text that does not parse raises
 `CX_SY_ITAB_DYN_LOOP`. The same for `DELETE … WHERE (cond)` and
