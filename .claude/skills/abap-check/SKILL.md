@@ -502,14 +502,12 @@ v750 or v702, `check_syntax` reports the first shape (below v756), and from
   went back to `ASSIGN itab[ i ] TO <row>.` then
   `INSERT ... INTO TABLE <row>-comp.` - with a declared field symbol and an
   `UNASSIGN` before each `ASSIGN` inside a loop, since a failed `ASSIGN`
-  keeps the previous row. abaplint 2.120.126 reports the same target for
-  `APPEND` (*"APPEND, table expression not allowed in target"*) but not for
-  `INSERT`; `COLLECT`, `SORT`, `DELETE ... WHERE` and `MODIFY TABLE` on
+  keeps the previous row. abaplint reports the same target for `APPEND`
+  (*"APPEND, table expression not allowed in target"*), and for `INSERT`
+  since abaplint/abaplint#4971; `COLLECT`, `SORT`, `DELETE ... WHERE` and `MODIFY TABLE` on
   `itab[ ]-comp` are accepted too and not measured on a system yet. A
   writable expression stays fine: `itab[ 1 ]-comp = ...`,
   `CLEAR itab[ 1 ]-comp`.
-
-**Backlog:** abaplint · abaplint-syntax-insert-into-table-expression
 
 ### Release-gated ABAP SQL — the syntax version switch does not gate it
 
