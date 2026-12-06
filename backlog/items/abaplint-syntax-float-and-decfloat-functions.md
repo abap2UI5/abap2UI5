@@ -3,7 +3,8 @@ target: abaplint
 title: 'check_syntax: sin( ) or cos( ) inside round( ) - "Illegal combination of mathematical functions"'
 summary: '`x = lv_i + round( val = lc_radius * sin( lv_angle ) dec = 0 )` with lv_angle TYPE f does not activate - "Illegal combination of mathematical functions": a function of binary floats and a function of decimal floats in one arithmetic expression; abaplint reports nothing, and the transpiled runtime computes it'
 priority: medium
-state: filed
+state: done
+done: 2026-12-06
 filed: https://github.com/abaplint/abaplint/pull/4980
 first_seen: 2026-12-01
 upstream: abaplint/abaplint
@@ -11,6 +12,7 @@ evidence:
   - 'a user''s pull of abap2UI5-addons/abap-cloud-gui (2026-12-01) did not activate the class that draws its pie chart: "Illegal combination of mathematical functions." for `DATA(lv_x1) = lv_cx + round( val = lc_radius * sin( lv_angle ) dec = 0 ).`, lv_angle TYPE f, lc_radius and lv_cx TYPE i. The line had passed the repository''s abaplint v750, ABAP Cloud and 7.02 gates and the transpiled unit tests of the class. Fixed in abap2UI5-addons/abap-cloud-gui#106 by computing `lc_radius * sin( lv_angle )` into a TYPE f variable in a statement of its own and rounding that'
   - 'probed 2026-12-01 against abaplint 2.120.125, every rule on from `abaplint --default` (245 rules), syntax v758, one isolated class with `result = lv_cx + round( val = lc_radius * sin( angle ) dec = 0 ).` and a control finding firing in the same class (`"lv_nothere" not found, Target (check_syntax)`): no finding of check_syntax or any other rule about the expression'
   - 'filed 2026-12-06 as abaplint/abaplint#4980; a check_syntax build of the branch reports only the four refused lines in the history of abap-cloud-gui across the 15 ecosystem repositories'
+  - 'merged 2026-12-06 as abaplint/abaplint#4980'
 ---
 
 # check_syntax: a float function and a decfloat function in one expression

@@ -463,6 +463,8 @@ caught. Fixed in abap2UI5-addons/ui-toolkit#14.
   `INCLUDE TYPE dbtab` plus a column of the app (`selkz`) - *The types for the
   database table and work area (or internal table) are not compatible*. Write
   `INTO CORRESPONDING FIELDS OF TABLE`.
+  abaplint reports it for a database table with a deep column from
+  abaplint/abaplint#4983 on.
 - **A deep line converts only into a compatible one.** `result = heads( )`
   with `heads( )` returning a table of a database table that has a `STRING`
   column and `result` a table of its rows plus two columns - *The result type
@@ -474,7 +476,7 @@ caught. Fixed in abap2UI5-addons/ui-toolkit#14.
   was fixed. A fix in a vendored utility has to reach every copy (abap-util's
   `sync-check` lists them).
 
-**Backlog:** abaplint · abaplint-syntax-select-into-incompatible-table, abaplint-syntax-deep-table-not-convertible
+**Backlog:** abaplint · abaplint-syntax-deep-table-not-convertible
 
 ### A float function and a decfloat function in one expression (2026-12-01)
 
@@ -501,9 +503,8 @@ DATA(lv_x1) = lv_cx + round( val = lv_dx dec = 0 ).
 ```
 
 Fixed in abap2UI5-addons/abap-cloud-gui#106. No script here can decide it -
-it needs the type of the expression, which is `check_syntax`'s.
-
-**Backlog:** abaplint · abaplint-syntax-float-and-decfloat-functions
+it needs the type of the expression, which is `check_syntax`'s; abaplint
+reports it from abaplint/abaplint#4980 on.
 
 ### Do not depend on DDIC objects that are not everywhere
 
