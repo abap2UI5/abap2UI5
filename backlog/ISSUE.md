@@ -11,10 +11,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | abaplint: downport to 7.02 | 9 | 1 | 10 |
 | abaplint: rename | 7 | 3 | 4 |
 | abaplint: syntax check / parser | 20 | 2 | 7 |
-| transpiler | 8 | 2 | 4 |
-| transpiler runtime | 13 | 3 | 2 |
+| transpiler | 7 | 3 | 4 |
+| transpiler runtime | 12 | 3 | 3 |
 | open-abap (core library, shim) | 9 | 1 | 0 |
-| **total** | **66** | **12** | **27** |
+| **total** | **64** | **13** | **28** |
 
 ### abaplint: downport to 7.02 (10, 10 done)
 
@@ -90,8 +90,8 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 ### transpiler (10, 4 done)
 
+- [ ] 🟠 transpiler 2.14.35: line_exists( <fs>[ ... ] ) on a field symbol of a table - "table.getRowType is not a function" – abaplint/transpiler#2319 · found 2026-11-26
 - [ ] 🟠 transpiler: a variable, parameter or field symbol named abap emits `let abap` and collides with the runtime global - SyntaxError or TDZ ReferenceError for the whole method – abaplint/transpiler#2023 · found 2026-10-22
-- [ ] 🟠 transpiler 2.14.35: line_exists( <fs>[ ... ] ) on a field symbol of a table - "table.getRowType is not a function" · found 2026-11-26
 - [ ] 🟠 transpiler: `NEW ty( comp = VALUE #( ... ) )` for a data type - the inner `VALUE #` is typed as the outer type: a runtime TypeError, and with a table inside the build stops · found 2026-10-24
 - [ ] 🟠 transpiler: the generated unit runner takes no filter, runs class_setup/setup outside its TRY and prints text only - three abap2UI5 tools patch or replace index.mjs by string surgery · found 2026-10-22
 - [ ] ⚪ transpiler: validation failures are thrown as one Error whose message is every issue joined by newline - a host that wants file, line and text per issue parses the string with a regex – abaplint/transpiler#2026 · found 2026-10-22
@@ -105,7 +105,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] transpiler: an option that refuses WRITE '@KERNEL …' outside allow-listed objects - today any ABAP file can emit raw JavaScript into the host – abaplint/transpiler#2034 · found 2026-10-22, fixed 2026-11-27
 - [x] transpiler: `CASE TYPE OF` with a `WHEN TYPE` without `INTO` crashes the build - "Traverse, node undefined" – abaplint/transpiler#2156 · found 2026-10-24, fixed 2026-11-21
 
-### transpiler runtime (16, 2 done)
+### transpiler runtime (15, 3 done)
 
 - [ ] 🟠 runtime: i overflows silently - 2147483647 + 1 answers 2147483648 and a 1e10 packed value fits into an i, where a system raises CX_SY_ARITHMETIC_OVERFLOW / CX_SY_CONVERSION_OVERFLOW – abaplint/transpiler#2014 · found 2026-10-22
 - [ ] 🟠 runtime: no DecFloat16 type - a DATA … TYPE decfloat16 transpiles to abap.types.typeTodoDecFloat16Type and fails at load time – abaplint/transpiler#963 · found 2026-10-22
@@ -115,7 +115,6 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🟠 IMPORTING by reference: a typed parameter is copied when the type name of the actual differs - `REF #( )` of it is not the actual · found 2026-10-24
 - [ ] 🟠 runtime: `SYST` is no type by name - `CREATE DATA ... TYPE ('SYST')` and `describe_by_name( 'SYST' )` fail although `sy` is there · found 2026-10-22
 - [ ] 🟠 runtime: a dynamic LOOP … WHERE (lv_cond) is run through JS eval( ) - the condition text is executable JavaScript · found 2026-10-22
-- [ ] 🟠 runtime: a number assigned to a packed field rounds a negative half towards zero - `p = -10 + -5 / 10` (DECIMALS 0) is -10, not -11 · found 2026-11-11
 - [ ] 🟠 runtime: RTTI leaves abap_attrdescr-is_read_only empty, and a READ-ONLY attribute is writable from outside · found 2026-11-30
 - [ ] ⚪ runtime: a data reference moved into a REF TO object through a generic field symbol is accepted, and RTTI on it ends in a JavaScript TypeError · found 2026-11-30
 - [ ] ⚪ runtime: an absolute type name of a local class (`\CLASS-POOL=ZCL_X\CLASS=LCL`) is not found - describe_by_name( ) and CALL METHOD (name)=>(m) fail · found 2026-10-24
@@ -123,6 +122,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] ⚪ runtime: RTTI and conversions dispatch on constructor.name - a minified bundle (keepNames off) describes an abap.types.String as whatever the minifier called it, and CONVT_NO_NUMBER follows · found 2026-10-22
 - [ ] ⚪ runtime: sy-datum / sy-uzeit are set once when ABAP( ) is constructed and only GET TIME refreshes them - a long-lived host answers yesterday's date after midnight · found 2026-10-22
 - [ ] ⚪ String templates: ALPHA = OUT keeps the width of the value - `|{ `0000004711` ALPHA = OUT }|` is `4711 ` · found 2026-12-01
+- [x] runtime: a number assigned to a packed field rounds a negative half towards zero - `p = -10 + -5 / 10` (DECIMALS 0) is -10, not -11 – abaplint/transpiler#2209 · found 2026-11-11, fixed 2026-12-06
 - [x] runtime: + - * DIV MOD on a packed field go through a JS double - a TIMESTAMPL + '0.0000001' answers .1235968, p MOD 100 answers 0 – abaplint/transpiler#2013 · found 2026-10-22, fixed 2026-11-30
 - [x] runtime: a packed field assigned to another packed field goes through a JS double - a TIMESTAMPL 20240229235959 arrives as 20240229235958.9986304 – abaplint/transpiler#1962 · found 2026-10-08, fixed 2026-11-26
 

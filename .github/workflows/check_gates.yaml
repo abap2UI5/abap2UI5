@@ -124,6 +124,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node .github/scripts/exception-cause-gate.mjs # npm run check:cause
 
+      - name: every abaplint rule object names its options and is an error
+        if: ${{ !cancelled() }}
+        run: node .github/scripts/rule-options-gate.mjs # npm run check:rule-options
+
       - name: internal object names carry the ui5 segment
         if: ${{ !cancelled() }}
         run: node .github/scripts/object-naming-gate.mjs # npm run check:naming

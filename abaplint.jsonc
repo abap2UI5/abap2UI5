@@ -34,6 +34,13 @@
     "errorNamespace": "."
   },
   "rules": {
+    // Every finding is an error. The CLI exits 1 on errors only
+    // (abaplint/abaplint#3996), and nine rules default to Warning - written
+    // as `true`, a finding of theirs never failed a pull request. Those are
+    // objects with "severity": "Error"; an object takes only the options it
+    // names, so each names all of them. npm run check:rule-options holds
+    // every configuration to both.
+    //
     // statements with a successor that this repository no longer uses -
     // listed so they do not come back (abaplint 2.120.116+). The successors
     // are the "Style Rules" of AGENTS.md: READ TABLE -> line_exists( ),
@@ -119,7 +126,11 @@
     // pattern, an operand of && / CONCATENATE / a string template
     // (abaplint/abaplint#4582). Measured on 2.120.109: 0 findings over src,
     // control probe fired
-    "character_field_literal_blanks": true,
+    "character_field_literal_blanks": {
+      "severity": "Error",
+      "searchPattern": true,
+      "concatenation": true
+    },
     // Measured on 2.120.92: 0 findings over src after three CLEARs right after
     // the declaration left two test classes, control probe fired
     "clear_after_declaration": true,
@@ -131,6 +142,22 @@
     "constant_condition": true,
     // Measured on 2.120.92: 0 findings over src, control probe fired
     "copy_of_initial_variable": true,
+    // DATA(a) = b. where neither a nor b changes afterwards - read b. One of
+    // three rules that keep a variable from only passing a value on, the
+    // plain-ABAP rule of AGENTS.md. Measured on 2.120.125: 0 findings over
+    // src, control probe fired
+    "alias_never_reassigned": true,
+    // a local variable that only carries a value from one variable to
+    // another. Measured on 2.120.125: 0 findings over src, control probe fired
+    "copy_chain": true,
+    // DATA(a) = b. where a is read exactly once. Measured on 2.120.125: 0
+    // findings over src, control probe fired
+    "unnecessary_copy": true,
+    // SELECT / DELETE / UPDATE / MODIFY ... WHERE (lv) whose lv can reach the
+    // statement empty - the statement then works on every row. Filed from this
+    // repository's backlog (abaplint/abaplint#4794, 2.120.116+). Measured on
+    // 2.120.125: 0 findings over src, control probe fired
+    "dynamic_where_empty": true,
     // DELETE itab INDEX sy-tabix in a LOOP over itab after another statement
     // may have overwritten sy-tabix (abaplint/abaplint#4418). Measured on
     // 2.120.75: 0 findings over src, control probe fired
@@ -160,7 +187,9 @@
     "inline_generic_source": true,
     // a failed ASSIGN in a loop keeps the previous binding, so IS ASSIGNED
     // after it lies. Measured on 2.120.92: 0 findings over src, control probe fired
-    "is_assigned_in_loop": true,
+    "is_assigned_in_loop": {
+      "severity": "Error"
+    },
     // an inner LOOP reusing the outer target, INTO <fs> where ASSIGNING was
     // meant (abaplint/abaplint#4585). Measured on 2.120.109: 0 findings over
     // src, control probe fired
@@ -176,11 +205,17 @@
     // on a SORTED table that cannot use the primary key - ATC's "possible
     // sequential read", silenced by "#EC CI_SORTSEQ (abaplint/abaplint#4573).
     // Measured on 2.120.108: 0 findings over src, control probe fired
-    "sequential_read_sorted": true,
+    "sequential_read_sorted": {
+      "severity": "Error"
+    },
     // READ ... BINARY SEARCH / DELETE ADJACENT DUPLICATES ... COMPARING on a
     // table no SORT put in that order (abaplint/abaplint#4587). Measured on
     // 2.120.112: 0 findings over src, control probe fired
-    "sort_required": true,
+    "sort_required": {
+      "severity": "Error",
+      "binarySearch": true,
+      "adjacentDuplicates": true
+    },
     // SORT / DELETE ADJACENT DUPLICATES without BY / COMPARING on a table with
     // an empty key (abaplint/abaplint#4419). Measured on 2.120.75: 0 findings
     // over src, control probe fired
@@ -188,15 +223,24 @@
     // a WHILE whose condition the body never changes - zero runs or endless
     // (abaplint/abaplint#4588). Measured on 2.120.112: 0 findings over src,
     // control probe fired
-    "suspicious_loop": true,
+    "suspicious_loop": {
+      "severity": "Error",
+      "unchangedCondition": true
+    },
     // a sy-subrc check right after a method call without EXCEPTIONS, which
     // does not set it (abaplint/abaplint#4581). Measured on 2.120.109: 0
     // findings over src, control probe fired
-    "stale_subrc": true,
+    "stale_subrc": {
+      "severity": "Error"
+    },
     // an assertion that cannot fail, ASSERT in a FOR TESTING class
     // (abaplint/abaplint#4583). Measured on 2.120.109: 0 findings over src,
     // control probe fired
-    "unit_test_assertions": true,
+    "unit_test_assertions": {
+      "severity": "Error",
+      "cannotFail": true,
+      "assertStatement": true
+    },
     // classic exceptions (abaplint/abaplint#4594, #4597): missingOthers - an
     // EXCEPTIONS list without OTHERS; missingExceptions - a method with classic
     // EXCEPTIONS called without them (the open-abap runtime declares them since
@@ -264,7 +308,9 @@
     // the same 16 sites as the detector that gate ran (11 in the frozen src/99,
     // 5 in the mirrors src/00/01 and src/00/02), and 0 in the packages this
     // ruleset reports on
-    "subrc_after_assign": true,
+    "subrc_after_assign": {
+      "severity": "Error"
+    },
     "tables_declared_locally": true,
     "unused_macros": true,
     "align_type_expressions": false,
@@ -299,7 +345,6 @@
     // trap as a CHANGING parameter, without the name that warns about it.
     // Measured on 2.120.71: 0 findings over src, control probe fired
     "clear_exporting_parameters": true,
-    "cloud_types": true,
     "colon_missing_space": true,
     "commented_code": false,
     "constant_classes": true,
@@ -335,7 +380,9 @@
       "deleteTextpool": true,
       "deleteDynpro": true,
       "exportDynpro": true,
-      "dynamicSQL": true
+      "editorCallForReport": true,
+      "dynamicSQL": true,
+      "ignoreRAPQueryProvider": true
     },
     "db_operation_in_loop": true,
     "definitions_top": false,
@@ -348,6 +395,7 @@
     "empty_statement": true,
     "empty_structure": {
       "loop": false,
+      "loopAllowIfSubrc": true,
       "if": true,
       "while": true,
       "case": true,
@@ -423,7 +471,8 @@
       "statements": 50,
       "errorWhenEmpty": false,
       "ignoreTestClasses": true,
-      "checkForms": true
+      "checkForms": true,
+      "checkFunctionModules": true
     },
     "method_overwrites_builtin": {
       "exclude": [],
@@ -510,9 +559,12 @@
     // control probe fired. It replaced check:atc's `preferred_param`
     // (2026-11-29); src/03, outside this config, has it in abap_service.jsonc
     "preferred_parameter_ignored": true,
-    "prefix_is_current_class": {
-      "severity": "Warning"
-    },
+    // `true`, not an object: a rule given as an object takes the options it
+    // names and nothing else, so { "severity": "Warning" } left
+    // omitMeInstanceCalls off (me-> was never reported) - and a warning does
+    // not fail the run either, the CLI exits 1 on errors only. Measured on
+    // 2.120.125: 0 findings over src, control probe fired
+    "prefix_is_current_class": true,
     "reduce_string_templates": true,
     // catches `x = CONV string( x )` only - SLIN's "Redundant conversion for
     // type STRING" is wider (it fires on any CONV that is the whole
@@ -534,9 +586,11 @@
     "select_performance": true,
     "selection_screen_naming": true,
     "selection_screen_texts_missing": false,
-    "sequential_blank": {
-      "severity": "Warning"
-    },
+    // `true`, not an object: { "severity": "Warning" } had no `lines`, and the
+    // rule compares the number of blank lines with it - undefined, so it never
+    // reported anything. Measured on 2.120.125: 0 findings over src, control
+    // probe fired
+    "sequential_blank": true,
     "short_case": true,
     "sicf_consistency": true,
     "slow_parameter_passing": true,

@@ -26,9 +26,34 @@
       "errorNamespace": "."
     },
     "rules": {
+      // The handler class and the packages - plus, by NAME, the HTTP service,
+      // its inbound service, the IAM app, the business catalog, its app
+      // assignment and the authorization default values that are this
+      // package's whole point, as abap_service.jsonc does for the ICF nodes
+      // and the BSP of src/03. Allowing their types would accept a second
+      // service or catalog unseen. Measured on 2.120.125: 0 findings over
+      // cloud/src/03, control probe fired
+      "allowed_object_types": {
+        "exclude": [
+          "/cloud/src/03/01/z2ui5\\.http\\.xml$",
+          "/cloud/src/03/01/z2ui5_http\\.sco2\\.xml$",
+          "/cloud/src/03/01/z2ui5_http_ibs\\.sia6\\.xml$",
+          "/cloud/src/03/01/1782d97775fb5801cef397bb74b1dcht\\.sush\\.xml$",
+          "/cloud/src/03/02/z2ui5_bc\\.sia1\\.xml$",
+          "/cloud/src/03/02/z2ui5_bc_0001\\.sia7\\.xml$",
+          "/cloud/src/03/02/z2ui5_iam_ext\\.sia6\\.xml$"
+        ],
+        "allowed": [
+          "CLAS",
+          "DEVC"
+        ]
+      },
       "begin_end_names": true,
       "check_include": true,
       "check_syntax": true,
+      // only an object type ABAP Cloud has - see abap_cloud.jsonc. Measured
+      // on 2.120.125: 0 findings over cloud/src/03, control probe fired
+      "cloud_types": true,
       "global_class": true,
       "implement_methods": true,
       "method_implemented_twice": true,

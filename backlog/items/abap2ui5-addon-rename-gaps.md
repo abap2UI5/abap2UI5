@@ -7,6 +7,7 @@ state: open
 first_seen: 2026-11-03
 checked_upstream: 2026-12-05
 upstream: abap2UI5-addons
+checked_upstream: 2026-12-05
 evidence:
   - 'abap2UI5-addons, 2026-11-03 - namespace rename rolled out to admin-cockpit, http-connector, layout-management, lock-manager, open-source-libs, popups, range-filter, se16n, table-content-loader and table-maintenance (branch claude/addon-repo-namespaces-dnjqev): npm run rename green in all ten with the worst-case name of 10 characters (http-connector: 6), ZMYUI5 and /CA2UI5/ built for popups'
   - 'abap2UI5-addons, 2026-11-03 - headless-frontend (z2ui5_cl_frontend_sim and the example apps), abap-agent-runtime (z2ui5_cl_agent_llm_claude; names of at most 9 characters for its ICF node) and abap-cloud-gui (fifteen classes and interfaces) shortened to 25 characters and given the rename; abap2UI5''s developer tools generate the new simulator name'

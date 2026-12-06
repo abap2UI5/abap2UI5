@@ -72,6 +72,7 @@
     "check:abapgit": "node .github/scripts/abapgit-format-gate.mjs",
     "check:atc": "node .github/scripts/extended-check-gate.mjs",
     "check:cause": "node .github/scripts/exception-cause-gate.mjs",
+    "check:rule-options": "node .github/scripts/rule-options-gate.mjs",
     "gates": "node .github/scripts/run-gates.mjs",
     "verify": "node .github/scripts/run-verify.mjs",
     "verify:full": "node .github/scripts/run-verify.mjs --full",

@@ -9,7 +9,8 @@ upstream: abaplint/transpiler
 evidence:
   - 'read 2026-10-22 in abaplint/transpiler main 53a708f - `packages/runtime/src/statements/loop.ts:149-152`: the dynamic WHERE string is rewritten and `return eval(text)` evaluates it per row'
   - 'abap2UI5/mcp-server `lib/migrate.mjs:106-114` (2026-10): ''evaluates a dynamic WHERE condition with eval() after rewriting the … `table_line EQ table_line OR (globalThis.x=1)` sets x''; `:195-210` emits a warning per dynamic WHERE; `SECURITY.md:112-118`, `AGENTS.md:1436-1441`; `lib/runtime.mjs:2085-2095` gives child processes an env allowlist for the same reason'
-checked_upstream: 2026-10-22
+  - 'still on main faae4d4 (2.14.46, 2026-12-06): statements/loop.ts dynamicToWhere( ) rewrites the text and returns eval(text) per row (lines 101-153); no issue or PR upstream'
+checked_upstream: 2026-12-06
 ---
 
 # runtime: the dynamic `WHERE` of a LOOP is JavaScript
