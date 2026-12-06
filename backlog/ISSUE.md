@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 9 | 1 | 10 |
 | abaplint: rename | 5 | 3 | 6 |
-| abaplint: syntax check / parser | 16 | 2 | 11 |
+| abaplint: syntax check / parser | 16 | 1 | 12 |
 | transpiler | 7 | 2 | 5 |
 | transpiler runtime | 11 | 3 | 4 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **56** | **12** | **37** |
+| **total** | **56** | **11** | **38** |
 
 ### abaplint: downport to 7.02 (10, 10 done)
 
@@ -56,9 +56,8 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] rename SICF: into a custom namespace, and the namespace node – abaplint/abaplint#4718 · found 2026-11-26, fixed 2026-11-26
 - [x] rename: BSP applications (WAPA) – abaplint/abaplint#4722 · found 2026-11-26, fixed 2026-11-25
 
-### abaplint: syntax check / parser (18, 11 done)
+### abaplint: syntax check / parser (17, 12 done)
 
-- [ ] 🔴 check_syntax: an attribute named like an inherited method – abaplint/abaplint#4958 · found 2026-12-01
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343 · found 2026-10-11
 - [ ] 🟠 check_syntax at v702 does not report RETURNING next to EXPORTING or CHANGING, and downport does not lower such a call · found 2026-11-30
 - [ ] 🟠 check_syntax does not check member visibility in a function module or a program · found 2026-11-30
@@ -78,6 +77,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] ⚪ Parser: COMMIT ENTITIES BEGIN ... END, CONVERT KEY OF and READ ENTITIES OPERATIONS · found 2026-11-27
 - [x] A FOR variable and a later DATA( ) of the same name in one method are not reported – abaplint/abaplint#4790 · found 2026-11-25, fixed 2026-12-06
 - [x] check_syntax: a component named SPACE in a CONSTANTS structure is a syntax error – abaplint/abaplint#4959 · found 2026-11-30, fixed 2026-12-06
+- [x] check_syntax: an attribute named like an inherited method – abaplint/abaplint#4958 · found 2026-12-01, fixed 2026-12-06
 - [x] check_syntax: in strict ABAP SQL a field list, GROUP BY and ORDER BY without any comma – abaplint/abaplint#4961 · found 2026-11-30, fixed 2026-12-06
 - [x] check_syntax: PARAMETER-TABLE and EXCEPTION-TABLE take a variable, not a constructor expression – abaplint/abaplint#4960 · found 2026-11-30, fixed 2026-12-06
 - [x] Report an actual parameter that is not compatible with a by-reference IMPORTING parameter – abaplint/abaplint#4793 · found 2026-11-24, fixed 2026-11-30
