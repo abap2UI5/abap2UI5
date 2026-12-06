@@ -3,7 +3,8 @@ target: abaplint
 title: 'check_syntax: an integer literal as the row of a table with a packed line type'
 summary: 'VALUE ty_t_value( ( 35 ) ) with ty_t_value a table of p LENGTH 16 DECIMALS 2 - the system refuses "The type I of 35 is not compatible with the line type P(16.2)" (an error); abaplint accepts it'
 priority: medium
-state: filed
+state: done
+done: 2026-12-06
 filed: https://github.com/abaplint/abaplint/pull/4975
 first_seen: 2026-12-01
 upstream: abaplint/abaplint
@@ -11,6 +12,7 @@ evidence:
   - 'one pull of a downstream app repository into a consumer system (2026-12-01): "The type "I" of "35" is not compatible with the line type "P(16.2)" of "TY_T_VALUE"" (error, compilation canceled) on VALUE zcl_x=>ty_t_value( ( 35 ) ( 9 ) ) in a test class, three statements; also through VALUE #( ( 30 ) ( 10 ) ) into a component of that type. Fixed with ( CONV ty_value( 35 ) )'
   - 'probed 2026-12-01 against abaplint 2.120.127, every rule on from `abaplint --default`, open-abap-core as dependency, syntax v757, an isolated project with control findings firing (inline_packed_computation, no_public_attributes): TYPES ty_value TYPE p LENGTH 16 DECIMALS 2, ty_t_value a table of it, result = VALUE ty_t_value( ( 35 ) ( 9 ) ) - no finding'
   - 'filed 2026-12-06 as abaplint/abaplint#4975; a check_syntax build of the branch reports the eight refused rows in abap-cloud-gui src/01/z2ui5_cl_cgui_chart.clas.testclasses.abap (lines 83-131) and nothing else across the 15 ecosystem repositories'
+  - 'merged 2026-12-06 as abaplint/abaplint#4975'
 ---
 
 # check_syntax: an integer literal as the row of a table with a packed line type

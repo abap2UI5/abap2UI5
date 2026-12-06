@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 9 | 1 | 10 |
 | abaplint: rename | 4 | 1 | 9 |
-| abaplint: syntax check / parser | 8 | 3 | 18 |
+| abaplint: syntax check / parser | 8 | 2 | 19 |
 | transpiler | 7 | 2 | 5 |
 | transpiler runtime | 8 | 4 | 6 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **44** | **12** | **49** |
+| **total** | **44** | **11** | **50** |
 
 ### abaplint: downport to 7.02 (10, 10 done)
 
@@ -56,9 +56,8 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] rename SICF: into a custom namespace, and the namespace node – abaplint/abaplint#4718 · found 2026-11-26, fixed 2026-11-26
 - [x] rename: BSP applications (WAPA) – abaplint/abaplint#4722 · found 2026-11-26, fixed 2026-11-25
 
-### abaplint: syntax check / parser (11, 18 done)
+### abaplint: syntax check / parser (10, 19 done)
 
-- [ ] 🟠 check_syntax: an integer literal as the row of a table with a packed line type – abaplint/abaplint#4975 · found 2026-12-01
 - [ ] 🟠 check_syntax: sin( ) or cos( ) inside round( ) - "Illegal combination of mathematical functions" – abaplint/abaplint#4980 · found 2026-12-01
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343 · found 2026-10-11
 - [ ] 🟠 check_syntax at v702 does not report RETURNING next to EXPORTING or CHANGING, and downport does not lower such a call · found 2026-11-30
@@ -76,6 +75,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] check_syntax: a field of type D, T or N is not a CSEQUENCE – abaplint/abaplint#4977 · found 2026-11-30, fixed 2026-12-06
 - [x] check_syntax: a TABLES parameter takes a standard table - not a field symbol TYPE ANY TABLE, nor a sorted or hashed table – abaplint/abaplint#4974 · found 2026-11-30, fixed 2026-12-06
 - [x] check_syntax: an attribute named like an inherited method – abaplint/abaplint#4958 · found 2026-12-01, fixed 2026-12-06
+- [x] check_syntax: an integer literal as the row of a table with a packed line type – abaplint/abaplint#4975 · found 2026-12-01, fixed 2026-12-06
 - [x] check_syntax: in strict ABAP SQL a field list, GROUP BY and ORDER BY without any comma – abaplint/abaplint#4961 · found 2026-11-30, fixed 2026-12-06
 - [x] check_syntax: offset/length on a STRING component in a LOOP ... WHERE – abaplint/abaplint#4976 · found 2026-12-01, fixed 2026-12-06
 - [x] check_syntax: PARAMETER-TABLE and EXCEPTION-TABLE take a variable, not a constructor expression – abaplint/abaplint#4960 · found 2026-11-30, fixed 2026-12-06

@@ -932,7 +932,8 @@ nine - in a probe, each shape in an isolated syntax-clean project:
   (`VALUE ty_t_value( ( 35 ) )`) - *The type "I" of "35" is not compatible
   with the line type "P(16.2)"*, an error, in a test class. A row of an
   elementary line type is checked for compatibility, not convertibility.
-  Fix: `( CONV ty_value( 35 ) )`.
+  Fix: `( CONV ty_value( 35 ) )`. abaplint reports an integer literal row
+  into a packed line with decimals from abaplint/abaplint#4975 on.
 - offset/length on a STRING component in `LOOP ... WHERE`
   (`` name(1) <> `%` ``) - *Offsets or lengths cannot be specified for fields of type
   "STRING"*, an error. Fix: test it in the loop body (`` CP `%*` ``).
@@ -953,7 +954,7 @@ the rule for its generated test set `src/03`, whose classes are the
 converted reports copied as written. A report of the test set that has to
 activate cleanly has to be clean in its source; the exclusion hides it.
 
-**Backlog:** abaplint · abaplint-syntax-value-integer-row-packed-line, abaplint-inline-generic-exporting-target, abaplint-abapdoc-before-interfaces, abaplint-abapdoc-chain-separated-by-comment
+**Backlog:** abaplint · abaplint-inline-generic-exporting-target, abaplint-abapdoc-before-interfaces, abaplint-abapdoc-chain-separated-by-comment
 
 Partly gated by `npm run check:atc`
 (`.github/scripts/extended-check-gate.mjs`). Prose was tried first and did not
