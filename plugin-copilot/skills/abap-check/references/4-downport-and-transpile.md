@@ -184,7 +184,8 @@ break one of those four.
   symbol (measured 2026-11-29) - so the two test classes pass `REF #( <tab> )`
   directly again since that day. The 12 it misses are the field symbols
   typed `c`, `n`, `x`, `p` without a length, for which the downport still
-  writes `LIKE REF TO` (backlog abaplint-syntax-like-ref-to-generic-cnxp):
+  writes `LIKE REF TO` (both fixed from abaplint/abaplint#4981 on, which
+  reports the 12 and makes the downport write `TYPE REF TO data`):
   for those, **assign to a typed variable first** - `lr = REF #( <c> ).` with
   `lr TYPE REF TO data`, then pass `lr`. **Gate:** `npm run downport` -
   its `abaplint --fix` run reports the 54 (`check_syntax`, read after the

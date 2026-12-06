@@ -736,6 +736,7 @@ abap2UI5-addons/pdf-forms#15, #16.
 - **`NUMBER = USER` on a field symbol `TYPE any`** - *Format directive "NUMBER"
   cannot be applied to the embedded expression*. The option is checked
   against the static type; type the field symbol `TYPE p` (or `numeric`).
+  abaplint reports it from abaplint/abaplint#4979 on.
 - **`TABLES` takes a standard table** - also in a dynamic `CALL FUNCTION lv_fm`,
   whose module the check does not need: *"<ROWS>" is not a "STANDARD TABLE"*
   for a field symbol `TYPE ANY TABLE`. Assign a second one `TYPE STANDARD TABLE`.
@@ -759,7 +760,7 @@ dependency with the logistics types (they are void, section 6): `RL03T-ALTME`
 (`UNPACK_EXID`), `BAPI_MARA-GROSS_WT` (the gross weight is `BAPI_MARM-GROSS_WT`,
 per unit of measure). No rule can help there; only an activation can.
 
-**Backlog:** abaplint · abaplint-syntax-format-option-generic-operand, abaplint-syntax-private-types-access
+**Backlog:** abaplint · abaplint-syntax-private-types-access
 
 ### Four more from a pull of ui-toolkit the same day (2026-11-30)
 
@@ -935,6 +936,7 @@ nine - in a probe, each shape in an isolated syntax-clean project:
 - offset/length on a STRING component in `LOOP ... WHERE`
   (`` name(1) <> `%` ``) - *Offsets or lengths cannot be specified for fields of type
   "STRING"*, an error. Fix: test it in the loop body (`` CP `%*` ``).
+  abaplint reports it from abaplint/abaplint#4976 on.
 - `DATA( )` at a generic `EXPORTING` formal (`assigned_url TYPE clike`) -
   *The fixed type "STRING" is used for the generic type "CLIKE"*. Fix:
   declare the variable as STRING before the call.
@@ -951,7 +953,7 @@ the rule for its generated test set `src/03`, whose classes are the
 converted reports copied as written. A report of the test set that has to
 activate cleanly has to be clean in its source; the exclusion hides it.
 
-**Backlog:** abaplint · abaplint-syntax-value-integer-row-packed-line, abaplint-syntax-string-offset-in-where, abaplint-inline-generic-exporting-target, abaplint-abapdoc-before-interfaces, abaplint-abapdoc-chain-separated-by-comment
+**Backlog:** abaplint · abaplint-syntax-value-integer-row-packed-line, abaplint-inline-generic-exporting-target, abaplint-abapdoc-before-interfaces, abaplint-abapdoc-chain-separated-by-comment
 
 Partly gated by `npm run check:atc`
 (`.github/scripts/extended-check-gate.mjs`). Prose was tried first and did not
@@ -1696,7 +1698,8 @@ break one of those four.
   symbol (measured 2026-11-29) - so the two test classes pass `REF #( <tab> )`
   directly again since that day. The 12 it misses are the field symbols
   typed `c`, `n`, `x`, `p` without a length, for which the downport still
-  writes `LIKE REF TO` (backlog abaplint-syntax-like-ref-to-generic-cnxp):
+  writes `LIKE REF TO` (both fixed from abaplint/abaplint#4981 on, which
+  reports the 12 and makes the downport write `TYPE REF TO data`):
   for those, **assign to a typed variable first** - `lr = REF #( <c> ).` with
   `lr TYPE REF TO data`, then pass `lr`. **Gate:** `npm run downport` -
   its `abaplint --fix` run reports the 54 (`check_syntax`, read after the

@@ -3,7 +3,8 @@ target: abaplint
 title: 'check_syntax: the formatting option NUMBER = needs a numeric operand - refused for a field symbol TYPE any'
 summary: '|{ <number> NUMBER = USER }| with FIELD-SYMBOLS <number> TYPE any is refused on the system ("Format directive NUMBER cannot be applied to the embedded expression") - the kernel checks the static type; abaplint reports nothing'
 priority: medium
-state: filed
+state: done
+done: 2026-12-06
 filed: https://github.com/abaplint/abaplint/pull/4979
 first_seen: 2026-11-30
 checked_upstream: 2026-11-30
@@ -13,6 +14,7 @@ evidence:
   - 'probed 2026-11-30 against abaplint 2.120.127, every rule on from `abaplint --default`, a control finding firing: `result = |{ <number> NUMBER = USER }|.` with <number> TYPE any - no finding'
   - 'searched abaplint/abaplint issues 2026-11-30 for "NUMBER = USER": nothing on this'
   - 'filed 2026-12-06 as abaplint/abaplint#4979 (NUMBER = on an operand typed any, data, simple, clike or csequence); a check_syntax build of the branch reports only the refused statement in the history of abap-util across the 15 ecosystem repositories'
+  - 'merged 2026-12-06 as abaplint/abaplint#4979'
 ---
 
 # check_syntax: NUMBER = needs a numeric operand

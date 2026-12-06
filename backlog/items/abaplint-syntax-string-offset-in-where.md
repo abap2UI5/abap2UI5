@@ -3,7 +3,8 @@ target: abaplint
 title: 'check_syntax: offset/length on a STRING component in a LOOP ... WHERE'
 summary: 'LOOP AT t INTO s WHERE name(1) <> `%` with name TYPE string - the system refuses "Offsets or lengths cannot be specified for fields of type STRING or XSTRING in the current statement" (an error); abaplint accepts it'
 priority: medium
-state: filed
+state: done
+done: 2026-12-06
 filed: https://github.com/abaplint/abaplint/pull/4976
 first_seen: 2026-12-01
 upstream: abaplint/abaplint
@@ -11,6 +12,7 @@ evidence:
   - 'one pull of a downstream app repository into a consumer system (2026-12-01): "Offsets or lengths cannot be specified for fields of type "STRING" or "XSTRING" in the current statement" (error, compilation canceled) on LOOP AT ls_result-fields INTO DATA(ls_field) WHERE value IS NOT INITIAL AND name(1) <> `%`, name TYPE string. Fixed with a CP test in the loop body'
   - 'probed 2026-12-01 against abaplint 2.120.127, every rule on from `abaplint --default`, open-abap-core as dependency, syntax v757, an isolated project with control findings firing (inline_packed_computation, no_public_attributes): the same LOOP over a table of BEGIN OF name TYPE string, value TYPE string - no finding'
   - 'filed 2026-12-06 as abaplint/abaplint#4976; a check_syntax build of the branch reports nothing across the 15 ecosystem repositories - the one known case was rewritten before'
+  - 'merged 2026-12-06 as abaplint/abaplint#4976'
 ---
 
 # check_syntax: offset/length on a STRING component in a LOOP ... WHERE
