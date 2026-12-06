@@ -3,8 +3,9 @@ target: abaplint
 title: 'rename: an option to shorten a new name over 30 characters'
 summary: 'when a renamed name exceeds the object type''s limit, --rename stops and there is no option to shorten it (cut to the limit, or a map old name -> new name) - it blocks rfc-connector (a 30-character handler) and sql-console, and blocked custom-controls until its four classes over 25 were shortened on 2026-11-26; naming every name that is too long is done (abaplint/abaplint#4810), #3784 (strip to 30) and #1589 are open'
 priority: high
-state: filed
+state: done
 filed: https://github.com/abaplint/abaplint/pull/4966
+done: 2026-12-06
 upstream: abaplint/abaplint
 first_seen: 2026-11-26
 checked_upstream: 2026-12-06

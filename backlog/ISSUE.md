@@ -9,12 +9,12 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | | backlog | open | done |
 |---|---|---|---|
 | abaplint: downport to 7.02 | 9 | 1 | 10 |
-| abaplint: rename | 4 | 2 | 8 |
+| abaplint: rename | 4 | 1 | 9 |
 | abaplint: syntax check / parser | 11 | 5 | 13 |
 | transpiler | 7 | 2 | 5 |
 | transpiler runtime | 8 | 4 | 6 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **47** | **15** | **43** |
+| **total** | **47** | **14** | **44** |
 
 ### abaplint: downport to 7.02 (10, 10 done)
 
@@ -39,14 +39,14 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] The 702 downport does not outline a built-in function used as CASE operand – abaplint/abaplint#4818 · found 2026-11-27, fixed 2026-11-27
 - [x] The 702 downport drops the not-found case: REF #( itab[ ... ] OPTIONAL ) and a bare line_index( ) – abaplint/abaplint#4820 · found 2026-11-25, fixed 2026-11-27
 
-### abaplint: rename (6, 8 done)
+### abaplint: rename (5, 9 done)
 
-- [ ] 🔴 rename: an option to shorten a new name over 30 characters – abaplint/abaplint#4966 · found 2026-11-26
 - [ ] 🔴 rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM) · found 2026-11-26
 - [ ] 🔴 rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB) · found 2026-11-26
 - [ ] 🔴 rename: SAP Gateway objects (IWPR, IWSV, IWMO, IWOM, IWSG, G4BA) · found 2026-11-26
 - [ ] 🟠 rename: optionally rename references to objects of dependencies as well · found 2026-11-27
 - [ ] ⚪ rename: interface methods, method parameters and macros (known upstream) – abaplint/abaplint#3246 · found 2026-11-26
+- [x] rename: an option to shorten a new name over 30 characters – abaplint/abaplint#4966 · found 2026-11-26, fixed 2026-12-06
 - [x] rename: authorization objects, fields and default values (SUSO, AUTH, SUSH) – abaplint/abaplint#4963 · found 2026-11-26, fixed 2026-12-06
 - [x] rename: function groups (FUGR) and their function modules – abaplint/abaplint#4969 · found 2026-11-26, fixed 2026-12-06
 - [x] rename: the business catalog (SIA1) and its app assignment (SIA7) of ABAP Cloud – abaplint/abaplint#4962 · found 2026-11-26, fixed 2026-12-06

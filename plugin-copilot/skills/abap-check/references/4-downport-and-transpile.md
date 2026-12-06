@@ -152,8 +152,10 @@ break one of those four.
   does not say which object it choked on; the line above it in the output does.
   From abaplint/abaplint#4810 on (merged 2026-11-29, after 2.120.126) it
   checks every new name before renaming anything and lists each one that is
-  too long, with type, old and new name and the limit; there is still no
-  option to shorten one (backlog item abaplint-rename-name-over-30).
+  too long, with type, old and new name and the limit. Since
+  abaplint/abaplint#4966 a `rename.names` entry gives one object (or a
+  function module) a name of its own, so a single long name can be shortened
+  by hand.
   **Every object name in `src/` must be 25 characters or less.** The rule is
   written down in `.github/abaplint/rename.jsonc`'s own header — and it is worth
   reading that file before adding an object, because the only place the budget
