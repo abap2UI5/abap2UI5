@@ -3,7 +3,8 @@ target: abaplint
 title: 'rename: the business catalog (SIA1) and its app assignment (SIA7) of ABAP Cloud'
 summary: 'abaplint#4809 (merged 2026-11-28) renames the HTTP service, the inbound service (SCO2) and the IAM app (SIA6); the business catalog and its app assignment are still not renamed, so a renamed cloud installation keeps them under the old name'
 priority: high
-state: filed
+state: done
+done: 2026-12-06
 filed: https://github.com/abaplint/abaplint/pull/4962
 upstream: abaplint/abaplint
 first_seen: 2026-11-26
@@ -16,6 +17,7 @@ evidence:
   - 'abaplint/abaplint#4809 "rename: HTTP service, inbound service and IAM app of ABAP Cloud" open since 2026-11-27: renames HTTP, SCO2 and SIA6, and lets SERVICEHANDLER of the HTTP service, HTTP_SERVICE_ID, SECONDARY_ID and the APP_ID of the business catalog assignments follow; the business catalog (SIA1) and its app assignment (SIA7) are not renamed by it - that part of this item is left'
   - 'abaplint/abaplint#4809 merged 2026-11-28: HTTP, SCO2 and SIA6 are renamed, with SERVICEHANDLER, HTTP_SERVICE_ID, SECONDARY_ID and the APP_ID of the business catalog assignments following. Left open: SIA1 and SIA7 themselves'
   - 'SIA1 and SIA7 filed as abaplint/abaplint#4962 (2026-12-06): RenameBusinessCatalog (BU_CATALOG_ID, CATALOG_ID, AGR_NAME; SIA7 BU_CATALOG_ID and the catalog part of CHIP_ID follow) and RenameBusinessCatalogAppAssignment (NAME, BU_CATALOG_APP_ID). Tried on abap2UI5 cloud/src/03/02: SIA1 and SIA7 clean afterwards; the SIA6 z2ui5_iam_ext keeps UI_APP_ID Z2UI5_UI5R and REL_NAME Z2UI5, references to other objects that no renamer follows yet'
+  - 'abaplint/abaplint#4962 merged 2026-12-06: SIA1 and SIA7 are renamed. The SIA6 UI_APP_ID and REL_NAME references stay with backlog item rename-variants-cloud'
 ---
 
 # rename: ABAP Cloud service objects
