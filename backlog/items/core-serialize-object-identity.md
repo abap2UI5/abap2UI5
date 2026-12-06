@@ -5,11 +5,12 @@ summary: 'lcl_heap->add_object( ) of kernel_call_transformation serializes the a
 priority: high
 state: open
 first_seen: 2026-10-24
-checked_upstream: 2026-11-24
+checked_upstream: 2026-12-06
 upstream: open-abap/open-abap-core
 evidence:
   - 'abap2UI5-addons/abap-cloud-gui - the stand-ins of the SAP GUI controls kept the handlers of SET HANDLER in the control, the handler class (a local class with if_serializable_object) kept the controls: the first roundtrip of the converted report hung in kernel_call_transformation.clas.locals.mjs (run -> add_object -> run, paused in the inspector); with the handlers in the report the run ended, but one handler set for two events came back as two copies, and CLEAR mo_box in on_close was not seen by on_function. The report now keeps each handler object once in a table of its own'
   - 'measured 2026-10-24 with @abap2ui5/node-runtime 1.146.0: add_object( ) increments mv_counter and appends the object to mv_data unconditionally; add_data( ) the same for a data reference'
+  - 'fix ready on fork branch oblomov-dev/fork-open-abap-core serialize-object-identity (5595ed5, 2026-12-06), PR not opened yet: lcl_heap and kernel_ixml_xml_to_data keep the written / restored references by id; tests obj_cycle, obj_self_reference, obj_referenced_twice, data_ref_referenced_twice, obj_twice_new_per_call - without the change the unit run aborts in obj_cycle (out of memory)'
 ---
 
 # CALL TRANSFORMATION id of objects: no identity
