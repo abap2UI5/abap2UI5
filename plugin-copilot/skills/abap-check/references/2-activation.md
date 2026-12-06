@@ -404,12 +404,14 @@ abap2UI5-addons/pdf-forms#15, #16.
   `CALL METHOD (cls)=>(meth) PARAMETER-TABLE VALUE abap_parmbind_tab( ... )` and
   `CALL FUNCTION fm ... EXCEPTION-TABLE VALUE abap_func_excpbind_tab( ... )` -
   *"." or "EXCEPTION-TABLE ..." expected after "VALUE"*. Build the table in a
-  variable first. Six sites in two repositories.
+  variable first. Six sites in two repositories. abaplint's `check_syntax`
+  reports it from abaplint/abaplint#4960 on.
 - **A component named `space` in a `CONSTANTS` structure.** *"," expected after
   "STRING"*, *Compilation was canceled* - and the same two errors for every
   class that uses the constant, reported at the line of the declaring class.
   Five classes failed for one component name. Renamed (`spacer`); the value
-  stayed, so nothing stored changed.
+  stayed, so nothing stored changed. abaplint's `check_syntax` reports it
+  from abaplint/abaplint#4959 on.
 - **`NUMBER = USER` on a field symbol `TYPE any`** - *Format directive "NUMBER"
   cannot be applied to the embedded expression*. The option is checked
   against the static type; type the field symbol `TYPE p` (or `numeric`).
@@ -434,7 +436,7 @@ dependency with the logistics types (they are void, section 6): `RL03T-ALTME`
 (`UNPACK_EXID`), `BAPI_MARA-GROSS_WT` (the gross weight is `BAPI_MARM-GROSS_WT`,
 per unit of measure). No rule can help there; only an activation can.
 
-**Backlog:** abaplint · abaplint-syntax-dynamic-call-table-expression, abaplint-syntax-component-named-space, abaplint-syntax-format-option-generic-operand, abaplint-syntax-tables-parameter-standard-table, abaplint-syntax-date-to-csequence, abaplint-syntax-private-types-access
+**Backlog:** abaplint · abaplint-syntax-format-option-generic-operand, abaplint-syntax-tables-parameter-standard-table, abaplint-syntax-date-to-csequence, abaplint-syntax-private-types-access
 
 ### Four more from a pull of ui-toolkit the same day (2026-11-30)
 
@@ -452,8 +454,8 @@ caught. Fixed in abap2UI5-addons/ui-toolkit#14.
   elements in the "SELECT LIST" list must be separated using commas*;
   `ORDER BY arbgb msgnr`, `GROUP BY arbgb msgnr` - *"MSGNR" is not allowed
   here*. Seven statements in four classes. abaplint refuses a list that mixes
-  the forms (`SELECT a b, c`, #2871 since 2023), not one without any comma,
-  and never looks at `GROUP BY` / `ORDER BY`. The 702 downport writes the
+  the forms (`SELECT a b, c`, #2871 since 2023); a list without any comma,
+  `GROUP BY` and `ORDER BY` only from abaplint/abaplint#4961 on. The 702 downport writes the
   classic form again from the `@` form, so the 702 lint is blind to it too.
   Write `SELECT a, b ... GROUP BY a, b ORDER BY a, b INTO ... UP TO @n ROWS.`
 - **`SELECT * INTO TABLE` needs the line of the table.** A target table of
@@ -471,7 +473,7 @@ caught. Fixed in abap2UI5-addons/ui-toolkit#14.
   was fixed. A fix in a vendored utility has to reach every copy (abap-util's
   `sync-check` lists them).
 
-**Backlog:** abaplint · abaplint-syntax-strict-sql-lists-without-commas, abaplint-syntax-select-into-incompatible-table, abaplint-syntax-deep-table-not-convertible, abaplint-syntax-tables-parameter-standard-table
+**Backlog:** abaplint · abaplint-syntax-select-into-incompatible-table, abaplint-syntax-deep-table-not-convertible, abaplint-syntax-tables-parameter-standard-table
 
 ### A float function and a decfloat function in one expression (2026-12-01)
 

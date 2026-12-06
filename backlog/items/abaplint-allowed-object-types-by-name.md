@@ -3,7 +3,8 @@ target: abaplint
 title: 'allowed_object_types: accept named objects of a type that is otherwise not allowed'
 summary: 'the rule takes a list of types only, so "no TABL except the one drafts table" and "no SICF except these three nodes" are written as exclude patterns over abapGit file names - for an ICF node that is a 25-character hash, and an exclude accepts every type at that path'
 priority: low
-state: filed
+state: done
+done: 2026-12-06
 filed: https://github.com/abaplint/abaplint/pull/4929
 first_seen: 2026-12-03
 upstream: abaplint/abaplint

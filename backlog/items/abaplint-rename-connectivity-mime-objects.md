@@ -3,15 +3,17 @@ target: abaplint
 title: 'rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM)'
 summary: abaplint renames neither an APC application (SAPC), an AMC channel (SAMC) nor a MIME object (SMIM) - it blocks the namespace rename of samples-stack's AMC/APC and MIME packages today; the MIME folder of a BSP moves with #4722, a standalone SMIM does not
 priority: high
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/4965
 upstream: abaplint/abaplint
 first_seen: 2026-11-26
-checked_upstream: 2026-11-26
+checked_upstream: 2026-12-06
 evidence:
   - 'abaplint 2.120.120 Renamer.factory: no SAPC, SAMC, SMIM'
   - 'samples-stack origin/main 7538290: src/07/01 z2ui5_apc_smp_2.sapc.xml, z2ui5_amc_smp_2.samc.xml and the SICF node of the APC application (file name 40 characters with its hash); src/08/01 two SMIM objects (MIME repository)'
   - 'gh search 2026-11-26: abaplint/abaplint#4722 "rename WAPA: the MIME folder of the application moves with it" merged - for the folder of a BSP only'
   - 'samples-stack DEV 2026-11-26: config.renameSkip leaves out src/07 (SAPC, SAMC, SUSH and the ICF node naming the handler class and the channel) and src/08 (its class plays the two SMIM objects of src/08/01 by path) - printed on every npm run rename'
+  - 'SAPC and SAMC filed as abaplint/abaplint#4965 (2026-12-06): APPLICATION_ID, the last part of the SAPC PATH, and a renamed class follows as SAPC CLASS_NAME and SAMC PROGRAM_ID (class pool). Tried on samples-stack src/07/01: SAPC, SAMC and the handler class renamed, the same issues before and after. Left open: SMIM - its object name is a GUID, the name to change is the file name in URL, which a name pattern does not reach'
 ---
 
 # rename: APC/AMC applications and MIME objects

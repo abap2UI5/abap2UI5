@@ -75,7 +75,8 @@ nine - in a probe, each shape in an isolated syntax-clean project:
 
 - an attribute named like a method of a superclass (`DATA window` under
   `METHODS window`) - *Method "WINDOW" was already declared*, an error: the
-  namespace of a class includes what it inherits. Fix: rename.
+  namespace of a class includes what it inherits. Fix: rename. abaplint
+  reports it since abaplint/abaplint#4958.
 - an integer literal as a row of a table with a packed line type
   (`VALUE ty_t_value( ( 35 ) )`) - *The type "I" of "35" is not compatible
   with the line type "P(16.2)"*, an error, in a test class. A row of an
@@ -100,7 +101,7 @@ the rule for its generated test set `src/03`, whose classes are the
 converted reports copied as written. A report of the test set that has to
 activate cleanly has to be clean in its source; the exclusion hides it.
 
-**Backlog:** abaplint · abaplint-syntax-attribute-shadows-inherited-method, abaplint-syntax-value-integer-row-packed-line, abaplint-syntax-string-offset-in-where, abaplint-inline-generic-exporting-target, abaplint-abapdoc-before-interfaces, abaplint-abapdoc-chain-separated-by-comment
+**Backlog:** abaplint · abaplint-syntax-value-integer-row-packed-line, abaplint-syntax-string-offset-in-where, abaplint-inline-generic-exporting-target, abaplint-abapdoc-before-interfaces, abaplint-abapdoc-chain-separated-by-comment
 
 Partly gated by `npm run check:atc`
 (`.github/scripts/extended-check-gate.mjs`). Prose was tried first and did not

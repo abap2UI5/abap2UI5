@@ -727,12 +727,14 @@ abap2UI5-addons/pdf-forms#15, #16.
   `CALL METHOD (cls)=>(meth) PARAMETER-TABLE VALUE abap_parmbind_tab( ... )` and
   `CALL FUNCTION fm ... EXCEPTION-TABLE VALUE abap_func_excpbind_tab( ... )` -
   *"." or "EXCEPTION-TABLE ..." expected after "VALUE"*. Build the table in a
-  variable first. Six sites in two repositories.
+  variable first. Six sites in two repositories. abaplint's `check_syntax`
+  reports it from abaplint/abaplint#4960 on.
 - **A component named `space` in a `CONSTANTS` structure.** *"," expected after
   "STRING"*, *Compilation was canceled* - and the same two errors for every
   class that uses the constant, reported at the line of the declaring class.
   Five classes failed for one component name. Renamed (`spacer`); the value
-  stayed, so nothing stored changed.
+  stayed, so nothing stored changed. abaplint's `check_syntax` reports it
+  from abaplint/abaplint#4959 on.
 - **`NUMBER = USER` on a field symbol `TYPE any`** - *Format directive "NUMBER"
   cannot be applied to the embedded expression*. The option is checked
   against the static type; type the field symbol `TYPE p` (or `numeric`).
@@ -757,7 +759,7 @@ dependency with the logistics types (they are void, section 6): `RL03T-ALTME`
 (`UNPACK_EXID`), `BAPI_MARA-GROSS_WT` (the gross weight is `BAPI_MARM-GROSS_WT`,
 per unit of measure). No rule can help there; only an activation can.
 
-**Backlog:** abaplint · abaplint-syntax-dynamic-call-table-expression, abaplint-syntax-component-named-space, abaplint-syntax-format-option-generic-operand, abaplint-syntax-tables-parameter-standard-table, abaplint-syntax-date-to-csequence, abaplint-syntax-private-types-access
+**Backlog:** abaplint · abaplint-syntax-format-option-generic-operand, abaplint-syntax-tables-parameter-standard-table, abaplint-syntax-date-to-csequence, abaplint-syntax-private-types-access
 
 ### Four more from a pull of ui-toolkit the same day (2026-11-30)
 
@@ -775,8 +777,8 @@ caught. Fixed in abap2UI5-addons/ui-toolkit#14.
   elements in the "SELECT LIST" list must be separated using commas*;
   `ORDER BY arbgb msgnr`, `GROUP BY arbgb msgnr` - *"MSGNR" is not allowed
   here*. Seven statements in four classes. abaplint refuses a list that mixes
-  the forms (`SELECT a b, c`, #2871 since 2023), not one without any comma,
-  and never looks at `GROUP BY` / `ORDER BY`. The 702 downport writes the
+  the forms (`SELECT a b, c`, #2871 since 2023); a list without any comma,
+  `GROUP BY` and `ORDER BY` only from abaplint/abaplint#4961 on. The 702 downport writes the
   classic form again from the `@` form, so the 702 lint is blind to it too.
   Write `SELECT a, b ... GROUP BY a, b ORDER BY a, b INTO ... UP TO @n ROWS.`
 - **`SELECT * INTO TABLE` needs the line of the table.** A target table of
@@ -794,7 +796,7 @@ caught. Fixed in abap2UI5-addons/ui-toolkit#14.
   was fixed. A fix in a vendored utility has to reach every copy (abap-util's
   `sync-check` lists them).
 
-**Backlog:** abaplint · abaplint-syntax-strict-sql-lists-without-commas, abaplint-syntax-select-into-incompatible-table, abaplint-syntax-deep-table-not-convertible, abaplint-syntax-tables-parameter-standard-table
+**Backlog:** abaplint · abaplint-syntax-select-into-incompatible-table, abaplint-syntax-deep-table-not-convertible, abaplint-syntax-tables-parameter-standard-table
 
 ### A float function and a decfloat function in one expression (2026-12-01)
 
@@ -923,7 +925,8 @@ nine - in a probe, each shape in an isolated syntax-clean project:
 
 - an attribute named like a method of a superclass (`DATA window` under
   `METHODS window`) - *Method "WINDOW" was already declared*, an error: the
-  namespace of a class includes what it inherits. Fix: rename.
+  namespace of a class includes what it inherits. Fix: rename. abaplint
+  reports it since abaplint/abaplint#4958.
 - an integer literal as a row of a table with a packed line type
   (`VALUE ty_t_value( ( 35 ) )`) - *The type "I" of "35" is not compatible
   with the line type "P(16.2)"*, an error, in a test class. A row of an
@@ -948,7 +951,7 @@ the rule for its generated test set `src/03`, whose classes are the
 converted reports copied as written. A report of the test set that has to
 activate cleanly has to be clean in its source; the exclusion hides it.
 
-**Backlog:** abaplint · abaplint-syntax-attribute-shadows-inherited-method, abaplint-syntax-value-integer-row-packed-line, abaplint-syntax-string-offset-in-where, abaplint-inline-generic-exporting-target, abaplint-abapdoc-before-interfaces, abaplint-abapdoc-chain-separated-by-comment
+**Backlog:** abaplint · abaplint-syntax-value-integer-row-packed-line, abaplint-syntax-string-offset-in-where, abaplint-inline-generic-exporting-target, abaplint-abapdoc-before-interfaces, abaplint-abapdoc-chain-separated-by-comment
 
 Partly gated by `npm run check:atc`
 (`.github/scripts/extended-check-gate.mjs`). Prose was tried first and did not
@@ -1520,7 +1523,12 @@ transpiled to JS (`npm run auto_transpile`), and is linted against
 `check:standard` and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
-**Backlog:** open-abap · runtime-packed-round-half-away, core-seo-interface-implem-get-all, runtime-alpha-in-width, runtime-importing-copy-by-type-name, runtime-create-object-classic-exceptions, runtime-default-inherited-constant, core-serialize-object-identity, core-deserialize-nested-data-ref, transpiler-new-data-type-components, transpiler-raise-resumable, transpiler-super-constructor-root-class, runtime-absolute-class-name, transpiler-ref-with-type, transpiler-let-field-symbol, core-abap-matcher-create, transpiler-void-superclass, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
+**Backlog:** open-abap · core-seo-interface-implem-get-all, runtime-alpha-in-width, runtime-importing-copy-by-type-name, runtime-create-object-classic-exceptions, runtime-default-inherited-constant, core-deserialize-nested-data-ref, transpiler-new-data-type-components, transpiler-raise-resumable, transpiler-super-constructor-root-class, runtime-absolute-class-name, transpiler-ref-with-type, transpiler-let-field-symbol, core-abap-matcher-create, transpiler-void-superclass, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
+
+- **A negative half assigned to a packed field rounds towards zero** in
+  @abaplint/runtime before 2.14.40 (`p = -10 + -5 / 10` with `DECIMALS 0` is
+  -10, not -11). The transpiler covers it from abaplint/transpiler#2209 on
+  (runtime 2.14.40); a host on an older runtime still sees it.
 
 - **`ALPHA = OUT` in a string template keeps the width of the value in the
   transpiled runtime.** `|{ `0000004711` ALPHA = OUT }|` is `4711` followed by
@@ -1530,6 +1538,12 @@ break one of those four.
   helper, which cuts the blanks itself now (`shift_right( val = ... sub = ` ` )`).
   That a system answers `4711` is the keyword documentation's word, not a
   measurement.
+- **`CALL TRANSFORMATION id` of objects that refer to each other** hung in
+  open-abap-core before open-abap/open-abap-core#1383 (a cycle recursed until
+  the request died, and one object held in two places came back as two).
+  open-abap-core covers it from that change on; a host on an older
+  open-abap-core still sees it.
+
 - **`CALL TRANSFORMATION id ... RESULT data = itab` does not empty a table
   for an empty node in the transpiled runtime.** The asXML of an empty table
   is `<DATA></DATA>`; read back into a table that has rows, the rows stay

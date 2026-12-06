@@ -3,14 +3,17 @@ target: abaplint
 title: 'rename: function groups (FUGR) and their function modules'
 summary: abaplint cannot rename a function group - it blocks the namespace rename of rfc-connector (a function group for its RFC entry points) today; the renamer would rename the group, its includes (L<group>TOP, ...), its function modules and every CALL FUNCTION of them
 priority: high
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/4964
 upstream: abaplint/abaplint
 first_seen: 2026-11-26
-checked_upstream: 2026-11-26
+checked_upstream: 2026-12-06
 evidence:
   - 'abaplint 2.120.120 Renamer.factory: no FUGR - "Renaming of FUGR not yet supported"'
   - 'audit 2026-11-26 (backlog item abap2ui5-addon-rename-gaps): rfc-connector has a function group and SUSH objects (not renameable) and Z2UI5_CL_RFC_CONNECTOR_HANDLER with 30 characters - no namespace rename'
   - 'gh search 2026-11-26 (repo:abaplint/abaplint, issues and pull requests: "rename function group", "renaming FUGR"): nothing'
+  - 'gh search 2026-12-06 (repo:abaplint/abaplint, issues and pull requests: "rename function group", "rename FUGR", "rename function module"): nothing'
+  - 'filed as abaplint/abaplint#4964 (2026-12-06): RenameFunctionGroup renames the group, SAPL<group> and the L<group>xxx includes - files, INCLUDES-SOBJ_NAME, PROGDIR-NAME, dynpro PROGRAM, FUNCTION-POOL, INCLUDE and PERFORM ... IN PROGRAM, namespaced groups too. Tried on open-abap-core: its four function groups renamed in one run, the same distinct issues before and after. Left open: the function modules and their CALL FUNCTION literals keep their names'
 ---
 
 # rename: function groups (FUGR)
