@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 9 | 1 | 10 |
 | abaplint: rename | 4 | 2 | 8 |
-| abaplint: syntax check / parser | 16 | 1 | 12 |
+| abaplint: syntax check / parser | 15 | 2 | 12 |
 | transpiler | 7 | 2 | 5 |
-| transpiler runtime | 9 | 3 | 6 |
+| transpiler runtime | 8 | 4 | 6 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **53** | **10** | **42** |
+| **total** | **51** | **12** | **42** |
 
 ### abaplint: downport to 7.02 (10, 10 done)
 
@@ -58,10 +58,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 ### abaplint: syntax check / parser (17, 12 done)
 
+- [ ] 🟠 check_syntax does not report a table expression as the target of INSERT ... INTO TABLE – abaplint/abaplint#4971 · found 2026-11-30
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343 · found 2026-10-11
 - [ ] 🟠 check_syntax at v702 does not report RETURNING next to EXPORTING or CHANGING, and downport does not lower such a call · found 2026-11-30
 - [ ] 🟠 check_syntax does not check member visibility in a function module or a program · found 2026-11-30
-- [ ] 🟠 check_syntax does not report a table expression as the target of INSERT ... INTO TABLE · found 2026-11-30
 - [ ] 🟠 check_syntax: a field of type D, T or N is not a CSEQUENCE · found 2026-11-30
 - [ ] 🟠 check_syntax: a TABLES parameter takes a standard table - not a field symbol TYPE ANY TABLE, nor a sorted or hashed table · found 2026-11-30
 - [ ] 🟠 check_syntax: an integer literal as the row of a table with a packed line type · found 2026-12-01
@@ -107,11 +107,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 ### transpiler runtime (12, 6 done)
 
+- [ ] 🟠 runtime: `SYST` is no type by name - `CREATE DATA ... TYPE ('SYST')` and `describe_by_name( 'SYST' )` fail although `sy` is there – abaplint/transpiler#2323 · found 2026-10-22
 - [ ] 🟠 runtime: i overflows silently - 2147483647 + 1 answers 2147483648 and a 1e10 packed value fits into an i, where a system raises CX_SY_ARITHMETIC_OVERFLOW / CX_SY_CONVERSION_OVERFLOW – abaplint/transpiler#2014 · found 2026-10-22
 - [ ] 🟠 runtime: no DecFloat16 type - a DATA … TYPE decfloat16 transpiles to abap.types.typeTodoDecFloat16Type and fails at load time – abaplint/transpiler#963 · found 2026-10-22
 - [ ] 🟠 String templates: ALPHA = IN ignores WIDTH - `|{ `100` ALPHA = IN WIDTH = 4 }|` is `100 `, not `0100` – abaplint/transpiler#2126 · found 2026-10-24
 - [ ] 🟠 IMPORTING by reference: a typed parameter is copied when the type name of the actual differs - `REF #( )` of it is not the actual · found 2026-10-24
-- [ ] 🟠 runtime: `SYST` is no type by name - `CREATE DATA ... TYPE ('SYST')` and `describe_by_name( 'SYST' )` fail although `sy` is there · found 2026-10-22
 - [ ] 🟠 runtime: RTTI leaves abap_attrdescr-is_read_only empty, and a READ-ONLY attribute is writable from outside · found 2026-11-30
 - [ ] ⚪ runtime: a data reference moved into a REF TO object through a generic field symbol is accepted, and RTTI on it ends in a JavaScript TypeError · found 2026-11-30
 - [ ] ⚪ runtime: an absolute type name of a local class (`\CLASS-POOL=ZCL_X\CLASS=LCL`) is not found - describe_by_name( ) and CALL METHOD (name)=>(m) fail · found 2026-10-24

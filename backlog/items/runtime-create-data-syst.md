@@ -3,9 +3,10 @@ target: open-abap
 title: 'runtime: `SYST` is no type by name - `CREATE DATA ... TYPE (''SYST'')` and `describe_by_name( ''SYST'' )` fail although `sy` is there'
 summary: 'the dynamic type lookup of `CREATE DATA` knows the DDIC entries and a short list of built-in names (`ABAP_BOOL`, `STRING`, `I`, ...), and `SYST` is neither - `abap.DDIC` has no entry for it and open-abap-core ships no TABL - so `CREATE DATA` raises `cx_sy_create_data_error` and `cl_abap_typedescr=>describe_by_name( ''SYST'' )`, which goes through it, raises `type_not_found`, while the structure itself exists as `abap.builtin.sy`'
 priority: medium
-state: open
+state: filed
+filed: https://github.com/abaplint/transpiler/pull/2323
 first_seen: 2026-10-22
-checked_upstream: 2026-11-21
+checked_upstream: 2026-12-06
 upstream: abaplint/transpiler
 evidence:
   - 'abap2UI5/samples - `Z2UI5_CL_SMP_APP_061` builds its runtime table from `CAST cl_abap_structdescr( cl_abap_typedescr=>describe_by_name( `SYST` ) )` since it stopped typing it from the framework draft table (2026-10-22). Its first start in the e2e smoke answers HTTP 500 "Error at cl_abap_typedescr.describe_by_name": on 2026-10-22 against abap2UI5 2dd4363 (@abaplint/runtime 2.13.99, run 39853610987 of the samples e2e workflow) and on 2026-10-24 against 52976a7 (@abaplint/runtime 2.14.5). The samples e2e records it in `e2e/expected.mjs`'
@@ -14,6 +15,7 @@ evidence:
   - 'open-abap-core `cl_abap_typedescr.clas.abap` `describe_by_name( )`: for a name that is no class or interface it runs `CREATE DATA ref TYPE (p_name)` and turns `cx_sy_create_data_error` into `type_not_found` - so the RTTI half fails through the same lookup'
   - 'measured 2026-10-24 with the change below patched into @abaplint/runtime 2.14.5 `create_data.js` (and taken out again) - `cl_abap_typedescr=>describe_by_name( ''SYST'' )` on the transpiled abap2UI5 answers kind `S` with 30 components, `ABCDE`, `DATLO`, `DATUM` first'
   - 're-measured 2026-10-29 on abaplint/transpiler main ca16f9f (2.14.15) with the repository''s test harness - unchanged, the repro in the evidence above still fails the same way'
+  - 'filed as abaplint/transpiler#2323 (2026-12-06): createData answers SYST with a new, initial structure of the type of abap.builtin.sy (qualified and DDIC name SYST); the test fails before the change'
 ---
 
 # runtime: `SYST` is no type by name
