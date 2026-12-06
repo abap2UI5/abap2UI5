@@ -404,12 +404,14 @@ abap2UI5-addons/pdf-forms#15, #16.
   `CALL METHOD (cls)=>(meth) PARAMETER-TABLE VALUE abap_parmbind_tab( ... )` and
   `CALL FUNCTION fm ... EXCEPTION-TABLE VALUE abap_func_excpbind_tab( ... )` -
   *"." or "EXCEPTION-TABLE ..." expected after "VALUE"*. Build the table in a
-  variable first. Six sites in two repositories.
+  variable first. Six sites in two repositories. abaplint's `check_syntax`
+  reports it from abaplint/abaplint#4960 on.
 - **A component named `space` in a `CONSTANTS` structure.** *"," expected after
   "STRING"*, *Compilation was canceled* - and the same two errors for every
   class that uses the constant, reported at the line of the declaring class.
   Five classes failed for one component name. Renamed (`spacer`); the value
-  stayed, so nothing stored changed.
+  stayed, so nothing stored changed. abaplint's `check_syntax` reports it
+  from abaplint/abaplint#4959 on.
 - **`NUMBER = USER` on a field symbol `TYPE any`** - *Format directive "NUMBER"
   cannot be applied to the embedded expression*. The option is checked
   against the static type; type the field symbol `TYPE p` (or `numeric`).
@@ -434,7 +436,7 @@ dependency with the logistics types (they are void, section 6): `RL03T-ALTME`
 (`UNPACK_EXID`), `BAPI_MARA-GROSS_WT` (the gross weight is `BAPI_MARM-GROSS_WT`,
 per unit of measure). No rule can help there; only an activation can.
 
-**Backlog:** abaplint · abaplint-syntax-dynamic-call-table-expression, abaplint-syntax-component-named-space, abaplint-syntax-format-option-generic-operand, abaplint-syntax-tables-parameter-standard-table, abaplint-syntax-date-to-csequence, abaplint-syntax-private-types-access
+**Backlog:** abaplint · abaplint-syntax-format-option-generic-operand, abaplint-syntax-tables-parameter-standard-table, abaplint-syntax-date-to-csequence, abaplint-syntax-private-types-access
 
 ### Four more from a pull of ui-toolkit the same day (2026-11-30)
 
