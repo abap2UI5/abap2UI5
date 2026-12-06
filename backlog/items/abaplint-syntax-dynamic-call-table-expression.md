@@ -3,7 +3,8 @@ target: abaplint
 title: 'check_syntax: PARAMETER-TABLE and EXCEPTION-TABLE take a variable, not a constructor expression'
 summary: 'CALL METHOD (cls)=>(meth) PARAMETER-TABLE VALUE abap_parmbind_tab( ... ) and CALL FUNCTION fm ... EXCEPTION-TABLE VALUE abap_func_excpbind_tab( ... ) parse in abaplint - the system refuses both with "." or "EXCEPTION-TABLE ..." expected after "VALUE"'
 priority: high
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/4960
 first_seen: 2026-11-30
 checked_upstream: 2026-12-06
 upstream: abaplint/abaplint

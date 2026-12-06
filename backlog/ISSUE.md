@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 9 | 1 | 10 |
 | abaplint: rename | 7 | 2 | 5 |
-| abaplint: syntax check / parser | 20 | 1 | 8 |
+| abaplint: syntax check / parser | 17 | 4 | 8 |
 | transpiler | 7 | 2 | 5 |
 | transpiler runtime | 11 | 3 | 4 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **62** | **10** | **33** |
+| **total** | **59** | **13** | **33** |
 
 ### abaplint: downport to 7.02 (10, 10 done)
 
@@ -58,10 +58,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 ### abaplint: syntax check / parser (21, 8 done)
 
-- [ ] 🔴 check_syntax: a component named SPACE in a CONSTANTS structure is a syntax error · found 2026-11-30
-- [ ] 🔴 check_syntax: an attribute named like an inherited method · found 2026-12-01
+- [ ] 🔴 check_syntax: a component named SPACE in a CONSTANTS structure is a syntax error – abaplint/abaplint#4959 · found 2026-11-30
+- [ ] 🔴 check_syntax: an attribute named like an inherited method – abaplint/abaplint#4958 · found 2026-12-01
+- [ ] 🔴 check_syntax: PARAMETER-TABLE and EXCEPTION-TABLE take a variable, not a constructor expression – abaplint/abaplint#4960 · found 2026-11-30
 - [ ] 🔴 check_syntax: in strict ABAP SQL a field list, GROUP BY and ORDER BY without any comma · found 2026-11-30
-- [ ] 🔴 check_syntax: PARAMETER-TABLE and EXCEPTION-TABLE take a variable, not a constructor expression · found 2026-11-30
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343 · found 2026-10-11
 - [ ] 🟠 check_syntax at v702 does not report RETURNING next to EXPORTING or CHANGING, and downport does not lower such a call · found 2026-11-30
 - [ ] 🟠 check_syntax does not check member visibility in a function module or a program · found 2026-11-30
