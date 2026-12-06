@@ -151,7 +151,6 @@ _an issue or PR exists; when it merges the item moves to done_
 
 | Item | What | Priority | In stock since | Upstream |
 |---|---|---|---|---|
-| [`abaplint-rename-authorization-objects`](items/abaplint-rename-authorization-objects.md) | abaplint renames none of SUSO, AUTH and SUSH, nor the AUTHORITY-CHECK OBJECT/ID literals that name them - it blocks the namespace rename of config-management (Z2UI5_CONF / Z2UI5_CTYP), rfc-connector and samples-stack (SUSH) and of abap2UI5's cloud service package (a SUSH) today; the 10-character limit of SUSO/AUTH needs a name map, not a prefix<br><sub>https://github.com/abaplint/abaplint/pull/4963</sub> | high | 2026-11-26 | abaplint/abaplint |
 | [`abaplint-rename-connectivity-mime-objects`](items/abaplint-rename-connectivity-mime-objects.md) | abaplint renames neither an APC application (SAPC), an AMC channel (SAMC) nor a MIME object (SMIM) - it blocks the namespace rename of samples-stack's AMC/APC and MIME packages today; the MIME folder of a BSP moves with #4722, a standalone SMIM does not<br><sub>https://github.com/abaplint/abaplint/pull/4965</sub> | high | 2026-11-26 | abaplint/abaplint |
 | [`abaplint-rename-function-groups`](items/abaplint-rename-function-groups.md) | abaplint cannot rename a function group - it blocks the namespace rename of rfc-connector (a function group for its RFC entry points) today; the renamer would rename the group, its includes (L<group>TOP, ...), its function modules and every CALL FUNCTION of them<br><sub>https://github.com/abaplint/abaplint/pull/4964</sub> | high | 2026-11-26 | abaplint/abaplint |
 | [`abaplint-rename-name-over-30`](items/abaplint-rename-name-over-30.md) | 'when a renamed name exceeds the object type''s limit, --rename stops and there is no option to shorten it (cut to the limit, or a map old name -> new name) - it blocks rfc-connector (a 30-character handler) and sql-console, and blocked custom-controls until its four classes over 25 were shortened on 2026-11-26; naming every name that is too long is done (abaplint/abaplint#4810), #3784 (strip to 30) and #1589 are open'<br><sub>https://github.com/abaplint/abaplint/pull/4966</sub> | high | 2026-11-26 | abaplint/abaplint |
@@ -179,6 +178,7 @@ _merged or fixed upstream - it may not be in a release yet_
 - 2026-12-06 [`abaplint-allowed-object-types-by-name`](items/abaplint-allowed-object-types-by-name.md) — abaplint/abaplint#4929
 - 2026-12-06 [`abaplint-for-variable-redeclared`](items/abaplint-for-variable-redeclared.md) — abaplint/abaplint#4790
 - 2026-12-06 [`abaplint-forbidden-types`](items/abaplint-forbidden-types.md) — abaplint/abaplint#4928
+- 2026-12-06 [`abaplint-rename-authorization-objects`](items/abaplint-rename-authorization-objects.md) — abaplint/abaplint#4963
 - 2026-12-06 [`abaplint-rename-cloud-service-objects`](items/abaplint-rename-cloud-service-objects.md) — abaplint/abaplint#4962
 - 2026-12-06 [`abaplint-rename-urls-bsp-line-length`](items/abaplint-rename-urls-bsp-line-length.md) — abaplint/abaplint#4952
 - 2026-12-06 [`abaplint-syntax-attribute-shadows-inherited-method`](items/abaplint-syntax-attribute-shadows-inherited-method.md) — abaplint/abaplint#4958

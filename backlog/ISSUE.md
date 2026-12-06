@@ -9,12 +9,12 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | | backlog | open | done |
 |---|---|---|---|
 | abaplint: downport to 7.02 | 9 | 1 | 10 |
-| abaplint: rename | 3 | 5 | 6 |
+| abaplint: rename | 3 | 4 | 7 |
 | abaplint: syntax check / parser | 16 | 1 | 12 |
 | transpiler | 7 | 2 | 5 |
 | transpiler runtime | 10 | 4 | 4 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **53** | **14** | **38** |
+| **total** | **53** | **13** | **39** |
 
 ### abaplint: downport to 7.02 (10, 10 done)
 
@@ -39,16 +39,16 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] The 702 downport does not outline a built-in function used as CASE operand – abaplint/abaplint#4818 · found 2026-11-27, fixed 2026-11-27
 - [x] The 702 downport drops the not-found case: REF #( itab[ ... ] OPTIONAL ) and a bare line_index( ) – abaplint/abaplint#4820 · found 2026-11-25, fixed 2026-11-27
 
-### abaplint: rename (8, 6 done)
+### abaplint: rename (7, 7 done)
 
 - [ ] 🔴 rename: an option to shorten a new name over 30 characters – abaplint/abaplint#4966 · found 2026-11-26
 - [ ] 🔴 rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM) – abaplint/abaplint#4965 · found 2026-11-26
-- [ ] 🔴 rename: authorization objects, fields and default values (SUSO, AUTH, SUSH) – abaplint/abaplint#4963 · found 2026-11-26
 - [ ] 🔴 rename: function groups (FUGR) and their function modules – abaplint/abaplint#4964 · found 2026-11-26
 - [ ] 🔴 rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB) · found 2026-11-26
 - [ ] 🔴 rename: SAP Gateway objects (IWPR, IWSV, IWMO, IWOM, IWSG, G4BA) · found 2026-11-26
 - [ ] 🟠 rename: optionally rename references to objects of dependencies as well · found 2026-11-27
 - [ ] ⚪ rename: interface methods, method parameters and macros (known upstream) – abaplint/abaplint#3246 · found 2026-11-26
+- [x] rename: authorization objects, fields and default values (SUSO, AUTH, SUSH) – abaplint/abaplint#4963 · found 2026-11-26, fixed 2026-12-06
 - [x] rename: the business catalog (SIA1) and its app assignment (SIA7) of ABAP Cloud – abaplint/abaplint#4962 · found 2026-11-26, fixed 2026-12-06
 - [x] rename: the urls option leaves a BSP page line longer than 255 characters – abaplint/abaplint#4952 · found 2026-11-29, fixed 2026-12-06
 - [x] rename: optionally rename the old names in string literals – abaplint/abaplint#4719 · found 2026-11-26, fixed 2026-12-01
