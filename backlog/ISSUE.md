@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 9 | 1 | 10 |
 | abaplint: rename | 4 | 2 | 8 |
-| abaplint: syntax check / parser | 15 | 1 | 13 |
+| abaplint: syntax check / parser | 12 | 4 | 13 |
 | transpiler | 7 | 2 | 5 |
 | transpiler runtime | 8 | 4 | 6 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **51** | **11** | **43** |
+| **total** | **48** | **14** | **43** |
 
 ### abaplint: downport to 7.02 (10, 10 done)
 
@@ -58,14 +58,14 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 ### abaplint: syntax check / parser (16, 13 done)
 
+- [ ] 🟠 check_syntax: a TABLES parameter takes a standard table - not a field symbol TYPE ANY TABLE, nor a sorted or hashed table – abaplint/abaplint#4974 · found 2026-11-30
+- [ ] 🟠 check_syntax: an integer literal as the row of a table with a packed line type – abaplint/abaplint#4975 · found 2026-12-01
+- [ ] 🟠 check_syntax: offset/length on a STRING component in a LOOP ... WHERE – abaplint/abaplint#4976 · found 2026-12-01
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343 · found 2026-10-11
 - [ ] 🟠 check_syntax at v702 does not report RETURNING next to EXPORTING or CHANGING, and downport does not lower such a call · found 2026-11-30
 - [ ] 🟠 check_syntax does not check member visibility in a function module or a program · found 2026-11-30
 - [ ] 🟠 check_syntax: a field of type D, T or N is not a CSEQUENCE · found 2026-11-30
-- [ ] 🟠 check_syntax: a TABLES parameter takes a standard table - not a field symbol TYPE ANY TABLE, nor a sorted or hashed table · found 2026-11-30
-- [ ] 🟠 check_syntax: an integer literal as the row of a table with a packed line type · found 2026-12-01
 - [ ] 🟠 check_syntax: assigning an internal table to one whose deep line type is not compatible · found 2026-11-30
-- [ ] 🟠 check_syntax: offset/length on a STRING component in a LOOP ... WHERE · found 2026-12-01
 - [ ] 🟠 check_syntax: SELECT * ... INTO TABLE @itab where the line of itab is not compatible with the database table · found 2026-11-30
 - [ ] 🟠 check_syntax: sin( ) or cos( ) inside round( ) - "Illegal combination of mathematical functions" · found 2026-12-01
 - [ ] 🟠 check_syntax: the formatting option NUMBER = needs a numeric operand - refused for a field symbol TYPE any · found 2026-11-30
