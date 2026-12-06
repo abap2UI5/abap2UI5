@@ -3,7 +3,8 @@ target: abaplint
 title: 'rename: the urls option leaves a BSP page line longer than 255 characters'
 summary: 'abaplint --rename with urls (#4732) replaces an ICF URL inside a BSP page line padded to 255 characters and leaves the line at 256-260 - the only difference left between abaplint and tools/bsp_rename for abap2UI5''s src/03; filed as abaplint/abaplint#4952, once released bsp_rename and rename-service.mjs can go'
 priority: high
-state: filed
+state: done
+done: 2026-12-06
 filed: https://github.com/abaplint/abaplint/pull/4952
 first_seen: 2026-11-29
 checked_upstream: 2026-12-05

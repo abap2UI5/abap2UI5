@@ -9,12 +9,12 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | | backlog | open | done |
 |---|---|---|---|
 | abaplint: downport to 7.02 | 9 | 1 | 10 |
-| abaplint: rename | 7 | 3 | 4 |
-| abaplint: syntax check / parser | 20 | 2 | 7 |
+| abaplint: rename | 7 | 2 | 5 |
+| abaplint: syntax check / parser | 20 | 1 | 8 |
 | transpiler | 7 | 2 | 5 |
 | transpiler runtime | 11 | 3 | 4 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **62** | **12** | **31** |
+| **total** | **62** | **10** | **33** |
 
 ### abaplint: downport to 7.02 (10, 10 done)
 
@@ -39,10 +39,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] The 702 downport does not outline a built-in function used as CASE operand – abaplint/abaplint#4818 · found 2026-11-27, fixed 2026-11-27
 - [x] The 702 downport drops the not-found case: REF #( itab[ ... ] OPTIONAL ) and a bare line_index( ) – abaplint/abaplint#4820 · found 2026-11-25, fixed 2026-11-27
 
-### abaplint: rename (10, 4 done)
+### abaplint: rename (9, 5 done)
 
 - [ ] 🔴 rename: an option to shorten a new name over 30 characters – abaplint/abaplint#3784 · found 2026-11-26
-- [ ] 🔴 rename: the urls option leaves a BSP page line longer than 255 characters – abaplint/abaplint#4952 · found 2026-11-29
 - [ ] 🔴 rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM) · found 2026-11-26
 - [ ] 🔴 rename: authorization objects, fields and default values (SUSO, AUTH, SUSH) · found 2026-11-26
 - [ ] 🔴 rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB) · found 2026-11-26
@@ -51,18 +50,18 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🔴 rename: the business catalog (SIA1) and its app assignment (SIA7) of ABAP Cloud · found 2026-11-26
 - [ ] 🟠 rename: optionally rename references to objects of dependencies as well · found 2026-11-27
 - [ ] ⚪ rename: interface methods, method parameters and macros (known upstream) – abaplint/abaplint#3246 · found 2026-11-26
+- [x] rename: the urls option leaves a BSP page line longer than 255 characters – abaplint/abaplint#4952 · found 2026-11-29, fixed 2026-12-06
 - [x] rename: optionally rename the old names in string literals – abaplint/abaplint#4719 · found 2026-11-26, fixed 2026-12-01
 - [x] rename: a file outside the folder of the configuration is written outside rename.output since 2.120.122 – abaplint/abaplint#4813 · found 2026-11-27, fixed 2026-11-29
 - [x] rename SICF: into a custom namespace, and the namespace node – abaplint/abaplint#4718 · found 2026-11-26, fixed 2026-11-26
 - [x] rename: BSP applications (WAPA) – abaplint/abaplint#4722 · found 2026-11-26, fixed 2026-11-25
 
-### abaplint: syntax check / parser (22, 7 done)
+### abaplint: syntax check / parser (21, 8 done)
 
 - [ ] 🔴 check_syntax: a component named SPACE in a CONSTANTS structure is a syntax error · found 2026-11-30
 - [ ] 🔴 check_syntax: an attribute named like an inherited method · found 2026-12-01
 - [ ] 🔴 check_syntax: in strict ABAP SQL a field list, GROUP BY and ORDER BY without any comma · found 2026-11-30
 - [ ] 🔴 check_syntax: PARAMETER-TABLE and EXCEPTION-TABLE take a variable, not a constructor expression · found 2026-11-30
-- [ ] 🟠 A FOR variable and a later DATA( ) of the same name in one method are not reported – abaplint/abaplint#4790 · found 2026-11-25
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343 · found 2026-10-11
 - [ ] 🟠 check_syntax at v702 does not report RETURNING next to EXPORTING or CHANGING, and downport does not lower such a call · found 2026-11-30
 - [ ] 🟠 check_syntax does not check member visibility in a function module or a program · found 2026-11-30
@@ -80,6 +79,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] ⚪ check_syntax at v702 does not report a built-in function in the WHERE of LOOP, DELETE and MODIFY on an internal table · found 2026-11-29
 - [ ] ⚪ check_syntax does not report the use of a private TYPES of another class · found 2026-11-29
 - [ ] ⚪ Parser: COMMIT ENTITIES BEGIN ... END, CONVERT KEY OF and READ ENTITIES OPERATIONS · found 2026-11-27
+- [x] A FOR variable and a later DATA( ) of the same name in one method are not reported – abaplint/abaplint#4790 · found 2026-11-25, fixed 2026-12-06
 - [x] Report an actual parameter that is not compatible with a by-reference IMPORTING parameter – abaplint/abaplint#4793 · found 2026-11-24, fixed 2026-11-30
 - [x] FOR ALL ENTRIES with ORDER BY <field list> is not reported - and select_add_order_by asks for it – abaplint/abaplint#4789 · found 2026-11-25, fixed 2026-11-29
 - [x] Report READ / DELETE / MODIFY TABLE itab FROM wa on a table WITH EMPTY KEY – abaplint/abaplint#4817 · found 2026-11-27, fixed 2026-11-29
