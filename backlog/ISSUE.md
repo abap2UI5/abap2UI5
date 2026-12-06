@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 9 | 1 | 10 |
 | abaplint: rename | 4 | 1 | 9 |
-| abaplint: syntax check / parser | 8 | 2 | 19 |
+| abaplint: syntax check / parser | 7 | 3 | 19 |
 | transpiler | 7 | 2 | 5 |
 | transpiler runtime | 8 | 4 | 6 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **44** | **11** | **50** |
+| **total** | **43** | **12** | **50** |
 
 ### abaplint: downport to 7.02 (10, 10 done)
 
@@ -58,10 +58,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 ### abaplint: syntax check / parser (10, 19 done)
 
+- [ ] 🟠 check_syntax does not check member visibility in a function module or a program – abaplint/abaplint#4982 · found 2026-11-30
 - [ ] 🟠 check_syntax: sin( ) or cos( ) inside round( ) - "Illegal combination of mathematical functions" – abaplint/abaplint#4980 · found 2026-12-01
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343 · found 2026-10-11
 - [ ] 🟠 check_syntax at v702 does not report RETURNING next to EXPORTING or CHANGING, and downport does not lower such a call · found 2026-11-30
-- [ ] 🟠 check_syntax does not check member visibility in a function module or a program · found 2026-11-30
 - [ ] 🟠 check_syntax: assigning an internal table to one whose deep line type is not compatible · found 2026-11-30
 - [ ] 🟠 check_syntax: SELECT * ... INTO TABLE @itab where the line of itab is not compatible with the database table · found 2026-11-30
 - [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter · found 2026-10-11
