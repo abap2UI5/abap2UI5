@@ -739,9 +739,11 @@ abap2UI5-addons/pdf-forms#15, #16.
 - **`TABLES` takes a standard table** - also in a dynamic `CALL FUNCTION lv_fm`,
   whose module the check does not need: *"<ROWS>" is not a "STANDARD TABLE"*
   for a field symbol `TYPE ANY TABLE`. Assign a second one `TYPE STANDARD TABLE`.
+  abaplint reports it from abaplint/abaplint#4974 on.
 - **`d` is not a `csequence`** - `cl_abap_dyn_prg=>quote( iv_date )`: *The type
   "D" ... is not compatible with the type "CSEQUENCE"*. `csequence` is `c` and
-  `string`; pass `CONV string( )`.
+  `string`; pass `CONV string( )`. abaplint reports `d`, `t`, `n` and flat
+  structures into `csequence` from abaplint/abaplint#4977 on.
 - **A private type in a test class's definition** - *Access to private type
   "TY_T_FM_PARAM" is not allowed* for `METHODS interface RETURNING VALUE(result)
   TYPE zcl=>ty_private`, although `LOCAL FRIENDS` was there: after the
@@ -757,7 +759,7 @@ dependency with the logistics types (they are void, section 6): `RL03T-ALTME`
 (`UNPACK_EXID`), `BAPI_MARA-GROSS_WT` (the gross weight is `BAPI_MARM-GROSS_WT`,
 per unit of measure). No rule can help there; only an activation can.
 
-**Backlog:** abaplint · abaplint-syntax-format-option-generic-operand, abaplint-syntax-tables-parameter-standard-table, abaplint-syntax-date-to-csequence, abaplint-syntax-private-types-access
+**Backlog:** abaplint · abaplint-syntax-format-option-generic-operand, abaplint-syntax-private-types-access
 
 ### Four more from a pull of ui-toolkit the same day (2026-11-30)
 
@@ -794,7 +796,7 @@ caught. Fixed in abap2UI5-addons/ui-toolkit#14.
   was fixed. A fix in a vendored utility has to reach every copy (abap-util's
   `sync-check` lists them).
 
-**Backlog:** abaplint · abaplint-syntax-select-into-incompatible-table, abaplint-syntax-deep-table-not-convertible, abaplint-syntax-tables-parameter-standard-table
+**Backlog:** abaplint · abaplint-syntax-select-into-incompatible-table, abaplint-syntax-deep-table-not-convertible
 
 ### A float function and a decfloat function in one expression (2026-12-01)
 

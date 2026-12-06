@@ -3,7 +3,8 @@ target: abaplint
 title: 'check_syntax accepts LIKE REF TO a field symbol typed c, n, x or p without length - and the downport writes it'
 summary: 'a field symbol TYPE c (n, x, p) has a generic length; DATA temp LIKE REF TO <c> is refused on a system, check_syntax is silent, and the 702 downport writes exactly that for REF #( <c> ) - the other generic types (any, data, clike, tables) are reported since #4786'
 priority: low
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/4981
 first_seen: 2026-11-29
 checked_upstream: 2026-11-29
 upstream: abaplint/abaplint
@@ -11,6 +12,7 @@ evidence:
   - 'probed 2026-11-29 with abaplint 2.120.125 and abaplint main 126de9d: for 66 declarations LIKE / LIKE LINE OF / LIKE REF TO a generically typed field symbol, check_syntax at v702 reports 54; the 12 it misses are field symbols TYPE c, n, x and p, and the downport writes DATA temp1 LIKE REF TO <c> for them'
   - 'abap2UI5 main, node/setup/downport-fix.mjs check-generic-like: the gate stays for these four types only; src has no such field symbol today'
   - 'abap2UI5 2026-11-29: check-generic-like narrowed to field symbols TYPE c, n, x and p - the other 54 shapes are left to the check_syntax of the downport run'
+  - 'filed 2026-12-06 as abaplint/abaplint#4981, with the 702 downport declaring the temporary TYPE REF TO data; a check_syntax build of the branch adds no finding across the 15 ecosystem repositories'
 ---
 
 # `LIKE REF TO` a field symbol typed `c`, `n`, `x` or `p`
