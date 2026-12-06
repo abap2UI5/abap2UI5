@@ -9,12 +9,12 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | | backlog | open | done |
 |---|---|---|---|
 | abaplint: downport to 7.02 | 9 | 1 | 10 |
-| abaplint: rename | 6 | 3 | 5 |
+| abaplint: rename | 5 | 4 | 5 |
 | abaplint: syntax check / parser | 16 | 2 | 11 |
 | transpiler | 7 | 2 | 5 |
 | transpiler runtime | 11 | 3 | 4 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **57** | **12** | **36** |
+| **total** | **56** | **13** | **36** |
 
 ### abaplint: downport to 7.02 (10, 10 done)
 
@@ -42,9 +42,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 ### abaplint: rename (9, 5 done)
 
 - [ ] 🔴 rename: an option to shorten a new name over 30 characters – abaplint/abaplint#3784 · found 2026-11-26
+- [ ] 🔴 rename: authorization objects, fields and default values (SUSO, AUTH, SUSH) – abaplint/abaplint#4963 · found 2026-11-26
 - [ ] 🔴 rename: the business catalog (SIA1) and its app assignment (SIA7) of ABAP Cloud – abaplint/abaplint#4962 · found 2026-11-26
 - [ ] 🔴 rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM) · found 2026-11-26
-- [ ] 🔴 rename: authorization objects, fields and default values (SUSO, AUTH, SUSH) · found 2026-11-26
 - [ ] 🔴 rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB) · found 2026-11-26
 - [ ] 🔴 rename: function groups (FUGR) and their function modules · found 2026-11-26
 - [ ] 🔴 rename: SAP Gateway objects (IWPR, IWSV, IWMO, IWOM, IWSG, G4BA) · found 2026-11-26
