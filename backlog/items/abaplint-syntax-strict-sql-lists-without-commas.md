@@ -3,7 +3,8 @@ target: abaplint
 title: 'check_syntax: in strict ABAP SQL a field list, GROUP BY and ORDER BY without any comma'
 summary: 'SELECT id name FROM ... WHERE id = @lv INTO ... and ORDER BY a b / GROUP BY a b in a statement with @ do not activate ("must be separated using commas", "B is not allowed here") - abaplint reports only a list that mixes both forms'
 priority: high
-state: filed
+state: done
+done: 2026-12-06
 filed: https://github.com/abaplint/abaplint/pull/4961
 first_seen: 2026-11-30
 checked_upstream: 2026-12-06

@@ -777,8 +777,8 @@ caught. Fixed in abap2UI5-addons/ui-toolkit#14.
   elements in the "SELECT LIST" list must be separated using commas*;
   `ORDER BY arbgb msgnr`, `GROUP BY arbgb msgnr` - *"MSGNR" is not allowed
   here*. Seven statements in four classes. abaplint refuses a list that mixes
-  the forms (`SELECT a b, c`, #2871 since 2023), not one without any comma,
-  and never looks at `GROUP BY` / `ORDER BY`. The 702 downport writes the
+  the forms (`SELECT a b, c`, #2871 since 2023); a list without any comma,
+  `GROUP BY` and `ORDER BY` only from abaplint/abaplint#4961 on. The 702 downport writes the
   classic form again from the `@` form, so the 702 lint is blind to it too.
   Write `SELECT a, b ... GROUP BY a, b ORDER BY a, b INTO ... UP TO @n ROWS.`
 - **`SELECT * INTO TABLE` needs the line of the table.** A target table of
@@ -796,7 +796,7 @@ caught. Fixed in abap2UI5-addons/ui-toolkit#14.
   was fixed. A fix in a vendored utility has to reach every copy (abap-util's
   `sync-check` lists them).
 
-**Backlog:** abaplint · abaplint-syntax-strict-sql-lists-without-commas, abaplint-syntax-select-into-incompatible-table, abaplint-syntax-deep-table-not-convertible, abaplint-syntax-tables-parameter-standard-table
+**Backlog:** abaplint · abaplint-syntax-select-into-incompatible-table, abaplint-syntax-deep-table-not-convertible, abaplint-syntax-tables-parameter-standard-table
 
 ### A float function and a decfloat function in one expression (2026-12-01)
 
