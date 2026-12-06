@@ -3,7 +3,8 @@ target: abaplint
 title: 'check_syntax: a component named SPACE in a CONSTANTS structure is a syntax error'
 summary: 'CONSTANTS: BEGIN OF cs_type, ..., space TYPE string VALUE `SPACE`, END OF cs_type. - the system reads the built-in constant and stops with "," expected after "STRING", which cancels every class that uses the constant; abaplint reports nothing'
 priority: high
-state: filed
+state: done
+done: 2026-12-06
 filed: https://github.com/abaplint/abaplint/pull/4959
 first_seen: 2026-11-30
 checked_upstream: 2026-12-06

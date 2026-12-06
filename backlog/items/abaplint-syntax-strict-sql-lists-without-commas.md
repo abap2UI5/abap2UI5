@@ -3,14 +3,16 @@ target: abaplint
 title: 'check_syntax: in strict ABAP SQL a field list, GROUP BY and ORDER BY without any comma'
 summary: 'SELECT id name FROM ... WHERE id = @lv INTO ... and ORDER BY a b / GROUP BY a b in a statement with @ do not activate ("must be separated using commas", "B is not allowed here") - abaplint reports only a list that mixes both forms'
 priority: high
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/4961
 first_seen: 2026-11-30
-checked_upstream: 2026-11-30
+checked_upstream: 2026-12-06
 upstream: abaplint/abaplint
 evidence:
   - 'a user''s pull of a downstream addon (2026-11-30) into S/4HANA did not activate four classes whose SQL had been rewritten the day before by adding @ to the host variables: "The elements in the "SELECT LIST" list must be separated using commas." (four statements, among them a test class) and ""MSGNR" is not allowed here. "." is expected." / ""DDLANGUAGE" is not allowed here" for ORDER BY a b and GROUP BY a b (three statements). The addon''s CI - abaplint v750 and ABAP Cloud with check_syntax and parser_error on, the 702 downport, the transpiled unit run - was green'
   - 'probed 2026-11-30 against abaplint 2.120.127, every rule on from `abaplint --default`, a control finding firing, one class per shape: `SELECT id name, descr FROM ztab WHERE id = @lv ...` - parser_error (the case of #2871); `SELECT id name descr FROM ztab WHERE id = @lv INTO ...`, `SELECT SINGLE id name ... @`, the same with a dynamic FROM, `SELECT id, name ... ORDER BY id name INTO ...` and `... GROUP BY id name INTO ...` - no finding'
   - 'abaplint/abaplint#2871 (closed 2023-02-14 by #2870, "SELECT fieldlist syntax fix") asked for "all fields must be comma separated" with the example `SELECT foo bar, moo` - a list that has a comma somewhere. A list without any comma, and the GROUP BY / ORDER BY lists, are not mentioned there'
+  - 'filed as abaplint/abaplint#4961 (2026-12-06): strictModeChecks reports a field list, GROUP BY or ORDER BY list of two or more elements without a comma; 8 tests; over about 5000 local ABAP files of the ecosystem nothing is reported'
 ---
 
 # check_syntax: strict ABAP SQL lists without any comma
