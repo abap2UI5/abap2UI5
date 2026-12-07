@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 9 | 1 | 10 |
 | abaplint: rename | 4 | 1 | 9 |
-| abaplint: syntax check / parser | 3 | 4 | 22 |
+| abaplint: syntax check / parser | 2 | 5 | 22 |
 | transpiler | 7 | 2 | 5 |
 | transpiler runtime | 8 | 4 | 6 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **39** | **13** | **53** |
+| **total** | **38** | **14** | **53** |
 
 ### abaplint: downport to 7.02 (10, 10 done)
 
@@ -63,7 +63,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343 · found 2026-10-11
 - [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter · found 2026-10-11
 - [ ] ⚪ check_syntax at v702 does not report a built-in function in the WHERE of LOOP, DELETE and MODIFY on an internal table – abaplint/abaplint#4989 · found 2026-11-29
-- [ ] ⚪ check_syntax does not report the use of a private TYPES of another class · found 2026-11-29
+- [ ] ⚪ check_syntax does not report the use of a private TYPES of another class – abaplint/abaplint#4990 · found 2026-11-29
 - [ ] ⚪ Parser: COMMIT ENTITIES BEGIN ... END, CONVERT KEY OF and READ ENTITIES OPERATIONS · found 2026-11-27
 - [x] check_syntax at v702 does not report RETURNING next to EXPORTING or CHANGING, and downport does not lower such a call – abaplint/abaplint#4987 · found 2026-11-30, fixed 2026-12-07
 - [x] A FOR variable and a later DATA( ) of the same name in one method are not reported – abaplint/abaplint#4790 · found 2026-11-25, fixed 2026-12-06
