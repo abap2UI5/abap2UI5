@@ -7,7 +7,7 @@
 decide. The rest is **open** by construction: SLIN and ATC run in a system,
 and no gate outside one can stand in for them.
 
-**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-literal-exceeds-target, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-abapdoc-empty-documentation, abaplint-abapdoc-html-tag-namespaced, abaplint-modify-key-only-table, abaplint-conv-generic-formal-fixed-type, abaplint-replacement-object-tables, abaplint-select-from-itab-key
+**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-literal-exceeds-target, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-abapdoc-empty-documentation, abaplint-abapdoc-html-tag-namespaced, abaplint-modify-key-only-table, abaplint-replacement-object-tables, abaplint-select-from-itab-key
 
 ### The warnings of the same pull (2026-11-30)
 
@@ -89,7 +89,8 @@ nine - in a probe, each shape in an isolated syntax-clean project:
   abaplint reports it from abaplint/abaplint#4976 on.
 - `DATA( )` at a generic `EXPORTING` formal (`assigned_url TYPE clike`) -
   *The fixed type "STRING" is used for the generic type "CLIKE"*. Fix:
-  declare the variable as STRING before the call.
+  declare the variable as STRING before the call. abaplint's
+  `inline_generic_source` reports it from abaplint/abaplint#5001 on.
 - `"!` in front of `INTERFACES` - *No ABAP Doc comments are possible for the
   current statement*. Fix: `"`.
 - inside a chained `TYPES:`, a plain comment between the `"!` block and
@@ -103,7 +104,7 @@ the rule for its generated test set `src/03`, whose classes are the
 converted reports copied as written. A report of the test set that has to
 activate cleanly has to be clean in its source; the exclusion hides it.
 
-**Backlog:** abaplint · abaplint-inline-generic-exporting-target, abaplint-abapdoc-before-interfaces, abaplint-abapdoc-chain-separated-by-comment
+**Backlog:** abaplint · abaplint-abapdoc-before-interfaces, abaplint-abapdoc-chain-separated-by-comment
 
 Partly gated by `npm run check:atc`
 (`.github/scripts/extended-check-gate.mjs`). Prose was tried first and did not
@@ -615,6 +616,7 @@ and points here, so a new trap is added here and nowhere else.
     one spelling per method.
   - *"The fixed type STRING is used for the generic type CLIKE"* -
     `CONV #( lv_quan )` (packed) into `v1 TYPE clike`. Fix: `CONV string( )`.
+    `inline_generic_source` reports it from abaplint/abaplint#5001 on.
   - *"The table MARD has a replacement object and hence should no longer be
     used"* - MARD, MCHB, MBEW, EBEW, MARC, MKPF, MSEG, MSKA, MSLB, MSKU, MKOL,
     /SAPAPO/MATMAP, 20+ sites. Fix: the NSDM_* / I_* replacements.
