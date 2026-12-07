@@ -3,7 +3,8 @@ target: abaplint
 title: 'check_syntax at v702 does not report RETURNING next to EXPORTING or CHANGING, and downport does not lower such a call'
 summary: 'a method with RETURNING and EXPORTING/CHANGING, and its functional call x = m( IMPORTING e = y ), only activate from 7.40; at v702 check_syntax and parser_error accept both and downport leaves them as they are - only the opt-in rules mix_returning and parser_702_chaining find them'
 priority: medium
-state: filed
+state: done
+done: 2026-12-07
 filed: https://github.com/abaplint/abaplint/pull/4987
 first_seen: 2026-11-30
 upstream: abaplint/abaplint
@@ -13,6 +14,7 @@ evidence:
   - 'abap2UI5 main enabled parser_702_chaining in abaplint.jsonc at v750, where the rule is inactive (only v702 and v700); it now runs in .github/abaplint/abap_702.jsonc together with mix_returning'
   - 'abap2UI5-addons/app-admin-cockpit z2ui5_cl_cockpit_wire, methods read_exchange and mark_pressed: RETURNING next to EXPORTING, and a functional call passing EXPORTING/CHANGING (reported by parser_702_chaining); lint and check:702 were green, only the downport in npm run unit failed. Fixed 2026-11-30 (app-admin-cockpit #47)'
   - 'filed 2026-12-06 as abaplint/abaplint#4987 (check_syntax part only, below v740sp02: the METHODS declaration and a functional call passing IMPORTING or CHANGING; the downport is left as it is). A build of the branch over the published 702 branches of the ecosystem: 95 findings in business-api (17 declarations, 78 calls), 4 in lock-manager, 9 in abap-cloud-gui, none in the other eleven - the declarations match mix_returning, parser_702_chaining sees 11 of the 78 calls'
+  - 'merged 2026-12-07 as abaplint/abaplint#4987, after the regression run: declarations are checked for objects in the error namespace only (a stub of a delivered interface in abaplint/deps came from a later release); the downport still leaves these shapes as they are'
 ---
 
 # `RETURNING` next to `EXPORTING` or `CHANGING` at v702
