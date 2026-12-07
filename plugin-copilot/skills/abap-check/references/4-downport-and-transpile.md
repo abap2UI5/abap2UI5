@@ -11,7 +11,23 @@ transpiled to JS (`npm run auto_transpile`), and is linted against
 `check:standard` and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
-**Backlog:** open-abap · runtime-packed-round-half-away, core-seo-interface-implem-get-all, runtime-alpha-in-width, runtime-importing-copy-by-type-name, runtime-create-object-classic-exceptions, runtime-default-inherited-constant, core-serialize-object-identity, core-deserialize-nested-data-ref, transpiler-new-data-type-components, transpiler-raise-resumable, transpiler-super-constructor-root-class, runtime-absolute-class-name, transpiler-ref-with-type, transpiler-let-field-symbol, core-abap-matcher-create, transpiler-void-superclass, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
+**Backlog:** open-abap · core-seo-interface-implem-get-all, runtime-alpha-in-width, runtime-importing-copy-by-type-name, core-deserialize-nested-data-ref, transpiler-new-data-type-components, transpiler-raise-resumable, transpiler-super-constructor-root-class, runtime-absolute-class-name, transpiler-ref-with-type, transpiler-let-field-symbol, core-abap-matcher-create, transpiler-void-superclass, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
+
+- **A negative half assigned to a packed field rounds towards zero** in
+  @abaplint/runtime before 2.14.40 (`p = -10 + -5 / 10` with `DECIMALS 0` is
+  -10, not -11). The transpiler covers it from abaplint/transpiler#2209 on
+  (runtime 2.14.40); a host on an older runtime still sees it.
+
+- **A parameter DEFAULT naming an inherited constant called `true` or `false`**
+  (`IMPORTING mode TYPE i DEFAULT false`, the constant from the superclass)
+  was transpiled to `$false`, a `ReferenceError` once the parameter is
+  omitted; other names were fine. The transpiler covers it from
+  abaplint/transpiler#2321 on.
+
+- **`CREATE OBJECT ... EXCEPTIONS` dropped the clause in the transpiled code**:
+  a classic exception raised by the constructor ended the run as
+  `ClassicError` instead of setting `sy-subrc`. The transpiler covers it from
+  abaplint/transpiler#2322 on.
 
 - **`ALPHA = OUT` in a string template keeps the width of the value in the
   transpiled runtime.** `|{ `0000004711` ALPHA = OUT }|` is `4711` followed by
@@ -21,6 +37,12 @@ break one of those four.
   helper, which cuts the blanks itself now (`shift_right( val = ... sub = ` ` )`).
   That a system answers `4711` is the keyword documentation's word, not a
   measurement.
+- **`CALL TRANSFORMATION id` of objects that refer to each other** hung in
+  open-abap-core before open-abap/open-abap-core#1383 (a cycle recursed until
+  the request died, and one object held in two places came back as two).
+  open-abap-core covers it from that change on; a host on an older
+  open-abap-core still sees it.
+
 - **`CALL TRANSFORMATION id ... RESULT data = itab` does not empty a table
   for an empty node in the transpiled runtime.** The asXML of an empty table
   is `<DATA></DATA>`; read back into a table that has rows, the rows stay
@@ -107,9 +129,12 @@ break one of those four.
   2.120.76) and the predicate operand below (#4811) - in the 702 lint of
   `npm run downport`, which fails on them. `npm run check:downport` over
   `src/` keeps what it does not report on 2.120.125 (measured 2026-11-29):
-  an internal-table `WHERE` of `LOOP AT` / `DELETE` / `MODIFY` and the key of
-  `DELETE TABLE … WITH TABLE KEY` (backlog
-  abaplint-syntax-builtin-in-itab-where-702).
+  the key of `DELETE TABLE … WITH TABLE KEY`. **The `WHERE` of an internal
+  table is no such position**: abapGit, on 7.02 for years, has `LOOP AT …
+  WHERE table_line = to_upper( iv_extra )` in `zcl_abapgit_object_fugr`. It
+  had been assumed from the `READ TABLE` key, never measured; the gate
+  dropped it and abaplint/abaplint#4989 was closed on that evidence
+  (2026-12-07).
   **A third position, same cause: the operand of a predicate expression.**
   `condense( val ) IS INITIAL` answers `Unexpected operator "IS"` on 7.02 —
   the name is only read as a function where a string expression is allowed,
@@ -130,8 +155,10 @@ break one of those four.
   does not say which object it choked on; the line above it in the output does.
   From abaplint/abaplint#4810 on (merged 2026-11-29, after 2.120.126) it
   checks every new name before renaming anything and lists each one that is
-  too long, with type, old and new name and the limit; there is still no
-  option to shorten one (backlog item abaplint-rename-name-over-30).
+  too long, with type, old and new name and the limit. Since
+  abaplint/abaplint#4966 a `rename.names` entry gives one object (or a
+  function module) a name of its own, so a single long name can be shortened
+  by hand.
   **Every object name in `src/` must be 25 characters or less.** The rule is
   written down in `.github/abaplint/rename.jsonc`'s own header — and it is worth
   reading that file before adding an object, because the only place the budget
@@ -160,7 +187,8 @@ break one of those four.
   symbol (measured 2026-11-29) - so the two test classes pass `REF #( <tab> )`
   directly again since that day. The 12 it misses are the field symbols
   typed `c`, `n`, `x`, `p` without a length, for which the downport still
-  writes `LIKE REF TO` (backlog abaplint-syntax-like-ref-to-generic-cnxp):
+  writes `LIKE REF TO` (both fixed from abaplint/abaplint#4981 on, which
+  reports the 12 and makes the downport write `TYPE REF TO data`):
   for those, **assign to a typed variable first** - `lr = REF #( <c> ).` with
   `lr TYPE REF TO data`, then pass `lr`. **Gate:** `npm run downport` -
   its `abaplint --fix` run reports the 54 (`check_syntax`, read after the

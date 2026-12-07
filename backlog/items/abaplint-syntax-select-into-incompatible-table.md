@@ -3,7 +3,9 @@ target: abaplint
 title: 'check_syntax: SELECT * ... INTO TABLE @itab where the line of itab is not compatible with the database table'
 summary: 'SELECT * FROM ztab INTO TABLE @lt_row with lt_row a table of INCLUDE TYPE ztab plus a column of its own - "The types for the database table and work area (or internal table) are not compatible"; abaplint reports nothing'
 priority: medium
-state: open
+state: done
+done: 2026-12-06
+filed: https://github.com/abaplint/abaplint/pull/4983
 first_seen: 2026-11-30
 checked_upstream: 2026-11-30
 upstream: abaplint/abaplint
@@ -11,6 +13,8 @@ evidence:
   - 'a user''s pull of a downstream addon (2026-11-30): two sample classes did not activate - "The types for the database table and work area (or internal table) "MT_TABLE" are not compatible." for `SELECT * FROM <dbtab> INTO TABLE @mt_table UP TO 5 ROWS`, the line type of mt_table being `INCLUDE TYPE <dbtab>` plus `selkz TYPE abap_bool`. INTO CORRESPONDING FIELDS OF TABLE fixed it'
   - 'probed 2026-11-30 against abaplint 2.120.127, every rule on from `abaplint --default`, a control finding firing: the shape above with a DDIC table of the probe - no finding'
   - 'searched abaplint/abaplint issues 2026-11-30 for "INTO TABLE not compatible work area" and "select into incompatible": only the two tracking issues (#4873, #4878) and the closed #2902 (the position of INTO in the 702 downport) - nothing on this check'
+  - 'filed 2026-12-06 as abaplint/abaplint#4983 (strict SELECT * from one database table with a deep column into a target line with a different number of columns); a check_syntax build of the branch reports the two refused statements in the history of ui-toolkit and adds no finding across the 15 ecosystem repositories'
+  - 'merged 2026-12-06 as abaplint/abaplint#4983'
 ---
 
 # check_syntax: SELECT * INTO TABLE into an incompatible line type

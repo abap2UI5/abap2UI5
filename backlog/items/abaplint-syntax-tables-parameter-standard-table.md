@@ -3,7 +3,9 @@ target: abaplint
 title: 'check_syntax: a TABLES parameter takes a standard table - not a field symbol TYPE ANY TABLE, nor a sorted or hashed table'
 summary: 'CALL FUNCTION lv_fm TABLES editpos = <rows> with <rows> TYPE ANY TABLE is refused on the system ("<ROWS> is not a STANDARD TABLE"), even for a dynamic call - abaplint reports nothing'
 priority: medium
-state: open
+state: done
+done: 2026-12-06
+filed: https://github.com/abaplint/abaplint/pull/4974
 first_seen: 2026-11-30
 checked_upstream: 2026-11-30
 upstream: abaplint/abaplint
@@ -12,6 +14,8 @@ evidence:
   - 'probed 2026-11-30 against abaplint 2.120.127, every rule on from `abaplint --default`, a control finding firing: the dynamic call above - no finding (the function module is unknown, the check does not depend on it)'
   - 'the same day a second downstream addon, which vendors a renamed copy of the same method, was refused on another pull with the same message - the copy had been taken before the master was fixed'
   - 'searched abaplint/abaplint issues 2026-11-30 for "TABLES parameter": #3866 and #2741 are about other TABLES checks, nothing on this'
+  - 'filed 2026-12-06 as abaplint/abaplint#4974; the abap-util history: a check_syntax build of the branch reports the refused changdoc_read statement (the version before the fix) and nothing else across the 15 ecosystem repositories'
+  - 'merged 2026-12-06 as abaplint/abaplint#4974'
 ---
 
 # check_syntax: a TABLES parameter takes a standard table

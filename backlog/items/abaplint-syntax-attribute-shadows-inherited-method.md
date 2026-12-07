@@ -3,12 +3,17 @@ target: abaplint
 title: 'check_syntax: an attribute named like an inherited method'
 summary: 'DATA window in a subclass of a class with METHODS window - the system refuses "Method WINDOW was already declared" (an error, the class does not activate); abaplint reports nothing'
 priority: high
-state: open
+state: done
+done: 2026-12-06
+filed: https://github.com/abaplint/abaplint/pull/4958
 first_seen: 2026-12-01
 upstream: abaplint/abaplint
+checked_upstream: 2026-12-06
 evidence:
   - 'one pull of a downstream app repository into a consumer system (2026-12-01): "Method "WINDOW" was already declared" (error, compilation canceled) in the public section of a subclass declaring DATA window TYPE abap_bool, its superclass declaring METHODS window. Fixed by renaming the attribute'
   - 'probed 2026-12-01 against abaplint 2.120.127, every rule on from `abaplint --default`, open-abap-core as dependency, syntax v757, an isolated project with control findings firing (inline_packed_computation, no_public_attributes): zcl_super with METHODS window, zcl_sub INHERITING FROM zcl_super with DATA window TYPE abap_bool - no finding'
+  - 'fix ready on fork branch oblomov-dev/fork-abaplint attribute-inherited-method-name (90e0339, 2026-12-06), opened as abaplint/abaplint#4958: checkMethodsFromSuperClasses also collects non-private attributes and constants of the superclasses; 7 tests; check_syntax over abap2UI5, samples, abap2UI5-ext and open-abap-core reports nothing new. Searched upstream 2026-12-06 (already declared superclass, attribute method same name inherit): #4206 and #4530 are related (event names, private aliases), not this case'
+  - 'abaplint/abaplint#4958 merged 2026-12-06: an attribute, constant or event named like an inherited method, and a method named like an inherited attribute or constant, report "<NAME> already declared in superclass"'
 ---
 
 # check_syntax: an attribute named like an inherited method

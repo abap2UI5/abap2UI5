@@ -3,14 +3,18 @@ target: open-abap
 title: 'DEFAULT with a constant of the superclass: `IMPORTING mode TYPE i DEFAULT false` is `$false`, undefined in JavaScript'
 summary: 'a parameter default that names a constant the class inherits, unqualified, is transpiled as the bare identifier $<name> - a ReferenceError when the method is called without that parameter; a constant of the class itself or a qualified one (zcl_super=>false) works'
 priority: medium
-state: open
+state: done
+done: 2026-12-06
+filed: https://github.com/abaplint/transpiler/pull/2321
 first_seen: 2026-10-24
-checked_upstream: 2026-11-24
+checked_upstream: 2026-12-06
 upstream: abaplint/transpiler
 evidence:
   - 'abap2UI5-addons/abap-cloud-gui - z2ui5_cl_cgui_textedit inherits true / false from z2ui5_cl_cgui_gui, as cl_gui_textedit does from cl_gui_control; its parameters DEFAULT false / DEFAULT true threw ReferenceError: $false is not defined in the transpiled unit run. They are written z2ui5_cl_cgui_gui=>false now'
   - 'measured 2026-10-24 with @abaplint/transpiler 2.14.3 (API) and transpiler-cli 2.14.5: METHODS run IMPORTING mode TYPE i DEFAULT false in a subclass of a class with CONSTANTS false TYPE i VALUE 0 gives `if (INPUT === undefined || INPUT.mode === undefined) {mode = $false;}`'
   - 're-measured 2026-10-29 on abaplint/transpiler main ca16f9f (2.14.15) with the repository''s test harness - unchanged, the repro in the evidence above still fails the same way'
+  - 're-measured 2026-12-06 on abaplint/transpiler main bf0abb81: only a constant named like a JavaScript keyword fails (true, false: the default becomes the escaped variable $false and buildDefaultFallback prepends this. only when the result starts with the plain name); c_mode or foo already become this.c_mode. Filed as abaplint/transpiler#2321: the keyword case becomes this.false; test with true/false constants of a superclass, instance and static method, fails before with ReferenceError: $true is not defined'
+  - 'abaplint/transpiler#2321 merged 2026-12-06: a DEFAULT naming an inherited constant called like a JavaScript keyword becomes this.false'
 ---
 
 # DEFAULT with a constant of the superclass

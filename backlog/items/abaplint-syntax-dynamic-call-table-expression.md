@@ -3,15 +3,18 @@ target: abaplint
 title: 'check_syntax: PARAMETER-TABLE and EXCEPTION-TABLE take a variable, not a constructor expression'
 summary: 'CALL METHOD (cls)=>(meth) PARAMETER-TABLE VALUE abap_parmbind_tab( ... ) and CALL FUNCTION fm ... EXCEPTION-TABLE VALUE abap_func_excpbind_tab( ... ) parse in abaplint - the system refuses both with "." or "EXCEPTION-TABLE ..." expected after "VALUE"'
 priority: high
-state: open
+state: done
+done: 2026-12-06
+filed: https://github.com/abaplint/abaplint/pull/4960
 first_seen: 2026-11-30
-checked_upstream: 2026-11-30
+checked_upstream: 2026-12-06
 upstream: abaplint/abaplint
 evidence:
   - 'abap-util/technical-api#147: a user''s pull (2026-11-30) refused zabaputil_cl_util_context->rfc_ping (twice), ->mime_read and ->mime_save with "." or "EXCEPTION-TABLE ..." expected after "VALUE" - four CALL METHOD ... PARAMETER-TABLE VALUE abap_parmbind_tab( ... ), green in abaplint at v750, v702 (downport) and ABAP Cloud'
   - 'abap-util/business-api#22: the same pull refused zabaputil_cl_bus_ewm_wt->call_with_rows and zabaputil_cl_bus_qm_insp_lot->set_usage_decision with "." expected after "VALUE" - CALL FUNCTION ... PARAMETER-TABLE lt_param EXCEPTION-TABLE VALUE abap_func_excpbind_tab( ( name = ''OTHERS'' value = 99 ) )'
   - 'probed 2026-11-30 against abaplint 2.120.127, every rule on from `abaplint --default`, an isolated project with a control finding firing (an undefined variable, check_syntax): both shapes - no finding from any rule'
   - 'searched abaplint/abaplint issues 2026-11-30 for PARAMETER-TABLE and EXCEPTION-TABLE: nothing on this'
+  - 'fix with tests on the fork branch oblomov-dev/fork-abaplint parameter-table-data-object, 2026-12-06: check_syntax reports an operand of PARAMETER-TABLE or EXCEPTION-TABLE that is not a field chain (optionally dereferenced), in the dynamic CALL METHOD and CALL FUNCTION; the PR is not opened yet'
 ---
 
 # check_syntax: PARAMETER-TABLE and EXCEPTION-TABLE take a variable, not a constructor expression

@@ -1,16 +1,20 @@
 ---
 target: abaplint
 title: 'downport: a CAST or CONV in a COND result is run before the IF, also when its branch is not taken'
-summary: 'the 702 downport outlines a CAST or CONV inside the THEN/ELSE result of a COND before the statement, so it runs for every value - CX_SY_MOVE_CAST_ERROR, CX_SY_CONVERSION_NO_NUMBER; a fix with tests is ready on a fork branch, the PR is not opened yet'
+summary: 'the 702 downport outlines a CAST or CONV inside the THEN/ELSE result of a COND before the statement, so it runs for every value - CX_SY_MOVE_CAST_ERROR, CX_SY_CONVERSION_NO_NUMBER; filed as abaplint/abaplint#4942'
 priority: high
-state: open
+state: done
+filed: https://github.com/abaplint/abaplint/pull/4942
+done: 2026-12-05
 first_seen: 2026-11-29
-checked_upstream: 2026-11-29
+checked_upstream: 2026-12-05
 upstream: abaplint/abaplint
 evidence:
   - 'abap-cloud-gui, 2026-11-29: its report runtime downported to 7.02 failed 50 of its unit tests on the transpiled runtime - every control event raised (describe_by_name( ) of the empty class name of an instance handler, cast in the ELSE result), every WRITE of a non-numeric text raised CX_SY_CONVERSION_NO_NUMBER (CONV i( text ) in the THEN result of a SKIP) - six such COND in its v750 source; the published branch 702 carries the same code'
   - 'abap2UI5-addons/abap-cloud-gui writes the COND into a helper variable before the CONV/CAST at alv:4240, textedit:482, list:878, :1144, :1173, salv_nodes:70, gui:287 - each with a comment that the downport runs every branch (from the duplicate abaplint-downport-cond-conv-every-branch, merged here 2026-11-29)'
   - 'probed 2026-11-29 (ecosystem workaround audit) with abaplint 2.120.125 and abaplint main 126de9d, both the same: CONV t( COND #( WHEN a THEN x( ) ELSE y( ) ) ) is still lowered so that the expressions of every branch run'
+  - 'abaplint/abaplint#4942 opened 2026-12-05: a CAST or CONV in a COND result is left to outlineCond( ), which puts it into its branch of the IF'
+  - 'abaplint/abaplint#4942 merged 2026-12-05; no release carries it yet'
 ---
 
 # downport: a `CAST` or `CONV` in a `COND` result is run before the `IF`

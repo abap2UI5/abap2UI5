@@ -3,13 +3,17 @@ target: abaplint
 title: 'Report CONV #( ) of a non-character operand into a generic formal - the fixed type STRING is used'
 summary: 'add_msg( v1 = CONV #( lv_quan ) ) with v1 TYPE clike and lv_quan TYPE p - SLIN "The fixed type STRING is used for the generic type CLIKE"; inline_generic_source covers only DATA( )'
 priority: low
-state: open
+state: done
+done: 2026-12-07
+filed: https://github.com/abaplint/abaplint/pull/5001
 first_seen: 2026-11-24
 checked_upstream: 2026-11-24
 upstream: abaplint/abaplint
 evidence:
   - 'one activation of a consumer system on S/4HANA (2026-11-24) warned "The fixed type STRING is used for the generic type CLIKE" on add_msg( v1 = CONV #( lv_quan ) ) with a packed quantity. Fixed with CONV string( )'
   - 'probed 2026-11-24 against abaplint 2.120.116, every rule on from `abaplint --default`, open-abap-core as dependency, an isolated syntax-clean project with a control finding firing: add_msg IMPORTING v1 TYPE clike OPTIONAL, DATA lv_menge TYPE p LENGTH 7 DECIMALS 3, add_msg( v1 = CONV #( lv_menge ) ) - no finding (only omit_parameter_name)'
+  - 'filed 2026-12-07 as abaplint/abaplint#5001 (inline_generic_source: an inline declaration at a generic EXPORTING formal and CONV # at a generic IMPORTING formal; clike measured, csequence and xsequence reported by the rule''s existing fixed types, unmeasured); no new finding of the rule over the 15 ecosystem repositories'
+  - 'merged 2026-12-07 as abaplint/abaplint#5001'
 ---
 
 # Report CONV #( ) of a non-character operand into a generic formal - the fixed type STRING is used
