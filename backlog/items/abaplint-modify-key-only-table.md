@@ -3,13 +3,15 @@ target: abaplint
 title: 'Report MODIFY/UPDATE on a database table whose fields are all key fields'
 summary: 'a table with key fields only can take INSERT and DELETE, an UPDATE has nothing to change - SLIN "Table ... contains only key fields. Entries can be inserted, but not modified"; abaplint has the TABL and is silent'
 priority: medium
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/5004
 first_seen: 2026-11-24
 checked_upstream: 2026-11-24
 upstream: abaplint/abaplint
 evidence:
   - 'one activation of a consumer system on S/4HANA (2026-11-24) warned "Table <name> contains only key fields. Entries can be inserted, but not modified" on a MODIFY of that table'
   - 'probed 2026-11-24 against abaplint 2.120.116, every rule on from `abaplint --default`, open-abap-core as dependency, an isolated syntax-clean project with a control finding firing: zp_keyonly with MANDT, TKNUM, UNAME all KEYFLAG X in the repository''s own .tabl.xml, MODIFY zp_keyonly FROM ls_row - no finding of that kind (only ambiguous_statement and check_subrc)'
+  - 'filed 2026-12-07 as abaplint/abaplint#5004, a new rule modify_key_only_table (MODIFY dbtab FROM wa / FROM TABLE on a transparent table of the project whose fields are all key fields; UPDATE left out, unmeasured); no finding over the 15 ecosystem repositories'
 ---
 
 # Report MODIFY/UPDATE on a database table whose fields are all key fields
