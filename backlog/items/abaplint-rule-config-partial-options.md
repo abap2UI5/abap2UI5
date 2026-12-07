@@ -3,7 +3,8 @@ target: abaplint
 title: 'Design: merge the default options into a rule configured as a partial object, or warn about the omitted ones'
 summary: 'a rule given as an object takes only the options it names, an omitted boolean option is off - "check_subrc": { "exclude": [...] } is on and checks nothing; four repositories had such a rule the same day, found only by injecting a probe'
 priority: medium
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/4917
 first_seen: 2026-11-24
 checked_upstream: 2026-12-05
 upstream: abaplint/abaplint
@@ -11,6 +12,7 @@ evidence:
   - 'measured 2026-12-05 on 2.120.125: abap2UI5''s own abaplint.jsonc has "sequential_blank": { "severity": "Warning" } - no `lines`, so the rule compares the blank count with undefined and never reports (probe: five blank lines, nothing; with `true`, reported) - and "prefix_is_current_class": { "severity": "Warning" }, which leaves omitMeInstanceCalls off. The same two entries are in 13 abap2UI5-addons configurations each; app-pdf-forms has empty_structure, check_subrc and dangerous_statement as { "exclude": [] }. abaplint main d238363 still hands the object to setConfig as it is'
   - 'abap2UI5-addons/table-maintenance 5ea673e, abap2UI5-addons/custom-controls c454278, abap2UI5-addons/popups e8b7b47, abap2UI5-addons/layout-management c1e6afe (all 2026-11-24): rules written as { "exclude": [...] } were on and checked nothing - check_subrc and avoid_use in table-maintenance, no_dynamic_stuff in custom-controls, sub-options of other rules elsewhere; noticed only when an unchecked READ TABLE injected as a probe did not fire check_subrc. Each repository now spells out every option of `abaplint --default`'
   - 'probed 2026-11-24 against abaplint 2.120.116, open-abap-core as dependency, one class with an unchecked SELECT: "check_subrc": true reports "Check sy-subrc (check_subrc)"; "check_subrc": { "exclude": [] } and { "exclude": [], "severity": "Error" } report nothing'
+  - 'filed as abaplint/abaplint#4917 (open since 2026-11, Closes #4708): a rule object is merged over the rule defaults; the item had not been moved to filed - caught in the stock review of 2026-12-07'
 ---
 
 # Design: merge the default options into a rule configured as a partial object, or warn about the omitted ones

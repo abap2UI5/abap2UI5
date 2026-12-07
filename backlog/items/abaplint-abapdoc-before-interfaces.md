@@ -3,7 +3,8 @@ target: abaplint
 title: 'wrong_abapdoc_position: ABAP Doc in front of INTERFACES (and other statements that take none)'
 summary: '"! doc in front of INTERFACES zif_x. - SLIN "No ABAP Doc comments are possible for the current statement"; wrong_abapdoc_position reports nothing'
 priority: low
-state: filed
+state: done
+done: 2026-12-07
 filed: https://github.com/abaplint/abaplint/pull/5000
 first_seen: 2026-12-01
 upstream: abaplint/abaplint
@@ -11,6 +12,7 @@ evidence:
   - 'one pull of a downstream app repository into a consumer system (2026-12-01): "No ABAP Doc comments are possible for the current statement" (warning), three times, on "! lines in front of INTERFACES in a public section. Fixed by writing plain comments'
   - 'probed 2026-12-01 against abaplint 2.120.127, every rule on from `abaplint --default`, open-abap-core as dependency, syntax v757, an isolated project with control findings firing (inline_packed_computation, no_public_attributes): "! doc in front of INTERFACES zif_probe. - no finding (wrong_abapdoc_position, abapdoc on)'
   - 'filed 2026-12-07 as abaplint/abaplint#5000 (wrong_abapdoc_position: ABAP Doc in front of INTERFACES, and separated from a chained declaration by a comment - a blank line there too, by the rule''s existing reading, unmeasured); the rule''s findings over the 15 ecosystem repositories unchanged, the measured sites were fixed before'
+  - 'merged 2026-12-07 as abaplint/abaplint#5000'
 ---
 
 # wrong_abapdoc_position: ABAP Doc in front of INTERFACES (and other statements that take none)
