@@ -471,12 +471,12 @@ caught. Fixed in abap2UI5-addons/ui-toolkit#14.
   of the functional method cannot be converted into the type of RESULT*. Flat
   lines would convert by fragments; a string makes the line deep, and deep
   lines must be compatible. Copy row by row with `MOVE-CORRESPONDING`.
+  abaplint reports it from abaplint/abaplint#4988 on.
 - **`TABLES` takes a standard table** - the entry above, again: the addon
   vendors a renamed copy of the same utility method, taken before the master
   was fixed. A fix in a vendored utility has to reach every copy (abap-util's
   `sync-check` lists them).
 
-**Backlog:** abaplint · abaplint-syntax-deep-table-not-convertible
 
 ### A float function and a decfloat function in one expression (2026-12-01)
 

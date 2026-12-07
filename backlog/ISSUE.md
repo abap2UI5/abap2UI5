@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 9 | 1 | 10 |
 | abaplint: rename | 4 | 1 | 9 |
-| abaplint: syntax check / parser | 2 | 5 | 22 |
+| abaplint: syntax check / parser | 2 | 3 | 23 |
 | transpiler | 7 | 2 | 5 |
-| transpiler runtime | 8 | 4 | 6 |
+| transpiler runtime | 8 | 3 | 7 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **38** | **14** | **53** |
+| **total** | **38** | **11** | **55** |
 
 ### abaplint: downport to 7.02 (10, 10 done)
 
@@ -56,16 +56,15 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] rename SICF: into a custom namespace, and the namespace node – abaplint/abaplint#4718 · found 2026-11-26, fixed 2026-11-26
 - [x] rename: BSP applications (WAPA) – abaplint/abaplint#4722 · found 2026-11-26, fixed 2026-11-25
 
-### abaplint: syntax check / parser (7, 22 done)
+### abaplint: syntax check / parser (5, 23 done)
 
 - [ ] 🟠 check_syntax does not check member visibility in a function module or a program – abaplint/abaplint#4982 · found 2026-11-30
-- [ ] 🟠 check_syntax: assigning an internal table to one whose deep line type is not compatible – abaplint/abaplint#4988 · found 2026-11-30
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343 · found 2026-10-11
 - [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter · found 2026-10-11
-- [ ] ⚪ check_syntax at v702 does not report a built-in function in the WHERE of LOOP, DELETE and MODIFY on an internal table – abaplint/abaplint#4989 · found 2026-11-29
 - [ ] ⚪ check_syntax does not report the use of a private TYPES of another class – abaplint/abaplint#4990 · found 2026-11-29
 - [ ] ⚪ Parser: COMMIT ENTITIES BEGIN ... END, CONVERT KEY OF and READ ENTITIES OPERATIONS · found 2026-11-27
 - [x] check_syntax at v702 does not report RETURNING next to EXPORTING or CHANGING, and downport does not lower such a call – abaplint/abaplint#4987 · found 2026-11-30, fixed 2026-12-07
+- [x] check_syntax: assigning an internal table to one whose deep line type is not compatible – abaplint/abaplint#4988 · found 2026-11-30, fixed 2026-12-07
 - [x] A FOR variable and a later DATA( ) of the same name in one method are not reported – abaplint/abaplint#4790 · found 2026-11-25, fixed 2026-12-06
 - [x] check_syntax accepts LIKE REF TO a field symbol typed c, n, x or p without length - and the downport writes it – abaplint/abaplint#4981 · found 2026-11-29, fixed 2026-12-06
 - [x] check_syntax does not report a table expression as the target of INSERT ... INTO TABLE – abaplint/abaplint#4971 · found 2026-11-30, fixed 2026-12-06
@@ -105,9 +104,8 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] transpiler: an option that refuses WRITE '@KERNEL …' outside allow-listed objects - today any ABAP file can emit raw JavaScript into the host – abaplint/transpiler#2034 · found 2026-10-22, fixed 2026-11-27
 - [x] transpiler: `CASE TYPE OF` with a `WHEN TYPE` without `INTO` crashes the build - "Traverse, node undefined" – abaplint/transpiler#2156 · found 2026-10-24, fixed 2026-11-21
 
-### transpiler runtime (12, 6 done)
+### transpiler runtime (11, 7 done)
 
-- [ ] 🟠 runtime: `SYST` is no type by name - `CREATE DATA ... TYPE ('SYST')` and `describe_by_name( 'SYST' )` fail although `sy` is there – abaplint/transpiler#2323 · found 2026-10-22
 - [ ] 🟠 runtime: i overflows silently - 2147483647 + 1 answers 2147483648 and a 1e10 packed value fits into an i, where a system raises CX_SY_ARITHMETIC_OVERFLOW / CX_SY_CONVERSION_OVERFLOW – abaplint/transpiler#2014 · found 2026-10-22
 - [ ] 🟠 runtime: no DecFloat16 type - a DATA … TYPE decfloat16 transpiles to abap.types.typeTodoDecFloat16Type and fails at load time – abaplint/transpiler#963 · found 2026-10-22
 - [ ] 🟠 String templates: ALPHA = IN ignores WIDTH - `|{ `100` ALPHA = IN WIDTH = 4 }|` is `100 `, not `0100` – abaplint/transpiler#2126 · found 2026-10-24
@@ -119,6 +117,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] ⚪ runtime: RTTI and conversions dispatch on constructor.name - a minified bundle (keepNames off) describes an abap.types.String as whatever the minifier called it, and CONVT_NO_NUMBER follows · found 2026-10-22
 - [ ] ⚪ runtime: sy-datum / sy-uzeit are set once when ABAP( ) is constructed and only GET TIME refreshes them - a long-lived host answers yesterday's date after midnight · found 2026-10-22
 - [ ] ⚪ String templates: ALPHA = OUT keeps the width of the value - `|{ `0000004711` ALPHA = OUT }|` is `4711 ` · found 2026-12-01
+- [x] runtime: `SYST` is no type by name - `CREATE DATA ... TYPE ('SYST')` and `describe_by_name( 'SYST' )` fail although `sy` is there – abaplint/transpiler#2323 · found 2026-10-22, fixed 2026-12-07
 - [x] CREATE OBJECT ... EXCEPTIONS: a classic exception of the constructor is not caught - sy-subrc is not set, the run dies – abaplint/transpiler#2322 · found 2026-10-24, fixed 2026-12-06
 - [x] DEFAULT with a constant of the superclass: `IMPORTING mode TYPE i DEFAULT false` is `$false`, undefined in JavaScript – abaplint/transpiler#2321 · found 2026-10-24, fixed 2026-12-06
 - [x] runtime: a dynamic LOOP … WHERE (lv_cond) is run through JS eval( ) - the condition text is executable JavaScript – abaplint/transpiler#2320 · found 2026-10-22, fixed 2026-12-06

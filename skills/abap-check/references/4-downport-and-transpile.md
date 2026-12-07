@@ -129,9 +129,12 @@ break one of those four.
   2.120.76) and the predicate operand below (#4811) - in the 702 lint of
   `npm run downport`, which fails on them. `npm run check:downport` over
   `src/` keeps what it does not report on 2.120.125 (measured 2026-11-29):
-  an internal-table `WHERE` of `LOOP AT` / `DELETE` / `MODIFY` and the key of
-  `DELETE TABLE … WITH TABLE KEY` (backlog
-  abaplint-syntax-builtin-in-itab-where-702).
+  the key of `DELETE TABLE … WITH TABLE KEY`. **The `WHERE` of an internal
+  table is no such position**: abapGit, on 7.02 for years, has `LOOP AT …
+  WHERE table_line = to_upper( iv_extra )` in `zcl_abapgit_object_fugr`. It
+  had been assumed from the `READ TABLE` key, never measured; the gate
+  dropped it and abaplint/abaplint#4989 was closed on that evidence
+  (2026-12-07).
   **A third position, same cause: the operand of a predicate expression.**
   `condense( val ) IS INITIAL` answers `Unexpected operator "IS"` on 7.02 —
   the name is only read as a function where a string expression is allowed,

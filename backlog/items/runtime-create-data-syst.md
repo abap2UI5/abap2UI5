@@ -3,7 +3,8 @@ target: open-abap
 title: 'runtime: `SYST` is no type by name - `CREATE DATA ... TYPE (''SYST'')` and `describe_by_name( ''SYST'' )` fail although `sy` is there'
 summary: 'the dynamic type lookup of `CREATE DATA` knows the DDIC entries and a short list of built-in names (`ABAP_BOOL`, `STRING`, `I`, ...), and `SYST` is neither - `abap.DDIC` has no entry for it and open-abap-core ships no TABL - so `CREATE DATA` raises `cx_sy_create_data_error` and `cl_abap_typedescr=>describe_by_name( ''SYST'' )`, which goes through it, raises `type_not_found`, while the structure itself exists as `abap.builtin.sy`'
 priority: medium
-state: filed
+state: done
+done: 2026-12-07
 filed: https://github.com/abaplint/transpiler/pull/2323
 first_seen: 2026-10-22
 checked_upstream: 2026-12-06
@@ -16,6 +17,7 @@ evidence:
   - 'measured 2026-10-24 with the change below patched into @abaplint/runtime 2.14.5 `create_data.js` (and taken out again) - `cl_abap_typedescr=>describe_by_name( ''SYST'' )` on the transpiled abap2UI5 answers kind `S` with 30 components, `ABCDE`, `DATLO`, `DATUM` first'
   - 're-measured 2026-10-29 on abaplint/transpiler main ca16f9f (2.14.15) with the repository''s test harness - unchanged, the repro in the evidence above still fails the same way'
   - 'filed as abaplint/transpiler#2323 (2026-12-06): createData answers SYST with a new, initial structure of the type of abap.builtin.sy (qualified and DDIC name SYST); the test fails before the change'
+  - 'merged 2026-12-07 as abaplint/transpiler#2323'
 ---
 
 # runtime: `SYST` is no type by name
