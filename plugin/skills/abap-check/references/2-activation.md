@@ -502,6 +502,39 @@ it needs the type of the expression, which is `check_syntax`'s.
 
 **Backlog:** abaplint · abaplint-syntax-float-and-decfloat-functions
 
+### A string template after WHEN (2026-12-07)
+
+A pull of abap2UI5-addons/app-admin-cockpit into a 816 system, green in its
+CI (abaplint v750 and ABAP Cloud, the 702 gate, 191 transpiled unit tests).
+`z2ui5_cl_cockpit_jira` did not activate, three times in one method:
+
+```abap
+CASE lv_char.
+  WHEN |\n|.            " String calculation not permitted here.
+```
+
+A WHEN operand is a data object. A string template is a calculation, even
+one without an embedded expression, so `WHEN |\n|`, `WHEN |\r|` and
+`WHEN |\t|` are refused. Measured against abaplint **2.120.125** and
+**2.120.136** (the newest), `check_syntax` on, a control finding firing in the
+same class: nothing. The transpiled runtime evaluates the template and
+compares, so the unit tests pass too. Put the value in a variable or constant
+and compare with that:
+
+```abap
+DATA(lv_lf) = cl_abap_char_utilities=>newline.
+DATA(lv_cr) = substring( val = cl_abap_char_utilities=>cr_lf
+                         len = 1 ).
+CASE lv_char.
+  WHEN lv_lf.
+```
+
+Fixed in abap2UI5-addons/app-admin-cockpit `504e419`. A script could find
+`WHEN |` in the source text, but the case belongs in `check_syntax`, which
+every repository runs.
+
+**Backlog:** abaplint · abaplint-syntax-when-string-template
+
 ### Do not depend on DDIC objects that are not everywhere
 
 A sample that selects from `VBAK` compiles here — abaplint resolves it from the

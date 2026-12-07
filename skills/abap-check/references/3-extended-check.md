@@ -166,6 +166,9 @@ and points here, so a new trap is added here and nowhere else.
   by default) reports it only from `syntax.version` v756 on, where PCRE
   exists - so at this repository's v750 nothing reports a POSIX regex, by
   design rather than as a gap (measured 2026-10-09 on 2.120.71).
+  A system from 7.55 on still warns on every one without the pragma - the
+  cockpit's pull of 2026-12-07 brought three (`REPLACE ... REGEX`,
+  `FIND ... REGEX ... SUBMATCHES` and `matches( regex = )`).
 - **`"!` position.** A doc comment sits directly before the one declaration it
   documents — *inside* a chained statement, not before the chain keyword — and
   **never inside a parameter list**. Document parameters with

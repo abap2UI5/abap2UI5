@@ -350,3 +350,33 @@ for a path it cannot place (`z2ui5_cl_ui5_srv_mdl_out=>json_fast_set`,
   reference the draft keeps (`CREATE DATA lr LIKE <tab>` over the bound
   `REF TO data`), or rebuild the component table first. Gate: none - the
   transpiled suite keeps objects in memory between "roundtrips".
+
+### segment( ) on an empty string dumps - the runtime returns `` (2026-12-07)
+
+The same pull of the cockpit dumped on the first screen of its problem desk:
+`CX_SY_STRG_PAR_VAL`, *Function 'SEGMENT': There is no result for INDEX = 1*,
+in `z2ui5_cl_cockpit_desk->load_list` at
+
+```abap
+ls_row-ticket = segment( val   = ls_problem-ticket
+                         index = 1
+                         sep   = ` ` ).
+```
+
+for a reported problem that had no ticket yet. ABAP finds no segment in an
+empty string, so `segment( )` raises for every index - also for index 1, and
+also when the separator does not occur. Nothing static can decide it: whether
+`val` can be empty is a question of the data. And a test would not have shown
+it either: `segment( )` of @abaplint/runtime 2.14.41 splits with JavaScript's
+`split`, which gives one empty element for an empty input, and returns `` -
+the empty case passes in `npm run unit` and dumps in a system.
+
+- `segment( )` only where `val` can not be empty, or behind an
+  `IF val IS NOT INITIAL`. For "the part before the first separator" use
+  `SPLIT val AT sep INTO lv_head lv_rest` - it gives an empty head for an
+  empty string and all of `val` without a separator.
+- Read every `segment( )` on a field of a database row or of input for this.
+
+Fixed in abap2UI5-addons/app-admin-cockpit `504e419` (`head_of( )`).
+
+**Backlog:** open-abap · runtime-segment-empty-string

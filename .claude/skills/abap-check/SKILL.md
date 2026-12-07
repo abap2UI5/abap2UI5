@@ -825,6 +825,39 @@ it needs the type of the expression, which is `check_syntax`'s.
 
 **Backlog:** abaplint · abaplint-syntax-float-and-decfloat-functions
 
+### A string template after WHEN (2026-12-07)
+
+A pull of abap2UI5-addons/app-admin-cockpit into a 816 system, green in its
+CI (abaplint v750 and ABAP Cloud, the 702 gate, 191 transpiled unit tests).
+`z2ui5_cl_cockpit_jira` did not activate, three times in one method:
+
+```abap
+CASE lv_char.
+  WHEN |\n|.            " String calculation not permitted here.
+```
+
+A WHEN operand is a data object. A string template is a calculation, even
+one without an embedded expression, so `WHEN |\n|`, `WHEN |\r|` and
+`WHEN |\t|` are refused. Measured against abaplint **2.120.125** and
+**2.120.136** (the newest), `check_syntax` on, a control finding firing in the
+same class: nothing. The transpiled runtime evaluates the template and
+compares, so the unit tests pass too. Put the value in a variable or constant
+and compare with that:
+
+```abap
+DATA(lv_lf) = cl_abap_char_utilities=>newline.
+DATA(lv_cr) = substring( val = cl_abap_char_utilities=>cr_lf
+                         len = 1 ).
+CASE lv_char.
+  WHEN lv_lf.
+```
+
+Fixed in abap2UI5-addons/app-admin-cockpit `504e419`. A script could find
+`WHEN |` in the source text, but the case belongs in `check_syntax`, which
+every repository runs.
+
+**Backlog:** abaplint · abaplint-syntax-when-string-template
+
 ### Do not depend on DDIC objects that are not everywhere
 
 A sample that selects from `VBAK` compiles here — abaplint resolves it from the
@@ -1014,6 +1047,9 @@ and points here, so a new trap is added here and nowhere else.
   by default) reports it only from `syntax.version` v756 on, where PCRE
   exists - so at this repository's v750 nothing reports a POSIX regex, by
   design rather than as a gap (measured 2026-10-09 on 2.120.71).
+  A system from 7.55 on still warns on every one without the pragma - the
+  cockpit's pull of 2026-12-07 brought three (`REPLACE ... REGEX`,
+  `FIND ... REGEX ... SUBMATCHES` and `matches( regex = )`).
 - **`"!` position.** A doc comment sits directly before the one declaration it
   documents — *inside* a chained statement, not before the chain keyword — and
   **never inside a parameter list**. Document parameters with
@@ -2411,6 +2447,36 @@ for a path it cannot place (`z2ui5_cl_ui5_srv_mdl_out=>json_fast_set`,
   reference the draft keeps (`CREATE DATA lr LIKE <tab>` over the bound
   `REF TO data`), or rebuild the component table first. Gate: none - the
   transpiled suite keeps objects in memory between "roundtrips".
+
+### segment( ) on an empty string dumps - the runtime returns `` (2026-12-07)
+
+The same pull of the cockpit dumped on the first screen of its problem desk:
+`CX_SY_STRG_PAR_VAL`, *Function 'SEGMENT': There is no result for INDEX = 1*,
+in `z2ui5_cl_cockpit_desk->load_list` at
+
+```abap
+ls_row-ticket = segment( val   = ls_problem-ticket
+                         index = 1
+                         sep   = ` ` ).
+```
+
+for a reported problem that had no ticket yet. ABAP finds no segment in an
+empty string, so `segment( )` raises for every index - also for index 1, and
+also when the separator does not occur. Nothing static can decide it: whether
+`val` can be empty is a question of the data. And a test would not have shown
+it either: `segment( )` of @abaplint/runtime 2.14.41 splits with JavaScript's
+`split`, which gives one empty element for an empty input, and returns `` -
+the empty case passes in `npm run unit` and dumps in a system.
+
+- `segment( )` only where `val` can not be empty, or behind an
+  `IF val IS NOT INITIAL`. For "the part before the first separator" use
+  `SPLIT val AT sep INTO lv_head lv_rest` - it gives an empty head for an
+  empty string and all of `val` without a separator.
+- Read every `segment( )` on a field of a database row or of input for this.
+
+Fixed in abap2UI5-addons/app-admin-cockpit `504e419` (`head_of( )`).
+
+**Backlog:** open-abap · runtime-segment-empty-string
 
 ## 6. Blind spots — green, or red, for the wrong reason
 
