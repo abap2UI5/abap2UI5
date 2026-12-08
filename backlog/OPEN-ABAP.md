@@ -90,6 +90,7 @@ _Candidates nobody has worked out yet — named in a skill, or found by `npm run
 
 | Candidate | Found in |
 |---|---|
+| a MOVE between data references of incompatible static types copies the pointer where a system raises OBJECTS_NOT_COMPATIBLE | [A REF TO data assigned to a typed data reference (2026-12-08)](../.claude/skills/abap-check/SKILL.md) |
 | a screen number written through a `TYPE n LENGTH 4` field from `condense( )` read `1000` on a system and `0100` transpiled - which of the two steps differs is not measured | [Three the run of a second user found, and a dump that hid the rest (2026-12-10)](../.claude/skills/abap-check/SKILL.md) |
 
 ---
