@@ -533,11 +533,8 @@ CASE lv_char.
   WHEN lv_lf.
 ```
 
-Fixed in abap2UI5-addons/app-admin-cockpit `504e419`. A script could find
-`WHEN |` in the source text, but the case belongs in `check_syntax`, which
-every repository runs.
-
-**Backlog:** abaplint · abaplint-syntax-when-string-template
+Fixed in abap2UI5-addons/app-admin-cockpit `504e419`. `check_syntax`
+reports it from abaplint/abaplint#5007 on.
 
 ### A CX_NO_CHECK exception in a RAISING clause (2026-12-08)
 

@@ -8,18 +8,17 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 | | backlog | open | done |
 |---|---|---|---|
-| abaplint: downport to 7.02 | 7 | 2 | 11 |
+| abaplint: downport to 7.02 | 7 | 1 | 12 |
 | abaplint: rename | 4 | 1 | 9 |
-| abaplint: syntax check / parser | 3 | 4 | 23 |
+| abaplint: syntax check / parser | 3 | 3 | 24 |
 | transpiler | 7 | 2 | 5 |
 | transpiler runtime | 9 | 3 | 7 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **38** | **13** | **56** |
+| **total** | **38** | **11** | **58** |
 
-### abaplint: downport to 7.02 (9, 11 done)
+### abaplint: downport to 7.02 (8, 12 done)
 
 - [ ] 🔴 downport: report the objects and statements that have no 7.02 form (EML, behavior pools, CDS, RAP) · found 2026-11-26
-- [ ] 🟠 The 702 downport joins xsdbool( ) / boolc( ), COND and multi-line && onto one line over 255 characters – abaplint/abaplint#5009 · found 2026-11-29
 - [ ] 🟠 The 702 downport leaves a CATCH cx_sy_itab_line_not_found standing around the table expression it lowers – abaplint/abaplint#1372 · found 2026-11-30
 - [ ] 🟠 The 702 downport writes CREATE OBJECT for NEW of a data type in an operand position or into a component target · found 2026-11-27
 - [ ] ⚪ downport: VALUE #( ) for a parameter typed REF TO object is left as it is - the statement is a parser error at v702, and the rule says nothing · found 2026-12-01
@@ -27,6 +26,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] ⚪ The 702 downport does not lower DELETE itab[ ... ]-comp WHERE ... · found 2026-11-29
 - [ ] ⚪ The 702 downport does not lower READ TABLE ... WITH TABLE KEY k = <expression> · found 2026-11-29
 - [ ] ⚪ The 702 downport refuses an inline declaration or # whose type is a named void type · found 2026-11-27
+- [x] The 702 downport joins xsdbool( ) / boolc( ), COND and multi-line && onto one line over 255 characters – abaplint/abaplint#5009 · found 2026-11-29, fixed 2026-12-08
 - [x] The 702 downport moves a line_exists( ) read ahead of the condition that guards it – abaplint/abaplint#5008 · found 2026-11-29, fixed 2026-12-08
 - [x] downport: a CAST or CONV in a COND result is run before the IF, also when its branch is not taken – abaplint/abaplint#4942 · found 2026-11-29, fixed 2026-12-05
 - [x] downport: ASSIGN COMPONENT ... OF STRUCTURE itab[ ... ] drops the component and assigns the row – abaplint/abaplint#4943 · found 2026-11-29, fixed 2026-12-05
@@ -56,15 +56,15 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] rename SICF: into a custom namespace, and the namespace node – abaplint/abaplint#4718 · found 2026-11-26, fixed 2026-11-26
 - [x] rename: BSP applications (WAPA) – abaplint/abaplint#4722 · found 2026-11-26, fixed 2026-11-25
 
-### abaplint: syntax check / parser (7, 23 done)
+### abaplint: syntax check / parser (6, 24 done)
 
 - [ ] 🟠 check_syntax does not check member visibility in a function module or a program – abaplint/abaplint#4982 · found 2026-11-30
-- [ ] 🟠 check_syntax: a string template after WHEN - "String calculation not permitted here" – abaplint/abaplint#5007 · found 2026-12-07
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343 · found 2026-10-11
 - [ ] 🟠 check_syntax: a CX_NO_CHECK exception in a RAISING clause - "was not derived from either CX_STATIC_CHECK or CX_DYNAMIC_CHECK" · found 2026-12-08
 - [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter · found 2026-10-11
 - [ ] ⚪ check_syntax does not report the use of a private TYPES of another class – abaplint/abaplint#4990 · found 2026-11-29
 - [ ] ⚪ Parser: COMMIT ENTITIES BEGIN ... END, CONVERT KEY OF and READ ENTITIES OPERATIONS · found 2026-11-27
+- [x] check_syntax: a string template after WHEN - "String calculation not permitted here" – abaplint/abaplint#5007 · found 2026-12-07, fixed 2026-12-08
 - [x] check_syntax at v702 does not report RETURNING next to EXPORTING or CHANGING, and downport does not lower such a call – abaplint/abaplint#4987 · found 2026-11-30, fixed 2026-12-07
 - [x] check_syntax: assigning an internal table to one whose deep line type is not compatible – abaplint/abaplint#4988 · found 2026-11-30, fixed 2026-12-07
 - [x] A FOR variable and a later DATA( ) of the same name in one method are not reported – abaplint/abaplint#4790 · found 2026-11-25, fixed 2026-12-06
