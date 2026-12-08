@@ -454,6 +454,39 @@ sap.ui.define(
       }
     }
 
+    // The content density of the page: the class on <body> that UI5 sizes
+    // every control by, popups included (they render into the static area
+    // under <body>). The GET page starts compact; an app for touch devices
+    // asks for cozy (z2ui5_if_client=>cs_event-set_content_density). Two
+    // values, named by the app - nothing is derived from the device here.
+    // Page-wide like the title, so an embedded component that does not own
+    // the page changes nothing. A class on a container inside a compact
+    // body does not help: the compact rules match through it, which is why
+    // the switch is on <body> and nowhere else.
+    const DENSITY_CLASSES = {
+      compact: "sapUiSizeCompact",
+      cozy: "sapUiSizeCozy",
+    };
+    function evSetContentDensity(oController, args) {
+      if (!ownsPage(oController)) return;
+      const density = Lib.toText(args[1]).trim().toLowerCase();
+      if (!Object.prototype.hasOwnProperty.call(DENSITY_CLASSES, density)) {
+        Lib.logError(
+          `SET_CONTENT_DENSITY: unknown density "${Lib.toText(args[1])}" - compact or cozy`,
+        );
+        return;
+      }
+      try {
+        const classes = document.body.classList;
+        for (const [name, cls] of Object.entries(DENSITY_CLASSES)) {
+          if (name === density) classes.add(cls);
+          else classes.remove(cls);
+        }
+      } catch (e) {
+        Lib.logError("SET_CONTENT_DENSITY: setting the class failed", e);
+      }
+    }
+
     function evPlayAudio(oController, args) {
       // Only http(s)/data:/blob: sources are meaningful for Audio; validating
       // the protocol keeps this consistent with the other URL-consuming
@@ -490,6 +523,7 @@ sap.ui.define(
       URLHELPER: evUrlHelper,
       SET_TITLE: evSetTitle,
       SET_FAVICON: evSetFavicon,
+      SET_CONTENT_DENSITY: evSetContentDensity,
       PLAY_AUDIO: evPlayAudio,
     };
 
