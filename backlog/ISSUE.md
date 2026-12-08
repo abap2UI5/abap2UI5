@@ -11,10 +11,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | abaplint: downport to 7.02 | 6 | 1 | 13 |
 | abaplint: rename | 4 | 1 | 9 |
 | abaplint: syntax check / parser | 2 | 3 | 25 |
-| transpiler | 7 | 2 | 5 |
+| transpiler | 6 | 3 | 5 |
 | transpiler runtime | 8 | 3 | 8 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **35** | **11** | **61** |
+| **total** | **34** | **12** | **61** |
 
 ### abaplint: downport to 7.02 (7, 13 done)
 
@@ -91,8 +91,8 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 ### transpiler (9, 5 done)
 
+- [ ] 🟠 transpiler: `NEW ty( comp = VALUE #( ... ) )` for a data type - the inner `VALUE #` is typed as the outer type: a runtime TypeError, and with a table inside the build stops – abaplint/abaplint#5014 · found 2026-10-24
 - [ ] 🟠 transpiler: a variable, parameter or field symbol named abap emits `let abap` and collides with the runtime global - SyntaxError or TDZ ReferenceError for the whole method – abaplint/transpiler#2023 · found 2026-10-22
-- [ ] 🟠 transpiler: `NEW ty( comp = VALUE #( ... ) )` for a data type - the inner `VALUE #` is typed as the outer type: a runtime TypeError, and with a table inside the build stops · found 2026-10-24
 - [ ] 🟠 transpiler: the generated unit runner takes no filter, runs class_setup/setup outside its TRY and prints text only - three abap2UI5 tools patch or replace index.mjs by string surgery · found 2026-10-22
 - [ ] ⚪ transpiler: validation failures are thrown as one Error whose message is every issue joined by newline - a host that wants file, line and text per issue parses the string with a regex – abaplint/transpiler#2026 · found 2026-10-22
 - [ ] ⚪ transpiler: `LET <fs> = ...` stops the build - "LetTranspiler, Expected Field" · found 2026-10-24
