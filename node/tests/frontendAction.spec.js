@@ -4029,6 +4029,64 @@ test.describe("SET_FAVICON (browser tab icon)", () => {
   });
 });
 
+test.describe("SET_CONTENT_DENSITY (size of the controls)", () => {
+  // a <body> with a classList - the only thing the handler touches
+  function loadWithBody(initial) {
+    const set = new Set(initial);
+    const classList = {
+      add: (c) => set.add(c),
+      remove: (c) => set.delete(c),
+    };
+    const loaded = load({ sandbox: { document: { body: { classList } } } });
+    return { ...loaded, classes: () => [...set].sort() };
+  }
+
+  test("cozy replaces the compact class of the GET page", () => {
+    const { FrontendAction, classes, errors } = loadWithBody([
+      "sapUiBody",
+      "sapUiSizeCompact",
+    ]);
+    FrontendAction.execute(null, ["SET_CONTENT_DENSITY", "cozy"]);
+    expect(classes()).toEqual(["sapUiBody", "sapUiSizeCozy"]);
+    expect(errors).toEqual([]);
+  });
+
+  test("compact again replaces cozy", () => {
+    const { FrontendAction, classes } = loadWithBody(["sapUiBody", "sapUiSizeCozy"]);
+    FrontendAction.execute(null, ["SET_CONTENT_DENSITY", "COMPACT"]);
+    expect(classes()).toEqual(["sapUiBody", "sapUiSizeCompact"]);
+  });
+
+  test("an unknown or missing value is logged and changes nothing", () => {
+    const { FrontendAction, classes, errors } = loadWithBody([
+      "sapUiBody",
+      "sapUiSizeCompact",
+    ]);
+    FrontendAction.execute(null, ["SET_CONTENT_DENSITY", "huge"]);
+    FrontendAction.execute(null, ["SET_CONTENT_DENSITY"]);
+    expect(classes()).toEqual(["sapUiBody", "sapUiSizeCompact"]);
+    expect(errors).toHaveLength(2);
+    expect(errors[0]).toContain("SET_CONTENT_DENSITY");
+  });
+
+  test("an embedded app whose host keeps the page changes nothing", () => {
+    const { FrontendAction, classes, errors, specCtx } = loadWithBody([
+      "sapUiBody",
+      "sapUiSizeCompact",
+    ]);
+    specCtx.state.ownsPage = false;
+    FrontendAction.execute(null, ["SET_CONTENT_DENSITY", "cozy"]);
+    expect(classes()).toEqual(["sapUiBody", "sapUiSizeCompact"]);
+    expect(errors).toEqual([]);
+  });
+
+  test("reports a failing DOM instead of throwing", () => {
+    const { FrontendAction, errors } = load({ sandbox: { document: {} } });
+    FrontendAction.execute(null, ["SET_CONTENT_DENSITY", "cozy"]);
+    expect(errors[0]).toContain("SET_CONTENT_DENSITY");
+  });
+});
+
 // ---------------------------------------------------------------------
 // `to` and the pageId argument kind.
 //

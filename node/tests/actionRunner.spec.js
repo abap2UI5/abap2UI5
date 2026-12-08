@@ -236,6 +236,7 @@ test.describe("runCustom resolves bound arguments", () => {
     "SET_TITLE_LAUNCHPAD",
     "SET_APP_FULL_WIDTH",
     "SET_FAVICON",
+    "SET_CONTENT_DENSITY",
     "SET_FOCUS",
     "SCROLL_TO",
     "SCROLL_INTO_VIEW",
