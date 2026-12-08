@@ -1,0 +1,41 @@
+---
+target: open-abap
+title: 'CALL TRANSFORMATION id numbers <asx:heap> entries from 1 on every call - a system uses ids that change after a parse and re-serialize'
+summary: 'the runtime writes `href="#d1"`/`id="d1"` (and o1, ...) counted per call, so serializing, parsing back and serializing again gives the identical string; a system writes internal object and data-box ids (o29, d120) that differ after the round trip, so code that compares two serializations of the same state with = passes transpiled and fails on a system'
+priority: low
+state: open
+first_seen: 2026-12-08
+checked_upstream: 2026-12-08
+upstream: open-abap/open-abap-core
+evidence:
+  - 'abap2UI5#3179 (2026-12-08): three ABAP Unit tests of z2ui5_cl_ui5_app_cont failed on a real SAP system (A4H25) and passed in `npm run unit` - TICK_REPEAT_REUSES_ID, TICK_UNCHANGED_REUSES_ID, TICK_REUSES_DRAFT. db_check_unchanged compared `all_xml_stringify( )` with the stored draft as strings; after the draft was read back the heap ids differed though nothing had changed. The fix renumbers heap ids in order of first appearance before it compares (xml_norm_heap_ids)'
+  - 'measured 2026-12-08 with @abaplint/runtime 2.15.0 and open-abap-core main (5875fae): `CALL TRANSFORMATION id SOURCE dref = lr_d RESULT XML lv_xml`, back with `SOURCE XML lv_xml RESULT dref = lr_d`, out again into lv_xml2 - both documents carry `href="#d1"` and `id="d1"`, `lv_xml = lv_xml2`'
+---
+
+# CALL TRANSFORMATION id: heap ids are stable per call
+
+```abap
+CALL TRANSFORMATION id SOURCE dref = lr_d RESULT XML lv_xml.
+CALL TRANSFORMATION id SOURCE XML lv_xml RESULT dref = lr_d.
+CALL TRANSFORMATION id SOURCE dref = lr_d RESULT XML lv_xml2.
+" transpiled: lv_xml = lv_xml2 (both href="#d1")
+" system:     the ids of the second document can differ - nothing changed
+"             but the internal ids of the objects and data boxes
+```
+
+On a system the ids in `<asx:heap>` come from the internal session (`o29`,
+`d120`) and are not a function of the data. Code that treats the asXML of a
+state as its fingerprint is right in the transpiled build and wrong on a
+system.
+
+## The change
+
+Number heap entries the way the system does it in spirit: derive the id from
+the identity of the object or data box (a counter kept per instance for the
+life of the runtime) instead of a counter that starts at 1 on every call. A
+round trip through parse and serialize then yields new ids, as on a system,
+and a string comparison of two serializations fails there too.
+
+This makes the runtime less deterministic on purpose. If that is not wanted,
+the item can be closed as deferred with that reason - the skill entry in
+abap2UI5 (`abap-check`, section 5) stays the warning either way.
