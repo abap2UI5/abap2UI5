@@ -3,7 +3,8 @@ target: abaplint
 title: 'abapdoc_html_tag: check the ABAP Doc block in front of CLASS ... DEFINITION'
 summary: 'an unsupported tag in the class header comment ("! ... <request> in front of CLASS) is not reported, the same tag in front of a METHODS is - SLIN reports both ("HTML tag <request> is not supported in ABAP Doc" and "... is not closed")'
 priority: medium
-state: filed
+state: done
+done: 2026-12-08
 filed: https://github.com/abaplint/abaplint/pull/5015
 first_seen: 2026-12-01
 checked_upstream: 2026-12-08

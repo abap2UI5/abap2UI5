@@ -974,7 +974,8 @@ with them on, abaplint 2.120.121 reports eight of the nine lines. The one it
 misses even then:
 `abapdoc_html_tag` does not check the ABAP Doc block in front of `CLASS ...
 DEFINITION` (`"! ... <request>` in the class header - same tag in front of a
-`METHODS` is reported). Fix: `&lt;request&gt;`, and switch on all three
+`METHODS` is reported; checked since abaplint/abaplint#5015, merged
+2026-12-08). Fix: `&lt;request&gt;`, and switch on all three
 rules in a repository's `abaplint.jsonc`, not only fix what they would have
 found.
 
@@ -988,8 +989,6 @@ above and fails on the system, as app-basis-tools did on 2026-12-01 with
 behind `INTO`, which 7.02 does not take (fixed in 2.120.121): a unit run that
 builds in an abap2UI5 release with that abaplint (1.151.0) fails with a
 parser error - pin 1.152.0 or later.
-
-**Backlog:** abaplint · abaplint-abapdoc-html-tag-class-header
 
 The pull of abap-cloud-gui the same day brought three errors and six
 warnings, and abaplint 2.120.127 with every rule on reports one of the

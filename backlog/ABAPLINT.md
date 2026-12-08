@@ -128,7 +128,6 @@ _an issue or PR exists; when it merges the item moves to done_
 
 | Item | What | Priority | In stock since | Upstream |
 |---|---|---|---|---|
-| [`abaplint-abapdoc-html-tag-class-header`](items/abaplint-abapdoc-html-tag-class-header.md) | 'an unsupported tag in the class header comment ("! ... <request> in front of CLASS) is not reported, the same tag in front of a METHODS is - SLIN reports both ("HTML tag <request> is not supported in ABAP Doc" and "... is not closed")'<br><sub>written up in [The warnings of the same pull (2026-11-30)](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/abaplint/abaplint/pull/5015</sub> | medium | 2026-12-01 | abaplint/abaplint |
 | [`abaplint-downport-catch-line-not-found`](items/abaplint-downport-catch-line-not-found.md) | 'TRY. x = itab[ k = v ]. CATCH cx_sy_itab_line_not_found. ... - the expression becomes READ TABLE plus the tableExpressionNotFound statement, the CATCH stays: on 7.02 the class does not exist (no activation), and with "ASSERT 1 = 0." the not-found case dumps instead of reaching the handler; the v702 check is green because open-abap-core ships the class'<br><sub>https://github.com/abaplint/abaplint/issues/1372</sub> | medium | 2026-11-30 | abaplint/abaplint |
 | [`abaplint-duplicate-code`](items/abaplint-duplicate-code.md) | 'identical WHEN branches of one CASE (merge the conditions or a copy-paste bug) and repeated statement sequences across methods are the same token comparison at two scopes'<br><sub>written up in [Wrong results and dumps — read every change for these](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/abaplint/abaplint/issues/432</sub> | medium | 2026-10-12 | abaplint/abaplint |
 | [`abaplint-literal-exceeds-target`](items/abaplint-literal-exceeds-target.md) | 'a char literal longer than c LENGTH n, a number out of range for int1/int2/i, a constant VALUE longer than its type - silent truncation or CX_SY_CONVERSION_OVERFLOW'<br><sub>written up in [3. Extended check (SLIN/ATC) — runs in real systems, not here](../.claude/skills/abap-check/SKILL.md), [Wrong results and dumps — read every change for these](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/abaplint/abaplint/issues/1343</sub> | medium | 2026-10-11 | abaplint/abaplint |
@@ -163,6 +162,7 @@ _a decision was made not to do this now, and why_
 _merged or fixed upstream - it may not be in a release yet_
 
 - 2026-12-08 [`abaplint-abapdoc-empty-documentation`](items/abaplint-abapdoc-empty-documentation.md) — abaplint/abaplint#5003
+- 2026-12-08 [`abaplint-abapdoc-html-tag-class-header`](items/abaplint-abapdoc-html-tag-class-header.md) — abaplint/abaplint#5015
 - 2026-12-08 [`abaplint-downport-guard-before-line-exists`](items/abaplint-downport-guard-before-line-exists.md) — abaplint/abaplint#5008
 - 2026-12-08 [`abaplint-downport-line-length-joined-expressions`](items/abaplint-downport-line-length-joined-expressions.md) — abaplint/abaplint#5009
 - 2026-12-08 [`abaplint-downport-new-data-type`](items/abaplint-downport-new-data-type.md) — abaplint/abaplint#5013
