@@ -12,9 +12,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | abaplint: rename | 4 | 1 | 9 |
 | abaplint: syntax check / parser | 3 | 3 | 24 |
 | transpiler | 7 | 2 | 5 |
-| transpiler runtime | 9 | 3 | 7 |
+| transpiler runtime | 8 | 4 | 7 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **38** | **11** | **58** |
+| **total** | **37** | **12** | **58** |
 
 ### abaplint: downport to 7.02 (8, 12 done)
 
@@ -110,10 +110,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 - [ ] 🟠 runtime: i overflows silently - 2147483647 + 1 answers 2147483648 and a 1e10 packed value fits into an i, where a system raises CX_SY_ARITHMETIC_OVERFLOW / CX_SY_CONVERSION_OVERFLOW – abaplint/transpiler#2014 · found 2026-10-22
 - [ ] 🟠 runtime: no DecFloat16 type - a DATA … TYPE decfloat16 transpiles to abap.types.typeTodoDecFloat16Type and fails at load time – abaplint/transpiler#963 · found 2026-10-22
+- [ ] 🟠 segment( ) on an empty string returns an empty string - ABAP raises CX_SY_STRG_PAR_VAL – abaplint/transpiler#2326 · found 2026-12-07
 - [ ] 🟠 String templates: ALPHA = IN ignores WIDTH - `|{ `100` ALPHA = IN WIDTH = 4 }|` is `100 `, not `0100` – abaplint/transpiler#2126 · found 2026-10-24
 - [ ] 🟠 IMPORTING by reference: a typed parameter is copied when the type name of the actual differs - `REF #( )` of it is not the actual · found 2026-10-24
 - [ ] 🟠 runtime: RTTI leaves abap_attrdescr-is_read_only empty, and a READ-ONLY attribute is writable from outside · found 2026-11-30
-- [ ] 🟠 segment( ) on an empty string returns an empty string - ABAP raises CX_SY_STRG_PAR_VAL · found 2026-12-07
 - [ ] ⚪ runtime: a data reference moved into a REF TO object through a generic field symbol is accepted, and RTTI on it ends in a JavaScript TypeError · found 2026-11-30
 - [ ] ⚪ runtime: an absolute type name of a local class (`\CLASS-POOL=ZCL_X\CLASS=LCL`) is not found - describe_by_name( ) and CALL METHOD (name)=>(m) fail · found 2026-10-24
 - [ ] ⚪ runtime: replace( val sub with occ = 1 ) replaces nothing - only occ = 0 and no occ at all are handled · found 2026-11-14

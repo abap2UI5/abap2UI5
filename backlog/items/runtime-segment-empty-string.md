@@ -3,7 +3,9 @@ target: open-abap
 title: 'segment( ) on an empty string returns an empty string - ABAP raises CX_SY_STRG_PAR_VAL'
 summary: '`segment( val = `` index = 1 sep = ` ` )` raises CX_SY_STRG_PAR_VAL in a system ("There is no result for INDEX = 1"); `segment( )` of @abaplint/runtime splits the empty string into one empty segment and returns it, so a test over that path passes where the system dumps'
 priority: medium
-state: open
+state: filed
+filed: https://github.com/abaplint/transpiler/pull/2326
+checked_upstream: 2026-12-08
 first_seen: 2026-12-07
 upstream: abaplint/transpiler
 evidence:
