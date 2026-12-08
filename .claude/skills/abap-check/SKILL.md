@@ -2553,6 +2553,66 @@ Fixed in abap2UI5-addons/app-admin-cockpit `504e419` (`head_of( )`).
 
 **Backlog:** open-abap · runtime-segment-empty-string
 
+### Four the transpiled suite passed - found by a unit-test run on a system (2026-12-08)
+
+abap2UI5#3179: `$ABAP2UI5` with all subpackages on an A4H25 system, 9 tests
+red while `npm run verify` was green. abaplint could not see any of them -
+every statement is valid ABAP, the defect is what it does at run time - and
+`npm run unit` could not either, because in each case @abaplint/runtime
+behaves differently from the kernel. The three runtime differences were
+measured on @abaplint/runtime 2.15.0 with open-abap-core main (5875fae); the
+system side is what A4H25 did.
+
+- **A RETURNING value assigned straight into a target of another type is
+  converted where `CATCH` does not reach.** `<comp> = io_delta->get_boolean(
+  iv_path )` with `<comp> TYPE any` on a numeric field
+  (`z2ui5_cl_ui5_srv_model_in`, `delta_apply_field` and `scalar_apply`) ended
+  in the runtime error `CONVT_NO_NUMBER` inside a `TRY ... CATCH cx_root`, and
+  took the whole test class with it. The runtime raises the catchable
+  `CX_SY_CONVERSION_NO_NUMBER`. Where a conversion may fail and is caught,
+  take the value into a local of the method's own type first and assign the
+  local - then the system raises the catchable exception too. Gate: open
+  until abaplint/transpiler#2328 (measured on A4H: also through `CONV`,
+  `VALUE`, `RECEIVING` and a structure component; `meth( ) + 1` stays
+  catchable) is merged and pinned - from then on `npm run unit` dumps as the
+  system does. No abaplint rule: it would have to flag every functional call
+  into a generic target inside a conversion `CATCH`, and the type is only
+  known at run time.
+- **`ASSIGN (name)` with a `->` path does not look through an
+  interface-typed reference into the class.** `ASSIGN ('MO_APP->MI_APP->MV_STRING')`
+  with `MI_APP TYPE REF TO z2ui5_if_app` left the field symbol unassigned on
+  the system (`z2ui5_cl_ui5_srv_model=>attri_get_val_ref`; tests
+  INTERFACE_REF_FOLLOWED, REFRESH_FINDS_LATE_OBJ, SEARCH_REFRESHES_LATE_OBJ,
+  INTERFACE_AND_OBJ_TABLE). The runtime follows the JS object and finds every
+  public attribute of the dynamic class. The same hop through a `REF TO
+  object` worked on the system - `attri_walk_hops` now walks the path one hop
+  at a time that way when the direct `ASSIGN` fails. Gate: open until
+  abaplint/transpiler#2327 (through an interface reference a dynamic name
+  reaches only that interface's components; measured on A4H) is merged and
+  pinned. abaplint does not evaluate a name built at run time.
+- **The asXML of a state is not its fingerprint.** `CALL TRANSFORMATION id`
+  writes internal object and data-box ids into `<asx:heap>` (`o29`, `d120`);
+  after the draft was parsed back and serialized again they differed though
+  nothing had changed, so `z2ui5_cl_ui5_app_cont=>db_check_unchanged`'s
+  `all_xml_stringify( ) = is_loaded-data` was false and an unchanged timer
+  tick got a new draft id (TICK_REPEAT_REUSES_ID, TICK_UNCHANGED_REUSES_ID,
+  TICK_REUSES_DRAFT). The runtime numbers the heap from `d1`/`o1` on every
+  call, so the strings are identical there. Compare after renumbering the
+  heap ids in order of first appearance (`xml_norm_heap_ids`), or compare the
+  data, never two serializations as strings. Gate: open.
+- **A test that counts calls into global state depends on what ran before
+  it.** `ltcl_test_http_response->test_post_asks_exit_once` expected one call
+  to the stub exit's POST config and got two: it parked the installed monitor
+  *after* injecting the stub, and with no monitor installed `get_monitor( )`
+  asks the exit for the POST config itself (`check_switched_on`) - one call
+  before `main( )` ran. Green in Node, where - not measured - an earlier test
+  presumably left a monitor installed (`gv_installed`), so `get_monitor( )`
+  returned without asking. Set every piece of global state a test counts on
+  *before* the stub that counts is in place, and do not rely on what an
+  earlier test left behind. Gate: open.
+
+**Backlog:** open-abap · runtime-returning-conversion-catchable, runtime-assign-dynamic-path-interface-ref, core-transformation-heap-ids-per-call
+
 ## 6. Blind spots — green, or red, for the wrong reason
 
 **Gate: none, and that is the definition.** An entry lands in this section
