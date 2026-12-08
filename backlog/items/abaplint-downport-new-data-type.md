@@ -3,7 +3,8 @@ target: abaplint
 title: 'The 702 downport writes CREATE OBJECT for NEW of a data type in an operand position or into a component target'
 summary: 'm( NEW ty_t( ( `a` ) ) ) and ls-ref = NEW ty_s( a = 1 ) still become CREATE OBJECT - the target positions were fixed by abaplint#4819 (merged 2026-11-27), these need the rule to resolve the type name itself'
 priority: medium
-state: filed
+state: done
+done: 2026-12-08
 filed: https://github.com/abaplint/abaplint/pull/5013
 first_seen: 2026-11-27
 checked_upstream: 2026-12-08

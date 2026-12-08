@@ -377,6 +377,7 @@ the empty case passes in `npm run unit` and dumps in a system.
   empty string and all of `val` without a separator.
 - Read every `segment( )` on a field of a database row or of input for this.
 
-Fixed in abap2UI5-addons/app-admin-cockpit `504e419` (`head_of( )`).
-
-**Backlog:** open-abap · runtime-segment-empty-string
+Fixed in abap2UI5-addons/app-admin-cockpit `504e419` (`head_of( )`). The
+runtime raises `CX_SY_STRG_PAR_VAL` for an empty value since
+abaplint/transpiler#2326 (merged 2026-12-08); a runtime before that release
+still returns ``.

@@ -513,7 +513,8 @@ break one of those four.
   a system; assert what both share (one row, one path for both spellings).
   (2) `NEW lif_x=>ty_t( ... )` of a type of a LOCAL interface is downported
   to `CREATE OBJECT ... TYPE lif_x` (a check_syntax error of the downported
-  tree). (3) The runtime refuses `CREATE DATA ... TYPE lif_x=>ty_t`
+  tree; the downport writes `CREATE DATA` for `NEW` of a data type since
+  abaplint/abaplint#4819 and #5013, merged 2026-12-08). (3) The runtime refuses `CREATE DATA ... TYPE lif_x=>ty_t`
   (`CX_SY_CREATE_DATA_ERROR`) - write `CREATE DATA ... LIKE` a typed
   attribute. (4) `xsdbool( ... ) + xsdbool( ... )` is left unparsed by the
   downport (a parser_error its lint reports in `node/downport` - read that
