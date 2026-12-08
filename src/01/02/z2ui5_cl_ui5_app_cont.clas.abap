@@ -574,12 +574,8 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     DATA lv_pos TYPE i VALUE 0.
     DATA lv_seq TYPE i VALUE 0.
     LOOP AT lt_tok INTO DATA(ls_tok).
-      READ TABLE lt_refs WITH TABLE KEY id = ls_tok-id TRANSPORTING NO FIELDS.
-      IF sy-subrc <> 0.
-        CONTINUE.
-      ENDIF.
-      READ TABLE lt_defs WITH TABLE KEY id = ls_tok-id TRANSPORTING NO FIELDS.
-      IF sy-subrc <> 0.
+      IF NOT (     line_exists( lt_refs[ id = ls_tok-id ] )
+               AND line_exists( lt_defs[ id = ls_tok-id ] ) ). "#EC CI_SORTSEQ
         CONTINUE.
       ENDIF.
       READ TABLE lt_map REFERENCE INTO DATA(lr_map) WITH TABLE KEY orig = ls_tok-id.
