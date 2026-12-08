@@ -3,11 +3,12 @@ target: abaplint
 title: 'rename: an option to shorten a new name over 30 characters'
 summary: 'when a renamed name exceeds the object type''s limit, --rename stops and there is no option to shorten it (cut to the limit, or a map old name -> new name) - it blocks rfc-connector (a 30-character handler) and sql-console, and blocked custom-controls until its four classes over 25 were shortened on 2026-11-26; naming every name that is too long is done (abaplint/abaplint#4810), #3784 (strip to 30) and #1589 are open'
 priority: high
-state: filed
-filed: https://github.com/abaplint/abaplint/issues/3784
+state: done
+filed: https://github.com/abaplint/abaplint/pull/4966
+done: 2026-12-06
 upstream: abaplint/abaplint
 first_seen: 2026-11-26
-checked_upstream: 2026-11-30
+checked_upstream: 2026-12-06
 evidence:
   - 'abaplint 2.120.120 cli.js Renamer.rename: `else if (newName.length > obj.getAllowedNaming().maxLength) { throw new Error("Name not allowed"); }` - neither the object nor the new name is in the message'
   - 'audit 2026-11-26 (backlog item abap2ui5-addon-rename-gaps): custom-controls stops at Z2UI5_CL_CCI_SIGNATURE_PAD; over 25 characters are z2ui5_cl_cci_rich_text_editor (29), _barcode_scanner (28), _network_status (27), _signature_pad (26); rfc-connector has Z2UI5_CL_RFC_CONNECTOR_HANDLER (30); sql-console Z2UI5_CL_SQL_NATIVE_CONSOLE_ST (30)'
@@ -16,6 +17,7 @@ evidence:
   - 'gh search 2026-11-26: abaplint/abaplint#1589 "--rename fails if renamed class name is >30 chars" open since 2020-12-03; #3784 "automatic renaming - add option to strip the filename to 30" open since 2025-12-05'
   - 'abaplint/abaplint#4810 merged 2026-11-29, after 2.120.126: --rename works out every rename first and, before renaming anything, fails with "Name not allowed, N new name(s) too long:" and one line per name (type, old and new name, length, limit) - the half of this item that named the object is done and left it; the shortening half is #3784 (open, this item now points at it) and #1589 (open)'
   - 'the shared .github/shared/rename.mjs (abap2UI5 and every addon with a rename) reads the last "Renaming ..." line of the log to name the object when abaplint answers "Error: Name not allowed" - it can name every one from the #4810 message once the pins take the first release after 2.120.126'
+  - 'filed as abaplint/abaplint#4966 (2026-12-06), for #3784 and #1589: rename.names, an explicit new name per object checked before the patterns, the length check covers it and its error points to the setting - a map instead of cutting to the limit, which can collide two names'
 ---
 
 # rename: no option to shorten a new name over 30 characters

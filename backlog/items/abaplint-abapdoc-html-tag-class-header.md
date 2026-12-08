@@ -3,14 +3,14 @@ target: abaplint
 title: 'abapdoc_html_tag: check the ABAP Doc block in front of CLASS ... DEFINITION'
 summary: 'an unsupported tag in the class header comment ("! ... <request> in front of CLASS) is not reported, the same tag in front of a METHODS is - SLIN reports both ("HTML tag <request> is not supported in ABAP Doc" and "... is not closed")'
 priority: medium
-state: filed
-filed: https://github.com/abaplint/abaplint/issues/4655
+state: open
 first_seen: 2026-12-01
-checked_upstream: 2026-12-01
+checked_upstream: 2026-12-07
 upstream: abaplint/abaplint
 evidence:
   - 'one pull of a downstream app repository into a consumer system (2026-12-01) warned "HTML tag <request> is not supported in ABAP Doc" and "HTML tag <request> is not closed (HTML tags must be noted in a line)" at line 5 of a class - the class header comment, a placeholder written as `ToC <request>`; the repository had abapdoc_html_tag off, but switching it on did not report it either'
   - 'probed 2026-12-01 against abaplint 2.120.127, an isolated syntax-clean project with only abapdoc_html_tag on: "! `ToC <request>` and "! ToC <request> in front of METHODS - reported (the control); the same two lines and "! <b>bold in front of CLASS zcl_probe DEFINITION - no finding'
+  - 'back to open 2026-12-07: the issue it was filed under, abaplint/abaplint#4655, asked check_syntax to report the tag and was closed as not planned on 2026-11-26 ("an unsupported or unclosed HTML tag in ABAP Doc is expected to give warnings only ... Reporting it is up to the abapdoc_html_tag rule") - before this item named it. The proposal here is the rule abapdoc_html_tag, which nothing upstream covers yet'
 ---
 
 # abapdoc_html_tag: check the ABAP Doc block in front of CLASS ... DEFINITION

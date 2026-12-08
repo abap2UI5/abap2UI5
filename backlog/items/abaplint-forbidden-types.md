@@ -3,7 +3,8 @@ target: abaplint
 title: 'forbidden_types: refuse configured type names, known or void'
 summary: 'forbidden_statement has no counterpart for types - forbidden_void_type reports void references only, so with a dependency loaded TYPE boolean / char1 / xsdboolean / int4 cannot be refused by any rule; abap2UI5 uses a generic_regex line pattern instead'
 priority: low
-state: filed
+state: done
+done: 2026-12-06
 filed: https://github.com/abaplint/abaplint/pull/4928
 first_seen: 2026-12-03
 upstream: abaplint/abaplint

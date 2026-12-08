@@ -63,8 +63,9 @@ export { stripNoise } from "./abap-statements.mjs";
  *     its output, which fails on them. Measured on 2.120.125, 2026-11-29, a
  *     key split across lines and IS NOT INITIAL included.
  * What is left is what that check does not report on 2.120.125, measured
- * the same day: the WHERE of LOOP AT / DELETE / MODIFY on an internal table,
- * and the key of `DELETE TABLE ... WITH TABLE KEY`. */
+ * the same day: the key of `DELETE TABLE ... WITH TABLE KEY`. The WHERE of
+ * LOOP AT / DELETE / MODIFY was here too and is not a position at all - see
+ * below. */
 export function positions(code) {
   const found = [];
 
@@ -73,21 +74,12 @@ export function positions(code) {
   const key = /^\s*DELETE\s+TABLE\b.*?\bWITH\s+TABLE\s+KEY\b(.*)$/i.exec(code);
   if (key) found.push({ where: "DELETE TABLE key operand", text: key[1] });
 
-  // 2. the WHERE condition of an internal-table statement. LOOP AT / DELETE /
-  //    MODIFY only - an ABAP SQL WHERE is a different position with different
-  //    rules, and this gate has no evidence about it.
-  //
-  //    The ABAP SQL half is excluded by the ONE spelling that carries it into
-  //    a WHERE: `DELETE FROM <dbtab> WHERE …`. This used to be a blanket
-  //    "no FROM anywhere on the line", which excluded the two internal-table
-  //    shapes that legitimately have one and left the position unchecked:
-  //    `MODIFY <itab> FROM <wa> TRANSPORTING … WHERE …` - the ONLY itab MODIFY
-  //    that takes a WHERE at all, so that alternative could never match - and
-  //    `LOOP AT <itab> FROM <idx> WHERE …`. Open SQL MODIFY has no WHERE clause
-  //    and Open SQL DELETE only reaches one through `DELETE FROM`, so the
-  //    narrow exclusion loses nothing and buys back both shapes.
-  const where = /^\s*(?:LOOP\s+AT|DELETE(?!\s+FROM\b)|MODIFY)\b[^"]*?\bWHERE\b(.*)$/i.exec(code);
-  if (where) found.push({ where: "internal-table WHERE operand", text: where[1] });
+  /* The WHERE condition of LOOP AT / DELETE / MODIFY on an internal table
+   * left on 2026-12-07: abapGit, running on 7.02 systems for years, has
+   * `LOOP AT mt_includes_all ... WHERE table_line = to_upper( iv_extra )` in
+   * zcl_abapgit_object_fugr, so a 7.02 built-in IS read as one there. The
+   * position had been assumed from the READ TABLE key, never measured
+   * (abaplint/abaplint#4989, closed on that evidence). */
 
   return found;
 }

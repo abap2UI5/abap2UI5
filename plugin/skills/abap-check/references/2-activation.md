@@ -179,14 +179,12 @@ v750 or v702, `check_syntax` reports the first shape (below v756), and from
   went back to `ASSIGN itab[ i ] TO <row>.` then
   `INSERT ... INTO TABLE <row>-comp.` - with a declared field symbol and an
   `UNASSIGN` before each `ASSIGN` inside a loop, since a failed `ASSIGN`
-  keeps the previous row. abaplint 2.120.126 reports the same target for
-  `APPEND` (*"APPEND, table expression not allowed in target"*) but not for
-  `INSERT`; `COLLECT`, `SORT`, `DELETE ... WHERE` and `MODIFY TABLE` on
+  keeps the previous row. abaplint reports the same target for `APPEND`
+  (*"APPEND, table expression not allowed in target"*), and for `INSERT`
+  since abaplint/abaplint#4971; `COLLECT`, `SORT`, `DELETE ... WHERE` and `MODIFY TABLE` on
   `itab[ ]-comp` are accepted too and not measured on a system yet. A
   writable expression stays fine: `itab[ 1 ]-comp = ...`,
   `CLEAR itab[ 1 ]-comp`.
-
-**Backlog:** abaplint · abaplint-syntax-insert-into-table-expression
 
 ### Release-gated ABAP SQL — the syntax version switch does not gate it
 
@@ -404,21 +402,26 @@ abap2UI5-addons/pdf-forms#15, #16.
   `CALL METHOD (cls)=>(meth) PARAMETER-TABLE VALUE abap_parmbind_tab( ... )` and
   `CALL FUNCTION fm ... EXCEPTION-TABLE VALUE abap_func_excpbind_tab( ... )` -
   *"." or "EXCEPTION-TABLE ..." expected after "VALUE"*. Build the table in a
-  variable first. Six sites in two repositories.
+  variable first. Six sites in two repositories. abaplint's `check_syntax`
+  reports it from abaplint/abaplint#4960 on.
 - **A component named `space` in a `CONSTANTS` structure.** *"," expected after
   "STRING"*, *Compilation was canceled* - and the same two errors for every
   class that uses the constant, reported at the line of the declaring class.
   Five classes failed for one component name. Renamed (`spacer`); the value
-  stayed, so nothing stored changed.
+  stayed, so nothing stored changed. abaplint's `check_syntax` reports it
+  from abaplint/abaplint#4959 on.
 - **`NUMBER = USER` on a field symbol `TYPE any`** - *Format directive "NUMBER"
   cannot be applied to the embedded expression*. The option is checked
   against the static type; type the field symbol `TYPE p` (or `numeric`).
+  abaplint reports it from abaplint/abaplint#4979 on.
 - **`TABLES` takes a standard table** - also in a dynamic `CALL FUNCTION lv_fm`,
   whose module the check does not need: *"<ROWS>" is not a "STANDARD TABLE"*
   for a field symbol `TYPE ANY TABLE`. Assign a second one `TYPE STANDARD TABLE`.
+  abaplint reports it from abaplint/abaplint#4974 on.
 - **`d` is not a `csequence`** - `cl_abap_dyn_prg=>quote( iv_date )`: *The type
   "D" ... is not compatible with the type "CSEQUENCE"*. `csequence` is `c` and
-  `string`; pass `CONV string( )`.
+  `string`; pass `CONV string( )`. abaplint reports `d`, `t`, `n` and flat
+  structures into `csequence` from abaplint/abaplint#4977 on.
 - **A private type in a test class's definition** - *Access to private type
   "TY_T_FM_PARAM" is not allowed* for `METHODS interface RETURNING VALUE(result)
   TYPE zcl=>ty_private`, although `LOCAL FRIENDS` was there: after the
@@ -434,7 +437,7 @@ dependency with the logistics types (they are void, section 6): `RL03T-ALTME`
 (`UNPACK_EXID`), `BAPI_MARA-GROSS_WT` (the gross weight is `BAPI_MARM-GROSS_WT`,
 per unit of measure). No rule can help there; only an activation can.
 
-**Backlog:** abaplint · abaplint-syntax-dynamic-call-table-expression, abaplint-syntax-component-named-space, abaplint-syntax-format-option-generic-operand, abaplint-syntax-tables-parameter-standard-table, abaplint-syntax-date-to-csequence, abaplint-syntax-private-types-access
+**Backlog:** abaplint · abaplint-syntax-private-types-access
 
 ### Four more from a pull of ui-toolkit the same day (2026-11-30)
 
@@ -452,26 +455,28 @@ caught. Fixed in abap2UI5-addons/ui-toolkit#14.
   elements in the "SELECT LIST" list must be separated using commas*;
   `ORDER BY arbgb msgnr`, `GROUP BY arbgb msgnr` - *"MSGNR" is not allowed
   here*. Seven statements in four classes. abaplint refuses a list that mixes
-  the forms (`SELECT a b, c`, #2871 since 2023), not one without any comma,
-  and never looks at `GROUP BY` / `ORDER BY`. The 702 downport writes the
+  the forms (`SELECT a b, c`, #2871 since 2023); a list without any comma,
+  `GROUP BY` and `ORDER BY` only from abaplint/abaplint#4961 on. The 702 downport writes the
   classic form again from the `@` form, so the 702 lint is blind to it too.
   Write `SELECT a, b ... GROUP BY a, b ORDER BY a, b INTO ... UP TO @n ROWS.`
 - **`SELECT * INTO TABLE` needs the line of the table.** A target table of
   `INCLUDE TYPE dbtab` plus a column of the app (`selkz`) - *The types for the
   database table and work area (or internal table) are not compatible*. Write
   `INTO CORRESPONDING FIELDS OF TABLE`.
+  abaplint reports it for a database table with a deep column from
+  abaplint/abaplint#4983 on.
 - **A deep line converts only into a compatible one.** `result = heads( )`
   with `heads( )` returning a table of a database table that has a `STRING`
   column and `result` a table of its rows plus two columns - *The result type
   of the functional method cannot be converted into the type of RESULT*. Flat
   lines would convert by fragments; a string makes the line deep, and deep
   lines must be compatible. Copy row by row with `MOVE-CORRESPONDING`.
+  abaplint reports it from abaplint/abaplint#4988 on.
 - **`TABLES` takes a standard table** - the entry above, again: the addon
   vendors a renamed copy of the same utility method, taken before the master
   was fixed. A fix in a vendored utility has to reach every copy (abap-util's
   `sync-check` lists them).
 
-**Backlog:** abaplint · abaplint-syntax-strict-sql-lists-without-commas, abaplint-syntax-select-into-incompatible-table, abaplint-syntax-deep-table-not-convertible, abaplint-syntax-tables-parameter-standard-table
 
 ### A float function and a decfloat function in one expression (2026-12-01)
 
@@ -498,9 +503,8 @@ DATA(lv_x1) = lv_cx + round( val = lv_dx dec = 0 ).
 ```
 
 Fixed in abap2UI5-addons/abap-cloud-gui#106. No script here can decide it -
-it needs the type of the expression, which is `check_syntax`'s.
-
-**Backlog:** abaplint · abaplint-syntax-float-and-decfloat-functions
+it needs the type of the expression, which is `check_syntax`'s; abaplint
+reports it from abaplint/abaplint#4980 on.
 
 ### A string template after WHEN (2026-12-07)
 

@@ -1,16 +1,19 @@
 ---
 target: abaplint
 title: 'rename: the urls option leaves a BSP page line longer than 255 characters'
-summary: 'abaplint --rename with urls (#4732) replaces an ICF URL inside a BSP page line padded to 255 characters and leaves the line at 256-260 - the only difference left between abaplint and tools/bsp_rename for abap2UI5''s src/03; fixed, bsp_rename and rename-service.mjs can go'
+summary: 'abaplint --rename with urls (#4732) replaces an ICF URL inside a BSP page line padded to 255 characters and leaves the line at 256-260 - the only difference left between abaplint and tools/bsp_rename for abap2UI5''s src/03; filed as abaplint/abaplint#4952, once released bsp_rename and rename-service.mjs can go'
 priority: high
-state: open
+state: done
+done: 2026-12-06
+filed: https://github.com/abaplint/abaplint/pull/4952
 first_seen: 2026-11-29
-checked_upstream: 2026-11-29
+checked_upstream: 2026-12-05
 upstream: abaplint/abaplint
 evidence:
   - '2026-11-29, abap2UI5 main cac35c9 with @abaplint/cli 2.120.125: src/03 renamed once with tools/bsp_rename (.github/scripts/rename-service.mjs) and once by abaplint --rename alone (rename.jsonc without the src/03 exclude, patterns WAPA ^z2ui5$ and SICF ^z2ui5 .*$, "rename": {"urls": true}, open-abap-core as dependency), for zmyui5 and /ca2ui5/. Everything matches - WAPA file names, APPLNAME/APPLEXT, the three SICF nodes with their hashes, URLs and namespace nodes, the handler class and ICFHANDLER, src/00-02 - except three BSP page lines'
   - 'the three lines hold an ICF URL: manifest.json line 12 (the data source uri) and thirdparty/z2ui5/embed/Container.js lines 34 and 146. abapGit stores each page line padded to 255 characters; tools/bsp_rename re-pads after the replacement, the urls option of abaplint (abaplint/abaplint#4732, RenameURLs) replaces the URL inside the padded line and leaves it longer: 256 characters for zmyui5, 260 for /ca2ui5/ui5. tools/bsp/lib/check.mjs (checkBspFolder) reports 3 problems on the abaplint result for each name, none on the bsp_rename one - a page line over 255 characters comes back cut into chunks with newlines in between'
   - 'upstream search 2026-11-29: nothing open on it; abaplint main 126de9d has the same behaviour'
+  - 'abaplint/abaplint#4952 opened 2026-12-05: a page line padded to 255 characters keeps that width (blanks removed or added); abap2UI5 src/03 renamed to zmyui5 and /ca2ui5/ui5 with that core - 0 page lines over 255, main 3 (256 and 260)'
 ---
 
 # rename: the `urls` option keeps a BSP page line at 255 characters

@@ -3,7 +3,8 @@ target: abaplint
 title: 'A FOR variable and a later DATA( ) of the same name in one method are not reported'
 summary: 'VALUE #( FOR total IN t ( ... ) ) followed by DATA(total) = ... in the same method - the system refuses "TOTAL was already declared"; abaplint 2.120.116 accepts it'
 priority: medium
-state: filed
+state: done
+done: 2026-12-06
 filed: https://github.com/abaplint/abaplint/pull/4790
 first_seen: 2026-11-25
 checked_upstream: 2026-11-25

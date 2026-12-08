@@ -3,7 +3,9 @@ target: abaplint
 title: 'check_syntax: a field of type D, T or N is not a CSEQUENCE'
 summary: 'cl_abap_dyn_prg=>quote( iv_date ) with iv_date TYPE d is refused on the system ("The type D of IV_DATE_FROM is not compatible with the type CSEQUENCE of VAL") - csequence is c and string only; abaplint takes d as character-like'
 priority: medium
-state: open
+state: done
+done: 2026-12-06
+filed: https://github.com/abaplint/abaplint/pull/4977
 first_seen: 2026-11-30
 checked_upstream: 2026-11-30
 upstream: abaplint/abaplint
@@ -11,6 +13,8 @@ evidence:
   - 'abap-util/business-api#22: a user''s pull (2026-11-30) refused zabaputil_cl_bus_sd_delivery->read_open_items with "The type "D" of "IV_DATE_FROM" is not compatible with the type "CSEQUENCE" of "VAL"" - `cl_abap_dyn_prg=>quote( iv_date_from )`, iv_date_from TYPE d. Fixed with CONV string( )'
   - 'probed 2026-11-30 against abaplint 2.120.127, every rule on from `abaplint --default`, a control finding firing: a method `quote IMPORTING val TYPE csequence` called with a TYPE d - no finding'
   - 'searched abaplint/abaplint issues 2026-11-30 for csequence: #2657 (infer csequence to string) and #806 are other questions, nothing on this'
+  - 'filed 2026-12-06 as abaplint/abaplint#4977 (d, t, n and flat structures into a csequence formal); a check_syntax build of the branch adds no finding across the 15 ecosystem repositories'
+  - 'merged 2026-12-06 as abaplint/abaplint#4977'
 ---
 
 # check_syntax: a field of type D, T or N is not a CSEQUENCE

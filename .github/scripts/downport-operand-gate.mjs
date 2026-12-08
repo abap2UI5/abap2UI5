@@ -35,11 +35,16 @@
 // be activated. The only thing that could have caught it before a user's
 // system did is a rule about the SOURCE shape, which is what this is.
 //
-// What it reports: a built-in function call inside an internal-table WHERE
-// operand (LOOP AT / DELETE / MODIFY) or the key of DELETE TABLE ... WITH
-// TABLE KEY - positions an author writes 7.02-ready themselves, so the
-// downport passes them through as they stand, and the two abaplint's
-// check_syntax does not read at v702 (measured on 2.120.125, 2026-11-29).
+// What it reports: a built-in function call in the key of DELETE TABLE ...
+// WITH TABLE KEY - a position an author writes 7.02-ready themselves, so the
+// downport passes it through as it stands, and one abaplint's check_syntax
+// does not read at v702 (measured on 2.120.125, 2026-11-29).
+//
+// The WHERE of LOOP AT / DELETE / MODIFY on an internal table left on
+// 2026-12-07. It had been assumed from the READ TABLE key, never measured, and
+// abapGit - running on 7.02 systems for years - has `LOOP AT ... WHERE
+// table_line = to_upper( iv_extra )` in zcl_abapgit_object_fugr. The upstream
+// proposal for it, abaplint/abaplint#4989, was closed on that evidence.
 // Hoist the call into a variable on the line above - a plain assignment IS an
 // expression position at 7.02, so the variable is the entire fix.
 //
@@ -122,10 +127,10 @@ const SELF_TEST = [
   ["IF val IS INITIAL OR condense( val ) IS INITIAL.", null],
   // ... while the key of DELETE TABLE is not read there
   ["DELETE TABLE lt_rows WITH TABLE KEY name = to_upper( iv_name ).", "DELETE TABLE key operand"],
-  ["DELETE lt_param WHERE n = to_lower( iv_name ).", "internal-table WHERE operand"],
-  // the two shapes the blanket FROM exclusion used to swallow
-  ["MODIFY lt_rows FROM ls_row TRANSPORTING val WHERE name = to_upper( iv_name ).", "internal-table WHERE operand"],
-  ["LOOP AT lt_rows FROM lv_idx INTO DATA(ls) WHERE name = to_upper( iv_name ).", "internal-table WHERE operand"],
+  // the WHERE of an internal table reads a 7.02 built-in (abapGit, 7.02)
+  ["DELETE lt_param WHERE n = to_lower( iv_name ).", null],
+  ["MODIFY lt_rows FROM ls_row TRANSPORTING val WHERE name = to_upper( iv_name ).", null],
+  ["LOOP AT lt_rows FROM lv_idx INTO DATA(ls) WHERE name = to_upper( iv_name ).", null],
   // ABAP SQL is a different position with different rules - not this gate's
   ["DELETE FROM z2ui5_t_01 WHERE id = @( to_upper( lv_id ) ).", null],
   // a functional METHOD call in the same position is correct at 7.02
@@ -137,17 +142,17 @@ const SELF_TEST = [
    * it was never looked at and the finding was silently lost - the bug class
    * lib/abap-statements.mjs was written to end, in the one caller that still
    * had its own loop. */
-  [`LOOP AT lt_rows INTO DATA(ls) WHERE text = |a "b" c| AND name = to_upper( iv_name ).`, "internal-table WHERE operand"],
+  [`DELETE TABLE lt_rows WITH TABLE KEY text = |a "b" c| name = to_upper( iv_name ).`, "DELETE TABLE key operand"],
   // the template's own text is a literal and holds no operand position
   ["DATA(lv) = |x[ name = to_upper( a ) ]|.", null],
   // an embedded expression inside a template IS code and is still scanned
-  [`LOOP AT lt_x INTO ls_x WHERE name = |{ to_upper( iv_name ) }|.`, "internal-table WHERE operand"],
+  [`DELETE TABLE lt_x WITH TABLE KEY name = |{ to_upper( iv_name ) }|.`, "DELETE TABLE key operand"],
   // the repaired shape - a plain assignment IS an expression position
   ["DATA(lv_body) = condense( val ).", null],
   /* The positions with the statement split across lines - the shape the
    * repository actually writes, and the one a line-scoped scan could not see
    * because the anchoring keyword and the call sat on different lines. */
-  ["LOOP AT lt_rows INTO DATA(ls)\n      WHERE name = to_upper( iv_name ).", "internal-table WHERE operand"],
+  ["LOOP AT lt_rows INTO DATA(ls)\n      WHERE name = to_upper( iv_name ).", null],
   ["DELETE TABLE lt_rows WITH TABLE KEY\n      name = to_upper( iv_name ).", "DELETE TABLE key operand"],
   // a comment line inside the statement is not code
   ["LOOP AT lt_rows INTO DATA(ls)\n    \" the filter\n    WHERE name = lo_app->get_name( ).", null],

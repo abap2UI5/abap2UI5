@@ -3,7 +3,8 @@ target: abaplint
 title: 'check_syntax does not check member visibility in a function module or a program'
 summary: 'a protected or private method or attribute of a class used from a function module or a report is refused on a system; check_syntax reports the same use from another class, not from FUGR or PROG code'
 priority: medium
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/4982
 first_seen: 2026-11-30
 checked_upstream: 2026-11-30
 upstream: abaplint/abaplint
@@ -11,6 +12,7 @@ evidence:
   - 'abap2UI5-addons/connector-rfc, function module Z2UI5_FM_RFC_CONNECTOR: it calls `z2ui5_cl_ui5_http_handler=>_main( )` and names `z2ui5_cl_ui5_http_handler=>ty_s_http_req`/`ty_s_http_res`. abap2UI5 core 91cfbc0 (#3100) made `_main( )` and `ty_s_http_res` PROTECTED; check_syntax in connector-rfc stayed green, the function module no longer activated on a system. Fixed by making both public again (abap2UI5 #3127)'
   - 'probed 2026-11-30 with abaplint 2.120.127, check_syntax at v750: a class with a protected (and, separately, a private) CLASS-METHODS main, a protected CLASS-DATA and a protected TYPES; the same three uses from another class, a report and a function module. Reported: only the method call from the class ("Method "main" is protected and cannot be accessed"). Not reported: the method call and the attribute from the report and the function module. An unknown method (zcl_vis=>nope( )) is reported in all three, so the report and the function module are analysed'
   - 'gh search 2026-11-30 (repo:abaplint/abaplint "function module protected", "visibility function", "function group access"): nothing'
+  - 'filed 2026-12-06 as abaplint/abaplint#4982 (methods, attributes, class-data and constants from a program, a form or a function module; TYPES stay with abaplint-syntax-private-types-access); a check_syntax build of the branch adds no finding across the 15 ecosystem repositories'
 ---
 
 # check_syntax does not check member visibility in a function module or a program
