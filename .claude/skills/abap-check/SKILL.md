@@ -895,7 +895,9 @@ no RAISING clause. ui-toolkit gates it with
 resolves the CX_NO_CHECK classes of the scanned folders over any number of
 inheritance levels.
 
-**Backlog:** abaplint · abaplint-syntax-raising-no-check
+abaplint/abaplint#4985 (merged 2026-12-08) reports it in `check_syntax`
+below 7.55 - measured on ui-toolkit before its fix: the 38 clauses, nothing
+else. A release of abaplint after that turns the gates red on it.
 
 ### Do not depend on DDIC objects that are not everywhere
 
