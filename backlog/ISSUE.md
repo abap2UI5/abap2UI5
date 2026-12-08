@@ -12,9 +12,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | abaplint: rename | 4 | 1 | 9 |
 | abaplint: syntax check / parser | 2 | 3 | 25 |
 | transpiler | 6 | 3 | 5 |
-| transpiler runtime | 8 | 3 | 8 |
+| transpiler runtime | 7 | 4 | 8 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **34** | **12** | **61** |
+| **total** | **33** | **13** | **61** |
 
 ### abaplint: downport to 7.02 (7, 13 done)
 
@@ -108,10 +108,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 ### transpiler runtime (11, 8 done)
 
+- [ ] 🟠 IMPORTING by reference: a typed parameter is copied when the type name of the actual differs - `REF #( )` of it is not the actual – abaplint/transpiler#2331 · found 2026-10-24
 - [ ] 🟠 runtime: i overflows silently - 2147483647 + 1 answers 2147483648 and a 1e10 packed value fits into an i, where a system raises CX_SY_ARITHMETIC_OVERFLOW / CX_SY_CONVERSION_OVERFLOW – abaplint/transpiler#2014 · found 2026-10-22
 - [ ] 🟠 runtime: no DecFloat16 type - a DATA … TYPE decfloat16 transpiles to abap.types.typeTodoDecFloat16Type and fails at load time – abaplint/transpiler#963 · found 2026-10-22
 - [ ] 🟠 String templates: ALPHA = IN ignores WIDTH - `|{ `100` ALPHA = IN WIDTH = 4 }|` is `100 `, not `0100` – abaplint/transpiler#2126 · found 2026-10-24
-- [ ] 🟠 IMPORTING by reference: a typed parameter is copied when the type name of the actual differs - `REF #( )` of it is not the actual · found 2026-10-24
 - [ ] 🟠 runtime: RTTI leaves abap_attrdescr-is_read_only empty, and a READ-ONLY attribute is writable from outside · found 2026-11-30
 - [ ] ⚪ runtime: a data reference moved into a REF TO object through a generic field symbol is accepted, and RTTI on it ends in a JavaScript TypeError · found 2026-11-30
 - [ ] ⚪ runtime: an absolute type name of a local class (`\CLASS-POOL=ZCL_X\CLASS=LCL`) is not found - describe_by_name( ) and CALL METHOD (name)=>(m) fail · found 2026-10-24

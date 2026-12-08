@@ -3,9 +3,10 @@ target: open-abap
 title: 'IMPORTING by reference: a typed parameter is copied when the type name of the actual differs - `REF #( )` of it is not the actual'
 summary: 'the transpiled method copies a non-generic IMPORTING parameter passed by reference when the qualified name of the actual is not the one of the formal - a `c LENGTH 1` passed to `TYPE abap_bool` arrives as a copy, so a reference to the parameter (`client->_bind( val )`, `REF #( val )`) points to the copy, where ABAP passes the actual itself because the two types are compatible'
 priority: medium
-state: open
+state: filed
+filed: https://github.com/abaplint/transpiler/pull/2331
 first_seen: 2026-10-24
-checked_upstream: 2026-11-24
+checked_upstream: 2026-12-08
 upstream: abaplint/transpiler
 evidence:
   - 'abap2UI5-addons/abap-cloud-gui - the runtime test of a converted dynpro: `screen->checkbox( val = gv_window )` with `DATA gv_window TYPE c LENGTH 1` and `checkbox( IMPORTING val TYPE abap_bool )`; the selection-screen builder binds `client->_bind( val )`, and the transpiled backend answered BINDING_ERROR "No class attribute for binding found". The converter now declares such fields `TYPE abap_bool`'
