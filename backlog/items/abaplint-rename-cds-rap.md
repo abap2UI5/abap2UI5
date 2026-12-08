@@ -15,6 +15,7 @@ evidence:
   - 'samples-stack DEV 2026-11-26: npm run rename (the shared scripts/rename.mjs) leaves out src/03, 04, 05, 11, 12 (DDLS/BDEF and the EML naming them) and src/13 (EML on the business object of src/03) via package.json config.renameSkip - 47 files renamed, 0 issues, the six packages printed as not renamed on every run'
   - 'abaplint/abaplint#5016 (2026-12-08): renames DDLS - files, DDLNAME, the entity name in DDLS/DDLX/DCLS/BDEF/SRVD sources (whole name, case kept) and the DDIC references in ABAP written with the entity name; a DDLS with a BDEF of the same name is refused. Measured on rap-ext (two DDLS, no BDEF/SRVD/SRVB): both renamed, no old name left, check_syntax 880 before and after. Left for samples-stack: BDEF (and the EML naming it), SRVD, SRVB'
   - 'abaplint/abaplint#5016 merged 2026-12-08: the DDLS part. Open: BDEF (and the EML naming it), SRVD, SRVB - what samples-stack needs'
+  - 'abaplint/abaplint#5017 (2026-12-08, open): renaming a DDLS renames the BDEF of the same name with it - files, NAME and links of its XML, CLSDEFINT of the behavior pools, the name in EML, FOR BEHAVIOR OF and after FOR (derived types, handler methods); the CLI drops a BDEF renamed with its DDLS. Measured on samples-stack 4dc3733: all 9 DDLS with a BDEF renamed, check_syntax 1080 before and after, old names left only in comments and literals. Left: SRVD, SRVB'
 ---
 
 # rename: CDS and RAP objects
