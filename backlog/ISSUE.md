@@ -9,12 +9,12 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | | backlog | open | done |
 |---|---|---|---|
 | abaplint: downport to 7.02 | 6 | 1 | 13 |
-| abaplint: rename | 4 | 1 | 9 |
+| abaplint: rename | 3 | 2 | 9 |
 | abaplint: syntax check / parser | 2 | 3 | 25 |
 | transpiler | 6 | 3 | 5 |
 | transpiler runtime | 7 | 4 | 8 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **33** | **13** | **61** |
+| **total** | **32** | **14** | **61** |
 
 ### abaplint: downport to 7.02 (7, 13 done)
 
@@ -41,8 +41,8 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 ### abaplint: rename (5, 9 done)
 
+- [ ] 🔴 rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB) – abaplint/abaplint#5016 · found 2026-11-26
 - [ ] 🔴 rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM) · found 2026-11-26
-- [ ] 🔴 rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB) · found 2026-11-26
 - [ ] 🔴 rename: SAP Gateway objects (IWPR, IWSV, IWMO, IWOM, IWSG, G4BA) · found 2026-11-26
 - [ ] 🟠 rename: optionally rename references to objects of dependencies as well · found 2026-11-27
 - [ ] ⚪ rename: interface methods, method parameters and macros (known upstream) – abaplint/abaplint#3246 · found 2026-11-26

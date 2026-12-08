@@ -3,16 +3,18 @@ target: abaplint
 title: 'rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB)'
 summary: abaplint renames none of DDLS, BDEF, SRVD and SRVB, nor the references to them in ABAP (SELECT FROM, EML, TYPE TABLE FOR ...) - it blocks the namespace rename of rap-ext (two CDS views) and samples-stack (14 DDLS, 9 BDEF, a service definition and binding) today
 priority: high
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/5016
 upstream: abaplint/abaplint
 first_seen: 2026-11-26
-checked_upstream: 2026-11-26
+checked_upstream: 2026-12-08
 evidence:
   - 'abaplint 2.120.120 Renamer.factory: no DDLS, BDEF, SRVD, SRVB'
   - 'audit 2026-11-26 (backlog item abap2ui5-addon-rename-gaps): rap-ext - two CDS views (DDLS), no namespace rename'
   - 'samples-stack origin/main 7538290: 14 ddls, 9 bdef, z2ui5_sd_smps_tck.srvd.xml, z2ui5_sb_smps_tck.srvb.xml (src/05/01); classes reference them in SELECT, EML (MODIFY/READ ENTITIES OF) and derived types - no rename (backlog item samples-rename-semantics)'
   - 'gh search 2026-11-26 (repo:abaplint/abaplint: "rename DDLS", "rename CDS"): nothing'
   - 'samples-stack DEV 2026-11-26: npm run rename (the shared scripts/rename.mjs) leaves out src/03, 04, 05, 11, 12 (DDLS/BDEF and the EML naming them) and src/13 (EML on the business object of src/03) via package.json config.renameSkip - 47 files renamed, 0 issues, the six packages printed as not renamed on every run'
+  - 'abaplint/abaplint#5016 (2026-12-08): renames DDLS - files, DDLNAME, the entity name in DDLS/DDLX/DCLS/BDEF/SRVD sources (whole name, case kept) and the DDIC references in ABAP written with the entity name; a DDLS with a BDEF of the same name is refused. Measured on rap-ext (two DDLS, no BDEF/SRVD/SRVB): both renamed, no old name left, check_syntax 880 before and after. Left for samples-stack: BDEF (and the EML naming it), SRVD, SRVB'
 ---
 
 # rename: CDS and RAP objects
