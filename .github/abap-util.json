@@ -1,6 +1,6 @@
 {
   "master": "abap-util/technical-api",
-  "commit": "d6cbbbf6e8dd152c07176f69c53a6103220106b2",
+  "commit": "92007e8c4151d74dba2b9289b25f47b1130a6340",
   "note": "the abap-util commit the copies match: a change made in a copy is synced back to abap-util and this commit moved; abap-util's main is taken over the other way (abap-util AGENTS.md, the rule both ways)",
   "rename": [
     ["z2ui5_cl_ui5_util_context", "zabaputil_cl_util_util_context"],
