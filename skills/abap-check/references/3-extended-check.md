@@ -7,7 +7,7 @@
 decide. The rest is **open** by construction: SLIN and ATC run in a system,
 and no gate outside one can stand in for them.
 
-**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-literal-exceeds-target, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-abapdoc-empty-documentation, abaplint-abapdoc-html-tag-namespaced, abaplint-modify-key-only-table, abaplint-replacement-object-tables, abaplint-select-from-itab-key
+**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-literal-exceeds-target, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-abapdoc-html-tag-namespaced, abaplint-replacement-object-tables, abaplint-select-from-itab-key
 
 ### The warnings of the same pull (2026-11-30)
 
@@ -593,7 +593,8 @@ and points here, so a new trap is added here and nowhere else.
   - *"Empty documentation is not allowed"* - `"! @parameter client |` with no
     text, a lone `"!` in front of `CLASS` or ending a block (~20 times in
     one class). Fix: write the text or drop the line; an empty
-    `"!` between two text lines is fine.
+    `"!` between two text lines is fine. The new rule `abapdoc_empty`
+    reports it from abaplint/abaplint#5003 on.
   - *"HTML tag <html:style> is not supported in ABAP Doc"* / *"... is not
     closed"* - `abapdoc_html_tag` reports `<layoutData>` but not a namespaced
     tag. Fix: `&lt;html:style&gt;`.
@@ -606,7 +607,8 @@ and points here, so a new trap is added here and nowhere else.
     with the operands' type, or `CONV ty_quan( ... )`.
   - *"Table ... contains only key fields. Entries can be inserted, but not
     modified"* - `MODIFY` of a table without non-key fields only ever inserts.
-    Fix: `DELETE` + `INSERT`, or give the table a data field.
+    Fix: `DELETE` + `INSERT`, or give the table a data field. The new rule
+    `modify_key_only_table` reports it from abaplint/abaplint#5004 on.
   - *"The component addressed here under the name COUNT is accessed in the
     current context under a different name"* - a `REDEFINITION` of
     `zif~count` implemented as `METHOD count.` via the superclass alias;

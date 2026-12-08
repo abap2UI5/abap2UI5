@@ -8,20 +8,20 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 | | backlog | open | done |
 |---|---|---|---|
-| abaplint: downport to 7.02 | 9 | 1 | 10 |
+| abaplint: downport to 7.02 | 8 | 2 | 10 |
 | abaplint: rename | 4 | 1 | 9 |
-| abaplint: syntax check / parser | 3 | 3 | 23 |
+| abaplint: syntax check / parser | 2 | 4 | 23 |
 | transpiler | 7 | 2 | 5 |
 | transpiler runtime | 9 | 3 | 7 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **40** | **11** | **55** |
+| **total** | **38** | **13** | **55** |
 
 ### abaplint: downport to 7.02 (10, 10 done)
 
 - [ ] 🔴 downport: report the objects and statements that have no 7.02 form (EML, behavior pools, CDS, RAP) · found 2026-11-26
 - [ ] 🟠 The 702 downport leaves a CATCH cx_sy_itab_line_not_found standing around the table expression it lowers – abaplint/abaplint#1372 · found 2026-11-30
+- [ ] 🟠 The 702 downport moves a line_exists( ) read ahead of the condition that guards it – abaplint/abaplint#5008 · found 2026-11-29
 - [ ] 🟠 The 702 downport joins xsdbool( ) / boolc( ), COND and multi-line && onto one line over 255 characters · found 2026-11-29
-- [ ] 🟠 The 702 downport moves a line_exists( ) read ahead of the condition that guards it · found 2026-11-29
 - [ ] 🟠 The 702 downport writes CREATE OBJECT for NEW of a data type in an operand position or into a component target · found 2026-11-27
 - [ ] ⚪ downport: VALUE #( ) for a parameter typed REF TO object is left as it is - the statement is a parser error at v702, and the rule says nothing · found 2026-12-01
 - [ ] ⚪ The 702 downport does not lower a string template with ALPHA = IN|OUT and WIDTH · found 2026-11-27
@@ -59,8 +59,8 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 ### abaplint: syntax check / parser (6, 23 done)
 
 - [ ] 🟠 check_syntax does not check member visibility in a function module or a program – abaplint/abaplint#4982 · found 2026-11-30
+- [ ] 🟠 check_syntax: a string template after WHEN - "String calculation not permitted here" – abaplint/abaplint#5007 · found 2026-12-07
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343 · found 2026-10-11
-- [ ] 🟠 check_syntax: a string template after WHEN - "String calculation not permitted here" · found 2026-12-07
 - [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter · found 2026-10-11
 - [ ] ⚪ check_syntax does not report the use of a private TYPES of another class – abaplint/abaplint#4990 · found 2026-11-29
 - [ ] ⚪ Parser: COMMIT ENTITIES BEGIN ... END, CONVERT KEY OF and READ ENTITIES OPERATIONS · found 2026-11-27
