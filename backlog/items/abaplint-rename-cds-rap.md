@@ -3,8 +3,7 @@ target: abaplint
 title: 'rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB)'
 summary: abaplint renames none of DDLS, BDEF, SRVD and SRVB, nor the references to them in ABAP (SELECT FROM, EML, TYPE TABLE FOR ...) - it blocks the namespace rename of rap-ext (two CDS views) and samples-stack (14 DDLS, 9 BDEF, a service definition and binding) today
 priority: high
-state: filed
-filed: https://github.com/abaplint/abaplint/pull/5016
+state: open
 upstream: abaplint/abaplint
 first_seen: 2026-11-26
 checked_upstream: 2026-12-08
@@ -15,6 +14,7 @@ evidence:
   - 'gh search 2026-11-26 (repo:abaplint/abaplint: "rename DDLS", "rename CDS"): nothing'
   - 'samples-stack DEV 2026-11-26: npm run rename (the shared scripts/rename.mjs) leaves out src/03, 04, 05, 11, 12 (DDLS/BDEF and the EML naming them) and src/13 (EML on the business object of src/03) via package.json config.renameSkip - 47 files renamed, 0 issues, the six packages printed as not renamed on every run'
   - 'abaplint/abaplint#5016 (2026-12-08): renames DDLS - files, DDLNAME, the entity name in DDLS/DDLX/DCLS/BDEF/SRVD sources (whole name, case kept) and the DDIC references in ABAP written with the entity name; a DDLS with a BDEF of the same name is refused. Measured on rap-ext (two DDLS, no BDEF/SRVD/SRVB): both renamed, no old name left, check_syntax 880 before and after. Left for samples-stack: BDEF (and the EML naming it), SRVD, SRVB'
+  - 'abaplint/abaplint#5016 merged 2026-12-08: the DDLS part. Open: BDEF (and the EML naming it), SRVD, SRVB - what samples-stack needs'
 ---
 
 # rename: CDS and RAP objects

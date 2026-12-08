@@ -3,9 +3,10 @@ target: open-abap
 title: 'transpiler: `REF type( dobj )` with a type stops the build - "transpiler: REF # todo1"'
 summary: '`REF #( dobj )` transpiles, `REF data( dobj )` or `REF ty_ref( dobj )` with a named type throws, so one such expression anywhere keeps the whole input from transpiling without naming a file - for a data reference the type only decides the static type of the result, the reference itself is the one `REF #( )` makes'
 priority: low
-state: open
+state: filed
+filed: https://github.com/abaplint/transpiler/pull/2333
 first_seen: 2026-10-24
-checked_upstream: 2026-11-24
+checked_upstream: 2026-12-08
 upstream: abaplint/transpiler
 evidence:
   - 'found 2026-10-24 by the start measurement of report2cloud (abap2UI5-addons/abap-cloud-gui) - converted report snippets with `DATA(o_int) = REF data( lv_int ).`; the transpile of the whole set stopped without naming a file, and the measurement now leaves such objects out before the build (`UNSUPPORTED` in `tools/report2cloud/lib/start.mjs`)'

@@ -9,12 +9,12 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | | backlog | open | done |
 |---|---|---|---|
 | abaplint: downport to 7.02 | 6 | 1 | 13 |
-| abaplint: rename | 3 | 2 | 9 |
+| abaplint: rename | 4 | 1 | 9 |
 | abaplint: syntax check / parser | 2 | 3 | 25 |
-| transpiler | 6 | 3 | 5 |
-| transpiler runtime | 7 | 4 | 8 |
+| transpiler | 5 | 4 | 5 |
+| transpiler runtime | 6 | 5 | 8 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **32** | **14** | **61** |
+| **total** | **31** | **15** | **61** |
 
 ### abaplint: downport to 7.02 (7, 13 done)
 
@@ -41,8 +41,8 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 ### abaplint: rename (5, 9 done)
 
-- [ ] 🔴 rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB) – abaplint/abaplint#5016 · found 2026-11-26
 - [ ] 🔴 rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM) · found 2026-11-26
+- [ ] 🔴 rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB) · found 2026-11-26
 - [ ] 🔴 rename: SAP Gateway objects (IWPR, IWSV, IWMO, IWOM, IWSG, G4BA) · found 2026-11-26
 - [ ] 🟠 rename: optionally rename references to objects of dependencies as well · found 2026-11-27
 - [ ] ⚪ rename: interface methods, method parameters and macros (known upstream) – abaplint/abaplint#3246 · found 2026-11-26
@@ -93,10 +93,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 - [ ] 🟠 transpiler: `NEW ty( comp = VALUE #( ... ) )` for a data type - the inner `VALUE #` is typed as the outer type: a runtime TypeError, and with a table inside the build stops – abaplint/abaplint#5014 · found 2026-10-24
 - [ ] 🟠 transpiler: a variable, parameter or field symbol named abap emits `let abap` and collides with the runtime global - SyntaxError or TDZ ReferenceError for the whole method – abaplint/transpiler#2023 · found 2026-10-22
+- [ ] ⚪ transpiler: `REF type( dobj )` with a type stops the build - "transpiler: REF # todo1" – abaplint/transpiler#2333 · found 2026-10-24
 - [ ] ⚪ transpiler: validation failures are thrown as one Error whose message is every issue joined by newline - a host that wants file, line and text per issue parses the string with a regex – abaplint/transpiler#2026 · found 2026-10-22
 - [ ] ⚪ transpiler: `LET <fs> = ...` stops the build - "LetTranspiler, Expected Field" · found 2026-10-24
 - [ ] ⚪ transpiler: `RAISE RESUMABLE EXCEPTION` stops the build - "RaiseTranspiler, RESUMABLE not implemented" · found 2026-10-24
-- [ ] ⚪ transpiler: `REF type( dobj )` with a type stops the build - "transpiler: REF # todo1" · found 2026-10-24
 - [ ] ⚪ transpiler: `super->constructor( )` in a class without a superclass fails at runtime - "(intermediate value).constructor_ is not a function" · found 2026-10-24
 - [ ] ⚪ transpiler: `unknownTypes: "runtimeError"` does not cover an unknown super class - the whole run stops · found 2026-11-03
 - [ ] ⚪ transpiler: the generated unit runner takes no filter, runs class_setup/setup outside its TRY and prints text only - three abap2UI5 tools patch or replace index.mjs by string surgery · found 2026-10-22
@@ -113,9 +113,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🟠 runtime: no DecFloat16 type - a DATA … TYPE decfloat16 transpiles to abap.types.typeTodoDecFloat16Type and fails at load time – abaplint/transpiler#963 · found 2026-10-22
 - [ ] 🟠 String templates: ALPHA = IN ignores WIDTH - `|{ `100` ALPHA = IN WIDTH = 4 }|` is `100 `, not `0100` – abaplint/transpiler#2126 · found 2026-10-24
 - [ ] 🟠 runtime: RTTI leaves abap_attrdescr-is_read_only empty, and a READ-ONLY attribute is writable from outside · found 2026-11-30
+- [ ] ⚪ runtime: replace( val sub with occ = 1 ) replaces nothing - only occ = 0 and no occ at all are handled – abaplint/transpiler#2332 · found 2026-11-14
 - [ ] ⚪ runtime: a data reference moved into a REF TO object through a generic field symbol is accepted, and RTTI on it ends in a JavaScript TypeError · found 2026-11-30
 - [ ] ⚪ runtime: an absolute type name of a local class (`\CLASS-POOL=ZCL_X\CLASS=LCL`) is not found - describe_by_name( ) and CALL METHOD (name)=>(m) fail · found 2026-10-24
-- [ ] ⚪ runtime: replace( val sub with occ = 1 ) replaces nothing - only occ = 0 and no occ at all are handled · found 2026-11-14
 - [ ] ⚪ runtime: RTTI and conversions dispatch on constructor.name - a minified bundle (keepNames off) describes an abap.types.String as whatever the minifier called it, and CONVT_NO_NUMBER follows · found 2026-10-22
 - [ ] ⚪ runtime: sy-datum / sy-uzeit are set once when ABAP( ) is constructed and only GET TIME refreshes them - a long-lived host answers yesterday's date after midnight · found 2026-10-22
 - [ ] ⚪ String templates: ALPHA = OUT keeps the width of the value - `|{ `0000004711` ALPHA = OUT }|` is `4711 ` · found 2026-12-01

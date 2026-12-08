@@ -3,7 +3,8 @@ target: open-abap
 title: 'runtime: replace( val sub with occ = 1 ) replaces nothing - only occ = 0 and no occ at all are handled'
 summary: 'The builtin `replace` of `@abaplint/runtime` has a branch for "no `occ`" (the first occurrence) and one for `occ = 0` (all of them); any other `occ` falls through both and the value comes back unchanged, without an error. ABAP replaces the n-th occurrence.'
 priority: low
-state: open
+state: filed
+filed: https://github.com/abaplint/transpiler/pull/2332
 first_seen: 2026-11-14
 upstream: abaplint/transpiler
 evidence:
