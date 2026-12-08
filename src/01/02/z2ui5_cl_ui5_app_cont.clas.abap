@@ -231,6 +231,11 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC.
         iv_id         TYPE clike
       RETURNING
         VALUE(result) TYPE REF TO z2ui5_cl_ui5_app_cont.
+    CLASS-METHODS xml_norm_heap_ids
+      IMPORTING
+        iv_xml        TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
   PRIVATE SECTION.
 ENDCLASS.
 
@@ -421,7 +426,9 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     mv_check_initialized = abap_true.
     app_refresh_draft_id( ).
 
-    IF all_xml_stringify( ) = is_loaded-data.
+    DATA(lv_now) = all_xml_stringify( ).
+    IF lv_now = is_loaded-data
+        OR xml_norm_heap_ids( lv_now ) = xml_norm_heap_ids( is_loaded-data ).
       result = abap_true.
       RETURN.
     ENDIF.
@@ -483,6 +490,152 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
 
     result = NEW z2ui5_cl_ui5_srv_model( attri = mt_attri
                                          app   = mo_app ).
+
+  ENDMETHOD.
+
+  METHOD xml_norm_heap_ids.
+
+    " CALL TRANSFORMATION id numbers <asx:heap> entries with internal-session
+    " kernel object/data box ids (`o29`, `d120`) that differ every time a
+    " draft is parsed and re-serialized, even when nothing in the app state
+    " changed. Renumbering each distinct heap id sequentially in order of
+    " first appearance preserves reference-sharing identity while making two
+    " serializations of the same state compare equal. Both outer tags
+    " (`href="#o1"/>`, `id="o1">`) and nested S-RTTI documents (`&lt;...
+    " href="#o1"/&gt;`) are covered; only ids that appear with a closing tag
+    " delimiter and as both a reference and a heap definition are rewritten so
+    " literal app strings stay untouched.
+    TYPES:
+      BEGIN OF ty_s_tok,
+        off TYPE i,
+        len TYPE i,
+        id  TYPE string,
+      END OF ty_s_tok.
+    TYPES:
+      BEGIN OF ty_s_id_set,
+        id TYPE string,
+      END OF ty_s_id_set.
+    TYPES:
+      BEGIN OF ty_s_map,
+        orig TYPE string,
+        norm TYPE string,
+      END OF ty_s_map.
+
+    DATA lt_tok  TYPE STANDARD TABLE OF ty_s_tok WITH EMPTY KEY.
+    DATA lt_refs TYPE HASHED TABLE OF ty_s_id_set WITH UNIQUE KEY id.
+    DATA lt_defs TYPE HASHED TABLE OF ty_s_id_set WITH UNIQUE KEY id.
+    DATA lt_map  TYPE HASHED TABLE OF ty_s_map WITH UNIQUE KEY orig.
+    DATA lt_out  TYPE string_table.
+
+    DATA(lv_len) = strlen( iv_xml ).
+    IF lv_len = 0.
+      RETURN.
+    ENDIF.
+
+    FIND ALL OCCURRENCES OF ` href="#` IN iv_xml RESULTS DATA(lt_href).
+    FIND ALL OCCURRENCES OF ` id="`    IN iv_xml RESULTS DATA(lt_id).
+    IF lt_href IS INITIAL OR lt_id IS INITIAL.
+      result = iv_xml.
+      RETURN.
+    ENDIF.
+
+    LOOP AT lt_href INTO DATA(ls_m).
+      DATA(lv_start) = ls_m-offset + ls_m-length.
+      DATA(lv_end) = lv_start + 1.
+      IF lv_end >= lv_len.
+        CONTINUE.
+      ENDIF.
+      DATA(lv_prefix) = iv_xml+lv_start(1).
+      IF lv_prefix <> `o` AND lv_prefix <> `d`.
+        CONTINUE.
+      ENDIF.
+      WHILE lv_end < lv_len AND iv_xml+lv_end(1) CA `0123456789`.
+        lv_end = lv_end + 1.
+      ENDWHILE.
+      IF lv_end = lv_start + 1 OR lv_end >= lv_len OR iv_xml+lv_end(1) <> `"`.
+        CONTINUE.
+      ENDIF.
+      DATA(lv_after) = lv_end + 1.
+      IF NOT (    ( lv_after + 2 <= lv_len AND iv_xml+lv_after(2) = `/>` )
+               OR ( lv_after + 5 <= lv_len AND iv_xml+lv_after(5) = `/&gt;` ) ).
+        CONTINUE.
+      ENDIF.
+      DATA(lv_id_len) = lv_end - lv_start.
+      DATA(lv_val) = iv_xml+lv_start(lv_id_len).
+      INSERT VALUE #( off = lv_start
+                      len = lv_id_len
+                      id  = lv_val ) INTO TABLE lt_tok.
+      INSERT VALUE #( id = lv_val ) INTO TABLE lt_refs.
+    ENDLOOP.
+
+    LOOP AT lt_id INTO ls_m.
+      lv_start = ls_m-offset + ls_m-length.
+      lv_end = lv_start + 1.
+      IF lv_end >= lv_len.
+        CONTINUE.
+      ENDIF.
+      lv_prefix = iv_xml+lv_start(1).
+      IF lv_prefix <> `o` AND lv_prefix <> `d`.
+        CONTINUE.
+      ENDIF.
+      WHILE lv_end < lv_len AND iv_xml+lv_end(1) CA `0123456789`.
+        lv_end = lv_end + 1.
+      ENDWHILE.
+      IF lv_end = lv_start + 1 OR lv_end >= lv_len OR iv_xml+lv_end(1) <> `"`.
+        CONTINUE.
+      ENDIF.
+      lv_after = lv_end + 1.
+      IF NOT (    ( lv_after + 1 <= lv_len AND iv_xml+lv_after(1) = `>` )
+               OR ( lv_after + 2 <= lv_len AND iv_xml+lv_after(2) = `/>` )
+               OR ( lv_after + 4 <= lv_len AND iv_xml+lv_after(4) = `&gt;` )
+               OR ( lv_after + 5 <= lv_len AND iv_xml+lv_after(5) = `/&gt;` ) ).
+        CONTINUE.
+      ENDIF.
+      lv_id_len = lv_end - lv_start.
+      lv_val = iv_xml+lv_start(lv_id_len).
+      INSERT VALUE #( off = lv_start
+                      len = lv_id_len
+                      id  = lv_val ) INTO TABLE lt_tok.
+      INSERT VALUE #( id = lv_val ) INTO TABLE lt_defs.
+    ENDLOOP.
+
+    IF lt_refs IS INITIAL OR lt_defs IS INITIAL.
+      result = iv_xml.
+      RETURN.
+    ENDIF.
+
+    SORT lt_tok BY off.
+
+    DATA lv_pos TYPE i VALUE 0.
+    DATA lv_seq TYPE i VALUE 0.
+    LOOP AT lt_tok INTO DATA(ls_tok).
+      IF NOT (     line_exists( lt_refs[ id = ls_tok-id ] )
+               AND line_exists( lt_defs[ id = ls_tok-id ] ) ).
+        CONTINUE.
+      ENDIF.
+      READ TABLE lt_map REFERENCE INTO DATA(lr_map) WITH TABLE KEY orig = ls_tok-id.
+      IF sy-subrc <> 0.
+        lv_seq = lv_seq + 1.
+        INSERT VALUE #( orig = ls_tok-id
+                        norm = |{ ls_tok-id(1) }{ lv_seq }| )
+               INTO TABLE lt_map REFERENCE INTO lr_map.
+      ENDIF.
+      IF ls_tok-off > lv_pos.
+        DATA(lv_chunk_len) = ls_tok-off - lv_pos.
+        APPEND iv_xml+lv_pos(lv_chunk_len) TO lt_out.
+      ENDIF.
+      APPEND lr_map->norm TO lt_out.
+      lv_pos = ls_tok-off + ls_tok-len.
+    ENDLOOP.
+
+    IF lv_pos = 0.
+      result = iv_xml.
+      RETURN.
+    ENDIF.
+    IF lv_pos < lv_len.
+      APPEND iv_xml+lv_pos TO lt_out.
+    ENDIF.
+    result = concat_lines_of( lt_out ).
 
   ENDMETHOD.
 ENDCLASS.

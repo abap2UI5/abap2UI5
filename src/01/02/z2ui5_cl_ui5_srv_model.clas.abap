@@ -335,6 +335,71 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
     ELSE.
       DATA(lv_name) = |MO_APP->{ iv_path }|.
       ASSIGN (lv_name) TO <attri>.
+
+      " Chained dynamic ASSIGN across an interface-typed reference (e.g.
+      " MI_APP TYPE REF TO z2ui5_if_app -> MV_STRING) resolves only the
+      " interface's own members on an ABAP system and fails for attributes
+      " of the implementing class. Stepping hop-by-hop through REF TO object
+      " resolves each hop against the dynamic class instead.
+      IF <attri> IS NOT ASSIGNED AND iv_path CS `->`.
+        DATA lo_obj  TYPE REF TO object.
+        DATA lr_dat  TYPE REF TO data.
+        DATA lv_kind TYPE string.
+        SPLIT iv_path AT `->` INTO TABLE DATA(lt_hop).
+        lo_obj = mo_app.
+        LOOP AT lt_hop INTO DATA(lv_hop).
+          IF sy-tabix = 1.
+            lv_name = |LO_OBJ->{ lv_hop }|.
+            ASSIGN (lv_name) TO <attri>.
+            IF sy-subrc <> 0.
+              UNASSIGN <attri>.
+              EXIT.
+            ENDIF.
+          ELSE.
+            lv_kind = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <attri> ).
+            IF lv_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
+              lo_obj = <attri>.
+              IF lo_obj IS NOT BOUND.
+                UNASSIGN <attri>.
+                EXIT.
+              ENDIF.
+              lv_name = |LO_OBJ->{ lv_hop }|.
+              ASSIGN (lv_name) TO <attri>.
+              IF sy-subrc <> 0.
+                UNASSIGN <attri>.
+                EXIT.
+              ENDIF.
+            ELSEIF lv_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref.
+              lr_dat = <attri>.
+              IF lr_dat IS NOT BOUND.
+                UNASSIGN <attri>.
+                EXIT.
+              ENDIF.
+              ASSIGN lr_dat->* TO <attri>.
+              IF sy-subrc <> 0.
+                UNASSIGN <attri>.
+                EXIT.
+              ENDIF.
+              IF lv_hop <> `*`.
+                SPLIT lv_hop AT `-` INTO TABLE DATA(lt_comp).
+                LOOP AT lt_comp INTO DATA(lv_comp).
+                  ASSIGN COMPONENT lv_comp OF STRUCTURE <attri> TO <attri>.
+                  IF sy-subrc <> 0.
+                    UNASSIGN <attri>.
+                    EXIT.
+                  ENDIF.
+                ENDLOOP.
+              ENDIF.
+            ELSE.
+              UNASSIGN <attri>.
+              EXIT.
+            ENDIF.
+          ENDIF.
+          IF <attri> IS NOT ASSIGNED.
+            EXIT.
+          ENDIF.
+        ENDLOOP.
+      ENDIF.
     ENDIF.
 
     IF <attri> IS NOT ASSIGNED.

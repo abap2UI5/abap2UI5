@@ -1034,7 +1034,11 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
         CASE lv_node_type.
 
           WHEN z2ui5_if_ui5_ajs_types=>node_type-boolean.
-            <comp> = io_delta->get_boolean( iv_path ).
+            " via a local: assigning the RETURNING value directly into a
+            " numeric <comp> converts at ENDMETHOD (uncatchable CONVT_NO_NUMBER
+            " dump) instead of raising CX_SY_CONVERSION_NO_NUMBER into CATCH
+            DATA(lv_bool) = io_delta->get_boolean( iv_path ).
+            <comp> = lv_bool.
 
           WHEN z2ui5_if_ui5_ajs_types=>node_type-object.
             " either a nested table delta (marked by __delta) or a
@@ -1197,7 +1201,10 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
         " what to_abap( ) left behind for a null: the cleared target
         CLEAR <val>.
       WHEN z2ui5_if_ui5_ajs_types=>node_type-boolean.
-        <val> = io_model->get_boolean( iv_path ).
+        " via a local: assigning the RETURNING value directly into a numeric
+        " target converts at ENDMETHOD (uncatchable CONVT_NO_NUMBER dump)
+        DATA(lv_bool) = io_model->get_boolean( iv_path ).
+        <val> = lv_bool.
       WHEN OTHERS.
         delta_apply_scalar( io_delta     = io_model
                             iv_path      = iv_path
