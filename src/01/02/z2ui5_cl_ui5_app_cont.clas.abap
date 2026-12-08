@@ -215,6 +215,19 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC.
         !id TYPE clike.
 
   PROTECTED SECTION.
+    TYPES:
+      BEGIN OF ty_s_heap_tok,
+        off TYPE i,
+        len TYPE i,
+        id  TYPE string,
+      END OF ty_s_heap_tok.
+    TYPES ty_t_heap_tok TYPE STANDARD TABLE OF ty_s_heap_tok WITH EMPTY KEY.
+    TYPES:
+      BEGIN OF ty_s_heap_id,
+        id TYPE string,
+      END OF ty_s_heap_id.
+    TYPES ty_t_heap_id TYPE HASHED TABLE OF ty_s_heap_id WITH UNIQUE KEY id.
+
     " Unbound unless a host installed one. Deliberately NOT pre-filled: the
     " shipped serializer holds no state, so answering a fresh one behaves
     " exactly like sharing one.
@@ -231,11 +244,34 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC.
         iv_id         TYPE clike
       RETURNING
         VALUE(result) TYPE REF TO z2ui5_cl_ui5_app_cont.
+
     CLASS-METHODS xml_norm_heap_ids
       IMPORTING
         iv_xml        TYPE string
       RETURNING
         VALUE(result) TYPE string.
+    CLASS-METHODS xml_heap_scan
+      IMPORTING
+        iv_xml        TYPE string
+        iv_needle     TYPE string
+        iv_allow_open TYPE abap_bool
+      CHANGING
+        ct_tok        TYPE ty_t_heap_tok
+        ct_ids        TYPE ty_t_heap_id.
+    CLASS-METHODS xml_heap_id_at
+      IMPORTING
+        iv_xml        TYPE string
+        iv_start      TYPE i
+        iv_allow_open TYPE abap_bool
+      RETURNING
+        VALUE(result) TYPE string.
+    CLASS-METHODS xml_heap_delim_ok
+      IMPORTING
+        iv_xml        TYPE string
+        iv_after      TYPE i
+        iv_allow_open TYPE abap_bool
+      RETURNING
+        VALUE(result) TYPE abap_bool.
   PRIVATE SECTION.
 ENDCLASS.
 
@@ -500,107 +536,36 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     " draft is parsed and re-serialized, even when nothing in the app state
     " changed. Renumbering each distinct heap id sequentially in order of
     " first appearance preserves reference-sharing identity while making two
-    " serializations of the same state compare equal. Both outer tags
-    " (`href="#o1"/>`, `id="o1">`) and nested S-RTTI documents (`&lt;...
-    " href="#o1"/&gt;`) are covered; only ids that appear with a closing tag
-    " delimiter and as both a reference and a heap definition are rewritten so
-    " literal app strings stay untouched.
-    TYPES:
-      BEGIN OF ty_s_tok,
-        off TYPE i,
-        len TYPE i,
-        id  TYPE string,
-      END OF ty_s_tok.
-    TYPES:
-      BEGIN OF ty_s_id_set,
-        id TYPE string,
-      END OF ty_s_id_set.
+    " serializations of the same state compare equal.
     TYPES:
       BEGIN OF ty_s_map,
         orig TYPE string,
         norm TYPE string,
       END OF ty_s_map.
 
-    DATA lt_tok  TYPE STANDARD TABLE OF ty_s_tok WITH EMPTY KEY.
-    DATA lt_refs TYPE HASHED TABLE OF ty_s_id_set WITH UNIQUE KEY id.
-    DATA lt_defs TYPE HASHED TABLE OF ty_s_id_set WITH UNIQUE KEY id.
+    DATA lt_tok  TYPE ty_t_heap_tok.
+    DATA lt_refs TYPE ty_t_heap_id.
+    DATA lt_defs TYPE ty_t_heap_id.
     DATA lt_map  TYPE HASHED TABLE OF ty_s_map WITH UNIQUE KEY orig.
     DATA lt_out  TYPE string_table.
 
+    result = iv_xml.
     DATA(lv_len) = strlen( iv_xml ).
     IF lv_len = 0.
       RETURN.
     ENDIF.
 
-    FIND ALL OCCURRENCES OF ` href="#` IN iv_xml RESULTS DATA(lt_href).
-    FIND ALL OCCURRENCES OF ` id="`    IN iv_xml RESULTS DATA(lt_id).
-    IF lt_href IS INITIAL OR lt_id IS INITIAL.
-      result = iv_xml.
-      RETURN.
-    ENDIF.
-
-    LOOP AT lt_href INTO DATA(ls_m).
-      DATA(lv_start) = ls_m-offset + ls_m-length.
-      DATA(lv_end) = lv_start + 1.
-      IF lv_end >= lv_len.
-        CONTINUE.
-      ENDIF.
-      DATA(lv_prefix) = iv_xml+lv_start(1).
-      IF lv_prefix <> `o` AND lv_prefix <> `d`.
-        CONTINUE.
-      ENDIF.
-      WHILE lv_end < lv_len AND iv_xml+lv_end(1) CA `0123456789`.
-        lv_end = lv_end + 1.
-      ENDWHILE.
-      IF lv_end = lv_start + 1 OR lv_end >= lv_len OR iv_xml+lv_end(1) <> `"`.
-        CONTINUE.
-      ENDIF.
-      DATA(lv_after) = lv_end + 1.
-      IF NOT (    ( lv_after + 2 <= lv_len AND iv_xml+lv_after(2) = `/>` )
-               OR ( lv_after + 5 <= lv_len AND iv_xml+lv_after(5) = `/&gt;` ) ).
-        CONTINUE.
-      ENDIF.
-      DATA(lv_id_len) = lv_end - lv_start.
-      DATA(lv_val) = iv_xml+lv_start(lv_id_len).
-      INSERT VALUE #( off = lv_start
-                      len = lv_id_len
-                      id  = lv_val ) INTO TABLE lt_tok.
-      INSERT VALUE #( id = lv_val ) INTO TABLE lt_refs.
-    ENDLOOP.
-
-    LOOP AT lt_id INTO ls_m.
-      lv_start = ls_m-offset + ls_m-length.
-      lv_end = lv_start + 1.
-      IF lv_end >= lv_len.
-        CONTINUE.
-      ENDIF.
-      lv_prefix = iv_xml+lv_start(1).
-      IF lv_prefix <> `o` AND lv_prefix <> `d`.
-        CONTINUE.
-      ENDIF.
-      WHILE lv_end < lv_len AND iv_xml+lv_end(1) CA `0123456789`.
-        lv_end = lv_end + 1.
-      ENDWHILE.
-      IF lv_end = lv_start + 1 OR lv_end >= lv_len OR iv_xml+lv_end(1) <> `"`.
-        CONTINUE.
-      ENDIF.
-      lv_after = lv_end + 1.
-      IF NOT (    ( lv_after + 1 <= lv_len AND iv_xml+lv_after(1) = `>` )
-               OR ( lv_after + 2 <= lv_len AND iv_xml+lv_after(2) = `/>` )
-               OR ( lv_after + 4 <= lv_len AND iv_xml+lv_after(4) = `&gt;` )
-               OR ( lv_after + 5 <= lv_len AND iv_xml+lv_after(5) = `/&gt;` ) ).
-        CONTINUE.
-      ENDIF.
-      lv_id_len = lv_end - lv_start.
-      lv_val = iv_xml+lv_start(lv_id_len).
-      INSERT VALUE #( off = lv_start
-                      len = lv_id_len
-                      id  = lv_val ) INTO TABLE lt_tok.
-      INSERT VALUE #( id = lv_val ) INTO TABLE lt_defs.
-    ENDLOOP.
-
+    xml_heap_scan( EXPORTING iv_xml        = iv_xml
+                             iv_needle     = ` href="#`
+                             iv_allow_open = abap_false
+                   CHANGING  ct_tok        = lt_tok
+                             ct_ids        = lt_refs ).
+    xml_heap_scan( EXPORTING iv_xml        = iv_xml
+                             iv_needle     = ` id="`
+                             iv_allow_open = abap_true
+                   CHANGING  ct_tok        = lt_tok
+                             ct_ids        = lt_defs ).
     IF lt_refs IS INITIAL OR lt_defs IS INITIAL.
-      result = iv_xml.
       RETURN.
     ENDIF.
 
@@ -609,8 +574,12 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     DATA lv_pos TYPE i VALUE 0.
     DATA lv_seq TYPE i VALUE 0.
     LOOP AT lt_tok INTO DATA(ls_tok).
-      IF NOT (     line_exists( lt_refs[ id = ls_tok-id ] )
-               AND line_exists( lt_defs[ id = ls_tok-id ] ) ).
+      READ TABLE lt_refs WITH TABLE KEY id = ls_tok-id TRANSPORTING NO FIELDS.
+      IF sy-subrc <> 0.
+        CONTINUE.
+      ENDIF.
+      READ TABLE lt_defs WITH TABLE KEY id = ls_tok-id TRANSPORTING NO FIELDS.
+      IF sy-subrc <> 0.
         CONTINUE.
       ENDIF.
       READ TABLE lt_map REFERENCE INTO DATA(lr_map) WITH TABLE KEY orig = ls_tok-id.
@@ -629,13 +598,95 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     ENDLOOP.
 
     IF lv_pos = 0.
-      result = iv_xml.
       RETURN.
     ENDIF.
     IF lv_pos < lv_len.
       APPEND iv_xml+lv_pos TO lt_out.
     ENDIF.
     result = concat_lines_of( lt_out ).
+
+  ENDMETHOD.
+
+  METHOD xml_heap_scan.
+
+    FIND ALL OCCURRENCES OF iv_needle IN iv_xml RESULTS DATA(lt_match).
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+
+    LOOP AT lt_match INTO DATA(ls_m).
+      DATA(lv_start) = ls_m-offset + ls_m-length.
+      DATA(lv_val) = xml_heap_id_at( iv_xml        = iv_xml
+                                     iv_start      = lv_start
+                                     iv_allow_open = iv_allow_open ).
+      IF lv_val IS NOT INITIAL.
+        INSERT VALUE #( off = lv_start
+                        len = strlen( lv_val )
+                        id  = lv_val ) INTO TABLE ct_tok.
+        INSERT VALUE #( id = lv_val ) INTO TABLE ct_ids.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD xml_heap_id_at.
+
+    DATA(lv_len) = strlen( iv_xml ).
+    DATA(lv_min_end) = iv_start + 1.
+    IF lv_min_end >= lv_len.
+      RETURN.
+    ENDIF.
+
+    DATA(lv_prefix) = iv_xml+iv_start(1).
+    IF lv_prefix <> `o` AND lv_prefix <> `d`.
+      RETURN.
+    ENDIF.
+
+    DATA(lv_end) = lv_min_end.
+    WHILE lv_end < lv_len AND iv_xml+lv_end(1) CA `0123456789`.
+      lv_end = lv_end + 1.
+    ENDWHILE.
+
+    IF lv_end = lv_min_end OR lv_end >= lv_len.
+      RETURN.
+    ENDIF.
+    IF iv_xml+lv_end(1) <> `"`.
+      RETURN.
+    ENDIF.
+
+    DATA(lv_after) = lv_end + 1.
+    IF xml_heap_delim_ok( iv_xml        = iv_xml
+                          iv_after      = lv_after
+                          iv_allow_open = iv_allow_open ) = abap_false.
+      RETURN.
+    ENDIF.
+
+    DATA(lv_id_len) = lv_end - iv_start.
+    result = iv_xml+iv_start(lv_id_len).
+
+  ENDMETHOD.
+
+  METHOD xml_heap_delim_ok.
+
+    DATA(lv_rem) = strlen( iv_xml ) - iv_after.
+    IF lv_rem >= 2 AND iv_xml+iv_after(2) = `/>`.
+      result = abap_true.
+      RETURN.
+    ENDIF.
+    IF lv_rem >= 5 AND iv_xml+iv_after(5) = `/&gt;`.
+      result = abap_true.
+      RETURN.
+    ENDIF.
+    IF iv_allow_open = abap_false.
+      RETURN.
+    ENDIF.
+    IF lv_rem >= 1 AND iv_xml+iv_after(1) = `>`.
+      result = abap_true.
+      RETURN.
+    ENDIF.
+    IF lv_rem >= 4 AND iv_xml+iv_after(4) = `&gt;`.
+      result = abap_true.
+    ENDIF.
 
   ENDMETHOD.
 ENDCLASS.
