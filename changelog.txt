@@ -11,7 +11,7 @@ Legend
 
 unreleased
 ----------
-* Real SAP system fixes: assigning a JSON boolean to a numeric model field no longer dumps with CONVT_NO_NUMBER, interface-typed object references are dissolved by dynamic class, unchanged timer ticks reuse their draft despite varying asXML heap IDs, and CL_HTTP_CLIENT=>create_by_url/destination passes a dynamically typed IF_HTTP_CLIENT reference
+* Real SAP system fixes: assigning a JSON boolean to a numeric model field no longer dumps with CONVT_NO_NUMBER, interface-typed object references are dissolved by dynamic class, and unchanged timer ticks reuse their draft despite varying asXML heap IDs
 * Apps with a typed data reference (REF TO string, REF TO a structure or table type) run on a system again: saving the draft no longer ends in the runtime error OBJECTS_NOT_COMPATIBLE when the reference is put back on the live instance, and restoring it from the draft no longer fails with APP_STATE_RESTORE_ERROR. A REF TO data was assigned to the typed reference with a MOVE, which only the transpiled test runtime accepts
 + Content density: follow_up_action( val = client->cs_event-set_content_density t_arg = VALUE #( ( `cozy` ) ) ) switches the page between compact (the start, unchanged) and cozy, the 48 px touch size a handheld scanner needs; an embedded app changes nothing, another value is logged
 + z2ui5_if_ui5_monitor: the roundtrip carries the bodies (body_request, body_response) - a recorder reads them in on_roundtrip and needs no line in the HTTP handler of the installation, so it works on the shipped node /sap/bc/z2ui5 too
