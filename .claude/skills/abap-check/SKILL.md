@@ -862,6 +862,44 @@ every repository runs.
 
 **Backlog:** abaplint · abaplint-syntax-when-string-template
 
+### A CX_NO_CHECK exception in a RAISING clause (2026-12-08)
+
+abap2UI5-addons/ui-toolkit#57, a user's pull into 7.50 SP33 and of the
+generated `702` branch into 7.40 SP7: `z2ui5_cl_utk_util_context` did not
+activate.
+
+```abap
+CLASS z2ui5_cx_utk_util_error DEFINITION PUBLIC INHERITING FROM cx_no_check ...
+...
+    CLASS-METHODS conv_exit
+      ...
+      RAISING
+        z2ui5_cx_utk_util_error.
+" The class "Z2UI5_CX_UTK_UTIL_ERROR" was not derived from either
+" "CX_STATIC_CHECK" or "CX_DYNAMIC_CHECK".
+```
+
+A CX_NO_CHECK exception propagates out of every method without being
+declared, and these releases refuse to have it declared. ui-toolkit had 38 such
+clauses (methods, an interface method, test methods); its abaplint v750, ABAP
+Cloud and 7.02 gates and 670 transpiled unit tests were green. abaplint
+2.120.125 resolves the class of a RAISING clause and checks only the order
+(a subclass before its superclass); it never looks at the category, and the
+transpiled runtime does not check RAISING at all. The clause came from the
+abap-util master (`zabaputil_cl_util_util_context=>conv_exit`), so every
+consumer that vendors it has it too.
+
+Drop the class from the clause and name it in the ABAP Doc as prose
+(`"! Raises z2ui5_cx_...: ...`) - `@raising` names a declared exception. A
+test method lists nothing, or `RAISING cx_static_check` as here. This
+repository is clean: `z2ui5_cx_ui5_util_error` is a CX_NO_CHECK and appears in
+no RAISING clause. ui-toolkit gates it with
+`.github/scripts/no-check-raising.mjs` (`npm run check:raising`), which
+resolves the CX_NO_CHECK classes of the scanned folders over any number of
+inheritance levels.
+
+**Backlog:** abaplint · abaplint-syntax-raising-no-check
+
 ### Do not depend on DDIC objects that are not everywhere
 
 A sample that selects from `VBAK` compiles here — abaplint resolves it from the
