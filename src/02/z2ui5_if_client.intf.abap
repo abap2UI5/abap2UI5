@@ -77,6 +77,8 @@ INTERFACE z2ui5_if_client
 
       " appended at the end (rule 5): the counterpart of start_timer
       stop_timer                TYPE string VALUE `STOP_TIMER`,
+      " appended at the end (rule 5): the size of the controls, page-wide
+      set_content_density       TYPE string VALUE `SET_CONTENT_DENSITY`,
 
     END OF cs_event.
 
@@ -1379,7 +1381,15 @@ INTERFACE z2ui5_if_client
   "! (data:&lt;mime&gt;;base64,...) and the file name; open_new_tab - a
   "! same-origin URL, opened with noopener; location_reload - a same-origin
   "! URL the page navigates to; system_logout - an optional same-origin logout
-  "! URL, without one the launchpad logout or the ICF logoff.
+  "! URL, without one the launchpad logout or the ICF logoff;
+  "! set_content_density - `cozy` or `compact`: the size UI5 gives every
+  "! control of the page. The page starts compact, the size for mouse and
+  "! keyboard; an app for touch devices - a scanner, a tablet - asks for cozy
+  "! (buttons and fields 2.75rem high) when it starts:
+  "! ``client->follow_up_action( val = client->cs_event-set_content_density t_arg = VALUE #( ( `cozy` ) ) )``.
+  "! The density stays with the page until an app sets another - an app
+  "! that needs compact again says so; an embedded app whose host keeps the
+  "! page changes nothing. Any other value is logged and changes nothing.
   "!
   "! **The view actions**, t_arg in order:
   "! set_focus - control id, selection start, selection end (both optional);
