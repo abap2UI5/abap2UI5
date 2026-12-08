@@ -350,6 +350,21 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    " A new data object of the type a DATA reference variable is declared
+    " with: `DATA mr TYPE REF TO ty_s_row.` answers a reference to a fresh,
+    " initial ty_s_row. Unbound for a generic reference (REF TO data), which
+    " names no type to create, and for anything that is no data reference.
+    " Pass the variable unbound - like rtti_get_ref_type_name, the
+    " transpiled runtime describes a bound one by what it points to. The
+    " way to put a value of a structurally equal but different type (a
+    " parse result, created from a type handle) back into a typed
+    " reference: a down-cast of the parsed reference is refused on a system
+    CLASS-METHODS rtti_create_data_by_ref_type
+      IMPORTING
+        val           TYPE any
+      RETURNING
+        VALUE(result) TYPE REF TO data.
+
     CLASS-METHODS xml_parse
       IMPORTING
         !xml TYPE clike
@@ -1322,6 +1337,27 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
     result = substring_after( val = cl_abap_classdescr=>get_class_name( val )
                               sub = `\CLASS=` ).
+
+  ENDMETHOD.
+
+  METHOD rtti_create_data_by_ref_type.
+
+    DATA lo_refdescr  TYPE REF TO cl_abap_refdescr.
+    DATA lo_datadescr TYPE REF TO cl_abap_datadescr.
+
+    TRY.
+        lo_refdescr ?= cl_abap_typedescr=>describe_by_data( val ).
+        DATA(lo_referenced) = lo_refdescr->get_referenced_type( ).
+        " REF TO data references the generic type DATA - nothing to create
+        IF lo_referenced->get_relative_name( ) = `DATA`.
+          RETURN.
+        ENDIF.
+        lo_datadescr ?= lo_referenced.
+        CREATE DATA result TYPE HANDLE lo_datadescr.
+      CATCH cx_root.
+        " an object reference or no reference at all: no data type
+        CLEAR result.
+    ENDTRY.
 
   ENDMETHOD.
 
