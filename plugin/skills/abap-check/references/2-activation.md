@@ -612,6 +612,8 @@ brought two more errors and a third that was no bug of the class pulled:
   downport left `READ TABLE ... WITH KEY name = to_upper( condense( ... ) )`
   as it was and the 702 check failed on every push. A red downport job is a
   stale branch for every consumer below 7.50 - treat it as a broken build.
+  abaplint/abaplint#5035 (open) outlines such a built-in from the key
+  operand.
 
 **Backlog:** abaplint · abaplint-downport-read-table-key-expression
 

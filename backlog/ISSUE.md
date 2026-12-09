@@ -8,19 +8,19 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 | | backlog | open | done |
 |---|---|---|---|
-| abaplint: downport to 7.02 | 6 | 1 | 13 |
+| abaplint: downport to 7.02 | 5 | 2 | 13 |
 | abaplint: rename | 4 | 1 | 9 |
 | abaplint: syntax check / parser | 2 | 2 | 28 |
 | transpiler | 2 | 2 | 10 |
 | transpiler runtime | 4 | 6 | 12 |
 | open-abap (core library, shim) | 9 | 1 | 1 |
-| **total** | **27** | **13** | **73** |
+| **total** | **26** | **14** | **73** |
 
 ### abaplint: downport to 7.02 (7, 13 done)
 
 - [ ] 🔴 downport: report the objects and statements that have no 7.02 form (EML, behavior pools, CDS, RAP) · found 2026-11-26
+- [ ] 🟠 The 702 downport does not lower READ TABLE ... WITH TABLE KEY k = <expression> – abaplint/abaplint#5035 · found 2026-11-29
 - [ ] 🟠 The 702 downport leaves a CATCH cx_sy_itab_line_not_found standing around the table expression it lowers – abaplint/abaplint#1372 · found 2026-11-30
-- [ ] 🟠 The 702 downport does not lower READ TABLE ... WITH TABLE KEY k = <expression> · found 2026-11-29
 - [ ] ⚪ downport: VALUE #( ) for a parameter typed REF TO object is left as it is - the statement is a parser error at v702, and the rule says nothing · found 2026-12-01
 - [ ] ⚪ The 702 downport does not lower a string template with ALPHA = IN|OUT and WIDTH · found 2026-11-27
 - [ ] ⚪ The 702 downport does not lower DELETE itab[ ... ]-comp WHERE ... · found 2026-11-29

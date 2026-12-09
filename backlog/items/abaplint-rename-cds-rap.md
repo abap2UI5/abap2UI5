@@ -17,6 +17,7 @@ evidence:
   - 'abaplint/abaplint#5016 merged 2026-12-08: the DDLS part. Open: BDEF (and the EML naming it), SRVD, SRVB - what samples-stack needs'
   - 'abaplint/abaplint#5017 (2026-12-08, open): renaming a DDLS renames the BDEF of the same name with it - files, NAME and links of its XML, CLSDEFINT of the behavior pools, the name in EML, FOR BEHAVIOR OF and after FOR (derived types, handler methods); the CLI drops a BDEF renamed with its DDLS. Measured on samples-stack 4dc3733: all 9 DDLS with a BDEF renamed, check_syntax 1080 before and after, old names left only in comments and literals. Left: SRVD, SRVB'
   - 'abaplint/abaplint#5017 merged 2026-12-09: the BDEF part. Open: SRVD, SRVB'
+  - 'abaplint/abaplint#5036 (2026-12-09, open): renames SRVD - files, NAME and SOURCE_URI, the name in define service, and the SRVD_REF (NAME, URI) in every service binding - and SRVB - file, NAME of the metadata and of the binding implementation, SERVICE_NAME, and the G4BA service group of the same name (file, GROUP_ID, EXTERNAL_GROUP_ID). 7 new cases fail before and pass after, 19593 passing. Not yet measured on samples-stack'
 ---
 
 # rename: CDS and RAP objects
