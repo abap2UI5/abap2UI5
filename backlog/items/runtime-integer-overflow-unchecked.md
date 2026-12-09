@@ -3,7 +3,8 @@ target: open-abap
 title: 'runtime: i overflows silently - 2147483647 + 1 answers 2147483648 and a 1e10 packed value fits into an i, where a system raises CX_SY_ARITHMETIC_OVERFLOW / CX_SY_CONVERSION_OVERFLOW'
 summary: '`types/integer.ts` keeps the value in a JS number and the range check in `set( )` is commented out, so `i = i + 1` past 2^31-1 and `i = p` with an 11-digit p both succeed; code that relies on the exception (or on the dump) passes the transpiled suite and fails on a system'
 priority: medium
-state: filed
+state: done
+done: 2026-12-09
 filed: https://github.com/abaplint/transpiler/pull/2014
 first_seen: 2026-10-22
 upstream: abaplint/transpiler
@@ -14,7 +15,8 @@ evidence:
   - 'abap2UI5 `src/01/02/z2ui5_cl_ui5_handler.clas.testclasses.abap:680-684`: a conversion test asserts only the exception on a system and not the value, ''the transpiled runtime does not check the range of i'''
   - 'prepared 2026-10-22 as `oblomov-dev/fork-transpiler` branch `fix/integer-overflow-raises` (e883fe1) on abaplint/transpiler main 53a708f: the change plus tests, green in the package suites and the transpiler''s integration tests; the fourteen prepared branches merged together transpile open-abap-core main 239b817 and pass its whole unit suite (1172 tests); abap2UI5 itself, downported and transpiled with that stack (`node/setup/abap_transpile.json`, open-abap-core pinned at 9c1271b with the compare_tables correction), passes `npm run unit` in full (1558 tests). Design note from the implementation: the operators cannot know the target (`f = i * i` is computed in f on a system, and an existing test pins that), so the operator result stays unchecked and `Integer.set( )` raises CX_SY_ARITHMETIC_OVERFLOW for an out-of-range operator result and CX_SY_CONVERSION_OVERFLOW for a conversion; `WRITE i + 1` at the maximum therefore prints instead of raising'
   - 'filed 2026-10-22 as abaplint/transpiler#2014, open on 2026-10-23; the branch merges cleanly onto main after #2012, #2015, #2016 and #2018'
-checked_upstream: 2026-10-29
+  - 'abaplint/transpiler#2014 merged 2026-12-09 (2fa23362)'
+checked_upstream: 2026-12-09
 ---
 
 # runtime: an `i` overflows silently
