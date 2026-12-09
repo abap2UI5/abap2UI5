@@ -589,8 +589,8 @@ DATA(lv_unit) = material_unit( EXPORTING iv_matnr = iv_matnr
 functional one - a call whose RETURNING value is assigned or used in an
 expression. abaplint 2.120.139 (`check_syntax`, every rule on) and the
 transpiled runtime accept it. Declare the variables before the call.
-
-**Backlog:** abaplint · abaplint-syntax-inline-importing-functional
+abaplint/abaplint#5032 (merged 2026-12-09, after v2.120.140) reports it in
+`check_syntax` from 7.40 SP02 on, with the system's message.
 
 The next pull of the same day, of the implementations behind that repository,
 brought two more errors and a third that was no bug of the class pulled:
@@ -599,7 +599,9 @@ brought two more errors and a third that was no bug of the class pulled:
   or is incomplete* - `READ TABLE lt_all ... WITH TABLE KEY name = ...` on
   `abap_func_parmbind_tab`, keyed by KIND and NAME. `WITH TABLE KEY` must
   name the whole key; `WITH KEY` is the partial search. abaplint 2.120.139
-  reports nothing, for a declared HASHED or SORTED table either.
+  reports nothing, for a declared HASHED or SORTED table either;
+  abaplint/abaplint#5033 (merged 2026-12-09, after v2.120.140) reports it in
+  `check_syntax` for a key whose components the type lists.
 - *The data type of the component "VENUM" of "LS_VEKP" is not compatible* -
   a local structure with `venum TYPE n LENGTH 10` as the target of `SELECT
   ... INTO CORRESPONDING FIELDS OF @ls`. Type such a structure by the table
@@ -611,7 +613,7 @@ brought two more errors and a third that was no bug of the class pulled:
   as it was and the 702 check failed on every push. A red downport job is a
   stale branch for every consumer below 7.50 - treat it as a broken build.
 
-**Backlog:** abaplint · abaplint-syntax-read-table-key-incomplete, abaplint-downport-read-table-key-expression
+**Backlog:** abaplint · abaplint-downport-read-table-key-expression
 
 ### Do not depend on DDIC objects that are not everywhere
 

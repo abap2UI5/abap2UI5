@@ -131,8 +131,6 @@ _an issue or PR exists; when it merges the item moves to done_
 
 | Item | What | Priority | In stock since | Upstream |
 |---|---|---|---|---|
-| [`abaplint-syntax-inline-importing-functional`](items/abaplint-syntax-inline-importing-functional.md) | '`DATA(r) = m( EXPORTING a = 1 IMPORTING e = DATA(x) ).` does not activate - "The inline declaration DATA(X) is not possible in this position", the class does not compile; abaplint 2.120.139 reports nothing'<br><sub>written up in [An inline declaration after IMPORTING of a functional call (2026-12-09)](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/abaplint/abaplint/pull/5032</sub> | high | 2026-12-09 | abaplint/abaplint |
-| [`abaplint-syntax-read-table-key-incomplete`](items/abaplint-syntax-read-table-key-incomplete.md) | '`READ TABLE lt INTO ls WITH TABLE KEY name = x.` on a table whose key is KIND and NAME does not activate - "Component KIND of key PRIMARY_KEY of table LT is not specified or is incomplete"; abaplint 2.120.139 reports nothing'<br><sub>written up in [An inline declaration after IMPORTING of a functional call (2026-12-09)](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/abaplint/abaplint/pull/5033</sub> | high | 2026-12-09 | abaplint/abaplint |
 | [`abaplint-check-subrc-insert-from-table`](items/abaplint-check-subrc-insert-from-table.md) | 'INSERT dbtab FROM TABLE itab without ACCEPTING DUPLICATE KEYS raises CX_SY_OPEN_SQL_DB on a duplicate instead of setting sy-subrc 4 - the IF sy-subrc <> 0 the rule asks for is dead code, and was the bug in one addon'<br><sub>https://github.com/abaplint/abaplint/pull/5034</sub> | medium | 2026-11-27 | abaplint/abaplint |
 | [`abaplint-downport-catch-line-not-found`](items/abaplint-downport-catch-line-not-found.md) | 'TRY. x = itab[ k = v ]. CATCH cx_sy_itab_line_not_found. ... - the expression becomes READ TABLE plus the tableExpressionNotFound statement, the CATCH stays: on 7.02 the class does not exist (no activation), and with "ASSERT 1 = 0." the not-found case dumps instead of reaching the handler; the v702 check is green because open-abap-core ships the class'<br><sub>https://github.com/abaplint/abaplint/issues/1372</sub> | medium | 2026-11-30 | abaplint/abaplint |
 | [`abaplint-duplicate-code`](items/abaplint-duplicate-code.md) | 'identical WHEN branches of one CASE (merge the conditions or a copy-paste bug) and repeated statement sequences across methods are the same token comparison at two scopes'<br><sub>written up in [Wrong results and dumps — read every change for these](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/abaplint/abaplint/issues/432</sub> | medium | 2026-10-12 | abaplint/abaplint |
@@ -167,7 +165,9 @@ _a decision was made not to do this now, and why_
 
 _merged or fixed upstream - it may not be in a release yet_
 
+- 2026-12-09 [`abaplint-syntax-inline-importing-functional`](items/abaplint-syntax-inline-importing-functional.md) — abaplint/abaplint#5032
 - 2026-12-09 [`abaplint-syntax-private-types-access`](items/abaplint-syntax-private-types-access.md) — abaplint/abaplint#4990
+- 2026-12-09 [`abaplint-syntax-read-table-key-incomplete`](items/abaplint-syntax-read-table-key-incomplete.md) — abaplint/abaplint#5033
 - 2026-12-08 [`abaplint-abapdoc-empty-documentation`](items/abaplint-abapdoc-empty-documentation.md) — abaplint/abaplint#5003
 - 2026-12-08 [`abaplint-abapdoc-html-tag-class-header`](items/abaplint-abapdoc-html-tag-class-header.md) — abaplint/abaplint#5015
 - 2026-12-08 [`abaplint-downport-guard-before-line-exists`](items/abaplint-downport-guard-before-line-exists.md) — abaplint/abaplint#5008
