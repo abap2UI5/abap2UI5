@@ -201,3 +201,27 @@ grep -rnP ' +$' app/webapp && echo "a blank at the end of a line - gone on the s
 **Linter:** not this file's - `@abap2ui5/bsp check` (`tools/bsp/lib/check.mjs`)
 is the place for a rule that refuses a page line ending in a blank; today it
 checks line length and parse only.
+
+### Two diffs on every pull that no rule sees (2026-12-09)
+
+Two pulls of the same day showed a diff that came back on every pull,
+both with the content of the file right:
+
+- **The indentation of one XML line.** abap-util/abap-pdf#12:
+  `       </VSEOCLASS>` (seven blanks) in two `.clas.xml`, where abapGit
+  writes three. `xml_consistency` parses the XML and compares content, so it
+  is silent; abapGit compares bytes.
+- **A shorttext synchronized that says something else than `<DESCRIPT>`.**
+  abap2UI5-addons/app-basis-tools#40: a rename rewrote the `<DESCRIPT>` of
+  every class, one class kept the old text in
+  `"! <p class="shorttext synchronized">` on its first line. Activation
+  writes that shorttext into the description, so the system always ends up
+  with the old text and abapGit shows the XML as changed. A scan of seven
+  repositories found one more (abap2UI5-addons/ui-toolkit#63). Change both,
+  or neither.
+
+Measured against abaplint 2.120.139 with every rule on: no finding for
+either. `check:abapgit` decides neither here either - abap2UI5 writes no
+shorttext synchronized and its sidecars are generated.
+
+**Backlog:** abaplint · abaplint-xml-abapgit-format, abaplint-shorttext-description-mismatch

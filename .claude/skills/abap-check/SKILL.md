@@ -323,6 +323,30 @@ grep -rnP ' +$' app/webapp && echo "a blank at the end of a line - gone on the s
 is the place for a rule that refuses a page line ending in a blank; today it
 checks line length and parse only.
 
+### Two diffs on every pull that no rule sees (2026-12-09)
+
+Two pulls of the same day showed a diff that came back on every pull,
+both with the content of the file right:
+
+- **The indentation of one XML line.** abap-util/abap-pdf#12:
+  `       </VSEOCLASS>` (seven blanks) in two `.clas.xml`, where abapGit
+  writes three. `xml_consistency` parses the XML and compares content, so it
+  is silent; abapGit compares bytes.
+- **A shorttext synchronized that says something else than `<DESCRIPT>`.**
+  abap2UI5-addons/app-basis-tools#40: a rename rewrote the `<DESCRIPT>` of
+  every class, one class kept the old text in
+  `"! <p class="shorttext synchronized">` on its first line. Activation
+  writes that shorttext into the description, so the system always ends up
+  with the old text and abapGit shows the XML as changed. A scan of seven
+  repositories found one more (abap2UI5-addons/ui-toolkit#63). Change both,
+  or neither.
+
+Measured against abaplint 2.120.139 with every rule on: no finding for
+either. `check:abapgit` decides neither here either - abap2UI5 writes no
+shorttext synchronized and its sidecars are generated.
+
+**Backlog:** abaplint · abaplint-xml-abapgit-format, abaplint-shorttext-description-mismatch
+
 ## 2. Activation — compiles here, syntax error there
 
 **Gate: this repo**, and it is the section with the widest hole. The private
@@ -899,6 +923,24 @@ resolves the CX_NO_CHECK classes of the scanned folders over any number of
 inheritance levels.
 
 **Backlog:** abaplint · abaplint-syntax-raising-no-check
+
+### An inline declaration after IMPORTING of a functional call (2026-12-09)
+
+A user's pull of a private downstream repository: *The inline declaration
+"DATA(LV_MATNR)" is not possible in this position* and *Compilation was
+canceled* - the class did not activate.
+
+```abap
+DATA(lv_unit) = material_unit( EXPORTING iv_matnr = iv_matnr
+                               IMPORTING ev_matnr = DATA(lv_matnr) ).
+```
+
+`DATA( )` after IMPORTING is fine in a standalone call and refused in a
+functional one - a call whose RETURNING value is assigned or used in an
+expression. abaplint 2.120.139 (`check_syntax`, every rule on) and the
+transpiled runtime accept it. Declare the variables before the call.
+
+**Backlog:** abaplint · abaplint-syntax-inline-importing-functional
 
 ### Do not depend on DDIC objects that are not everywhere
 
@@ -1591,6 +1633,48 @@ of the doc comment.
 Not verified from here: `abap2UI5-local` was not attached to the session that
 wrote this, so the bundler itself was not read. What IS measured is that
 `src/` carries the annotations and that `check:atc` is green over it.
+
+### The warnings of five pulls, and why the rules were off (2026-12-09)
+
+Pulls of abap-util/technical-api, abap-util/business-api (private),
+abap2UI5-addons/ui-toolkit and abap2UI5-addons/custom-controls on one day
+brought some thirty warnings. Most are rules abaplint has, which the
+repositories had **off** - each fires on the old source, measured with
+2.120.125: `wrong_abapdoc_position` (ABAP Doc in front of a chained
+`TYPES:` - move it after the colon), `abapdoc_html_tag` (`` `*_CELL_<kind>` ``
+in ABAP Doc - backquotes do not protect it), `range_row_values` (a range row
+without SIGN, *Specification "SIGN" is missing in the selection structure* -
+the rule also asks for OPTION, the system only for SIGN), `uncaught_exception`
+(a test helper calling `stringify( )` without RAISING) and
+`redundant_conversion` (`lv_b3 = CONV i( lv_x+lv_i2(1) )` into an `i`
+target - one the system had not even reported). abap2UI5 and
+`.github/abaplint/app-rules.json` have all of them on; the repositories list
+their rules one by one and do not take the shared set. They have them on now.
+
+What no rule decides, measured against 2.120.139 with every rule on:
+
+- **`DATA(x) = CONV f( <expression of type f> )`**, `CONV i( n / 52 )` with
+  `n TYPE i`, `CONV i( lo_type->length / charsize )` - *Redundant
+  conversion*. `redundant_conversion` skips inline
+  declarations by design; custom-controls had the rule on and was green.
+- **POSIX regex** in `match( )`, `matches( )`, `replace( )` and in `FIND
+  REGEX` - *deprecated*. `obsolete_statement` reports the statement from
+  syntax v756 on only and the functions never; these repositories target
+  7.40/7.50. PCRE does not exist there: `##REGEX_POSIX`, as this repository
+  does.
+- **ABAP Doc in front of `CLASS ... DEFINITION DEFERRED`** in a test include -
+  *No ABAP Doc comments are possible for the current statement*. abaplint#5000
+  covers INTERFACES and the section keywords, not this.
+
+One warning on `DATA(lv_take) = nmin( val1 = lv_p1 val2 = lv_p2 )` (packed
+operands) arrived cut off in the log; the fix declared `lv_take` with the
+quantity type. Not in the stock until somebody has the text.
+
+Switching on what exists is the larger half: a repository that fixes the
+findings and leaves the rules off gets the same warnings back from the next
+change (see the 2026-11-30 entry above).
+
+**Backlog:** abaplint · abaplint-redundant-conversion-gaps, abaplint-regex-posix-function, abaplint-abapdoc-before-deferred, abaplint-config-extends
 
 ## 4. Downport and transpile — one source, three targets plus a JS runtime
 
