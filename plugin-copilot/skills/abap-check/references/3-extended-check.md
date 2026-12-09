@@ -709,4 +709,11 @@ Switching on what exists is the larger half: a repository that fixes the
 findings and leaves the rules off gets the same warnings back from the next
 change (see the 2026-11-30 entry above).
 
-**Backlog:** abaplint · abaplint-redundant-conversion-gaps, abaplint-regex-posix-function, abaplint-abapdoc-before-deferred, abaplint-config-extends
+The same pull of the implementations warned four times *Possible runtime
+error: INTO/APPENDING clause should be at the end of the SELECT* - dynamic
+SELECTs (`FROM (lv_table)`) with INTO in front of WHERE. `strict_sql` was
+on, but runs from syntax v750 only, and the repository targets 7.40 SP08.
+Fix: INTO last, `UP TO n ROWS` behind it. *The table MARC has a replacement
+object* (MARC, MARD, MCHB, MBEW) stays where a repository serves ECC.
+
+**Backlog:** abaplint · abaplint-redundant-conversion-gaps, abaplint-regex-posix-function, abaplint-abapdoc-before-deferred, abaplint-config-extends, abaplint-strict-sql-below-750
