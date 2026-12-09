@@ -669,7 +669,7 @@ Not verified from here: `abap2UI5-local` was not attached to the session that
 wrote this, so the bundler itself was not read. What IS measured is that
 `src/` carries the annotations and that `check:atc` is green over it.
 
-### The warnings of five pulls, and why the rules were off (2026-12-09)
+### The warnings of four pulls, and why the rules were off (2026-12-09)
 
 Pulls of abap-util/technical-api, abap-util/business-api (private),
 abap2UI5-addons/ui-toolkit and abap2UI5-addons/custom-controls on one day
