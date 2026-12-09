@@ -577,6 +577,24 @@ inheritance levels.
 
 **Backlog:** abaplint · abaplint-syntax-raising-no-check
 
+### An inline declaration after IMPORTING of a functional call (2026-12-09)
+
+A user's pull of a private downstream repository: *The inline declaration
+"DATA(LV_MATNR)" is not possible in this position* and *Compilation was
+canceled* - the class did not activate.
+
+```abap
+DATA(lv_unit) = material_unit( EXPORTING iv_matnr = iv_matnr
+                               IMPORTING ev_matnr = DATA(lv_matnr) ).
+```
+
+`DATA( )` after IMPORTING is fine in a standalone call and refused in a
+functional one - a call whose RETURNING value is assigned or used in an
+expression. abaplint 2.120.139 (`check_syntax`, every rule on) and the
+transpiled runtime accept it. Declare the variables before the call.
+
+**Backlog:** abaplint · abaplint-syntax-inline-importing-functional
+
 ### Do not depend on DDIC objects that are not everywhere
 
 A sample that selects from `VBAK` compiles here — abaplint resolves it from the

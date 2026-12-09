@@ -16,6 +16,8 @@ evidence:
   - 'probed 2026-11-24 against abaplint 2.120.116, every rule on from `abaplint --default`, open-abap-core as dependency, an isolated syntax-clean project with a control finding firing: CONV #( ''SIMPLE_VIEW'' ) into val TYPE clike and take_str( v = CONV string( lr_nv->name ) ) inside LOOP ... REFERENCE INTO - no finding; lv_str = CONV string( lr_nv->name ) on the next line IS reported, and so are take_str( v = CONV string( ls_nv-name ) ) and take_str( v = CONV string( lv_msg ) )'
   - 'abap-util/technical-api#147: a user''s pull (2026-11-30) warned "Redundant conversion for type STRING" on zabaputil_cl_pdf_writer->hex, `result = CONV string( zabaputil_cl_util_context=>conv_get_xstring_by_string( ... ) ).` - result TYPE string, the call returns xstring: the assignment converts anyway, so the CONV is the redundant one (a fourth shape: CONV into the type of a typed target, the operand a functional call of another type)'
   - 'probed 2026-11-30 against abaplint 2.120.127, every rule on from `abaplint --default`, a control finding firing: `rv_result = CONV string( to_x( ... ) ).` with rv_result TYPE string and to_x RETURNING xstring - no finding'
+  - 'a fifth shape, from four pulls of 2026-12-09 (abap-util/technical-api, abap2UI5-addons/custom-controls twice, a private downstream repository): "Redundant conversion for type F" / "... for type I" on an inline declaration whose operand is an arithmetic expression of the CONV type already - `DATA(lv_x) = CONV f( a-x + ( b-x - a-x ) * lv_share ).` (every operand f), `DATA(lv_week) = CONV i( demand / 52 ).` (demand TYPE i) and `DATA(lv_length) = CONV i( lo_type->length / cv_charsize ).` (both i). custom-controls had redundant_conversion on and was green'
+  - 'probed 2026-12-09 against abaplint 2.120.139, every rule on from `abaplint --default`, syntax v757, a control finding firing in a second class (`DATA(t) = CONV string( lv_s ).` - reported): `DATA(lv_x) = CONV f( a + ( b - a ) * a ).` with a, b TYPE f and `DATA(lv_w) = CONV i( n / 52 ).` with n TYPE i - no finding. The rule documents that it skips inline declarations; the kernel reports them when the calculation type equals the CONV type, because then the inferred type does not change'
 ---
 
 # redundant_conversion: three shapes the extended check reports and the rule does not
@@ -76,6 +78,22 @@ the same:
 ```abap
 rv_result = CONV string( to_x( val ) ).   " rv_result TYPE string, to_x RETURNING xstring
 ```
+
+A fifth shape (2026-12-09): an inline declaration whose operand is an
+arithmetic expression that already has the CONV type as its calculation type.
+The rule skips inline declarations on purpose - removing the CONV usually
+changes the inferred type - but here it does not, and the system reports it:
+
+```abap
+DATA(lv_x)    = CONV f( a + ( b - a ) * share ).   " a, b, share TYPE f
+DATA(lv_week) = CONV i( demand / 52 ).             " demand TYPE i
+" SLIN: Redundant conversion for type F / for type I
+```
+
+Report an inline `CONV t( <arithmetic> )` when the calculation type of the
+expression is `t` (all operands `i` for `i`, any `f` operand without `decfloat`
+for `f`, ...). Not when the calculation type differs - `CONV i( lv_p / 2 )`
+or `CONV f( n / 52 )` with `n TYPE i` change the type and stay.
 
 **Not reported.** A CONV whose operand is generic (`clike`, `any`) - there the
 CONV fixes the type; a CONV whose target differs from the operand's type in
