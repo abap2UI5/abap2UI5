@@ -5,6 +5,7 @@ summary: '`RaiseTranspiler` throws for any `RAISE` with `RESUMABLE`, so one resu
 priority: low
 state: done
 done: 2026-12-09
+filed: https://github.com/abaplint/transpiler/pull/2110
 first_seen: 2026-10-24
 checked_upstream: 2026-12-09
 upstream: abaplint/transpiler
