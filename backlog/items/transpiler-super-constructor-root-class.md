@@ -3,7 +3,8 @@ target: open-abap
 title: 'transpiler: `super->constructor( )` in a class without a superclass fails at runtime - "(intermediate value).constructor_ is not a function"'
 summary: 'a class that inherits from nothing but OBJECT and calls `super->constructor( )` in its constructor is transpiled to `await super.constructor_()` in a JS class that extends nothing, where `super.constructor_` is undefined - every CREATE OBJECT of the class throws, where the ABAP call does nothing'
 priority: low
-state: filed
+state: done
+done: 2026-12-09
 filed: https://github.com/abaplint/transpiler/pull/2335
 first_seen: 2026-10-24
 checked_upstream: 2026-12-09
@@ -14,6 +15,7 @@ evidence:
   - 'read 2026-10-24 in @abaplint/transpiler 2.14.5 `build/src/statements/call.js` - `if (chainCode.startsWith("await super.constructor(")) chainCode = chainCode.replace("await super.constructor(", "await super.constructor_(");`, with no look at whether the class has a superclass'
   - 're-measured 2026-10-29 on abaplint/transpiler main ca16f9f (2.14.15) with the repository''s test harness - unchanged, the repro in the evidence above still fails the same way'
   - 'abaplint/transpiler#2335 (2026-12-09): super->constructor( ) emits nothing when the class has no superclass; 3 new tests (local, local with subclass, global) fail before with the TypeError and pass after, full suite otherwise unchanged'
+  - 'abaplint/transpiler#2335 merged 2026-12-09: super->constructor( ) emits nothing in a class without a superclass'
 ---
 
 # transpiler: `super->constructor( )` in a root class fails at runtime

@@ -3,7 +3,8 @@ target: open-abap
 title: 'transpiler: `LET <fs> = ...` stops the build - "LetTranspiler, Expected Field"'
 summary: 'a `LET` expression may declare a field symbol (`LET <fs> = itab[ ... ] IN ...`); the LetTranspiler looks for a Field in every InlineFieldDefinition and throws for the field symbol, so one such expression anywhere keeps the whole input from transpiling without naming a file'
 priority: low
-state: filed
+state: done
+done: 2026-12-09
 filed: https://github.com/abaplint/transpiler/pull/2334
 first_seen: 2026-10-24
 checked_upstream: 2026-12-09
@@ -14,6 +15,7 @@ evidence:
   - 'read 2026-10-24 in @abaplint/transpiler 2.14.3 `build/src/expressions/let.js` - `def.findDirectExpression(Expressions.Field)` is undefined for a field symbol and the loop throws'
   - 're-measured 2026-10-29 on abaplint/transpiler main ca16f9f (2.14.15) with the repository''s test harness - unchanged, the repro in the evidence above still fails the same way'
   - 'abaplint/transpiler#2334 (2026-12-09): LetTranspiler declares a field symbol of a LET and assigns the source to it; 3 new tests fail before ("Expected Field") and pass after, full suite otherwise unchanged (202 failing need Postgres or fail on main)'
+  - 'abaplint/transpiler#2334 merged 2026-12-09: LET <fs> = ... IN transpiles, the field symbol points to the source'
 ---
 
 # transpiler: `LET` with a field symbol stops the build
