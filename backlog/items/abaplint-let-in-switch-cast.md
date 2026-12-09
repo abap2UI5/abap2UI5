@@ -13,6 +13,7 @@ evidence:
   - 'abaplint/abaplint#5029 (2026-12-09): switch_body.ts and cast.ts in 5_syntax run Let.runSyntax and pop the scope; 5 new tests fail before and pass after, 19566 passing, lint clean'
   - 'transpiler branch oblomov-dev/fork-transpiler let-cast-switch (90edbcf1, 2026-12-09, PR not opened - it needs #5029 in a released core): CAST and SWITCH emit the LET code inside an async block; 3 new tests fail before ("Let todo") and pass after against the patched core'
   - 'abaplint/abaplint#5029 merged 2026-12-09 (09040f4d), after v2.120.139 - the transpiler PR waits for the next core release'
+  - 'released in @abaplint/core 2.120.140 (2026-12-09); the transpiler pins 2.120.137, abaplint/transpiler#2339 (larshp, open) moves it to 2.120.140 - the transpiler PR follows that'
 ---
 
 # LET in SWITCH and CAST
