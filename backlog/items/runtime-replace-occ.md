@@ -3,7 +3,8 @@ target: open-abap
 title: 'runtime: replace( val sub with occ = 1 ) replaces nothing - only occ = 0 and no occ at all are handled'
 summary: 'The builtin `replace` of `@abaplint/runtime` has a branch for "no `occ`" (the first occurrence) and one for `occ = 0` (all of them); any other `occ` falls through both and the value comes back unchanged, without an error. ABAP replaces the n-th occurrence.'
 priority: low
-state: filed
+state: done
+done: 2026-12-09
 filed: https://github.com/abaplint/transpiler/pull/2332
 first_seen: 2026-11-14
 upstream: abaplint/transpiler
@@ -12,6 +13,7 @@ evidence:
   - 'the cause, read in the installed package - `node_modules/@abaplint/runtime/build/src/builtin/replace.js`: after the `off`/`len` branches come `else if (input.occ === undefined && sub && wi !== undefined)` and `else if (input.occ && position(input.occ) === 0 && sub && wi !== undefined)`, and nothing after them'
   - 'worked around by leaving `occ` out - the first occurrence is ABAP''s default; the comment at the call says why'
   - 'not searched upstream for an existing issue yet'
+  - 'abaplint/transpiler#2332 merged 2026-12-09: replace( ) with occ other than 0 replaces the n-th occurrence, a negative occ counts from the end'
 ---
 
 # runtime: replace( ... occ = 1 ) replaces nothing

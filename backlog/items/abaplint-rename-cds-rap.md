@@ -6,7 +6,7 @@ priority: high
 state: open
 upstream: abaplint/abaplint
 first_seen: 2026-11-26
-checked_upstream: 2026-12-08
+checked_upstream: 2026-12-09
 evidence:
   - 'abaplint 2.120.120 Renamer.factory: no DDLS, BDEF, SRVD, SRVB'
   - 'audit 2026-11-26 (backlog item abap2ui5-addon-rename-gaps): rap-ext - two CDS views (DDLS), no namespace rename'
@@ -16,6 +16,7 @@ evidence:
   - 'abaplint/abaplint#5016 (2026-12-08): renames DDLS - files, DDLNAME, the entity name in DDLS/DDLX/DCLS/BDEF/SRVD sources (whole name, case kept) and the DDIC references in ABAP written with the entity name; a DDLS with a BDEF of the same name is refused. Measured on rap-ext (two DDLS, no BDEF/SRVD/SRVB): both renamed, no old name left, check_syntax 880 before and after. Left for samples-stack: BDEF (and the EML naming it), SRVD, SRVB'
   - 'abaplint/abaplint#5016 merged 2026-12-08: the DDLS part. Open: BDEF (and the EML naming it), SRVD, SRVB - what samples-stack needs'
   - 'abaplint/abaplint#5017 (2026-12-08, open): renaming a DDLS renames the BDEF of the same name with it - files, NAME and links of its XML, CLSDEFINT of the behavior pools, the name in EML, FOR BEHAVIOR OF and after FOR (derived types, handler methods); the CLI drops a BDEF renamed with its DDLS. Measured on samples-stack 4dc3733: all 9 DDLS with a BDEF renamed, check_syntax 1080 before and after, old names left only in comments and literals. Left: SRVD, SRVB'
+  - 'abaplint/abaplint#5017 merged 2026-12-09: the BDEF part. Open: SRVD, SRVB'
 ---
 
 # rename: CDS and RAP objects

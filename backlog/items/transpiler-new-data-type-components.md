@@ -3,10 +3,11 @@ target: open-abap
 title: 'transpiler: `NEW ty( comp = VALUE #( ... ) )` for a data type - the inner `VALUE #` is typed as the outer type: a runtime TypeError, and with a table inside the build stops'
 summary: 'since abaplint/transpiler#2030 (2.14.12) `NEW ty_s( a = 1 b = 2 )` builds the structure right; a component given as `VALUE #( ... )` still is not: in `NEW ty_box( first = VALUE #( a = 1 ) )` the inner `VALUE #` is applied to `ty_box` itself (a runtime `setField is not a function`), and when that `VALUE #` holds a table `VALUE #( ( ... ) )` the build stops with "TypeNameOrInfer, type not found: #"'
 priority: medium
-state: filed
+state: done
+done: 2026-12-09
 filed: https://github.com/abaplint/abaplint/pull/5014
 first_seen: 2026-10-24
-checked_upstream: 2026-12-08
+checked_upstream: 2026-12-09
 upstream: abaplint/transpiler
 evidence:
   - 'found 2026-10-24 by the start measurement of report2cloud (abap2UI5-addons/abap-cloud-gui, `report2cloud:web --start`) - a converted report of the open-source web corpus builds `rs_tool-parameters-properties = NEW ty_args_descr( val1 = VALUE #( type = ... description = ... ) oper = VALUE #( ... enum = VALUE #( ( `+` ) ( `-` ) ) ) ... )` with method-local types; the build stops with "TypeNameOrInfer, type not found: #, ... locals_imp.abap line 46" and the report is left out of the measurement'
@@ -17,6 +18,7 @@ evidence:
   - 're-measured 2026-11-29 with @abaplint/transpiler-cli and @abaplint/runtime 2.14.41 (the lock of abap2UI5), a class transpiled on its own: `NEW ty_box( first = VALUE #( a = 1 b = `x` ) )` still throws "(intermediate value).setField is not a function", `NEW ty_box2( first = VALUE #( values = VALUE #( ( `+` ) ( `-` ) ) ) )` still stops the build with "TypeNameOrInfer, type not found: #"'
   - 'abaplint/transpiler#2019, where this was filed, was closed as completed on 2026-10-26 by #2030, which fixed the flat case only - the nested case has no open issue or PR (searched 2026-11-29), so the item is open again and needs a new issue'
   - 'traced 2026-12-08: the cause is in @abaplint/core, not in the transpiler - NewObject.runSyntax ran every Source inside NEW of a data type with the outer type as target type, so the inner VALUE # was inferred as ty_box (with a table inside: check_syntax "Value, not a table type"). Filed as abaplint/abaplint#5014; with that core linked into abaplint/transpiler main c99658c9, both reductions run right without a transpiler change'
+  - 'abaplint/abaplint#5014 merged 2026-12-09: the content of NEW of a data type infers from what it fills - a component `VALUE #( ... )` gets the component type, a row the row type'
 ---
 
 # transpiler: `NEW ty( comp = VALUE #( ... ) )` for a data type
