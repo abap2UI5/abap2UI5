@@ -12,9 +12,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | abaplint: rename | 4 | 1 | 9 |
 | abaplint: syntax check / parser | 2 | 3 | 25 |
 | transpiler | 2 | 2 | 10 |
-| transpiler runtime | 4 | 5 | 10 |
+| transpiler runtime | 4 | 6 | 10 |
 | open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **26** | **13** | **68** |
+| **total** | **26** | **14** | **68** |
 
 ### abaplint: downport to 7.02 (7, 13 done)
 
@@ -106,7 +106,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] transpiler: an option that refuses WRITE '@KERNEL …' outside allow-listed objects - today any ABAP file can emit raw JavaScript into the host – abaplint/transpiler#2034 · found 2026-10-22, fixed 2026-11-27
 - [x] transpiler: `CASE TYPE OF` with a `WHEN TYPE` without `INTO` crashes the build - "Traverse, node undefined" – abaplint/transpiler#2156 · found 2026-10-24, fixed 2026-11-21
 
-### transpiler runtime (9, 10 done)
+### transpiler runtime (10, 10 done)
 
 - [ ] 🟠 IMPORTING by reference: a typed parameter is copied when the type name of the actual differs - `REF #( )` of it is not the actual – abaplint/transpiler#2331 · found 2026-10-24
 - [ ] 🟠 runtime: i overflows silently - 2147483647 + 1 answers 2147483648 and a 1e10 packed value fits into an i, where a system raises CX_SY_ARITHMETIC_OVERFLOW / CX_SY_CONVERSION_OVERFLOW – abaplint/transpiler#2014 · found 2026-10-22
@@ -114,6 +114,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🟠 String templates: ALPHA = IN ignores WIDTH - `|{ `100` ALPHA = IN WIDTH = 4 }|` is `100 `, not `0100` – abaplint/transpiler#2126 · found 2026-10-24
 - [ ] 🟠 runtime: RTTI leaves abap_attrdescr-is_read_only empty, and a READ-ONLY attribute is writable from outside · found 2026-11-30
 - [ ] ⚪ runtime: an absolute type name of a local class (`\CLASS-POOL=ZCL_X\CLASS=LCL`) is not found - describe_by_name( ) and CALL METHOD (name)=>(m) fail – abaplint/transpiler#2337 · found 2026-10-24
+- [ ] ⚪ runtime: contains( ) with off/len/case/occ, find( ) with len or regex+off, shift_right( ) with places/circular throw todo – abaplint/transpiler#2338 · found 2026-12-09
 - [ ] ⚪ runtime: RTTI and conversions dispatch on constructor.name - a minified bundle (keepNames off) describes an abap.types.String as whatever the minifier called it, and CONVT_NO_NUMBER follows · found 2026-10-22
 - [ ] ⚪ runtime: sy-datum / sy-uzeit are set once when ABAP( ) is constructed and only GET TIME refreshes them - a long-lived host answers yesterday's date after midnight · found 2026-10-22
 - [ ] ⚪ String templates: ALPHA = OUT keeps the width of the value - `|{ `0000004711` ALPHA = OUT }|` is `4711 ` · found 2026-12-01
