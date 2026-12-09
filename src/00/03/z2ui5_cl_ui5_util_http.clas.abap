@@ -237,6 +237,14 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     DATA lv_classname TYPE c LENGTH 14.
     lv_classname = `CL_HTTP_CLIENT`.
 
+    " Pass-by-reference EXPORTING client TYPE REF TO if_http_client requires
+    " an actual parameter typed REF TO if_http_client on dynamic CALL METHOD;
+    " created dynamically so this class keeps no static on-premise reference.
+    DATA lv_ifname TYPE c LENGTH 14.
+    lv_ifname = `IF_HTTP_CLIENT`.
+    DATA lr_client TYPE REF TO data.
+    FIELD-SYMBOLS <lo_client> TYPE any.
+
     DATA lv_destination TYPE c LENGTH 32.
     lv_destination = destination.
     DATA(lv_url) = CONV string( url ).
@@ -245,13 +253,16 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
     TRY.
 
+        CREATE DATA lr_client TYPE REF TO (lv_ifname).
+        ASSIGN lr_client->* TO <lo_client>.
+
         IF lv_destination IS NOT INITIAL AND lv_destination <> `NONE`.
 
           CALL METHOD (lv_classname)=>create_by_destination
             EXPORTING
               destination              = lv_destination
             IMPORTING
-              client                   = result
+              client                   = <lo_client>
             EXCEPTIONS
               argument_not_found       = 1
               destination_not_found    = 2
@@ -272,7 +283,7 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
             EXPORTING
               url                = lv_url
             IMPORTING
-              client             = result
+              client             = <lo_client>
             EXCEPTIONS
               argument_not_found = 1
               plugin_not_active  = 2
@@ -284,7 +295,9 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
         ENDIF.
 
-        IF lv_error IS NOT INITIAL.
+        IF lv_error IS INITIAL.
+          result = <lo_client>.
+        ELSE.
           CLEAR result.
         ENDIF.
 

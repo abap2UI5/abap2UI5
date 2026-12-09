@@ -228,6 +228,17 @@ CLASS z2ui5_cl_ui5_srv_model DEFINITION PUBLIC CREATE PUBLIC.
       IMPORTING
         ir_res      TYPE REF TO ty_s_resolved
         it_resolved TYPE ty_t_resolved.
+    METHODS attri_walk_hops
+      IMPORTING
+        iv_path       TYPE string
+      RETURNING
+        VALUE(result) TYPE REF TO data.
+    METHODS attri_step_hop
+      IMPORTING
+        ir_cur        TYPE REF TO data
+        iv_hop        TYPE string
+      RETURNING
+        VALUE(result) TYPE REF TO data.
   PRIVATE SECTION.
 ENDCLASS.
 
@@ -335,6 +346,12 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
     ELSE.
       DATA(lv_name) = |MO_APP->{ iv_path }|.
       ASSIGN (lv_name) TO <attri>.
+      IF <attri> IS NOT ASSIGNED AND iv_path CS `->`.
+        result = attri_walk_hops( iv_path ).
+        IF result IS BOUND.
+          RETURN.
+        ENDIF.
+      ENDIF.
     ENDIF.
 
     IF <attri> IS NOT ASSIGNED.
@@ -1021,4 +1038,91 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD attri_walk_hops.
+
+    " Chained dynamic ASSIGN across an interface-typed reference (e.g.
+    " MI_APP TYPE REF TO z2ui5_if_app -> MV_STRING) resolves only the
+    " interface's own members on an ABAP system and fails for attributes
+    " of the implementing class. Stepping hop-by-hop through REF TO object
+    " resolves each hop against the dynamic class instead.
+    FIELD-SYMBOLS <cur> TYPE any.
+    DATA lo_obj  TYPE REF TO object.
+    DATA lv_name TYPE string.
+
+    SPLIT iv_path AT `->` INTO TABLE DATA(lt_hop).
+    lo_obj = mo_app.
+
+    LOOP AT lt_hop INTO DATA(lv_hop).
+      IF sy-tabix = 1.
+        UNASSIGN <cur>.
+        lv_name = |LO_OBJ->{ lv_hop }|.
+        ASSIGN (lv_name) TO <cur>.
+      ELSE.
+        DATA(lr_next) = attri_step_hop( ir_cur = REF #( <cur> )
+                                        iv_hop = lv_hop ).
+        UNASSIGN <cur>.
+        IF lr_next IS BOUND.
+          ASSIGN lr_next->* TO <cur>.
+        ENDIF.
+      ENDIF.
+      IF <cur> IS NOT ASSIGNED.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+
+    IF <cur> IS ASSIGNED.
+      result = REF #( <cur> ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD attri_step_hop.
+
+    FIELD-SYMBOLS <cur>  TYPE any.
+    FIELD-SYMBOLS <next> TYPE any.
+    DATA lo_obj  TYPE REF TO object.
+    DATA lr_dat  TYPE REF TO data.
+    DATA lv_name TYPE string.
+
+    ASSIGN ir_cur->* TO <cur>.
+    DATA(lv_kind) = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <cur> ).
+
+    CASE lv_kind.
+      WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
+        lo_obj = <cur>.
+        IF lo_obj IS NOT BOUND.
+          RETURN.
+        ENDIF.
+        lv_name = |LO_OBJ->{ iv_hop }|.
+        ASSIGN (lv_name) TO <next>.
+
+      WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref.
+        lr_dat = <cur>.
+        IF lr_dat IS NOT BOUND.
+          RETURN.
+        ENDIF.
+        ASSIGN lr_dat->* TO <next>.
+        IF <next> IS ASSIGNED AND iv_hop <> `*`.
+          SPLIT iv_hop AT `-` INTO TABLE DATA(lt_comp).
+          LOOP AT lt_comp INTO DATA(lv_comp).
+            DATA(lr_struc) = REF #( <next> ).
+            UNASSIGN <cur>.
+            ASSIGN lr_struc->* TO <cur>.
+            UNASSIGN <next>.
+            ASSIGN COMPONENT lv_comp OF STRUCTURE <cur> TO <next>.
+            IF <next> IS NOT ASSIGNED.
+              RETURN.
+            ENDIF.
+          ENDLOOP.
+        ENDIF.
+
+      WHEN OTHERS.
+        RETURN.
+    ENDCASE.
+
+    IF <next> IS ASSIGNED.
+      result = REF #( <next> ).
+    ENDIF.
+
+  ENDMETHOD.
 ENDCLASS.

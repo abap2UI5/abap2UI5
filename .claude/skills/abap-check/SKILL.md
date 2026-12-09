@@ -323,6 +323,30 @@ grep -rnP ' +$' app/webapp && echo "a blank at the end of a line - gone on the s
 is the place for a rule that refuses a page line ending in a blank; today it
 checks line length and parse only.
 
+### Two diffs on every pull that no rule sees (2026-12-09)
+
+Two pulls of the same day showed a diff that came back on every pull,
+both with the content of the file right:
+
+- **The indentation of one XML line.** abap-util/abap-pdf#12:
+  `       </VSEOCLASS>` (seven blanks) in two `.clas.xml`, where abapGit
+  writes three. `xml_consistency` parses the XML and compares content, so it
+  is silent; abapGit compares bytes.
+- **A shorttext synchronized that says something else than `<DESCRIPT>`.**
+  abap2UI5-addons/app-basis-tools#40: a rename rewrote the `<DESCRIPT>` of
+  every class, one class kept the old text in
+  `"! <p class="shorttext synchronized">` on its first line. Activation
+  writes that shorttext into the description, so the system always ends up
+  with the old text and abapGit shows the XML as changed. A scan of seven
+  repositories found one more (abap2UI5-addons/ui-toolkit#63). Change both,
+  or neither.
+
+Measured against abaplint 2.120.139 with every rule on: no finding for
+either. `check:abapgit` decides neither here either - abap2UI5 writes no
+shorttext synchronized and its sidecars are generated.
+
+**Backlog:** abaplint · abaplint-xml-abapgit-format, abaplint-shorttext-description-mismatch
+
 ## 2. Activation — compiles here, syntax error there
 
 **Gate: this repo**, and it is the section with the widest hole. The private
@@ -896,6 +920,45 @@ inheritance levels.
 abaplint/abaplint#4985 (merged 2026-12-08) reports it in `check_syntax`
 below 7.55 - measured on ui-toolkit before its fix: the 38 clauses, nothing
 else. A release of abaplint after that turns the gates red on it.
+
+### An inline declaration after IMPORTING of a functional call (2026-12-09)
+
+A user's pull of a private downstream repository: *The inline declaration
+"DATA(LV_MATNR)" is not possible in this position* and *Compilation was
+canceled* - the class did not activate.
+
+```abap
+DATA(lv_unit) = material_unit( EXPORTING iv_matnr = iv_matnr
+                               IMPORTING ev_matnr = DATA(lv_matnr) ).
+```
+
+`DATA( )` after IMPORTING is fine in a standalone call and refused in a
+functional one - a call whose RETURNING value is assigned or used in an
+expression. abaplint 2.120.139 (`check_syntax`, every rule on) and the
+transpiled runtime accept it. Declare the variables before the call.
+
+**Backlog:** abaplint · abaplint-syntax-inline-importing-functional
+
+The next pull of the same day, of the implementations behind that repository,
+brought two more errors and a third that was no bug of the class pulled:
+
+- *Component "KIND" of key "PRIMARY_KEY" of table "LT_ALL" is not specified
+  or is incomplete* - `READ TABLE lt_all ... WITH TABLE KEY name = ...` on
+  `abap_func_parmbind_tab`, keyed by KIND and NAME. `WITH TABLE KEY` must
+  name the whole key; `WITH KEY` is the partial search. abaplint 2.120.139
+  reports nothing, for a declared HASHED or SORTED table either.
+- *The data type of the component "VENUM" of "LS_VEKP" is not compatible* -
+  a local structure with `venum TYPE n LENGTH 10` as the target of `SELECT
+  ... INTO CORRESPONDING FIELDS OF @ls`. Type such a structure by the table
+  (`TYPE vekp-venum`). abaplint cannot know: VEKP is void without the DDIC.
+- *Interface component "...~READ_SELECTED_SET" does not exist* - the method
+  was in the interface on `main`, but the system pulled the dependency's
+  `702` branch, which its auto-downport had not updated for two days: the
+  downport left `READ TABLE ... WITH KEY name = to_upper( condense( ... ) )`
+  as it was and the 702 check failed on every push. A red downport job is a
+  stale branch for every consumer below 7.50 - treat it as a broken build.
+
+**Backlog:** abaplint · abaplint-syntax-read-table-key-incomplete, abaplint-downport-read-table-key-expression
 
 ### Do not depend on DDIC objects that are not everywhere
 
@@ -1589,6 +1652,55 @@ of the doc comment.
 Not verified from here: `abap2UI5-local` was not attached to the session that
 wrote this, so the bundler itself was not read. What IS measured is that
 `src/` carries the annotations and that `check:atc` is green over it.
+
+### The warnings of four pulls, and why the rules were off (2026-12-09)
+
+Pulls of abap-util/technical-api, abap-util/business-api (private),
+abap2UI5-addons/ui-toolkit and abap2UI5-addons/custom-controls on one day
+brought some thirty warnings. Most are rules abaplint has, which the
+repositories had **off** - each fires on the old source, measured with
+2.120.125: `wrong_abapdoc_position` (ABAP Doc in front of a chained
+`TYPES:` - move it after the colon), `abapdoc_html_tag` (`` `*_CELL_<kind>` ``
+in ABAP Doc - backquotes do not protect it), `range_row_values` (a range row
+without SIGN, *Specification "SIGN" is missing in the selection structure* -
+the rule also asks for OPTION, the system only for SIGN), `uncaught_exception`
+(a test helper calling `stringify( )` without RAISING) and
+`redundant_conversion` (`lv_b3 = CONV i( lv_x+lv_i2(1) )` into an `i`
+target - one the system had not even reported). abap2UI5 and
+`.github/abaplint/app-rules.json` have all of them on; the repositories list
+their rules one by one and do not take the shared set. They have them on now.
+
+What no rule decides, measured against 2.120.139 with every rule on:
+
+- **`DATA(x) = CONV f( <expression of type f> )`**, `CONV i( n / 52 )` with
+  `n TYPE i`, `CONV i( lo_type->length / charsize )` - *Redundant
+  conversion*. `redundant_conversion` skips inline
+  declarations by design; custom-controls had the rule on and was green.
+- **POSIX regex** in `match( )`, `matches( )`, `replace( )` and in `FIND
+  REGEX` - *deprecated*. `obsolete_statement` reports the statement from
+  syntax v756 on only and the functions never; these repositories target
+  7.40/7.50. PCRE does not exist there: `##REGEX_POSIX`, as this repository
+  does.
+- **ABAP Doc in front of `CLASS ... DEFINITION DEFERRED`** in a test include -
+  *No ABAP Doc comments are possible for the current statement*. abaplint#5000
+  covers INTERFACES and the section keywords, not this.
+
+One warning on `DATA(lv_take) = nmin( val1 = lv_p1 val2 = lv_p2 )` (packed
+operands) arrived cut off in the log; the fix declared `lv_take` with the
+quantity type. Not in the stock until somebody has the text.
+
+Switching on what exists is the larger half: a repository that fixes the
+findings and leaves the rules off gets the same warnings back from the next
+change (see the 2026-11-30 entry above).
+
+The same pull of the implementations warned four times *Possible runtime
+error: INTO/APPENDING clause should be at the end of the SELECT* - dynamic
+SELECTs (`FROM (lv_table)`) with INTO in front of WHERE. `strict_sql` was
+on, but runs from syntax v750 only, and the repository targets 7.40 SP08.
+Fix: INTO last, `UP TO n ROWS` behind it. *The table MARC has a replacement
+object* (MARC, MARD, MCHB, MBEW) stays where a repository serves ECC.
+
+**Backlog:** abaplint · abaplint-redundant-conversion-gaps, abaplint-regex-posix-function, abaplint-abapdoc-before-deferred, abaplint-config-extends, abaplint-strict-sql-below-750
 
 ## 4. Downport and transpile — one source, three targets plus a JS runtime
 
@@ -2552,6 +2664,66 @@ Fixed in abap2UI5-addons/app-admin-cockpit `504e419` (`head_of( )`). The
 runtime raises `CX_SY_STRG_PAR_VAL` for an empty value since
 abaplint/transpiler#2326 (merged 2026-12-08); a runtime before that release
 still returns ``.
+
+### Four the transpiled suite passed - found by a unit-test run on a system (2026-12-08)
+
+abap2UI5#3179: `$ABAP2UI5` with all subpackages on an A4H25 system, 9 tests
+red while `npm run verify` was green. abaplint could not see any of them -
+every statement is valid ABAP, the defect is what it does at run time - and
+`npm run unit` could not either, because in each case @abaplint/runtime
+behaves differently from the kernel. The three runtime differences were
+measured on @abaplint/runtime 2.15.0 with open-abap-core main (5875fae); the
+system side is what A4H25 did.
+
+- **A RETURNING value assigned straight into a target of another type is
+  converted where `CATCH` does not reach.** `<comp> = io_delta->get_boolean(
+  iv_path )` with `<comp> TYPE any` on a numeric field
+  (`z2ui5_cl_ui5_srv_model_in`, `delta_apply_field` and `scalar_apply`) ended
+  in the runtime error `CONVT_NO_NUMBER` inside a `TRY ... CATCH cx_root`, and
+  took the whole test class with it. The runtime raises the catchable
+  `CX_SY_CONVERSION_NO_NUMBER`. Where a conversion may fail and is caught,
+  take the value into a local of the method's own type first and assign the
+  local - then the system raises the catchable exception too. Gate: open
+  until abaplint/transpiler#2328 (measured on A4H: also through `CONV`,
+  `VALUE`, `RECEIVING` and a structure component; `meth( ) + 1` stays
+  catchable) is merged and pinned - from then on `npm run unit` dumps as the
+  system does. No abaplint rule: it would have to flag every functional call
+  into a generic target inside a conversion `CATCH`, and the type is only
+  known at run time.
+- **`ASSIGN (name)` with a `->` path does not look through an
+  interface-typed reference into the class.** `ASSIGN ('MO_APP->MI_APP->MV_STRING')`
+  with `MI_APP TYPE REF TO z2ui5_if_app` left the field symbol unassigned on
+  the system (`z2ui5_cl_ui5_srv_model=>attri_get_val_ref`; tests
+  INTERFACE_REF_FOLLOWED, REFRESH_FINDS_LATE_OBJ, SEARCH_REFRESHES_LATE_OBJ,
+  INTERFACE_AND_OBJ_TABLE). The runtime follows the JS object and finds every
+  public attribute of the dynamic class. The same hop through a `REF TO
+  object` worked on the system - `attri_walk_hops` now walks the path one hop
+  at a time that way when the direct `ASSIGN` fails. Gate: open until
+  abaplint/transpiler#2327 (through an interface reference a dynamic name
+  reaches only that interface's components; measured on A4H) is merged and
+  pinned. abaplint does not evaluate a name built at run time.
+- **The asXML of a state is not its fingerprint.** `CALL TRANSFORMATION id`
+  writes internal object and data-box ids into `<asx:heap>` (`o29`, `d120`);
+  after the draft was parsed back and serialized again they differed though
+  nothing had changed, so `z2ui5_cl_ui5_app_cont=>db_check_unchanged`'s
+  `all_xml_stringify( ) = is_loaded-data` was false and an unchanged timer
+  tick got a new draft id (TICK_REPEAT_REUSES_ID, TICK_UNCHANGED_REUSES_ID,
+  TICK_REUSES_DRAFT). The runtime numbers the heap from `d1`/`o1` on every
+  call, so the strings are identical there. Compare after renumbering the
+  heap ids in order of first appearance (`xml_norm_heap_ids`), or compare the
+  data, never two serializations as strings. Gate: open.
+- **A test that counts calls into global state depends on what ran before
+  it.** `ltcl_test_http_response->test_post_asks_exit_once` expected one call
+  to the stub exit's POST config and got two: it parked the installed monitor
+  *after* injecting the stub, and with no monitor installed `get_monitor( )`
+  asks the exit for the POST config itself (`check_switched_on`) - one call
+  before `main( )` ran. Green in Node, where - not measured - an earlier test
+  presumably left a monitor installed (`gv_installed`), so `get_monitor( )`
+  returned without asking. Set every piece of global state a test counts on
+  *before* the stub that counts is in place, and do not rely on what an
+  earlier test left behind. Gate: open.
+
+**Backlog:** open-abap · runtime-returning-conversion-catchable, runtime-assign-dynamic-path-interface-ref, core-transformation-heap-ids-per-call
 
 ## 6. Blind spots — green, or red, for the wrong reason
 

@@ -669,3 +669,52 @@ of the doc comment.
 Not verified from here: `abap2UI5-local` was not attached to the session that
 wrote this, so the bundler itself was not read. What IS measured is that
 `src/` carries the annotations and that `check:atc` is green over it.
+
+### The warnings of four pulls, and why the rules were off (2026-12-09)
+
+Pulls of abap-util/technical-api, abap-util/business-api (private),
+abap2UI5-addons/ui-toolkit and abap2UI5-addons/custom-controls on one day
+brought some thirty warnings. Most are rules abaplint has, which the
+repositories had **off** - each fires on the old source, measured with
+2.120.125: `wrong_abapdoc_position` (ABAP Doc in front of a chained
+`TYPES:` - move it after the colon), `abapdoc_html_tag` (`` `*_CELL_<kind>` ``
+in ABAP Doc - backquotes do not protect it), `range_row_values` (a range row
+without SIGN, *Specification "SIGN" is missing in the selection structure* -
+the rule also asks for OPTION, the system only for SIGN), `uncaught_exception`
+(a test helper calling `stringify( )` without RAISING) and
+`redundant_conversion` (`lv_b3 = CONV i( lv_x+lv_i2(1) )` into an `i`
+target - one the system had not even reported). abap2UI5 and
+`.github/abaplint/app-rules.json` have all of them on; the repositories list
+their rules one by one and do not take the shared set. They have them on now.
+
+What no rule decides, measured against 2.120.139 with every rule on:
+
+- **`DATA(x) = CONV f( <expression of type f> )`**, `CONV i( n / 52 )` with
+  `n TYPE i`, `CONV i( lo_type->length / charsize )` - *Redundant
+  conversion*. `redundant_conversion` skips inline
+  declarations by design; custom-controls had the rule on and was green.
+- **POSIX regex** in `match( )`, `matches( )`, `replace( )` and in `FIND
+  REGEX` - *deprecated*. `obsolete_statement` reports the statement from
+  syntax v756 on only and the functions never; these repositories target
+  7.40/7.50. PCRE does not exist there: `##REGEX_POSIX`, as this repository
+  does.
+- **ABAP Doc in front of `CLASS ... DEFINITION DEFERRED`** in a test include -
+  *No ABAP Doc comments are possible for the current statement*. abaplint#5000
+  covers INTERFACES and the section keywords, not this.
+
+One warning on `DATA(lv_take) = nmin( val1 = lv_p1 val2 = lv_p2 )` (packed
+operands) arrived cut off in the log; the fix declared `lv_take` with the
+quantity type. Not in the stock until somebody has the text.
+
+Switching on what exists is the larger half: a repository that fixes the
+findings and leaves the rules off gets the same warnings back from the next
+change (see the 2026-11-30 entry above).
+
+The same pull of the implementations warned four times *Possible runtime
+error: INTO/APPENDING clause should be at the end of the SELECT* - dynamic
+SELECTs (`FROM (lv_table)`) with INTO in front of WHERE. `strict_sql` was
+on, but runs from syntax v750 only, and the repository targets 7.40 SP08.
+Fix: INTO last, `UP TO n ROWS` behind it. *The table MARC has a replacement
+object* (MARC, MARD, MCHB, MBEW) stays where a repository serves ECC.
+
+**Backlog:** abaplint · abaplint-redundant-conversion-gaps, abaplint-regex-posix-function, abaplint-abapdoc-before-deferred, abaplint-config-extends, abaplint-strict-sql-below-750

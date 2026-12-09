@@ -10,20 +10,20 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 6 | 1 | 13 |
 | abaplint: rename | 4 | 1 | 9 |
-| abaplint: syntax check / parser | 2 | 2 | 26 |
+| abaplint: syntax check / parser | 4 | 2 | 26 |
 | transpiler | 2 | 2 | 10 |
-| transpiler runtime | 4 | 4 | 12 |
-| open-abap (core library, shim) | 8 | 1 | 1 |
-| **total** | **26** | **11** | **71** |
+| transpiler runtime | 4 | 6 | 12 |
+| open-abap (core library, shim) | 9 | 1 | 1 |
+| **total** | **29** | **13** | **71** |
 
 ### abaplint: downport to 7.02 (7, 13 done)
 
 - [ ] 🔴 downport: report the objects and statements that have no 7.02 form (EML, behavior pools, CDS, RAP) · found 2026-11-26
 - [ ] 🟠 The 702 downport leaves a CATCH cx_sy_itab_line_not_found standing around the table expression it lowers – abaplint/abaplint#1372 · found 2026-11-30
+- [ ] 🟠 The 702 downport does not lower READ TABLE ... WITH TABLE KEY k = <expression> · found 2026-11-29
 - [ ] ⚪ downport: VALUE #( ) for a parameter typed REF TO object is left as it is - the statement is a parser error at v702, and the rule says nothing · found 2026-12-01
 - [ ] ⚪ The 702 downport does not lower a string template with ALPHA = IN|OUT and WIDTH · found 2026-11-27
 - [ ] ⚪ The 702 downport does not lower DELETE itab[ ... ]-comp WHERE ... · found 2026-11-29
-- [ ] ⚪ The 702 downport does not lower READ TABLE ... WITH TABLE KEY k = <expression> · found 2026-11-29
 - [ ] ⚪ The 702 downport refuses an inline declaration or # whose type is a named void type · found 2026-11-27
 - [x] The 702 downport joins xsdbool( ) / boolc( ), COND and multi-line && onto one line over 255 characters – abaplint/abaplint#5009 · found 2026-11-29, fixed 2026-12-08
 - [x] The 702 downport moves a line_exists( ) read ahead of the condition that guards it – abaplint/abaplint#5008 · found 2026-11-29, fixed 2026-12-08
@@ -56,8 +56,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] rename SICF: into a custom namespace, and the namespace node – abaplint/abaplint#4718 · found 2026-11-26, fixed 2026-11-26
 - [x] rename: BSP applications (WAPA) – abaplint/abaplint#4722 · found 2026-11-26, fixed 2026-11-25
 
-### abaplint: syntax check / parser (4, 26 done)
+### abaplint: syntax check / parser (6, 26 done)
 
+- [ ] 🔴 check_syntax: an inline declaration in IMPORTING of a functional method call · found 2026-12-09
+- [ ] 🔴 check_syntax: READ TABLE ... WITH TABLE KEY that names only part of the key · found 2026-12-09
 - [ ] 🟠 check_syntax does not check member visibility in a function module or a program – abaplint/abaplint#4982 · found 2026-11-30
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343 · found 2026-10-11
 - [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter · found 2026-10-11
@@ -106,8 +108,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] transpiler: an option that refuses WRITE '@KERNEL …' outside allow-listed objects - today any ABAP file can emit raw JavaScript into the host – abaplint/transpiler#2034 · found 2026-10-22, fixed 2026-11-27
 - [x] transpiler: `CASE TYPE OF` with a `WHEN TYPE` without `INTO` crashes the build - "Traverse, node undefined" – abaplint/transpiler#2156 · found 2026-10-24, fixed 2026-11-21
 
-### transpiler runtime (8, 12 done)
+### transpiler runtime (10, 12 done)
 
+- [ ] 🟠 A conversion error assigning a RETURNING value straight into its target is catchable in the runtime - a system ends in the runtime error CONVT_NO_NUMBER – abaplint/transpiler#2328 · found 2026-12-08
+- [ ] 🟠 ASSIGN (name) with a -> path across an interface-typed reference finds attributes of the implementing class - a system does not – abaplint/transpiler#2327 · found 2026-12-08
 - [ ] 🟠 IMPORTING by reference: a typed parameter is copied when the type name of the actual differs - `REF #( )` of it is not the actual – abaplint/transpiler#2331 · found 2026-10-24
 - [ ] 🟠 runtime: no DecFloat16 type - a DATA … TYPE decfloat16 transpiles to abap.types.typeTodoDecFloat16Type and fails at load time – abaplint/transpiler#963 · found 2026-10-22
 - [ ] 🟠 String templates: ALPHA = IN ignores WIDTH - `|{ `100` ALPHA = IN WIDTH = 4 }|` is `100 `, not `0100` – abaplint/transpiler#2126 · found 2026-10-24
@@ -129,7 +133,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] runtime: + - * DIV MOD on a packed field go through a JS double - a TIMESTAMPL + '0.0000001' answers .1235968, p MOD 100 answers 0 – abaplint/transpiler#2013 · found 2026-10-22, fixed 2026-11-30
 - [x] runtime: a packed field assigned to another packed field goes through a JS double - a TIMESTAMPL 20240229235959 arrives as 20240229235958.9986304 – abaplint/transpiler#1962 · found 2026-10-08, fixed 2026-11-26
 
-### open-abap (core library, shim) (9, 1 done)
+### open-abap (core library, shim) (10, 1 done)
 
 - [ ] 🟠 no way to find the classes implementing an interface - SEO_INTERFACE_IMPLEM_GET_ALL is not in open-abap-core, and CL_OO_* has no stand-in either – open-abap/open-abap-seo#12 · found 2026-10-13
 - [ ] 🟠 CALL TRANSFORMATION id: a data reference in a component of a structure or a line of a table comes back without its type - ASSIGN ref->* TO <table> fails · found 2026-10-24
@@ -139,6 +143,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🟠 core: if_http_entity~get_cookies, get_cookie_field and set_compression are `* todo` stubs in cl_http_entity - a stateful app cannot read the ICF session cookie and a response cannot ask for gzip · found 2026-10-22
 - [ ] 🟠 core: the transpiled CL_IXML parser is quadratic in document size - 29.8 s of a 31.3 s roundtrip went into parsing a 578 kB asXML draft · found 2026-10-22
 - [ ] 🟠 express-icf-shim: set_session_stateful( ) is a no-op and one static server object serves every request - the first stateful app answered every later request of every client until the host built the session layer itself · found 2026-10-22
+- [ ] ⚪ CALL TRANSFORMATION id numbers <asx:heap> entries from 1 on every call - a system uses ids that change after a parse and re-serialize · found 2026-12-08
 - [ ] ⚪ open-abap-core: `cl_abap_matcher=>create( )` and `matcher->replace_all( )` are missing - the classic regex API of a report does not check · found 2026-10-24
 - [x] CALL TRANSFORMATION id of objects: no identity - a cycle of references never ends, an object referenced twice comes back as two – open-abap/open-abap-core#1383 · found 2026-10-24, fixed 2026-12-06
 

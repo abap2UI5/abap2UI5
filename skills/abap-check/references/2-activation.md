@@ -574,6 +574,45 @@ abaplint/abaplint#4985 (merged 2026-12-08) reports it in `check_syntax`
 below 7.55 - measured on ui-toolkit before its fix: the 38 clauses, nothing
 else. A release of abaplint after that turns the gates red on it.
 
+### An inline declaration after IMPORTING of a functional call (2026-12-09)
+
+A user's pull of a private downstream repository: *The inline declaration
+"DATA(LV_MATNR)" is not possible in this position* and *Compilation was
+canceled* - the class did not activate.
+
+```abap
+DATA(lv_unit) = material_unit( EXPORTING iv_matnr = iv_matnr
+                               IMPORTING ev_matnr = DATA(lv_matnr) ).
+```
+
+`DATA( )` after IMPORTING is fine in a standalone call and refused in a
+functional one - a call whose RETURNING value is assigned or used in an
+expression. abaplint 2.120.139 (`check_syntax`, every rule on) and the
+transpiled runtime accept it. Declare the variables before the call.
+
+**Backlog:** abaplint · abaplint-syntax-inline-importing-functional
+
+The next pull of the same day, of the implementations behind that repository,
+brought two more errors and a third that was no bug of the class pulled:
+
+- *Component "KIND" of key "PRIMARY_KEY" of table "LT_ALL" is not specified
+  or is incomplete* - `READ TABLE lt_all ... WITH TABLE KEY name = ...` on
+  `abap_func_parmbind_tab`, keyed by KIND and NAME. `WITH TABLE KEY` must
+  name the whole key; `WITH KEY` is the partial search. abaplint 2.120.139
+  reports nothing, for a declared HASHED or SORTED table either.
+- *The data type of the component "VENUM" of "LS_VEKP" is not compatible* -
+  a local structure with `venum TYPE n LENGTH 10` as the target of `SELECT
+  ... INTO CORRESPONDING FIELDS OF @ls`. Type such a structure by the table
+  (`TYPE vekp-venum`). abaplint cannot know: VEKP is void without the DDIC.
+- *Interface component "...~READ_SELECTED_SET" does not exist* - the method
+  was in the interface on `main`, but the system pulled the dependency's
+  `702` branch, which its auto-downport had not updated for two days: the
+  downport left `READ TABLE ... WITH KEY name = to_upper( condense( ... ) )`
+  as it was and the 702 check failed on every push. A red downport job is a
+  stale branch for every consumer below 7.50 - treat it as a broken build.
+
+**Backlog:** abaplint · abaplint-syntax-read-table-key-incomplete, abaplint-downport-read-table-key-expression
+
 ### Do not depend on DDIC objects that are not everywhere
 
 A sample that selects from `VBAK` compiles here — abaplint resolves it from the

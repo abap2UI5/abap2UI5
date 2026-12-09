@@ -1512,15 +1512,17 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     " run for each of them; the GET config is asked for its headers. And
     " per request: the next roundtrip asks again, so a switch the exit
     " flips takes effect there, in a stateful session too.
+    "
+    " Park any monitor a host or an earlier test installed BEFORE injecting
+    " the stub exit: when no monitor is installed, get_monitor( ) asks the
+    " user exit's POST config outside an open request context, which would
+    " already count as a call on the stub before main( ) runs.
+    DATA(li_monitor) = z2ui5_cl_ui5_srv_monitor=>get_monitor( ).
+    z2ui5_cl_ui5_srv_monitor=>set_monitor( VALUE #( ) ).
+
     DATA(lo_exit) = NEW ltcl_exit_stub( ).
     lo_exit->mv_trust_forwarded = abap_true.
     ltcl_exit_injector=>inject( lo_exit ).
-
-    " a monitor a host or an earlier test installed is parked: an installed
-    " monitor is not switched by the exit, and the switch is one of the
-    " readers counted here
-    DATA(li_monitor) = z2ui5_cl_ui5_srv_monitor=>get_monitor( ).
-    z2ui5_cl_ui5_srv_monitor=>set_monitor( VALUE #( ) ).
 
     handler_create( ).
     mo_mock->ms_req_info = VALUE #( method = `POST`
