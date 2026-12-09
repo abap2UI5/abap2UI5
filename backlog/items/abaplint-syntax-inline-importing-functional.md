@@ -3,13 +3,15 @@ target: abaplint
 title: 'check_syntax: an inline declaration in IMPORTING of a functional method call'
 summary: '`DATA(r) = m( EXPORTING a = 1 IMPORTING e = DATA(x) ).` does not activate - "The inline declaration DATA(X) is not possible in this position", the class does not compile; abaplint 2.120.139 reports nothing'
 priority: high
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/5032
 first_seen: 2026-12-09
 checked_upstream: 2026-12-09
 upstream: abaplint/abaplint
 evidence:
   - 'a user''s pull of a private downstream repository into a system (2026-12-09): "The inline declaration "DATA(LV_MATNR)" is not possible in this position" and "Compilation was canceled" (errors) on `DATA(lv_unit) = material_unit( EXPORTING iv_matnr = iv_matnr IMPORTING ev_matnr = DATA(lv_matnr) ev_xchpf = DATA(lv_xchpf) ).` - a static method with EXPORTING and RETURNING, called functionally. The repository''s abaplint (v740sp08 and v702, check_syntax on), its rename run and its transpiled unit tests were green. Fixed by declaring both variables before the call'
   - 'probed 2026-12-09 against abaplint 2.120.139, every rule on from `abaplint --default`, syntax v757, a control finding firing in a second class: the same call shape in an isolated class - no finding from check_syntax or any other rule'
+  - 'abaplint/abaplint#5032 (2026-12-09): checkFunctionalCallParameters reports DATA( ), FINAL( ) and FIELD-SYMBOL( ) in IMPORTING of a functional call from 7.40 SP02 on; 4 new tests fail before and pass after, 2 negative tests pass in both, 19580 passing'
 ---
 
 # check_syntax: an inline declaration in IMPORTING of a functional method call

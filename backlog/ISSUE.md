@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 6 | 1 | 13 |
 | abaplint: rename | 4 | 1 | 9 |
-| abaplint: syntax check / parser | 4 | 2 | 26 |
+| abaplint: syntax check / parser | 2 | 4 | 26 |
 | transpiler | 2 | 2 | 10 |
 | transpiler runtime | 4 | 6 | 12 |
 | open-abap (core library, shim) | 9 | 1 | 1 |
-| **total** | **29** | **13** | **71** |
+| **total** | **27** | **15** | **71** |
 
 ### abaplint: downport to 7.02 (7, 13 done)
 
@@ -58,8 +58,8 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 ### abaplint: syntax check / parser (6, 26 done)
 
-- [ ] 🔴 check_syntax: an inline declaration in IMPORTING of a functional method call · found 2026-12-09
-- [ ] 🔴 check_syntax: READ TABLE ... WITH TABLE KEY that names only part of the key · found 2026-12-09
+- [ ] 🔴 check_syntax: an inline declaration in IMPORTING of a functional method call – abaplint/abaplint#5032 · found 2026-12-09
+- [ ] 🔴 check_syntax: READ TABLE ... WITH TABLE KEY that names only part of the key – abaplint/abaplint#5033 · found 2026-12-09
 - [ ] 🟠 check_syntax does not check member visibility in a function module or a program – abaplint/abaplint#4982 · found 2026-11-30
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343 · found 2026-10-11
 - [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter · found 2026-10-11
