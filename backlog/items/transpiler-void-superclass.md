@@ -9,7 +9,8 @@ upstream: abaplint/transpiler
 evidence:
   - 'abap2UI5-addons/launchpad-kpi, 2026-11-03 - transpiling the downported addon with abap2UI5''s node/setup/abap_transpile.json (unknownTypes runtimeError): the SEGW classes z2ui5_cl_lp_kpi_dpc / _mpc inherit from /IWBEP/CL_MGW_PUSH_ABS_DATA / _MODEL and stop the run, the app classes beside them would transpile'
   - 'reduced 2026-11-03 with @abaplint/transpiler-cli 2.14.15 (the newest) - one class `zcl_void_super DEFINITION PUBLIC INHERITING FROM /iwbep/cl_mgw_push_abs_data` with one method, options ignoreSyntaxCheck false and unknownTypes runtimeError: "Error: check_syntax, Super class \"/iwbep/cl_mgw_push_abs_data\" not found or contains errors"; the same with `cl_unknown_base` and `zcl_unknown_base`'
-checked_upstream: 2026-11-03
+  - 're-measured 2026-12-09 on abaplint/transpiler main (core 2.120.133): unchanged for all three super class names. The error comes from abaplint core: _object_oriented findSuperDefinition throws "Super class ... not found or contains errors" whatever the errorNamespace - with a plain abaplint config (errorNamespace ^(Z|Y|LCL_)) cl_unknown_base fails the same way. A stub super class in the transpiler alone would not carry SEGW classes, they redefine methods and use attributes of the super class - needs a decision whether core treats a super class outside the errorNamespace as void'
+checked_upstream: 2026-12-09
 ---
 # transpiler: `unknownTypes: "runtimeError"` does not cover an unknown super class
 
