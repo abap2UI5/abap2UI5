@@ -427,17 +427,15 @@ abap2UI5-addons/pdf-forms#15, #16.
   TYPE zcl=>ty_private`, although `LOCAL FRIENDS` was there: after the
   definition, and the friendship counts from its statement on. Declare the
   test class `DEFINITION DEFERRED` and the friendship before its definition.
-  abaplint misses private `TYPES` altogether, and `check_visibility` misses
-  this shape too: it reads the uses in the implementation, not the signatures
-  of the definition.
+  abaplint reports the use of a private or protected `TYPES` of another class
+  from abaplint/abaplint#4990 on (v2.120.139). Whether it also counts the
+  friendship only from its statement on is not measured.
 
 And three field names that only a system can check, since business-api has no
 dependency with the logistics types (they are void, section 6): `RL03T-ALTME`
 (the unit of a transfer order is `LTAP-ALTME`), `BAPIHUITMUNPACK-LOWER_LEVEL_EXID`
 (`UNPACK_EXID`), `BAPI_MARA-GROSS_WT` (the gross weight is `BAPI_MARM-GROSS_WT`,
 per unit of measure). No rule can help there; only an activation can.
-
-**Backlog:** abaplint · abaplint-syntax-private-types-access
 
 ### Four more from a pull of ui-toolkit the same day (2026-11-30)
 

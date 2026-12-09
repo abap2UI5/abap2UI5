@@ -12,6 +12,7 @@ evidence:
   - 'found 2026-12-09 in abaplint/transpiler: packages/transpiler/src/expressions/switch_body.ts throws "Let todo"; the transpiler test for LET in CAST failed in check_syntax first, so the core gap came out before the transpiler one'
   - 'abaplint/abaplint#5029 (2026-12-09): switch_body.ts and cast.ts in 5_syntax run Let.runSyntax and pop the scope; 5 new tests fail before and pass after, 19566 passing, lint clean'
   - 'transpiler branch oblomov-dev/fork-transpiler let-cast-switch (90edbcf1, 2026-12-09, PR not opened - it needs #5029 in a released core): CAST and SWITCH emit the LET code inside an async block; 3 new tests fail before ("Let todo") and pass after against the patched core'
+  - 'abaplint/abaplint#5029 merged 2026-12-09 (09040f4d), after v2.120.139 - the transpiler PR waits for the next core release'
 ---
 
 # LET in SWITCH and CAST
