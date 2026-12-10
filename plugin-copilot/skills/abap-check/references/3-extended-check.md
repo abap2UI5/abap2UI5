@@ -700,8 +700,9 @@ What no rule decides, measured against 2.120.139 with every rule on:
   does.
 - **ABAP Doc in front of `CLASS ... DEFINITION DEFERRED`** in a test include -
   *No ABAP Doc comments are possible for the current statement*. abaplint#5000
-  covers INTERFACES and the section keywords; abaplint/abaplint#5039 (open)
-  adds DEFERRED and LOCAL FRIENDS to `wrong_abapdoc_position`.
+  covers INTERFACES and the section keywords; abaplint/abaplint#5039 (merged
+  2026-12-10, after v2.120.140) adds DEFERRED and LOCAL FRIENDS to
+  `wrong_abapdoc_position`.
 
 One warning on `DATA(lv_take) = nmin( val1 = lv_p1 val2 = lv_p2 )` (packed
 operands) arrived cut off in the log; the fix declared `lv_take` with the
@@ -718,4 +719,4 @@ on, but runs from syntax v750 only, and the repository targets 7.40 SP08.
 Fix: INTO last, `UP TO n ROWS` behind it. *The table MARC has a replacement
 object* (MARC, MARD, MCHB, MBEW) stays where a repository serves ECC.
 
-**Backlog:** abaplint · abaplint-redundant-conversion-gaps, abaplint-regex-posix-function, abaplint-abapdoc-before-deferred, abaplint-config-extends, abaplint-strict-sql-below-750
+**Backlog:** abaplint · abaplint-redundant-conversion-gaps, abaplint-regex-posix-function, abaplint-config-extends, abaplint-strict-sql-below-750
