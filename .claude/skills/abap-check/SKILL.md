@@ -992,7 +992,7 @@ called on the wrong system.
 decide. The rest is **open** by construction: SLIN and ATC run in a system,
 and no gate outside one can stand in for them.
 
-**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-literal-exceeds-target, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-abapdoc-html-tag-namespaced, abaplint-replacement-object-tables, abaplint-select-from-itab-key
+**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-literal-exceeds-target, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-replacement-object-tables, abaplint-select-from-itab-key
 
 ### The warnings of the same pull (2026-11-30)
 
@@ -1580,8 +1580,9 @@ and points here, so a new trap is added here and nowhere else.
     `"!` between two text lines is fine. The new rule `abapdoc_empty`
     reports it from abaplint/abaplint#5003 on.
   - *"HTML tag <html:style> is not supported in ABAP Doc"* / *"... is not
-    closed"* - `abapdoc_html_tag` reports `<layoutData>` but not a namespaced
-    tag. Fix: `&lt;html:style&gt;`.
+    closed"* - `abapdoc_html_tag` reported `<layoutData>` but not a namespaced
+    tag; abaplint/abaplint#5044 (merged 2026-12-10, after v2.120.140)
+    reports it. Fix: `&lt;html:style&gt;`.
   - *"... the type P(8,0) is used here implicitly"* on `DATA(x) = ( a + b ).`
     and `DATA(t) = a + VALUE #( lt[ 1 ]-quan OPTIONAL ).` -
     `inline_packed_computation` reported the bare chain only (both shapes
