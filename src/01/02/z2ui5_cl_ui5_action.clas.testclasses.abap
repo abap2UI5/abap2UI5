@@ -44,10 +44,90 @@ CLASS ltcl_broken_serializer IMPLEMENTATION.
 ENDCLASS.
 
 
+" the drafts of one test, in memory - no row reaches Z2UI5_T_01. The ids
+" these tests save under are names (`CURRENT_DRAFT`), the same on every run
+" and for every user. In the table such a row belongs to whoever ran the
+" tests first, and the owner binding of z2ui5_cl_ui5_srv_draft refuses
+" everybody else's save of it until cleanup( ) takes the row by age: every
+" test that saves then fails with NO_DRAFT_ENTRY_OF_PREVIOUS_REQUEST_FOUND
+" on a system a second developer runs the tests on
+CLASS ltcl_store DEFINITION FINAL FOR TESTING.
+
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_ui5_draft_store.
+
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+    DATA mt_db TYPE STANDARD TABLE OF z2ui5_if_ui5_draft_store=>ty_s_db WITH EMPTY KEY.
+ENDCLASS.
+
+
+CLASS ltcl_store IMPLEMENTATION.
+
+  METHOD z2ui5_if_ui5_draft_store~count_entries.
+    result = lines( mt_db ).
+  ENDMETHOD.
+
+  METHOD z2ui5_if_ui5_draft_store~count_entries_total.
+    result = lines( mt_db ).
+  ENDMETHOD.
+
+  METHOD z2ui5_if_ui5_draft_store~create.
+    " a save under an id that has a draft replaces it, as the table does
+    DELETE mt_db WHERE id = draft-id.                    "#EC CI_SORTSEQ
+    INSERT VALUE #( id                = draft-id
+                    id_prev           = draft-id_prev
+                    id_prev_app       = draft-id_prev_app
+                    id_prev_app_stack = draft-id_prev_app_stack
+                    uname             = z2ui5_cl_ui5_util_context=>sy_get( )-uname
+                    data              = model_xml ) INTO TABLE mt_db.
+  ENDMETHOD.
+
+  METHOD z2ui5_if_ui5_draft_store~read_draft.
+    LOOP AT mt_db REFERENCE INTO DATA(lr_db) WHERE id = id. "#EC CI_SORTSEQ
+      result = lr_db->*.
+      RETURN.
+    ENDLOOP.
+    RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+      EXPORTING val = `NO_DRAFT_ENTRY_OF_PREVIOUS_REQUEST_FOUND`.
+  ENDMETHOD.
+
+  METHOD z2ui5_if_ui5_draft_store~read_info.
+    DATA(ls_db) = z2ui5_if_ui5_draft_store~read_draft( id ).
+    result = VALUE #( id                = ls_db-id
+                      id_prev           = ls_db-id_prev
+                      id_prev_app       = ls_db-id_prev_app
+                      id_prev_app_stack = ls_db-id_prev_app_stack ).
+  ENDMETHOD.
+
+  METHOD z2ui5_if_ui5_draft_store~check_exists.
+    LOOP AT mt_db TRANSPORTING NO FIELDS WHERE id = id. "#EC CI_SORTSEQ
+      result = abap_true.
+      RETURN.
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD z2ui5_if_ui5_draft_store~cleanup ##NEEDED.
+  ENDMETHOD.
+
+  METHOD z2ui5_if_ui5_draft_store~prune_chain ##NEEDED.
+  ENDMETHOD.
+
+  METHOD z2ui5_if_ui5_draft_store~touch ##NEEDED.
+  ENDMETHOD.
+
+ENDCLASS.
+
+
 CLASS ltcl_test DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
   PRIVATE SECTION.
+    DATA mi_store_before TYPE REF TO z2ui5_if_ui5_draft_store.
+
+    METHODS setup.
+    METHODS teardown.
+
     METHODS test_instantiation      FOR TESTING RAISING cx_static_check.
     METHODS test_system_startup     FOR TESTING RAISING cx_static_check.
     METHODS test_first_start        FOR TESTING RAISING cx_static_check.
@@ -89,6 +169,21 @@ ENDCLASS.
 CLASS z2ui5_cl_ui5_action DEFINITION LOCAL FRIENDS ltcl_test.
 
 CLASS ltcl_test IMPLEMENTATION.
+
+  METHOD setup.
+
+    mi_store_before = z2ui5_cl_ui5_srv_draft=>get_instance( ).
+    z2ui5_cl_ui5_srv_draft=>set_instance( NEW ltcl_store( ) ).
+    " what an earlier test loaded is not this test's draft
+    z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
+
+  ENDMETHOD.
+
+  METHOD teardown.
+
+    z2ui5_cl_ui5_srv_draft=>set_instance( mi_store_before ).
+
+  ENDMETHOD.
 
   METHOD test_instantiation.
 

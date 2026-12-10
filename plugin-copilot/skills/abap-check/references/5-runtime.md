@@ -440,3 +440,42 @@ system side is what A4H25 did.
   earlier test left behind. Gate: open.
 
 **Backlog:** open-abap · runtime-returning-conversion-catchable, runtime-assign-dynamic-path-interface-ref, core-transformation-heap-ids-per-call
+
+### Three the run of a second user found, and a dump that hid the rest (2026-12-10)
+
+The unit tests of abap2UI5, abap2UI5-addons/abap-cloud-gui and
+abap2UI5-addons/app-pdf-form-editor, run by a user on an S/4HANA system on
+which another user had run them before: 17, 6 and 11 red and two runtime
+errors, with every transpiled suite green.
+
+- **A test that writes a row under a fixed name into a real table meets the
+  row of whoever ran it first.** 17 tests of `z2ui5_cl_ui5_action` ended in
+  `NO_DRAFT_ENTRY_OF_PREVIOUS_REQUEST_FOUND`: the draft table binds a row to
+  the user who wrote it, and the ids of the tests are the same on every run.
+  In abap-cloud-gui the table of the variants still held a private ALV layout
+  and customizing parameters of the other user, so a save was refused and a
+  parameter was found on the wrong level. The transpiled runtime starts every
+  run with empty tables and knows one user. Put a store in memory behind the
+  seam (`z2ui5_cl_ui5_srv_draft=>set_instance( )`) in `setup` and the one
+  that was there back in `teardown`, or use a key that is new on every run.
+  Gate: open - no script knows which names end up in a table.
+- **A `READ-ONLY` attribute is written by its own class only, also through
+  `ASSIGN obj->(name)`.** A superclass that restores the public attributes of
+  the object by name ran into `MOVE_TO_LIT_NOTALLOWED_NODATA` for a
+  `READ-ONLY` attribute of a subclass - a runtime error, no exception. The
+  transpiled runtime knows no write protection. Leave out what the
+  description of the attribute marks with `is_read_only`. Gate: open.
+- **A screen number through a `TYPE n` field.** `lv_dynnr = condense( dynnr )`
+  with `lv_dynnr TYPE n LENGTH 4` is the whole method a test read `1000` from
+  for `100` on the system; the transpiled runtime answers `0100`. Which of the
+  two steps differs was not measured - the method writes the digits out now,
+  and a test of its own holds the result. Gate: open.
+- **`ASSIGN lr_data->* TO <data>` without a check of the reference turns a
+  failed test into a runtime error, and that ends the test class.** A test of
+  the PDF form editor dereferenced the sample data another class had not been
+  able to make: `GETWA_NOT_ASSIGNED`, and none of the tests behind it ran.
+  `cl_abap_unit_assert=>assert_bound( )` with a message first. And the method
+  that made no data swallows the reason (`CATCH cx_root. CLEAR result.`), so
+  the output of the system said nothing about the cause: where a method
+  answers a failure with an empty result, keep one test that runs its steps
+  uncaught and names the step in the message. Gate: open.
