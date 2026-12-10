@@ -26,7 +26,7 @@ the key component (*To optimize the loop ...*), `result = CONV string(
 <xstring call> )` into a string target (*Redundant conversion*), and the
 replacement-object tables, kept on purpose where a repository serves ECC.
 
-**Backlog:** abaplint · abaplint-regex-posix-function, abaplint-invalid-date-literal, abaplint-where-operand-type-mismatch, abaplint-redundant-conversion-gaps, abaplint-replacement-object-tables
+**Backlog:** abaplint · abaplint-invalid-date-literal, abaplint-where-operand-type-mismatch, abaplint-redundant-conversion-gaps, abaplint-replacement-object-tables
 
 The pull of ui-toolkit the same day (section 2) brought the same picture: of
 its twelve warnings, eight are rules abaplint has and the repository did not
@@ -707,7 +707,8 @@ What no rule decides, measured against 2.120.139 with every rule on:
   REGEX` - *deprecated*. `obsolete_statement` reports the statement from
   syntax v756 on only and the functions never; these repositories target
   7.40/7.50. PCRE does not exist there: `##REGEX_POSIX`, as this repository
-  does.
+  does. abaplint/abaplint#5049 (merged 2026-12-10, after v2.120.141) reports
+  `regex =` of the built-in functions too, also from v756 on.
 - **ABAP Doc in front of `CLASS ... DEFINITION DEFERRED`** in a test include -
   *No ABAP Doc comments are possible for the current statement*. abaplint#5000
   covers INTERFACES and the section keywords; abaplint/abaplint#5039 (merged
@@ -730,7 +731,7 @@ abaplint/abaplint#5046 (merged 2026-12-10, after v2.120.140) checks a
 dynamic SELECT from v740sp08 on. Fix: INTO last, `UP TO n ROWS` behind it. *The table MARC has a replacement
 object* (MARC, MARD, MCHB, MBEW) stays where a repository serves ECC.
 
-**Backlog:** abaplint · abaplint-redundant-conversion-gaps, abaplint-regex-posix-function, abaplint-config-extends
+**Backlog:** abaplint · abaplint-redundant-conversion-gaps, abaplint-config-extends
 
 ### Two an ATC run reported with priority 1 (2026-12-10)
 
@@ -749,7 +750,7 @@ statement is valid, and neither check is one it has.
   `ASSIGN` in a loop body is right for every symbol but the loop's own.
   Gate: open - a script can decide it (the field symbol a `LOOP` names in
   its `ASSIGNING`, in an `ASSIGN ... TO` or `UNASSIGN` before the `ENDLOOP`);
-  none does yet.
+  none does yet. abaplint/abaplint#5058 (open) adds it to `loop_target_misuse`.
 - **A name that is an obsolete keyword, at the start of a statement** -
   abapOpenChecks reports *DEMAND is obsolete* for `demand = 12000.`, an
   assignment to an attribute called `demand` (a sample of custom-controls,

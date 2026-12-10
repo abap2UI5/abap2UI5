@@ -3,14 +3,17 @@ target: abaplint
 title: 'Report a statement that reassigns the field symbol of the LOOP it is in'
 summary: 'inside `LOOP AT ... ASSIGNING <fs>`: `ASSIGN ... TO <fs>`, `UNASSIGN <fs>` and the `ASSIGNING <fs>` addition of INSERT / APPEND / COLLECT / MODIFY / READ TABLE - the extended program check reports the first two with priority 1, the third is the runtime error ITAB_ILLEGAL_REG; abaplint 2.120.125 reports none of them'
 priority: medium
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/5058
 first_seen: 2026-12-10
+checked_upstream: 2026-12-10
 upstream: abaplint/abaplint
 evidence:
   - 'abap-util/abap-pdf#13 (2026-12-10): an ATC run on a consumer system on S/4HANA reported, with priority 1, "Use of ASSIGN or UNASSIGN on field symbol ... forbidden" for an `UNASSIGN <repeat>` inside `LOOP AT ... ASSIGNING <repeat>`; the same finding several times in a second catalog of the same landscape. abaplint green'
   - 'abap-util/technical-api#181 (2026-12-10): `INSERT <line> INTO TABLE <keep> ASSIGNING <line>` inside the loop over `<line>` ended a unit test on the same system with ITAB_ILLEGAL_REG, in two loops of one method. abaplint green, the transpiled unit run green (runtime-loop-field-symbol-reassign)'
   - 'probed 2026-12-10 against abaplint 2.120.125 with every default rule on (`abaplint -d`, 245 rules, loop_target_misuse among them) on an isolated class with both shapes: no finding on either statement; control - 13 other rules reported on the same file'
   - 'a throwaway scan of the six repositories of that day (about 700 .abap files) for the three statement shapes inside the loop of the same field symbol: the three sites above and no other'
+  - 'fix filed 2026-12-10 as abaplint/abaplint#5058: loop_target_misuse option reassignedInLoop (default true) reports ASSIGN ... TO <fs>, UNASSIGN <fs> and INSERT/APPEND/COLLECT/MODIFY/READ TABLE ... ASSIGNING <fs> for the field symbol of an enclosing LOOP ... ASSIGNING; 11 new cases plus option-off, defaults and message tests, 8 fail without the change, the full core suite passes (19739)'
 ---
 
 # Report a statement that reassigns the field symbol of the LOOP it is in

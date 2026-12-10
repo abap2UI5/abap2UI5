@@ -3,7 +3,8 @@ target: abaplint
 title: 'Report a POSIX regex in the built-in functions (regex = ) - deprecated'
 summary: 'replace( val = v regex = `[^0-9]` with = `` occ = 0 ) - SLIN "The regex standard POSIX is deprecated"; abaplint reports nothing, #2132 asks for the statements only'
 priority: low
-state: filed
+state: done
+done: 2026-12-10
 filed: https://github.com/abaplint/abaplint/pull/5049
 first_seen: 2026-11-30
 checked_upstream: 2026-12-10
@@ -16,6 +17,7 @@ evidence:
   - 'four pulls of 2026-12-09 into one system (7.55 or later) warned "The regex standard POSIX is deprecated" ten times over four repositories: `match( regex = )` and `replace( regex = )` in a sample class of abap2UI5-addons/custom-controls, `matches( regex = )` and `FIND REGEX ... SUBMATCHES` in a private downstream repository, `FIND REGEX ... MATCH OFFSET` in a test class of abap2UI5-addons/ui-toolkit. All four target 7.40 or 7.50 with a 7.02 downport, so `pcre =` is no option there; fixed with `##REGEX_POSIX`, as abap2UI5 does'
   - 'probed 2026-12-09 against abaplint 2.120.139, every rule on from `abaplint --default`, obsolete_statement with regex on, syntax v757: `FIND REGEX` is reported ("REGEX obsolete, use PCRE"), `match( val = txt regex = ... )` and `IF matches( val = txt regex = ... )` in the same method are not. With the syntax versions of the repositories (v740sp08, v750) neither form is reported - the statement check starts at v756, the system warns from 7.55'
   - 'fix filed 2026-12-10 as abaplint/abaplint#5049: obsolete_statement (option regex, from v756) reports regex = of count, contains, find, find_end, match, matches, replace, substring_after/before/from/to, nested calls included; pcre =, ##REGEX_POSIX and same-named object or class methods are not reported; 4 new tests, 2 fail without the change, the full core suite passes (19643)'
+  - 'abaplint/abaplint#5049 merged 2026-12-10 (after v2.120.141); on review the list of functions moved to _builtin.ts (BuiltIn.hasOptionalParameter(name, "regex"))'
 ---
 
 # Report a POSIX regex in the built-in functions
