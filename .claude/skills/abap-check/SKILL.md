@@ -2797,6 +2797,60 @@ errors, with every transpiled suite green.
   answers a failure with an empty result, keep one test that runs its steps
   uncaught and names the step in the message. Gate: open.
 
+### Five the same run found one level down, in the catalog the addons vendor (2026-12-10)
+
+The unit tests of abap-util/technical-api and abap-util/abap-pdf on the same
+system: 4 and 21 red, two of them runtime errors, every transpiled suite
+green. The first of them is also the cause the entry above could not name.
+
+- **A reference to a component of an `IMPORTING` parameter stays
+  write-protected.** A helper takes a structure as `IMPORTING is_data TYPE
+  any`, assigns a component and returns `REF #( <component> )`; the caller
+  dereferences it and writes. On a system the write is refused - as the
+  runtime error `MOVE_TO_LIT_NOTALLOWED_NODATA` when it is an assignment, as
+  `CX_SY_DYN_CALL_ILLEGAL_TYPE` (*the actual parameter for VALUE is
+  write-protected*) when the dereferenced field is passed on as a `CHANGING`
+  parameter. It does not matter that the caller's own variable is writable:
+  the protection travels with the reference. The transpiled runtime knows no
+  write protection. Assign the component in the method that has the data as
+  `CHANGING` or as its own variable; a helper that returns a reference is for
+  reading. Gate: open.
+- **A dynamic method call does not convert its actual parameters.**
+  `CALL METHOD (class)=>(method) EXPORTING if_algorithm = lv_alg` with
+  `lv_alg TYPE c LENGTH 10` for a parameter typed `string` is
+  `CX_SY_DYN_CALL_ILLEGAL_TYPE` on a system - what the syntax check refuses
+  in a static call is an exception in a dynamic one. Here a `CATCH cx_root`
+  around the call turned it into the method's own error text, so every hash
+  failed and nothing said why. JavaScript has no parameter types, so the
+  transpiled call works. Declare the actual parameter with exactly the type
+  of the formal one. A `CATCH cx_root` around a dynamic call cannot tell a
+  class that is not there from a parameter of the wrong type - a test with a
+  known result on a system is what tells them apart. Gate: open.
+- **`INSERT <line> INTO TABLE <keep> ASSIGNING <line>` inside
+  `LOOP AT ... ASSIGNING <line>`** is the runtime error `ITAB_ILLEGAL_REG`
+  (*illegal reassignment of a LOOP field symbol*) - the runtime twin of the
+  extended-check finding on `ASSIGN` and `UNASSIGN` in section 3, and the
+  same rule: every statement that sets a field symbol counts, also the
+  `ASSIGNING` addition of `INSERT`, `APPEND`, `READ TABLE`, `MODIFY` and
+  `COLLECT`. Give the copy a field symbol of its own. Gate: open - a script
+  can decide it (the loop's field symbol as the target of any of these
+  statements before its `ENDLOOP`).
+- **A comparison converts, and a conversion inside a comparison is not
+  caught.** `TRY. result = xsdbool( a = b ). CATCH cx_root.` with generic
+  operands, a text `LH` against the number `100`: the text is converted to a
+  number for the comparison, and the system ends in `CONVT_NO_NUMBER` - a
+  runtime error, although the same conversion in an assignment raises the
+  catchable `cx_sy_conversion_no_number`. The transpiled runtime answers
+  false. Convert first, by an assignment inside the `TRY`, and compare the
+  result; and a structure, a table or a reference against a value of another
+  kind is not a comparison to try at all. Gate: open.
+- **A test that reads a class of another repository** is `CX_OO_CLIF_NOT_EXISTS`
+  on every system that does not have that repository installed. The method
+  under test could not run under the transpiler, so the test was on the skip
+  list and no run had ever executed it. A test names only what its own
+  repository ships; a test on the skip list is a test nobody has seen fail
+  for the right reason. Gate: open.
+
 ## 6. Blind spots — green, or red, for the wrong reason
 
 **Gate: none, and that is the definition.** An entry lands in this section
