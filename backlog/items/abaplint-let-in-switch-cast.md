@@ -3,7 +3,8 @@ target: abaplint
 title: 'syntax and transpiler: LET in SWITCH and CAST - the LET variables are unknown, the transpiler throws "Let todo"'
 summary: 'SWITCH #( LET x = ... IN ... ) and CAST #( LET x = ... IN ... ) are valid ABAP; the abaplint syntax check does not declare the LET variables there and reports them as not found, and the transpiler stops with "Let todo"'
 priority: low
-state: filed
+state: done
+done: 2026-12-10
 filed: https://github.com/abaplint/abaplint/pull/5029
 first_seen: 2026-12-09
 checked_upstream: 2026-12-10
@@ -15,6 +16,7 @@ evidence:
   - 'abaplint/abaplint#5029 merged 2026-12-09 (09040f4d), after v2.120.139 - the transpiler PR waits for the next core release'
   - 'released in @abaplint/core 2.120.140 (2026-12-09); the transpiler pins 2.120.137, abaplint/transpiler#2339 (larshp, open) moves it to 2.120.140 - the transpiler PR follows that'
   - 'abaplint/abaplint#5029 merged 2026-12-09 and released in @abaplint/core 2.120.141; the transpiler part filed 2026-12-10 as abaplint/transpiler#2343 (let-cast-switch with main merged): the 3 new tests fail without the change and pass with it, the only failures of the full suite are the 202 database tests in both runs, lint clean'
+  - 'abaplint/transpiler#2343 merged 2026-12-10 - with #5029 both parts are upstream'
 ---
 
 # LET in SWITCH and CAST
