@@ -1,9 +1,10 @@
 ---
 target: abaplint
 title: 'rename: SAP Gateway objects (IWPR, IWSV, IWMO, IWOM, IWSG, G4BA)'
-summary: abaplint renames no Gateway object - project, service, model, the service and model groups, and the V4 service group (G4BA) - it blocks the namespace rename of launchpad-kpi (a SEGW project and its service) and the OData V4 package of samples-stack today
+summary: 'abaplint/abaplint#5036, #5037 and #5042 (merged 2026-12-10) rename the Gateway service, model, project and V4 service group, with the service and model groups following, and the MPC/DPC classes followed in them - what blocked the namespace rename of launchpad-kpi and the OData V4 package of samples-stack'
 priority: high
-state: filed
+state: done
+done: 2026-12-10
 filed: https://github.com/abaplint/abaplint/pull/5042
 upstream: abaplint/abaplint
 first_seen: 2026-11-26
@@ -18,6 +19,7 @@ evidence:
   - 'abaplint/abaplint#5037 (2026-12-10, open): a renamed class is followed in IWPR (MPC, DPC, NAME and TROBJ_NAME of the generated CLAS artifacts), IWMO and IWSV (CLASS_NAME) - the MPC/DPC classes of a SEGW project, shaped as in launchpad-kpi src/01; 2 cases fail before, 19597 passing. Still open: renaming IWPR, IWSV, IWMO, IWOM, IWSG themselves'
   - 'abaplint/abaplint#5037 merged 2026-12-10: a renamed class is followed in IWPR, IWMO and IWSV. Still open: renaming IWPR, IWSV, IWMO, IWOM, IWSG themselves'
   - 'abaplint/abaplint#5042 (2026-12-10, open): renames IWSV (with the IWSG of its version, EXTERNAL_NAME in IWOM, the service entry, VALUE_NS and IWSV artifact in IWPR), IWMO (with the IWOM of its version, MODEL_TECH_NAME in IWSV, MODEL_IDENTIFIER in IWSG, the model entry and IWMO artifact in IWPR), IWPR (PROJECT, file) and a G4BA alone; the padded file names keep their version and column. 5 new cases fail before, 19618 passing; tried on the launchpad-kpi files, no old name left but in DESCRIPTION. Left: IWOM and IWSG renamed on their own'
+  - 'abaplint/abaplint#5042 merged 2026-12-10: IWSV, IWMO, IWPR and G4BA alone are renamed, IWOM and IWSG follow their model and service'
 ---
 
 # rename: SAP Gateway objects

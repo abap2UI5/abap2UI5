@@ -3,13 +3,15 @@ target: abaplint
 title: 'abapdoc_html_tag: report a namespaced tag such as <html:style>'
 summary: '<layoutData> in ABAP Doc is reported, <html:style> is not - SLIN reports both ("HTML tag <html:style> is not supported in ABAP Doc" and "... is not closed")'
 priority: low
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/5044
 first_seen: 2026-11-24
-checked_upstream: 2026-11-24
+checked_upstream: 2026-12-10
 upstream: abaplint/abaplint
 evidence:
   - 'one activation of a consumer system on S/4HANA (2026-11-24) warned "HTML tag <html:style> is not supported in ABAP Doc" and "HTML tag <html:style> is not closed" - an ABAP Doc comment quoting an XML view node (<html:style>)'
   - 'probed 2026-11-24 against abaplint 2.120.116, every rule on from `abaplint --default`, open-abap-core as dependency, an isolated syntax-clean project with a control finding firing: "! weil der Builder keine Textknoten (<html:style>...) kennt. - no finding; "! Adds <layoutData><layout:GridData span="..."/></layoutData> ... - reported twice for <layoutData>, never for <layout:GridData>'
+  - 'abaplint/abaplint#5044 (2026-12-10): abapdoc_html_tag reports a tag name with one namespace prefix (<html:style>, <layout:GridData>); the 2 namespaced cases and the position test fail before, escaped, "a < b: c" and {@link ...:...} stay unreported; 19623 passing'
 ---
 
 # abapdoc_html_tag: report a namespaced tag such as <html:style>
