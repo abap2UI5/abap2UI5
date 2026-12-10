@@ -716,8 +716,9 @@ change (see the 2026-11-30 entry above).
 The same pull of the implementations warned four times *Possible runtime
 error: INTO/APPENDING clause should be at the end of the SELECT* - dynamic
 SELECTs (`FROM (lv_table)`) with INTO in front of WHERE. `strict_sql` was
-on, but runs from syntax v750 only, and the repository targets 7.40 SP08.
-Fix: INTO last, `UP TO n ROWS` behind it. *The table MARC has a replacement
+on, but ran from syntax v750 only, and the repository targets 7.40 SP08;
+abaplint/abaplint#5046 (merged 2026-12-10, after v2.120.140) checks a
+dynamic SELECT from v740sp08 on. Fix: INTO last, `UP TO n ROWS` behind it. *The table MARC has a replacement
 object* (MARC, MARD, MCHB, MBEW) stays where a repository serves ECC.
 
-**Backlog:** abaplint · abaplint-redundant-conversion-gaps, abaplint-regex-posix-function, abaplint-config-extends, abaplint-strict-sql-below-750
+**Backlog:** abaplint · abaplint-redundant-conversion-gaps, abaplint-regex-posix-function, abaplint-config-extends
