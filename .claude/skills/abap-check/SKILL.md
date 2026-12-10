@@ -1010,8 +1010,11 @@ a literal that is no valid date in `CONV d( )`, a WHERE operand typed unlike
 the key component (*To optimize the loop ...*), `result = CONV string(
 <xstring call> )` into a string target (*Redundant conversion*), and the
 replacement-object tables, kept on purpose where a repository serves ECC.
+Two have a rule since: `regex =` in `obsolete_statement` (abaplint/abaplint#5049)
+and the date literal in `invalid_date_literal` (abaplint/abaplint#5060), both
+merged 2026-12-10, after v2.120.142.
 
-**Backlog:** abaplint · abaplint-invalid-date-literal, abaplint-where-operand-type-mismatch, abaplint-redundant-conversion-gaps, abaplint-replacement-object-tables
+**Backlog:** abaplint · abaplint-where-operand-type-mismatch, abaplint-redundant-conversion-gaps, abaplint-replacement-object-tables
 
 The pull of ui-toolkit the same day (section 2) brought the same picture: of
 its twelve warnings, eight are rules abaplint has and the repository did not
@@ -3083,7 +3086,7 @@ These are Clean ABAP clean-ups, not defects. AGENTS.md
 | COLLECT; a table with the implicit default key | avoid (AGENTS.md: no default key) |
 | `"#EC CI_SUBRC` where sy-subrc is checked; an OPTIONAL parameter no caller supplies; a message nothing uses | remove |
 
-**Backlog:** abaplint · abaplint-comment-style, abaplint-guard-clauses, abaplint-method-signature-style, abaplint-class-design, abaplint-size-metrics, abaplint-modern-statements, abaplint-needless-code, abaplint-prefer-final, abaplint-sort-explicit-order, abaplint-magic-number, abaplint-hardcoded-values, abaplint-message-usage, abaplint-avoid-use-extensions, abaplint-unnecessary-ec-ci-subrc, abaplint-unused-method-parameter-global, abaplint-unused-message, abaplint-public-method-only-local, abaplint-continue-last-in-loop
+**Backlog:** abaplint · abaplint-comment-style, abaplint-guard-clauses, abaplint-method-signature-style, abaplint-class-design, abaplint-size-metrics, abaplint-modern-statements, abaplint-needless-code, abaplint-prefer-final, abaplint-sort-explicit-order, abaplint-magic-number, abaplint-hardcoded-values, abaplint-message-usage, abaplint-avoid-use-extensions, abaplint-unnecessary-ec-ci-subrc, abaplint-unused-method-parameter-global, abaplint-unused-message, abaplint-public-method-only-local
 
 ### Objects and files
 
