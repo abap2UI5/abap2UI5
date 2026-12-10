@@ -143,6 +143,7 @@ const EXTERNAL = new Map([
   // the headless frontend: the developer tools' Journey view exports a test
   // class that replays a click-through on it, and the docs say so
   ["Z2UI5_CL_FRONTEND_SIM", "the headless frontend of abap2UI5/headless-frontend"],
+  ["Z2UI5_CL_FRONTEND_VIEW", "the view rules of abap2UI5/headless-frontend - z2ui5_cl_ui5_test=>check_view( ) until 2026-12-10, never released"],
 ]);
 
 // Whole families that live in the sample repositories. The removal plan counts
