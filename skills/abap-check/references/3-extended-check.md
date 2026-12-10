@@ -723,3 +723,30 @@ Fix: INTO last, `UP TO n ROWS` behind it. *The table MARC has a replacement
 object* (MARC, MARD, MCHB, MBEW) stays where a repository serves ECC.
 
 **Backlog:** abaplint · abaplint-redundant-conversion-gaps, abaplint-regex-posix-function, abaplint-abapdoc-before-deferred, abaplint-config-extends, abaplint-strict-sql-below-750
+
+### Two an ATC run reported with priority 1 (2026-12-10)
+
+An ATC run on an S/4HANA system over abap-util/abap-pdf and
+abap2UI5-addons/custom-controls. abaplint is green on both shapes: each
+statement is valid, and neither check is one it has.
+
+- **`UNASSIGN <row>` inside `LOOP ... ASSIGNING <row>`** - the extended
+  program check reports *Use of ASSIGN or UNASSIGN on field symbol forbidden*
+  (the field symbol of a loop must not be assigned or unassigned inside it;
+  pragma `##LOOP_ASSIGN`). It was the search loop that leaves the symbol
+  unassigned when nothing matched - `IF match. EXIT. ENDIF. UNASSIGN <row>.` -
+  in `zabaputil_cl_util_pdf_form=>check`. Loop over a field symbol of its
+  own and assign the row that matches to the one the code goes on with. This
+  is not the rule of section 5 turned around: `UNASSIGN` in front of an
+  `ASSIGN` in a loop body is right for every symbol but the loop's own.
+  Gate: open - a script can decide it (the field symbol a `LOOP` names in
+  its `ASSIGNING`, in an `ASSIGN ... TO` or `UNASSIGN` before the `ENDLOOP`);
+  none does yet.
+- **A name that is an obsolete keyword, at the start of a statement** -
+  abapOpenChecks reports *DEMAND is obsolete* for `demand = 12000.`, an
+  assignment to an attribute called `demand` (a sample of custom-controls,
+  twice). The check reads the first word, and the
+  finding cannot be suppressed with a pragma or a pseudo-comment. Do not name
+  a variable or an attribute like a statement keyword - obsolete ones
+  included (`demand`, `supply`, `compute`, `refresh`, `pack`, `local`).
+  Gate: open.
