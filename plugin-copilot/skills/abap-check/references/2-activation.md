@@ -589,7 +589,7 @@ DATA(lv_unit) = material_unit( EXPORTING iv_matnr = iv_matnr
 functional one - a call whose RETURNING value is assigned or used in an
 expression. abaplint 2.120.139 (`check_syntax`, every rule on) and the
 transpiled runtime accept it. Declare the variables before the call.
-abaplint/abaplint#5032 (merged 2026-12-09, after v2.120.140) reports it in
+abaplint/abaplint#5032 (merged 2026-12-09, released in v2.120.141) reports it in
 `check_syntax` from 7.40 SP02 on, with the system's message.
 
 The next pull of the same day, of the implementations behind that repository,
@@ -600,7 +600,7 @@ brought two more errors and a third that was no bug of the class pulled:
   `abap_func_parmbind_tab`, keyed by KIND and NAME. `WITH TABLE KEY` must
   name the whole key; `WITH KEY` is the partial search. abaplint 2.120.139
   reports nothing, for a declared HASHED or SORTED table either;
-  abaplint/abaplint#5033 (merged 2026-12-09, after v2.120.140) reports it in
+  abaplint/abaplint#5033 (merged 2026-12-09, released in v2.120.141) reports it in
   `check_syntax` for a key whose components the type lists.
 - *The data type of the component "VENUM" of "LS_VEKP" is not compatible* -
   a local structure with `venum TYPE n LENGTH 10` as the target of `SELECT
@@ -612,7 +612,7 @@ brought two more errors and a third that was no bug of the class pulled:
   downport left `READ TABLE ... WITH KEY name = to_upper( condense( ... ) )`
   as it was and the 702 check failed on every push. A red downport job is a
   stale branch for every consumer below 7.50 - treat it as a broken build.
-  abaplint/abaplint#5035 (merged 2026-12-10, after v2.120.140) outlines such
+  abaplint/abaplint#5035 (merged 2026-12-10, released in v2.120.141) outlines such
   a built-in from the key operand.
 
 ### Do not depend on DDIC objects that are not everywhere

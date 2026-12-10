@@ -936,7 +936,7 @@ DATA(lv_unit) = material_unit( EXPORTING iv_matnr = iv_matnr
 functional one - a call whose RETURNING value is assigned or used in an
 expression. abaplint 2.120.139 (`check_syntax`, every rule on) and the
 transpiled runtime accept it. Declare the variables before the call.
-abaplint/abaplint#5032 (merged 2026-12-09, after v2.120.140) reports it in
+abaplint/abaplint#5032 (merged 2026-12-09, released in v2.120.141) reports it in
 `check_syntax` from 7.40 SP02 on, with the system's message.
 
 The next pull of the same day, of the implementations behind that repository,
@@ -947,7 +947,7 @@ brought two more errors and a third that was no bug of the class pulled:
   `abap_func_parmbind_tab`, keyed by KIND and NAME. `WITH TABLE KEY` must
   name the whole key; `WITH KEY` is the partial search. abaplint 2.120.139
   reports nothing, for a declared HASHED or SORTED table either;
-  abaplint/abaplint#5033 (merged 2026-12-09, after v2.120.140) reports it in
+  abaplint/abaplint#5033 (merged 2026-12-09, released in v2.120.141) reports it in
   `check_syntax` for a key whose components the type lists.
 - *The data type of the component "VENUM" of "LS_VEKP" is not compatible* -
   a local structure with `venum TYPE n LENGTH 10` as the target of `SELECT
@@ -959,7 +959,7 @@ brought two more errors and a third that was no bug of the class pulled:
   downport left `READ TABLE ... WITH KEY name = to_upper( condense( ... ) )`
   as it was and the 702 check failed on every push. A red downport job is a
   stale branch for every consumer below 7.50 - treat it as a broken build.
-  abaplint/abaplint#5035 (merged 2026-12-10, after v2.120.140) outlines such
+  abaplint/abaplint#5035 (merged 2026-12-10, released in v2.120.141) outlines such
   a built-in from the key operand.
 
 ### Do not depend on DDIC objects that are not everywhere
@@ -1119,7 +1119,7 @@ and points here, so a new trap is added here and nowhere else.
   2026-12-09 in two tests that check a row without sign and option is taken
   as I EQ. The rule refuses leaving the two out, which is what led to
   `space`. A blank row passes the blank through a local variable.
-  abaplint/abaplint#5054 (merged 2026-12-10, after v2.120.141) judges the
+  abaplint/abaplint#5054 (merged 2026-12-10, released in v2.120.142) judges the
   built-in `space` like `' '`; until a release carries it the rule above
   stands.
 - **`LOOP AT … WHERE` over a standard table is a sequential read** and wants
@@ -1590,7 +1590,7 @@ and points here, so a new trap is added here and nowhere else.
     reports it from abaplint/abaplint#5003 on.
   - *"HTML tag <html:style> is not supported in ABAP Doc"* / *"... is not
     closed"* - `abapdoc_html_tag` reported `<layoutData>` but not a namespaced
-    tag; abaplint/abaplint#5044 (merged 2026-12-10, after v2.120.140)
+    tag; abaplint/abaplint#5044 (merged 2026-12-10, released in v2.120.141)
     reports it. Fix: `&lt;html:style&gt;`.
   - *"... the type P(8,0) is used here implicitly"* on `DATA(x) = ( a + b ).`
     and `DATA(t) = a + VALUE #( lt[ 1 ]-quan OPTIONAL ).` -
@@ -1692,12 +1692,12 @@ What no rule decides, measured against 2.120.139 with every rule on:
   REGEX` - *deprecated*. `obsolete_statement` reports the statement from
   syntax v756 on only and the functions never; these repositories target
   7.40/7.50. PCRE does not exist there: `##REGEX_POSIX`, as this repository
-  does. abaplint/abaplint#5049 (merged 2026-12-10, after v2.120.141) reports
+  does. abaplint/abaplint#5049 (merged 2026-12-10, after v2.120.142) reports
   `regex =` of the built-in functions too, also from v756 on.
 - **ABAP Doc in front of `CLASS ... DEFINITION DEFERRED`** in a test include -
   *No ABAP Doc comments are possible for the current statement*. abaplint#5000
   covers INTERFACES and the section keywords; abaplint/abaplint#5039 (merged
-  2026-12-10, after v2.120.140) adds DEFERRED and LOCAL FRIENDS to
+  2026-12-10, released in v2.120.141) adds DEFERRED and LOCAL FRIENDS to
   `wrong_abapdoc_position`.
 
 One warning on `DATA(lv_take) = nmin( val1 = lv_p1 val2 = lv_p2 )` (packed
@@ -1712,7 +1712,7 @@ The same pull of the implementations warned four times *Possible runtime
 error: INTO/APPENDING clause should be at the end of the SELECT* - dynamic
 SELECTs (`FROM (lv_table)`) with INTO in front of WHERE. `strict_sql` was
 on, but ran from syntax v750 only, and the repository targets 7.40 SP08;
-abaplint/abaplint#5046 (merged 2026-12-10, after v2.120.140) checks a
+abaplint/abaplint#5046 (merged 2026-12-10, released in v2.120.141) checks a
 dynamic SELECT from v740sp08 on. Fix: INTO last, `UP TO n ROWS` behind it. *The table MARC has a replacement
 object* (MARC, MARD, MCHB, MBEW) stays where a repository serves ECC.
 
@@ -1735,7 +1735,8 @@ statement is valid, and neither check is one it has.
   `ASSIGN` in a loop body is right for every symbol but the loop's own.
   Gate: open - a script can decide it (the field symbol a `LOOP` names in
   its `ASSIGNING`, in an `ASSIGN ... TO` or `UNASSIGN` before the `ENDLOOP`);
-  none does yet. abaplint/abaplint#5058 (open) adds it to `loop_target_misuse`.
+  none does yet. abaplint/abaplint#5058 (merged 2026-12-10, after v2.120.142)
+  adds it to `loop_target_misuse` (option `reassignedInLoop`).
 - **A name that is an obsolete keyword, at the start of a statement** -
   abapOpenChecks reports *DEMAND is obsolete* for `demand = 12000.`, an
   assignment to an attribute called `demand` (a sample of custom-controls,
@@ -1804,7 +1805,7 @@ break one of those four.
   statement and nothing names the constructor (measured 2026-12-01, abaplint
   2.120.125; with `REF TO <class>` the same call is downported). Found in two
   unit tests of abap2UI5-addons/ui-toolkit - declare a reference variable and
-  pass that. abaplint/abaplint#5048 (merged 2026-12-10, after v2.120.140)
+  pass that. abaplint/abaplint#5048 (merged 2026-12-10, released in v2.120.142)
   downports it, typed `REF TO object` / `REF TO data`; until a release carries
   it the rule above stands.
 
@@ -2866,7 +2867,7 @@ green. The first of them is also the cause the entry above could not name.
   for the right reason. Gate: open.
 
 **Backlog:** open-abap · runtime-importing-reference-write-protected, runtime-dynamic-call-parameter-type-unchecked, runtime-loop-field-symbol-reassign, runtime-comparison-conversion-no-number
-**Backlog:** abaplint · abaplint-reference-to-importing-parameter-escapes, abaplint-dynamic-call-literal-parameter-type, abaplint-loop-field-symbol-reassigned
+**Backlog:** abaplint · abaplint-reference-to-importing-parameter-escapes, abaplint-dynamic-call-literal-parameter-type
 
 ## 6. Blind spots — green, or red, for the wrong reason
 

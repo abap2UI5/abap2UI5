@@ -3,7 +3,8 @@ target: abaplint
 title: 'Report a statement that reassigns the field symbol of the LOOP it is in'
 summary: 'inside `LOOP AT ... ASSIGNING <fs>`: `ASSIGN ... TO <fs>`, `UNASSIGN <fs>` and the `ASSIGNING <fs>` addition of INSERT / APPEND / COLLECT / MODIFY / READ TABLE - the extended program check reports the first two with priority 1, the third is the runtime error ITAB_ILLEGAL_REG; abaplint 2.120.125 reports none of them'
 priority: medium
-state: filed
+state: done
+done: 2026-12-10
 filed: https://github.com/abaplint/abaplint/pull/5058
 first_seen: 2026-12-10
 checked_upstream: 2026-12-10
@@ -14,6 +15,7 @@ evidence:
   - 'probed 2026-12-10 against abaplint 2.120.125 with every default rule on (`abaplint -d`, 245 rules, loop_target_misuse among them) on an isolated class with both shapes: no finding on either statement; control - 13 other rules reported on the same file'
   - 'a throwaway scan of the six repositories of that day (about 700 .abap files) for the three statement shapes inside the loop of the same field symbol: the three sites above and no other'
   - 'fix filed 2026-12-10 as abaplint/abaplint#5058: loop_target_misuse option reassignedInLoop (default true) reports ASSIGN ... TO <fs>, UNASSIGN <fs> and INSERT/APPEND/COLLECT/MODIFY/READ TABLE ... ASSIGNING <fs> for the field symbol of an enclosing LOOP ... ASSIGNING; 11 new cases plus option-off, defaults and message tests, 8 fail without the change, the full core suite passes (19739)'
+  - 'abaplint/abaplint#5058 merged 2026-12-10 (after v2.120.142)'
 ---
 
 # Report a statement that reassigns the field symbol of the LOOP it is in

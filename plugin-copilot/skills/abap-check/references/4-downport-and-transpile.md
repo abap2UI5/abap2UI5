@@ -59,7 +59,7 @@ break one of those four.
   statement and nothing names the constructor (measured 2026-12-01, abaplint
   2.120.125; with `REF TO <class>` the same call is downported). Found in two
   unit tests of abap2UI5-addons/ui-toolkit - declare a reference variable and
-  pass that. abaplint/abaplint#5048 (merged 2026-12-10, after v2.120.140)
+  pass that. abaplint/abaplint#5048 (merged 2026-12-10, released in v2.120.142)
   downports it, typed `REF TO object` / `REF TO data`; until a release carries
   it the rule above stands.
 
