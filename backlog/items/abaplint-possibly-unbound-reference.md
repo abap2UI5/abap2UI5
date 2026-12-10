@@ -10,6 +10,7 @@ upstream: abaplint/abaplint
 evidence:
   - 'at least 12 fix commits, e.g. abapGit 93597d2, c1e70ce, 8ff0445, df62cb6, 20785fe, b4b3414, 9261028; abap2xlsx 19b3dca; abap2UI5 d92f5ec, 9c28a3a; abaplint-sci-client f88e124'
   - 'the 2026-10-11 harvest (other linters, 18 ABAP repositories'' fix history, the abaplint tracker): checked against abaplint 2.120.74 - most examples probed with every rule on, the rest against the rule sources; no rule covers the shape'
+  - 'abap2UI5-addons/app-pdf-form-editor#33 and abap-util/abap-pdf#14 (2026-12-10): `ASSIGN lr_data->* TO <data>` in test methods on a data reference a method returned initial - GETWA_NOT_ASSIGNED at the first use on a consumer system on S/4HANA, which ended the test class and hid the results of every test behind it; the data-reference form of the same shape'
 ---
 
 # Report dereferencing a reference that can be initial

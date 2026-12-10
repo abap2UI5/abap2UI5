@@ -480,6 +480,10 @@ errors, with every transpiled suite green.
   answers a failure with an empty result, keep one test that runs its steps
   uncaught and names the step in the message. Gate: open.
 
+**Backlog:** abaplint · abaplint-test-class-writes-database, abaplint-possibly-unbound-reference
+**Backlog:** open-abap · runtime-rtti-attribute-read-only
+**Backlog:** open-abap · TODO: a screen number written through a `TYPE n LENGTH 4` field from `condense( )` read `1000` on a system and `0100` transpiled - which of the two steps differs is not measured
+
 ### Five the same run found one level down, in the catalog the addons vendor (2026-12-10)
 
 The unit tests of abap-util/technical-api and abap-util/abap-pdf on the same
@@ -533,3 +537,6 @@ green. The first of them is also the cause the entry above could not name.
   list and no run had ever executed it. A test names only what its own
   repository ships; a test on the skip list is a test nobody has seen fail
   for the right reason. Gate: open.
+
+**Backlog:** open-abap · runtime-importing-reference-write-protected, runtime-dynamic-call-parameter-type-unchecked, runtime-loop-field-symbol-reassign, runtime-comparison-conversion-no-number
+**Backlog:** abaplint · abaplint-reference-to-importing-parameter-escapes, abaplint-dynamic-call-literal-parameter-type, abaplint-loop-field-symbol-reassigned
