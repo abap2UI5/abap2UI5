@@ -700,7 +700,8 @@ What no rule decides, measured against 2.120.139 with every rule on:
   does.
 - **ABAP Doc in front of `CLASS ... DEFINITION DEFERRED`** in a test include -
   *No ABAP Doc comments are possible for the current statement*. abaplint#5000
-  covers INTERFACES and the section keywords, not this.
+  covers INTERFACES and the section keywords; abaplint/abaplint#5039 (open)
+  adds DEFERRED and LOCAL FRIENDS to `wrong_abapdoc_position`.
 
 One warning on `DATA(lv_take) = nmin( val1 = lv_p1 val2 = lv_p2 )` (packed
 operands) arrived cut off in the log; the fix declared `lv_take` with the

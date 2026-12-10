@@ -959,10 +959,8 @@ brought two more errors and a third that was no bug of the class pulled:
   downport left `READ TABLE ... WITH KEY name = to_upper( condense( ... ) )`
   as it was and the 702 check failed on every push. A red downport job is a
   stale branch for every consumer below 7.50 - treat it as a broken build.
-  abaplint/abaplint#5035 (open) outlines such a built-in from the key
-  operand.
-
-**Backlog:** abaplint · abaplint-downport-read-table-key-expression
+  abaplint/abaplint#5035 (merged 2026-12-10, after v2.120.140) outlines such
+  a built-in from the key operand.
 
 ### Do not depend on DDIC objects that are not everywhere
 
@@ -1687,7 +1685,8 @@ What no rule decides, measured against 2.120.139 with every rule on:
   does.
 - **ABAP Doc in front of `CLASS ... DEFINITION DEFERRED`** in a test include -
   *No ABAP Doc comments are possible for the current statement*. abaplint#5000
-  covers INTERFACES and the section keywords, not this.
+  covers INTERFACES and the section keywords; abaplint/abaplint#5039 (open)
+  adds DEFERRED and LOCAL FRIENDS to `wrong_abapdoc_position`.
 
 One warning on `DATA(lv_take) = nmin( val1 = lv_p1 val2 = lv_p2 )` (packed
 operands) arrived cut off in the log; the fix declared `lv_take` with the
