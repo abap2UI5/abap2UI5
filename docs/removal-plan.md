@@ -26,6 +26,14 @@ later one, the deprecation issue linked from the `BREAKING:` line - is
 
 ## 0. Already done (do not re-litigate)
 
+- [x] **The view rules of `z2ui5_cl_ui5_test` moved out** on 2026-12-10
+      (maintainer decision: the core carries no test tooling).
+      `check_view( )`, `check_xml( )`, `parse_xml( )` and the types
+      `ty_s_view_attr` / `ty_t_view_attr` / `ty_s_view_node` /
+      `ty_t_view_node` were added on 2026-12-09 and never released, so they
+      went without a deprecation release (api-snapshot exception 20). They
+      live in abap2UI5/headless-frontend as `z2ui5_cl_frontend_view` and
+      `z2ui5_cl_frontend_sim=>check_view( )`. Ecosystem count at removal: 0.
 - [x] **The windowed table removed** on 2026-12-02 (maintainer decision, no
       deprecation release - the feature was too large for what the
       framework carries): `window_bind_tab( )`, `ty_s_window_request`,
@@ -380,6 +388,20 @@ a `- BREAKING:` line in `changelog.txt`, and a note in the docs
       `app_compat_mirror( )` kept in sync for readers. Interface, mirror method
       and the two assertions that tested the mirror all went; `id_draft` and
       `id_app` stayed, for the reason below.
+
+- [ ] **`z2ui5_cl_ui5_test`** — the app test harness, deprecated on
+      2026-12-10 (#3185, marked at the class declaration, `!` line in
+      `changelog.txt`), released in 1.151.0. Replacement:
+      `z2ui5_cl_frontend_sim` of abap2UI5/headless-frontend (the issue maps
+      every method). Before it can go: the simulator needs what it lacks
+      (`start_called( )`, `nav_called( )` / `nav_left( )`, `timer( )`, the
+      app instance of `app( )`); the core's tests on it
+      (`z2ui5_cl_ui5_handler`, `z2ui5_cl_ui5_app_hi_world`) move to
+      `z2ui5_cl_ui5_headless`; the callers outside migrate -
+      abap2UI5-addons/app-pdf-form-editor (a test class), abap2UI5/docs
+      (tutorial step 12, tooling, agents); the docs Deprecations page and the
+      linter's released-API list follow. `mo_app_start` of the handler stays:
+      `z2ui5_cl_ui5_headless->request( app = ... )` uses it.
 
 > **Not obsolete, do not remove:** `id_draft` and `id_app` of `z2ui5_if_app`
 > look like the two above and are not. `id_draft` is the handle

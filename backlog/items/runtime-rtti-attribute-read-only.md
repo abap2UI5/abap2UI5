@@ -10,6 +10,7 @@ upstream: open-abap/open-abap-core
 evidence:
   - 'read 2026-11-30 in open-abap-core 370c4b5, src/rtti/cl_abap_objectdescr.clas.abap add_attributes: is_interface, is_constant and is_class are set from the kernel metadata, is_read_only is not (it is never written in the class)'
   - 'abap2UI5 2026-11-30, z2ui5_cl_ui5_srv_model=>check_attri_read_only (#3129): asks the app''s RTTI for READ-ONLY attributes so the model write-back traces an edit instead of writing through a write-protected field symbol (MOVE_TO_LIT_NOTALLOWED_NODATA on a system, not catchable). Its unit test read_only_traced returns early when the runtime answers is_read_only = space - the transpiled suite cannot exercise the guard'
+  - 'abap2UI5-addons/abap-cloud-gui#115 (2026-12-10): a superclass that restores the public attributes of the object by name (`ASSIGN me->(name)`) ended on a consumer system on S/4HANA in MOVE_TO_LIT_NOTALLOWED_NODATA for a READ-ONLY attribute of a subclass; green transpiled. The fix skips what RTTI marks is_read_only - a guard the transpiled suite cannot exercise, as in abap-util/abap-pdf#14'
 ---
 
 # runtime: `is_read_only` of an attribute is never filled

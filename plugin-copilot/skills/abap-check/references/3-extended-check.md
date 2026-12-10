@@ -7,7 +7,7 @@
 decide. The rest is **open** by construction: SLIN and ATC run in a system,
 and no gate outside one can stand in for them.
 
-**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-literal-exceeds-target, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-replacement-object-tables, abaplint-select-from-itab-key
+**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-literal-exceeds-target, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-replacement-object-tables, abaplint-select-from-itab-key, abaplint-range-row-values-space
 
 ### The warnings of the same pull (2026-11-30)
 
@@ -128,6 +128,12 @@ and points here, so a new trap is added here and nowhere else.
   (abaplint/abaplint#4415), on in `abaplint.jsonc` since the 2.120.75 pin; it
   replaced `check:atc`'s `range_row`. Only literals are judged, and a
   header default (`VALUE #( sign = `I` option = `EQ` ( low = … ) )`) counts.
+  **`space` is not a literal to the rule, but it is to the system:** `( sign
+  = space option = space low = … )` passes abaplint and warns *" " is not a
+  permitted value for component "SIGN"* (and "OPTION") - four of them on
+  2026-12-09 in two tests that check a row without sign and option is taken
+  as I EQ. The rule refuses leaving the two out, which is what led to
+  `space`. A blank row passes the blank through a local variable.
 - **`LOOP AT … WHERE` over a standard table is a sequential read** and wants
   `"#EC CI_SORTSEQ` on the statement. Fifteen were annotated in the three
   sweeps above, and the gate found seven more that had accumulated since.
@@ -722,3 +728,30 @@ dynamic SELECT from v740sp08 on. Fix: INTO last, `UP TO n ROWS` behind it. *The 
 object* (MARC, MARD, MCHB, MBEW) stays where a repository serves ECC.
 
 **Backlog:** abaplint · abaplint-redundant-conversion-gaps, abaplint-regex-posix-function, abaplint-config-extends
+
+### Two an ATC run reported with priority 1 (2026-12-10)
+
+An ATC run on an S/4HANA system over abap-util/abap-pdf and
+abap2UI5-addons/custom-controls. abaplint is green on both shapes: each
+statement is valid, and neither check is one it has.
+
+- **`UNASSIGN <row>` inside `LOOP ... ASSIGNING <row>`** - the extended
+  program check reports *Use of ASSIGN or UNASSIGN on field symbol forbidden*
+  (the field symbol of a loop must not be assigned or unassigned inside it;
+  pragma `##LOOP_ASSIGN`). It was the search loop that leaves the symbol
+  unassigned when nothing matched - `IF match. EXIT. ENDIF. UNASSIGN <row>.` -
+  in `zabaputil_cl_util_pdf_form=>check`. Loop over a field symbol of its
+  own and assign the row that matches to the one the code goes on with. This
+  is not the rule of section 5 turned around: `UNASSIGN` in front of an
+  `ASSIGN` in a loop body is right for every symbol but the loop's own.
+  Gate: open - a script can decide it (the field symbol a `LOOP` names in
+  its `ASSIGNING`, in an `ASSIGN ... TO` or `UNASSIGN` before the `ENDLOOP`);
+  none does yet.
+- **A name that is an obsolete keyword, at the start of a statement** -
+  abapOpenChecks reports *DEMAND is obsolete* for `demand = 12000.`, an
+  assignment to an attribute called `demand` (a sample of custom-controls,
+  twice). The check reads the first word, and the
+  finding cannot be suppressed with a pragma or a pseudo-comment. Do not name
+  a variable or an attribute like a statement keyword - obsolete ones
+  included (`demand`, `supply`, `compute`, `refresh`, `pack`, `local`).
+  Gate: open.

@@ -441,3 +441,103 @@ system side is what A4H25 did.
   earlier test left behind. Gate: open.
 
 **Backlog:** open-abap · runtime-returning-conversion-catchable, runtime-assign-dynamic-path-interface-ref, core-transformation-heap-ids-per-call
+
+### Three the run of a second user found, and a dump that hid the rest (2026-12-10)
+
+The unit tests of abap2UI5, abap2UI5-addons/abap-cloud-gui and
+abap2UI5-addons/app-pdf-form-editor, run by a user on an S/4HANA system on
+which another user had run them before: 17, 6 and 11 red and two runtime
+errors, with every transpiled suite green.
+
+- **A test that writes a row under a fixed name into a real table meets the
+  row of whoever ran it first.** 17 tests of `z2ui5_cl_ui5_action` ended in
+  `NO_DRAFT_ENTRY_OF_PREVIOUS_REQUEST_FOUND`: the draft table binds a row to
+  the user who wrote it, and the ids of the tests are the same on every run.
+  In abap-cloud-gui the table of the variants still held a private ALV layout
+  and customizing parameters of the other user, so a save was refused and a
+  parameter was found on the wrong level. The transpiled runtime starts every
+  run with empty tables and knows one user. Put a store in memory behind the
+  seam (`z2ui5_cl_ui5_srv_draft=>set_instance( )`) in `setup` and the one
+  that was there back in `teardown`, or use a key that is new on every run.
+  Gate: open - no script knows which names end up in a table.
+- **A `READ-ONLY` attribute is written by its own class only, also through
+  `ASSIGN obj->(name)`.** A superclass that restores the public attributes of
+  the object by name ran into `MOVE_TO_LIT_NOTALLOWED_NODATA` for a
+  `READ-ONLY` attribute of a subclass - a runtime error, no exception. The
+  transpiled runtime knows no write protection. Leave out what the
+  description of the attribute marks with `is_read_only`. Gate: open.
+- **A screen number through a `TYPE n` field.** `lv_dynnr = condense( dynnr )`
+  with `lv_dynnr TYPE n LENGTH 4` is the whole method a test read `1000` from
+  for `100` on the system; the transpiled runtime answers `0100`. Which of the
+  two steps differs was not measured - the method writes the digits out now,
+  and a test of its own holds the result. Gate: open.
+- **`ASSIGN lr_data->* TO <data>` without a check of the reference turns a
+  failed test into a runtime error, and that ends the test class.** A test of
+  the PDF form editor dereferenced the sample data another class had not been
+  able to make: `GETWA_NOT_ASSIGNED`, and none of the tests behind it ran.
+  `cl_abap_unit_assert=>assert_bound( )` with a message first. And the method
+  that made no data swallows the reason (`CATCH cx_root. CLEAR result.`), so
+  the output of the system said nothing about the cause: where a method
+  answers a failure with an empty result, keep one test that runs its steps
+  uncaught and names the step in the message. Gate: open.
+
+**Backlog:** abaplint · abaplint-test-class-writes-database, abaplint-possibly-unbound-reference
+**Backlog:** open-abap · runtime-rtti-attribute-read-only
+**Backlog:** open-abap · TODO: a screen number written through a `TYPE n LENGTH 4` field from `condense( )` read `1000` on a system and `0100` transpiled - which of the two steps differs is not measured
+
+### Five the same run found one level down, in the catalog the addons vendor (2026-12-10)
+
+The unit tests of abap-util/technical-api and abap-util/abap-pdf on the same
+system: 4 and 21 red, two of them runtime errors, every transpiled suite
+green. The first of them is also the cause the entry above could not name.
+
+- **A reference to a component of an `IMPORTING` parameter stays
+  write-protected.** A helper takes a structure as `IMPORTING is_data TYPE
+  any`, assigns a component and returns `REF #( <component> )`; the caller
+  dereferences it and writes. On a system the write is refused - as the
+  runtime error `MOVE_TO_LIT_NOTALLOWED_NODATA` when it is an assignment, as
+  `CX_SY_DYN_CALL_ILLEGAL_TYPE` (*the actual parameter for VALUE is
+  write-protected*) when the dereferenced field is passed on as a `CHANGING`
+  parameter. It does not matter that the caller's own variable is writable:
+  the protection travels with the reference. The transpiled runtime knows no
+  write protection. Assign the component in the method that has the data as
+  `CHANGING` or as its own variable; a helper that returns a reference is for
+  reading. Gate: open.
+- **A dynamic method call does not convert its actual parameters.**
+  `CALL METHOD (class)=>(method) EXPORTING if_algorithm = lv_alg` with
+  `lv_alg TYPE c LENGTH 10` for a parameter typed `string` is
+  `CX_SY_DYN_CALL_ILLEGAL_TYPE` on a system - what the syntax check refuses
+  in a static call is an exception in a dynamic one. Here a `CATCH cx_root`
+  around the call turned it into the method's own error text, so every hash
+  failed and nothing said why. JavaScript has no parameter types, so the
+  transpiled call works. Declare the actual parameter with exactly the type
+  of the formal one. A `CATCH cx_root` around a dynamic call cannot tell a
+  class that is not there from a parameter of the wrong type - a test with a
+  known result on a system is what tells them apart. Gate: open.
+- **`INSERT <line> INTO TABLE <keep> ASSIGNING <line>` inside
+  `LOOP AT ... ASSIGNING <line>`** is the runtime error `ITAB_ILLEGAL_REG`
+  (*illegal reassignment of a LOOP field symbol*) - the runtime twin of the
+  extended-check finding on `ASSIGN` and `UNASSIGN` in section 3, and the
+  same rule: every statement that sets a field symbol counts, also the
+  `ASSIGNING` addition of `INSERT`, `APPEND`, `READ TABLE`, `MODIFY` and
+  `COLLECT`. Give the copy a field symbol of its own. Gate: open - a script
+  can decide it (the loop's field symbol as the target of any of these
+  statements before its `ENDLOOP`).
+- **A comparison converts, and a conversion inside a comparison is not
+  caught.** `TRY. result = xsdbool( a = b ). CATCH cx_root.` with generic
+  operands, a text `LH` against the number `100`: the text is converted to a
+  number for the comparison, and the system ends in `CONVT_NO_NUMBER` - a
+  runtime error, although the same conversion in an assignment raises the
+  catchable `cx_sy_conversion_no_number`. The transpiled runtime answers
+  false. Convert first, by an assignment inside the `TRY`, and compare the
+  result; and a structure, a table or a reference against a value of another
+  kind is not a comparison to try at all. Gate: open.
+- **A test that reads a class of another repository** is `CX_OO_CLIF_NOT_EXISTS`
+  on every system that does not have that repository installed. The method
+  under test could not run under the transpiler, so the test was on the skip
+  list and no run had ever executed it. A test names only what its own
+  repository ships; a test on the skip list is a test nobody has seen fail
+  for the right reason. Gate: open.
+
+**Backlog:** open-abap · runtime-importing-reference-write-protected, runtime-dynamic-call-parameter-type-unchecked, runtime-loop-field-symbol-reassign, runtime-comparison-conversion-no-number
+**Backlog:** abaplint · abaplint-reference-to-importing-parameter-escapes, abaplint-dynamic-call-literal-parameter-type, abaplint-loop-field-symbol-reassigned

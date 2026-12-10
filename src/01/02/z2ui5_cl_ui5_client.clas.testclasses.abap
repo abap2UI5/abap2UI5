@@ -1447,11 +1447,14 @@ CLASS ltcl_test_client IMPLEMENTATION.
     li_client->_bind( val          = lo_app->mv_name
                       omit_initial = abap_true ).
 
-    lo_cont->ms_draft-id = `TEST_OMIT_INITIAL_DRAFT`.
+    " an id of this run: a fixed one is a row of whoever ran the test
+    " first, and the store refuses everybody else's save of it
+    DATA(lv_id) = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
+    lo_cont->ms_draft-id = lv_id.
     lo_cont->db_save( ).
     z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
 
-    lo_cont_db = z2ui5_cl_ui5_app_cont=>db_load( `TEST_OMIT_INITIAL_DRAFT` ).
+    lo_cont_db = z2ui5_cl_ui5_app_cont=>db_load( lv_id ).
     lo_app_db ?= lo_cont_db->mo_app.
 
     cl_abap_unit_assert=>assert_equals( exp = `kept across the draft`

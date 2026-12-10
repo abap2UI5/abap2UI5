@@ -134,7 +134,8 @@ src/
   `z2ui5_cl_ui5_http_get` in Layer 1), `z2ui5_cl_ui5_view_builder`, `z2ui5_cl_ui5_headless` (one POST roundtrip without
   HTTP - request JSON in, response JSON out, a stateful app kept per instance; what plays the browser in ABAP builds on
   it: abap2UI5/headless-frontend) and the app test harness `z2ui5_cl_ui5_test` (a global `FOR TESTING` class - test code
-  only - that inherits the roundtrip and starts the app it is handed through `mo_app_start`). Recorded symbol for symbol in
+  only - that inherits the roundtrip and starts the app it is handed through `mo_app_start`; **deprecated**, #3185 - test
+  tooling lives in abap2UI5/headless-frontend, do not extend it). Recorded symbol for symbol in
   `.github/api-snapshot.json`. **A type lives on the object that uses it** (`ty_s_get` on `z2ui5_if_client`,
   the HTTP-config types on the exit).
 - **`src/03` — what makes one pull a running installation**, and the one package that is not the same on every
