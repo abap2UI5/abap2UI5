@@ -3,14 +3,16 @@ target: abaplint
 title: 'strict_sql: a dynamic SELECT with INTO in front of WHERE below syntax v750'
 summary: 'SELECT ... FROM (lv_table) INTO ... WHERE ... - the system warns "Possible runtime error: INTO/APPENDING clause should be at the end of the SELECT" on any release; strict_sql runs only from v750 on, so a repository that targets 7.40 SP08 gets nothing'
 priority: low
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/5046
 first_seen: 2026-12-09
-checked_upstream: 2026-12-09
+checked_upstream: 2026-12-10
 upstream: abaplint/abaplint
 evidence:
   - 'a user''s pull of a private downstream repository into a system (2026-12-09) warned four times "Possible runtime error: INTO/APPENDING clause should be at the end of the SELECT" - all four dynamic (`FROM (lv_table)`), with INTO in front of WHERE. The repository targets 7.40 SP08 and has strict_sql on; the rule returns at once below v750 (`releaseAtLeast( ..., v750 )` in strict_sql.ts)'
   - 'the same repository at v750: strict_sql reports these four and 31 static SELECTs with INTO in front of WHERE, which the system did not warn about'
   - 'probed 2026-12-09 against abaplint 2.120.125 and 2.120.139: three SELECTs with INTO in front of WHERE (two dynamic, one static) - reported at v750, nothing at v740sp08'
+  - 'abaplint/abaplint#5046 (2026-12-10): strict_sql checks INTO-last from v740sp08 for a SELECT with a dynamic table, field list or condition (a dynamic CONNECTION alone does not count); static SELECTs and the BYPASSING BUFFER/CONNECTION check stay at v750; 2 cases fail before, 3 negative cases pass in both, 19628 passing'
 ---
 
 # strict_sql: a dynamic SELECT with INTO in front of WHERE below v750
