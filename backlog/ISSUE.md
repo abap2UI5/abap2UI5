@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 4 | 1 | 15 |
 | abaplint: rename | 0 | 2 | 12 |
-| abaplint: syntax check / parser | 2 | 1 | 29 |
+| abaplint: syntax check / parser | 2 | 1 | 30 |
 | transpiler | 2 | 2 | 10 |
 | transpiler runtime | 8 | 5 | 13 |
 | open-abap (core library, shim) | 9 | 1 | 1 |
-| **total** | **25** | **12** | **80** |
+| **total** | **25** | **12** | **81** |
 
 ### abaplint: downport to 7.02 (5, 15 done)
 
@@ -56,12 +56,13 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] rename SICF: into a custom namespace, and the namespace node – abaplint/abaplint#4718 · found 2026-11-26, fixed 2026-11-26
 - [x] rename: BSP applications (WAPA) – abaplint/abaplint#4722 · found 2026-11-26, fixed 2026-11-25
 
-### abaplint: syntax check / parser (3, 29 done)
+### abaplint: syntax check / parser (3, 30 done)
 
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343 · found 2026-10-11
 - [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter · found 2026-10-11
 - [ ] ⚪ Parser: COMMIT ENTITIES BEGIN ... END, CONVERT KEY OF and READ ENTITIES OPERATIONS · found 2026-11-27
 - [x] check_syntax does not check member visibility in a function module or a program – abaplint/abaplint#4982 · found 2026-11-30, fixed 2026-12-10
+- [x] syntax and transpiler: LET in SWITCH and CAST - the LET variables are unknown, the transpiler throws "Let todo" – abaplint/abaplint#5029 · found 2026-12-09, fixed 2026-12-10
 - [x] check_syntax does not report the use of a private TYPES of another class – abaplint/abaplint#4990 · found 2026-11-29, fixed 2026-12-09
 - [x] check_syntax: an inline declaration in IMPORTING of a functional method call – abaplint/abaplint#5032 · found 2026-12-09, fixed 2026-12-09
 - [x] check_syntax: READ TABLE ... WITH TABLE KEY that names only part of the key – abaplint/abaplint#5033 · found 2026-12-09, fixed 2026-12-09

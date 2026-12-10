@@ -525,7 +525,7 @@ const unquote = (s) => {
   const v = String(s ?? '').trim();
   return /^'.*'$/.test(v) ? v.slice(1, -1).replace(/''/g, "'") : v;
 };
-const ISSUE_SYNTAX = /syntax|parser|method-parameter-not-compatible|fae-order-by-field-list|empty-key-table-key-access|literal-exceeds-target|for-variable-redeclared|call-parameter-type-conflict|generic-like-field-symbol|literal-operator-length|select-from-itab-unknown-column/;
+const ISSUE_SYNTAX = /syntax|parser|method-parameter-not-compatible|fae-order-by-field-list|empty-key-table-key-access|literal-exceeds-target|for-variable-redeclared|call-parameter-type-conflict|generic-like-field-symbol|literal-operator-length|select-from-itab-unknown-column|let-in-switch-cast/;
 function issueGroup(item) {
   if (item.meta.target === 'abaplint') {
     if (item.id.includes('downport')) return 'downport';
