@@ -1,12 +1,14 @@
 ---
 target: abaplint
 title: 'rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB)'
-summary: abaplint renames none of DDLS, BDEF, SRVD and SRVB, nor the references to them in ABAP (SELECT FROM, EML, TYPE TABLE FOR ...) - it blocks the namespace rename of rap-ext (two CDS views) and samples-stack (14 DDLS, 9 BDEF, a service definition and binding) today
+summary: 'abaplint/abaplint#5016, #5017 and #5036 (merged 2026-12-08 to 2026-12-10) rename DDLS, BDEF, SRVD and SRVB and the references to them in ABAP (SELECT FROM, EML, TYPE TABLE FOR ...) - what blocked the namespace rename of rap-ext and samples-stack'
 priority: high
-state: open
+state: done
+done: 2026-12-10
+filed: https://github.com/abaplint/abaplint/pull/5036
 upstream: abaplint/abaplint
 first_seen: 2026-11-26
-checked_upstream: 2026-12-09
+checked_upstream: 2026-12-10
 evidence:
   - 'abaplint 2.120.120 Renamer.factory: no DDLS, BDEF, SRVD, SRVB'
   - 'audit 2026-11-26 (backlog item abap2ui5-addon-rename-gaps): rap-ext - two CDS views (DDLS), no namespace rename'
@@ -18,6 +20,7 @@ evidence:
   - 'abaplint/abaplint#5017 (2026-12-08, open): renaming a DDLS renames the BDEF of the same name with it - files, NAME and links of its XML, CLSDEFINT of the behavior pools, the name in EML, FOR BEHAVIOR OF and after FOR (derived types, handler methods); the CLI drops a BDEF renamed with its DDLS. Measured on samples-stack 4dc3733: all 9 DDLS with a BDEF renamed, check_syntax 1080 before and after, old names left only in comments and literals. Left: SRVD, SRVB'
   - 'abaplint/abaplint#5017 merged 2026-12-09: the BDEF part. Open: SRVD, SRVB'
   - 'abaplint/abaplint#5036 (2026-12-09, open): renames SRVD - files, NAME and SOURCE_URI, the name in define service, and the SRVD_REF (NAME, URI) in every service binding - and SRVB - file, NAME of the metadata and of the binding implementation, SERVICE_NAME, and the G4BA service group of the same name (file, GROUP_ID, EXTERNAL_GROUP_ID). 7 new cases fail before and pass after, 19593 passing. Not yet measured on samples-stack'
+  - 'abaplint/abaplint#5036 merged 2026-12-10: SRVD and SRVB, with that DDLS, BDEF, SRVD and SRVB are all renamed. Not measured on samples-stack after the merge'
 ---
 
 # rename: CDS and RAP objects

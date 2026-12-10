@@ -6,13 +6,15 @@ priority: high
 state: open
 upstream: abaplint/abaplint
 first_seen: 2026-11-26
-checked_upstream: 2026-11-26
+checked_upstream: 2026-12-10
 evidence:
   - 'abaplint 2.120.120 Renamer.factory: no IWPR, IWSV, IWMO, IWOM, IWSG, G4BA'
   - 'audit 2026-11-26 (backlog item abap2ui5-addon-rename-gaps): launchpad-kpi - the Gateway project and service (IWPR, IWSV, IWMO, IWOM, IWSG) are not renameable, and the service name is in the OData URL'
   - 'samples-stack origin/main 7538290: src/05/01/z2ui5_sb_smps_tck.g4ba.xml next to its service binding'
   - 'gh search 2026-11-26 (repo:abaplint/abaplint: "rename IWSV", "rename gateway"): nothing'
   - 'samples-stack DEV 2026-11-26: src/05 left out of npm run rename (config.renameSkip) for its G4BA among the CDS/RAP objects'
+  - 'abaplint/abaplint#5036 merged 2026-12-10: a G4BA of the name of a renamed SRVB is renamed with it (file, GROUP_ID, EXTERNAL_GROUP_ID) - the samples-stack case; a G4BA alone is not renamed'
+  - 'abaplint/abaplint#5037 (2026-12-10, open): a renamed class is followed in IWPR (MPC, DPC, NAME and TROBJ_NAME of the generated CLAS artifacts), IWMO and IWSV (CLASS_NAME) - the MPC/DPC classes of a SEGW project, shaped as in launchpad-kpi src/01; 2 cases fail before, 19597 passing. Still open: renaming IWPR, IWSV, IWMO, IWOM, IWSG themselves'
 ---
 
 # rename: SAP Gateway objects

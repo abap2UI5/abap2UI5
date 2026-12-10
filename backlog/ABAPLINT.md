@@ -22,7 +22,6 @@ _nothing exists upstream yet — this is the stock_
 | Item | What | Priority | In stock since | Upstream |
 |---|---|---|---|---|
 | [`abaplint-downport-rap-eml`](items/abaplint-downport-rap-eml.md) | samples-stack has to downport to 7.02 like every repository, but after abaplint --fix at v702 its RAP packages keep MODIFY/READ/COMMIT/ROLLBACK ENTITIES (parser errors), behavior pools on cl_abap_behavior_handler, xco classes, and DDLS/BDEF/SRVD/SRVB the downport never looks at - nothing says which objects cannot be downported, so a repository cannot drop them the way abap2UI5 drops its BSP | high | 2026-11-26 | abaplint/abaplint |
-| [`abaplint-rename-cds-rap`](items/abaplint-rename-cds-rap.md) | abaplint renames none of DDLS, BDEF, SRVD and SRVB, nor the references to them in ABAP (SELECT FROM, EML, TYPE TABLE FOR ...) - it blocks the namespace rename of rap-ext (two CDS views) and samples-stack (14 DDLS, 9 BDEF, a service definition and binding) today | high | 2026-11-26 | abaplint/abaplint |
 | [`abaplint-rename-connectivity-mime-objects`](items/abaplint-rename-connectivity-mime-objects.md) | 'abaplint/abaplint#4965 (merged 2026-12-06) renames the APC and AMC applications (SAPC, SAMC); a standalone MIME object (SMIM) still is not - its object name is a GUID, the name to change is the file name in its URL, which no name pattern reaches' | high | 2026-11-26 | abaplint/abaplint |
 | [`abaplint-rename-gateway-objects`](items/abaplint-rename-gateway-objects.md) | abaplint renames no Gateway object - project, service, model, the service and model groups, and the V4 service group (G4BA) - it blocks the namespace rename of launchpad-kpi (a SEGW project and its service) and the OData V4 package of samples-stack today | high | 2026-11-26 | abaplint/abaplint |
 | [`abaplint-assert-in-production`](items/abaplint-assert-in-production.md) | 'ASSERT gives the uncatchable ASSERTION_FAILED dump; `ASSERT sy-subrc = 0` and `ASSERT 1 = 0` under WHEN OTHERS are the shapes users report'<br><sub>written up in [Wrong results and dumps — read every change for these](../.claude/skills/abap-check/SKILL.md)</sub> | medium | 2026-10-11 | abaplint/abaplint |
@@ -165,6 +164,7 @@ _a decision was made not to do this now, and why_
 
 _merged or fixed upstream - it may not be in a release yet_
 
+- 2026-12-10 [`abaplint-rename-cds-rap`](items/abaplint-rename-cds-rap.md) — abaplint/abaplint#5036
 - 2026-12-09 [`abaplint-syntax-inline-importing-functional`](items/abaplint-syntax-inline-importing-functional.md) — abaplint/abaplint#5032
 - 2026-12-09 [`abaplint-syntax-private-types-access`](items/abaplint-syntax-private-types-access.md) — abaplint/abaplint#4990
 - 2026-12-09 [`abaplint-syntax-read-table-key-incomplete`](items/abaplint-syntax-read-table-key-incomplete.md) — abaplint/abaplint#5033

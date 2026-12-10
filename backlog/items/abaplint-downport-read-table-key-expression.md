@@ -14,6 +14,7 @@ evidence:
   - 'abap-util/business-api#27: `READ TABLE mt_table_sample INTO DATA(ls_sample) WITH KEY name = to_upper( condense( CONV string( iv_table ) ) ).` (WITH KEY, not WITH TABLE KEY) stayed after `abaplint --fix` at v702, and the 702 check failed with "Built-in function to_upper cannot be a READ TABLE key operand before 7.40" - the repository''s auto_downport failed on every push from 2026-12-08 to 2026-12-09, so its 702 branch fell behind main and a dependent repository''s pull into a system failed ("Interface component ... does not exist")'
   - 'probed 2026-12-09 against abaplint 2.120.139, the downport rule alone at v702: `READ TABLE lt INTO DATA(ls) WITH KEY name = to_upper( condense( iv ) ).` - the inline declaration and the EMPTY KEY are lowered, the key operand stays; check_syntax at v702 then reports it'
   - 'abaplint/abaplint#5035 (2026-12-09): the downport outlines a built-in function that 702 does not allow as a READ TABLE key operand (to_upper, condense, ...) (WITH KEY and WITH TABLE KEY, nested calls and CONV included) into a helper variable; an older built-in such as strlen stays. 4 new cases, 3 of them fail before the change; 19590 passing after'
+  - 'regression run on abaplint/abaplint#5035 (2026-12-09): open-abap/open-abap-odata 0 -> 1, a READ TABLE key with to_upper( ) under the open-abap target; fixed 2026-12-10 by leaving the statement for open-abap, as the INSERT and CASE outlining does, with a 5th test'
 ---
 
 # The 702 downport: an expression in `WITH TABLE KEY`
