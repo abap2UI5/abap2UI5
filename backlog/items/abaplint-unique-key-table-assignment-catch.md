@@ -3,8 +3,7 @@ target: abaplint
 title: 'Report a CATCH that is meant to stop a duplicate key of a table assignment - ITAB_DUPLICATE_KEY is not catchable there'
 summary: 'TRY. <sorted_unique> = <standard>. CATCH cx_root. ... ENDTRY. - an assignment that makes a unique primary key a duplicate is a non-handleable runtime error on a system, the CATCH never runs; the transpiled runtime throws something catchable, so a unit test of the CATCH passes'
 priority: medium
-state: filed
-filed: https://github.com/abaplint/abaplint/pull/5062
+state: open
 first_seen: 2026-11-30
 checked_upstream: 2026-12-10
 upstream: abaplint/abaplint
@@ -13,6 +12,7 @@ evidence:
   - 'related: abaplint-value-duplicate-unique-key (literal rows of a VALUE) - that one is decidable from the literals, this one from the types'
   - 'upstream search 2026-11-30: nothing open on it'
   - 'fix filed 2026-12-10 as abaplint/abaplint#5062: new rule uncatchable_duplicate_key reports target = source inside a TRY whose CATCH names cx_root, cx_dynamic_check, cx_sy_itab_error or cx_sy_itab_duplicate_key, when the target has a unique primary or secondary key and the source has no unique key of the same components; CORRESPONDING and VALUE BASE left out; 19 testRule cases and a message test, 10 fail with the check disabled, the full core suite passes (19815)'
+  - 'abaplint/abaplint#5062 closed unmerged 2026-12-10 to free a slot for the downport items; the branch stays on the fork'
 ---
 
 # A `CATCH` around a table assignment that can duplicate a unique key
