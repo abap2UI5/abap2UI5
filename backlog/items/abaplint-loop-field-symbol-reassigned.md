@@ -1,7 +1,7 @@
 ---
 target: abaplint
-title: 'Report a statement that reassigns the field symbol of the LOOP it is in'
-summary: 'inside `LOOP AT ... ASSIGNING <fs>`: `ASSIGN ... TO <fs>`, `UNASSIGN <fs>` and the `ASSIGNING <fs>` addition of INSERT / APPEND / COLLECT / MODIFY / READ TABLE - the extended program check reports the first two with priority 1, the third is the runtime error ITAB_ILLEGAL_REG; abaplint 2.120.125 reports none of them'
+title: 'Report a statement that reassigns the field symbol or reference of the LOOP it is in'
+summary: 'inside `LOOP AT ... ASSIGNING <fs>`: `ASSIGN ... TO <fs>`, `UNASSIGN <fs>` and the `ASSIGNING <fs>` addition of INSERT / APPEND / COLLECT / MODIFY / READ TABLE - the extended program check reports the first two with priority 1, all of them are the runtime error ITAB_ILLEGAL_REG; inside `LOOP AT ... REFERENCE INTO dref` the same for `CLEAR dref` and every other write to `dref` (MOVE_TO_LOOP_REF); abaplint 2.120.125 reports none of them'
 priority: medium
 state: open
 first_seen: 2026-12-10
@@ -11,9 +11,11 @@ evidence:
   - 'abap-util/technical-api#181 (2026-12-10): `INSERT <line> INTO TABLE <keep> ASSIGNING <line>` inside the loop over `<line>` ended a unit test on the same system with ITAB_ILLEGAL_REG, in two loops of one method. abaplint green, the transpiled unit run green (runtime-loop-field-symbol-reassign)'
   - 'probed 2026-12-10 against abaplint 2.120.125 with every default rule on (`abaplint -d`, 245 rules, loop_target_misuse among them) on an isolated class with both shapes: no finding on either statement; control - 13 other rules reported on the same file'
   - 'a throwaway scan of the six repositories of that day (about 700 .abap files) for the three statement shapes inside the loop of the same field symbol: the three sites above and no other'
+  - 'abap-util/business-api#29 (2026-12-11): seven unit tests ended on a consumer system on S/4HANA in runtime errors - six ITAB_ILLEGAL_REG from `UNASSIGN <row>` inside `LOOP AT ... ASSIGNING <row>`, one MOVE_TO_LOOP_REF ("illegal assignment to dref in a LOOP ... REFERENCE INTO dref") from `CLEAR dref` inside `LOOP AT ... REFERENCE INTO dref`, both in the "found it" idiom; 13 such loops in six classes, abaplint and the transpiled unit run green. The repository was not among the six of the scan above'
+  - 'probed 2026-12-11 against abaplint 2.120.125 with every default rule on (`abaplint -d`): no finding on `UNASSIGN <fs>` in the loop of `<fs>`, nor on `CLEAR dref` in `LOOP ... REFERENCE INTO dref`'
 ---
 
-# Report a statement that reassigns the field symbol of the LOOP it is in
+# Report a statement that reassigns the field symbol or reference of the LOOP it is in
 
 ## Motivation
 
@@ -22,7 +24,14 @@ LOOP AT lt_element ASSIGNING <repeat>.
   IF <repeat>-name = lv_name.
     EXIT.
   ENDIF.
-  UNASSIGN <repeat>.                                  " extended check, priority 1
+  UNASSIGN <repeat>.                                  " extended check, priority 1; runtime error ITAB_ILLEGAL_REG
+ENDLOOP.
+
+LOOP AT lt_stock REFERENCE INTO lr_stock.
+  IF lr_stock->matnr = lv_matnr.
+    EXIT.
+  ENDIF.
+  CLEAR lr_stock.                                     " runtime error MOVE_TO_LOOP_REF
 ENDLOOP.
 
 LOOP AT signature ASSIGNING <line>.
@@ -30,11 +39,12 @@ LOOP AT signature ASSIGNING <line>.
 ENDLOOP.
 ```
 
-The field symbol of a running loop belongs to the loop. Pointing it elsewhere
-is reported by the extended program check when it is an `ASSIGN` or
-`UNASSIGN`, and refused by the kernel when it is the `ASSIGNING` addition of
-another table statement. Neither needs type information: the loop names its
-field symbol, and the statement names the same one.
+The field symbol of a running loop belongs to the loop, and so does the
+reference variable of `LOOP ... REFERENCE INTO`. Pointing either elsewhere is
+refused by the kernel - for the field symbol also as the `ASSIGN` /
+`UNASSIGN` finding of the extended program check. None of it needs type
+information: the loop names its target, and the statement names the same
+one.
 
 ## Proposal
 
@@ -44,17 +54,23 @@ true), or a rule of its own: between `LOOP AT ... ASSIGNING <fs>` and its
 
 - `ASSIGN ... TO <fs>` and `UNASSIGN <fs>`,
 - `INSERT`, `APPEND`, `COLLECT`, `MODIFY` and `READ TABLE` with
-  `ASSIGNING <fs>`.
+  `ASSIGNING <fs>`;
 
-The fix is a second field symbol, or - for the "found it" idiom of the first
-example - looping with another field symbol and assigning the result on the
-match.
+and between `LOOP AT ... REFERENCE INTO dref` and its `ENDLOOP`
+
+- `CLEAR dref`, `FREE dref`, `dref = ...`, `GET REFERENCE OF ... INTO dref`,
+- the `REFERENCE INTO dref` addition of another table statement.
+
+The fix is a second field symbol or reference, or - for the "found it" idiom
+of the first two examples - looping with another one and assigning the result
+on the match (`ASSIGN <hit> TO <row>.` / `lr_row = lr_hit.`, then `EXIT`).
 
 ## Not reported
 
-- The same field symbol after `ENDLOOP`, or in another method.
-- `LOOP ... INTO wa` and `LOOP ... REFERENCE INTO`: a work area or a reference
-  variable may be set inside the loop.
+- The same field symbol or reference after `ENDLOOP`, or in another method.
+- `LOOP ... INTO wa`: a work area may be set inside the loop.
+- A write to the row a reference points at (`dref->field = ...`): that is the
+  table row, not the reference.
 - A nested `LOOP ... ASSIGNING <fs>` over the same field symbol - check 2 of
   `loop_target_misuse` reports that already.
 - An inline `FIELD-SYMBOL(<fs>)` declared by the inner statement with another
