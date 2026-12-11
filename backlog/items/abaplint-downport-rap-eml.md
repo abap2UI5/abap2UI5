@@ -3,7 +3,8 @@ target: abaplint
 title: 'downport: report the objects and statements that have no 7.02 form (EML, behavior pools, CDS, RAP)'
 summary: samples-stack has to downport to 7.02 like every repository, but after abaplint --fix at v702 its RAP packages keep MODIFY/READ/COMMIT/ROLLBACK ENTITIES (parser errors), behavior pools on cl_abap_behavior_handler, xco classes, and DDLS/BDEF/SRVD/SRVB the downport never looks at - nothing says which objects cannot be downported, so a repository cannot drop them the way abap2UI5 drops its BSP
 priority: high
-state: filed
+state: done
+done: 2026-12-11
 filed: https://github.com/abaplint/abaplint/pull/5069
 upstream: abaplint/abaplint
 first_seen: 2026-11-26
@@ -15,6 +16,7 @@ evidence:
   - 'gh search 2026-11-26 (repo:abaplint/abaplint, open issues "downport"): #3503 downport EXACT, #3735 cx_sy_itab_line_not_found, #3505 SQL literals - nothing on EML or object types; #4517 (merged 2026-11-03) reports what cannot be downported inside a statement'
   - 'samples-stack DEV 2026-11-26 (commit "7.02 downport and namespace rename, per package"): the 702 downport now exists, scripts/check-702.mjs + .github/abaplint/abap_702.jsonc, 671 findings before --fix and 0 after - with a HAND-KEPT exclude list: src/03, 04, 05, 11, 12, 13 (EML, CDS/BDEF), src/07 (cl_apc_wsp_ext_stateless_base: "Method definition if_apc_wsp_extension~on_close not found" at v702 - APC exists from 7.40) and src/10/02, 10/03 (cl_web_http_client_manager and the ABAP AI SDK: "Cannot downport, type of error is void", "Downport CONV, type of # not known") - exactly the list a downport_unavailable report would produce'
   - 'fix filed 2026-12-11 as abaplint/abaplint#5069: new rule downport_unavailable, one finding per object below v740sp02 - object types (objectTypes, default BDEF DCLS DDLS DDLX DRTY G4BA HTTP SAMC SAPC SIA6 SRVB SRVD), EML statements (files with unknown statements read again at the newest release), static names of classes and interfaces (classes, default cl_abap_behavior_ xco_ cl_apc_ if_apc_ cl_web_http_client_manager cl/cx/if_aic_), and the objects that name a reported object, until nothing changes. Measured at v702: samples-stack 67 of 127 objects, all in and covering its hand-kept exclude list (03, 04, 05, 07, 10/02, 10/03, 11, 12, 13); abap2UI5, samples, samples-controls, abap2ui5-ext, custom-controls 0. 25 tests, 16 fail without the rule, the full core suite passes (19870)'
+  - 'abaplint/abaplint#5069 merged 2026-12-11, after v2.120.142'
 ---
 
 # downport: report what has no 7.02 form
