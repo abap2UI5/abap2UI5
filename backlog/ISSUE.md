@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 0 | 0 | 20 |
 | abaplint: rename | 0 | 2 | 12 |
-| abaplint: syntax check / parser | 2 | 0 | 33 |
+| abaplint: syntax check / parser | 1 | 1 | 33 |
 | transpiler | 0 | 3 | 11 |
 | transpiler runtime | 2 | 4 | 20 |
 | open-abap (core library, shim) | 8 | 1 | 2 |
-| **total** | **12** | **10** | **98** |
+| **total** | **11** | **11** | **98** |
 
 ### abaplint: downport to 7.02 (0, 20 done)
 
@@ -58,7 +58,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 ### abaplint: syntax check / parser (2, 33 done)
 
-- [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter · found 2026-10-11
+- [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter – abaplint/abaplint#5082 · found 2026-10-11
 - [ ] ⚪ Parser: COMMIT ENTITIES BEGIN ... END, CONVERT KEY OF and READ ENTITIES OPERATIONS · found 2026-11-27
 - [x] check_syntax: a local class DEFINITION DEFERRED that is never defined - "does not have a CLASS ... DEFINITION statement" – abaplint/abaplint#5073 · found 2026-12-11, fixed 2026-12-11
 - [x] check_syntax: INTO @DATA( x ) reported as a write to a parameter named data ("DATA" cannot be modified) – abaplint/abaplint#5078 · found 2026-12-11, fixed 2026-12-11
