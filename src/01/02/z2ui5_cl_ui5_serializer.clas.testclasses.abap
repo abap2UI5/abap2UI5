@@ -11,7 +11,7 @@
 " attribute that travels in the asXML, and a generic reference to a
 " runtime-built table that S-RTTI detaches and the reattach has to bring back
 CLASS ltcl_ser_app DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -64,7 +64,7 @@ ENDCLASS.
 
 " a serializable helper an app keeps in an attribute
 CLASS ltcl_ser_child DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES if_serializable_object.
@@ -82,7 +82,7 @@ ENDCLASS.
 " elementary value, and a generic reference that points INTO another
 " attribute of the same app
 CLASS ltcl_ser_app_deep DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -176,7 +176,7 @@ ENDCLASS.
 
 " a host's own serializer: what set_serializer( ) installs
 CLASS ltcl_ser_double DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_ui5_serializer.
@@ -510,7 +510,7 @@ ENDINTERFACE.
 " bound table, an alias onto that table, a generic reference with a
 " payload and an interface attribute
 CLASS ltcl_ser_app_rows DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.

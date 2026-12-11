@@ -10,20 +10,20 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 0 | 1 | 19 |
 | abaplint: rename | 0 | 2 | 12 |
-| abaplint: syntax check / parser | 2 | 1 | 31 |
+| abaplint: syntax check / parser | 3 | 1 | 31 |
 | transpiler | 2 | 2 | 10 |
 | transpiler runtime | 6 | 5 | 15 |
 | open-abap (core library, shim) | 9 | 1 | 1 |
-| **total** | **19** | **12** | **88** |
+| **total** | **20** | **12** | **88** |
 
 ### abaplint: downport to 7.02 (1, 19 done)
 
 - [ ] 🟠 The 702 downport leaves a CATCH cx_sy_itab_line_not_found standing around the table expression it lowers – abaplint/abaplint#1372 · found 2026-11-30
 - [x] downport: report the objects and statements that have no 7.02 form (EML, behavior pools, CDS, RAP) – abaplint/abaplint#5069 · found 2026-11-26, fixed 2026-12-11
+- [x] downport: VALUE #( ) for a parameter typed REF TO object is left as it is - the statement is a parser error at v702, and the rule says nothing – abaplint/abaplint#5048 · found 2026-12-01, fixed 2026-12-11
 - [x] The 702 downport does not lower a string template with ALPHA = IN|OUT and WIDTH – abaplint/abaplint#5065 · found 2026-11-27, fixed 2026-12-11
 - [x] The 702 downport does not lower DELETE itab[ ... ]-comp WHERE ... – abaplint/abaplint#5064 · found 2026-11-29, fixed 2026-12-11
 - [x] The 702 downport refuses an inline declaration or # whose type is a named void type – abaplint/abaplint#5067 · found 2026-11-27, fixed 2026-12-11
-- [x] downport: VALUE #( ) for a parameter typed REF TO object is left as it is - the statement is a parser error at v702, and the rule says nothing – abaplint/abaplint#5048 · found 2026-12-01, fixed 2026-12-10
 - [x] The 702 downport does not lower READ TABLE ... WITH TABLE KEY k = <expression> – abaplint/abaplint#5035 · found 2026-11-29, fixed 2026-12-10
 - [x] The 702 downport joins xsdbool( ) / boolc( ), COND and multi-line && onto one line over 255 characters – abaplint/abaplint#5009 · found 2026-11-29, fixed 2026-12-08
 - [x] The 702 downport moves a line_exists( ) read ahead of the condition that guards it – abaplint/abaplint#5008 · found 2026-11-29, fixed 2026-12-08
@@ -56,8 +56,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] rename SICF: into a custom namespace, and the namespace node – abaplint/abaplint#4718 · found 2026-11-26, fixed 2026-11-26
 - [x] rename: BSP applications (WAPA) – abaplint/abaplint#4722 · found 2026-11-26, fixed 2026-11-25
 
-### abaplint: syntax check / parser (3, 31 done)
+### abaplint: syntax check / parser (4, 31 done)
 
+- [ ] 🔴 check_syntax: INTO @DATA( x ) reported as a write to a parameter named data ("DATA" cannot be modified) · found 2026-12-11
 - [ ] 🟠 check_syntax: a local class DEFINITION DEFERRED that is never defined - "does not have a CLASS ... DEFINITION statement" – abaplint/abaplint#5073 · found 2026-12-11
 - [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter · found 2026-10-11
 - [ ] ⚪ Parser: COMMIT ENTITIES BEGIN ... END, CONVERT KEY OF and READ ENTITIES OPERATIONS · found 2026-11-27

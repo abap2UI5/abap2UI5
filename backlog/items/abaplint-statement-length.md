@@ -15,6 +15,7 @@ evidence:
   - 'abaplint rules folder 2026-11-27: line_length and method_length are the closest, nothing measures a statement'
   - 'upstream search 2026-11-27 (open issues and pull requests of abaplint/abaplint): nothing on it; filed the same day as abaplint/abaplint#4815 - the rule statement_length with maxLength 28000, measured on the condensed statement in characters; whether the kernel counts characters or bytes, and a chain as a whole or per part, is still not known'
   - 'abaplint/abaplint#4815 merged 2026-12-01: not a rule of its own - the parser takes a statement longer than STATEMENT_MAX_LENGTH = 28000 condensed characters as unknown, and parser_error reports "Statement too long, refactor statement"; no release carries it yet'
+  - 'released in 2.120.128: measured 2026-12-11, a VALUE #( ) of 40,820 condensed characters at v750 - 2.120.127 reports nothing, 2.120.142 the parser_error (bisected to 2.120.128 on a class of abap2UI5 1.151.0). It applies at every syntax version and stops the downport - see abaplint-statement-length-release-scope'
 ---
 
 # New rule: a statement longer than the system accepts

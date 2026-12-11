@@ -49,8 +49,9 @@ is generic, report it. Test it at v702 and at v750 - the rule is not version-spe
 
 ## Workaround
 
-`node/setup/downport-fix.mjs check-generic-like` in abap2UI5 reads the
-downport OUTPUT and rejects `DATA x LIKE <fs>` and (since #3056)
+`node/setup/downport-fix.mjs check-generic-like` in abap2UI5 read the
+downport OUTPUT (until the abaplint 2.120.142 pin, which reports every
+shape itself) and rejected `DATA x LIKE <fs>` and (since #3056)
 `FIELD-SYMBOLS <x> LIKE [REF TO | LINE OF] <fs>` on a generic `<fs>`. In
 `src/`, assign the row first (`ASSIGN <tab>[ n ] TO FIELD-SYMBOL(<row>)`),
 which the downport lowers without such a declaration.

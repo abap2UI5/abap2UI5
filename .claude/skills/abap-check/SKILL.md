@@ -1141,15 +1141,13 @@ and points here, so a new trap is added here and nowhere else.
   (abaplint/abaplint#4415), on in `abaplint.jsonc` since the 2.120.75 pin; it
   replaced `check:atc`'s `range_row`. Only literals are judged, and a
   header default (`VALUE #( sign = `I` option = `EQ` ( low = … ) )`) counts.
-  **`space` is not a literal to the rule, but it is to the system:** `( sign
-  = space option = space low = … )` passes abaplint and warns *" " is not a
-  permitted value for component "SIGN"* (and "OPTION") - four of them on
-  2026-12-09 in two tests that check a row without sign and option is taken
-  as I EQ. The rule refuses leaving the two out, which is what led to
-  `space`. A blank row passes the blank through a local variable.
-  abaplint/abaplint#5054 (merged 2026-12-10, released in v2.120.142) judges the
-  built-in `space` like `' '`; until a release carries it the rule above
-  stands.
+  **`space` is judged like the literal `' '`** from abaplint 2.120.142 on
+  (abaplint/abaplint#5054): `( sign = space option = space low = … )` warns
+  *" " is not a permitted value for component "SIGN"* (and "OPTION") on a
+  system - four of them on 2026-12-09 in two tests that check a row without
+  sign and option is taken as I EQ - and up to 2.120.141 it passed abaplint.
+  The rule refuses leaving the two out, which is what led to `space`. A blank
+  row passes the blank through a local variable.
 - **`LOOP AT … WHERE` over a standard table is a sequential read** and wants
   `"#EC CI_SORTSEQ` on the statement. Fifteen were annotated in the three
   sweeps above, and the gate found seven more that had accumulated since.
@@ -1832,16 +1830,15 @@ break one of those four.
   abap2UI5-addons/abap-cloud-gui summed "420" in its second run where the
   first said "210". `CLEAR` the target before the call - right on a system as
   well, where a node that is missing leaves the target alone.
-- **`VALUE #( )` for a parameter typed `REF TO object` is not downported.**
+- **`VALUE #( )` for a parameter typed `REF TO object` was not downported before abaplint 2.120.142.**
   `take( app = VALUE #( ) names = VALUE #( ( `A` ) ) )`: `abaplint --fix` at
   v702 moves the table constructor into a temporary and leaves the reference
   one where it stands, so the 7.02 gate fails with `parser_error` on the
   statement and nothing names the constructor (measured 2026-12-01, abaplint
   2.120.125; with `REF TO <class>` the same call is downported). Found in two
   unit tests of abap2UI5-addons/ui-toolkit - declare a reference variable and
-  pass that. abaplint/abaplint#5048 (merged 2026-12-10, released in v2.120.142)
-  downports it, typed `REF TO object` / `REF TO data`; until a release carries
-  it the rule above stands.
+  pass that. The downport writes the temporary itself from abaplint 2.120.142
+  on (abaplint/abaplint#5048, measured 2026-12-11).
 
 - **A test guarded with `IF sy-sysid = 'ABC'. RETURN.` never runs under `npm run unit`** -
   `ABC` is the fixed `sy-sysid` of `@abaplint/runtime`, so the guard is a Node skip in
@@ -1966,16 +1963,16 @@ break one of those four.
   66 `LIKE` / `LIKE REF TO` / `LIKE LINE OF` shapes on a generic field
   symbol (measured 2026-11-29) - so the two test classes pass `REF #( <tab> )`
   directly again since that day. The 12 it misses are the field symbols
-  typed `c`, `n`, `x`, `p` without a length, for which the downport still
-  writes `LIKE REF TO` (both fixed from abaplint/abaplint#4981 on, which
-  reports the 12 and makes the downport write `TYPE REF TO data`):
-  for those, **assign to a typed variable first** - `lr = REF #( <c> ).` with
+  typed `c`, `n`, `x`, `p` without a length, for which the downport wrote
+  `LIKE REF TO`; abaplint/abaplint#4981 reports those 12 as well and makes
+  the downport write `TYPE REF TO data` - released, measured on 2.120.142
+  (2026-12-11, all four types reported, 2.120.125 none). Before that
+  release, **assign to a typed variable first** - `lr = REF #( <c> ).` with
   `lr TYPE REF TO data`, then pass `lr`. **Gate:** `npm run downport` -
-  its `abaplint --fix` run reports the 54 (`check_syntax`, read after the
-  fixes), and it ends with `downport-fix.mjs check-generic-like`, which reads
-  the OUTPUT and fails on any `DATA … LIKE [REF TO | LINE OF]` a field symbol
-  the same method types `c`, `n`, `x` or `p` (until 2026-11-29 it read every
-  generic type); `test.yaml` runs it on every pull request. Generic
+  its `abaplint --fix` run reports all 66 (`check_syntax`, read after the
+  fixes); `test.yaml` runs it on every pull request. The step
+  `downport-fix.mjs check-generic-like`, which read the output for the four
+  types, left with the 2.120.142 pin. Generic
   *parameters* (`val TYPE any`) in the same position are not covered - no
   case yet.
 - **Do not let an inline `DATA(…)` take its type from an offset/length
@@ -2802,6 +2799,62 @@ system side is what A4H25 did.
 
 **Backlog:** open-abap · core-transformation-heap-ids-per-call
 
+### A REF TO data assigned to a typed data reference (2026-12-08)
+
+An app attribute typed `REF TO string`, `REF TO` a structure or a table type
+broke on a system twice per roundtrip, while `npm run verify` was green:
+
+- **After every save** `z2ui5_cl_ui5_srv_model_db=>main_attri_reattach` put
+  the detached reference back with `<dref> = lr_detached->ref` - a MOVE from
+  `REF TO data` into the typed attribute. A system ends that with the runtime
+  error `OBJECTS_NOT_COMPATIBLE` ("Statement MOVE datRef1 TO datRef2 requires
+  operands to be compatible"). It is a runtime error, not an exception: no
+  `CATCH cx_root` around it helps.
+- **On the restore from the draft** `main_attri_db_load_resolve` did the same
+  with the parse result (`APP_STATE_RESTORE_ERROR ... wrong type for
+  parameter RESULT`). A down-cast alone does not fix that one: S-RTTI builds
+  the type from the payload as a new runtime type, structurally equal to the
+  declared one but not cast-compatible with it - `CX_SY_MOVE_CAST_ERROR`,
+  "not compatible, for the purposes of assignment".
+
+On a system `LTCL_TEST->LIVE_INSTANCE_UNTOUCHED` of `z2ui5_cl_ui5_serializer`
+dumped (and took the rest of its test class with it), and 15 tests of
+`z2ui5_cl_ui5_srv_model` `LTCL_05_DRAFT` failed. Found by a unit-test run on
+A4H and an 8.16 system; fixed in abap2UI5/abap2UI5#3176.
+
+Why nothing here saw it:
+
+- **The transpiled runtime does not compare reference types.** `=` between
+  two data references of different static types just copies the pointer, and
+  the parsed structure passes as the declared one. The tests that cover it
+  exist - they only fail on a system.
+- **abaplint cannot know the types.** Every one of these targets was a field
+  symbol `TYPE any`, set by a dynamic `ASSIGN` to the attribute of the app.
+  The static type of the reference exists only at run time, so the compiler
+  of a system accepts the line as well - it is a runtime error, not a syntax
+  error.
+
+The rules:
+
+- Into a data reference whose type you do not know statically (a field
+  symbol `TYPE any` over an attribute, a component reached by name), assign
+  a `REF TO data` with `?=`, never with `=`. A mismatch is then
+  `CX_SY_MOVE_CAST_ERROR`, which a `CATCH` stops.
+- A value parsed or created from a type handle (S-RTTI, `CREATE DATA ... TYPE
+  HANDLE`) is not the declared type, however equal it looks. For a typed
+  reference create a fresh object of the declared type
+  (`z2ui5_cl_ui5_util_context=>rtti_create_data_by_ref_type` on the unbound
+  variable) and copy the value into it; only a generic `REF TO data` takes the
+  parse result as it is.
+- A draft test of an app needs one attribute of each kind of reference:
+  `REF TO data`, `REF TO string`, `REF TO` a structure and a table type.
+
+Gate: open. A script could flag `<fs> = lr` where `<fs>` is a field symbol
+`TYPE any` and `lr` is a `REF TO data` - a heuristic with false positives (the
+target may well be generic), which is why it is a candidate, not a gate.
+
+**Backlog:** open-abap · TODO: a MOVE between data references of incompatible static types copies the pointer where a system raises OBJECTS_NOT_COMPATIBLE
+
 ### Three the run of a second user found, and a dump that hid the rest (2026-12-10)
 
 The unit tests of abap2UI5, abap2UI5-addons/abap-cloud-gui and
@@ -2948,8 +3001,11 @@ abap2UI5-addons/app-sql-console#90, abap-util/technical-api#182).
   rest of a test include copied from elsewhere - were listed as errors of the
   ABAP Unit run, with no message. The test doubles of the same include
   (`FOR TESTING`, no DURATION / RISK LEVEL) were not. The include was outside
-  the transpiled run (on-premise only) and abaplint has no such rule. Delete
-  the class, with doubles only it used. Gate: open - a script can decide it.
+  the transpiled run (on-premise only). Delete the class, with doubles only it
+  used; a helper or double keeps `FOR TESTING` without DURATION / RISK LEVEL.
+  Gate: open until the abaplint release after v2.120.143, which brings
+  `checkTestMethods` for `local_testclass_consistency` (off by default) - then
+  switch it on in abaplint.jsonc.
 
 **Backlog:** open-abap · runtime-loop-field-symbol-reassign
 **Backlog:** abaplint · abaplint-loop-field-symbol-reassigned, abaplint-test-class-without-test-method

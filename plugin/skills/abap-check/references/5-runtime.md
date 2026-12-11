@@ -441,6 +441,62 @@ system side is what A4H25 did.
 
 **Backlog:** open-abap · core-transformation-heap-ids-per-call
 
+### A REF TO data assigned to a typed data reference (2026-12-08)
+
+An app attribute typed `REF TO string`, `REF TO` a structure or a table type
+broke on a system twice per roundtrip, while `npm run verify` was green:
+
+- **After every save** `z2ui5_cl_ui5_srv_model_db=>main_attri_reattach` put
+  the detached reference back with `<dref> = lr_detached->ref` - a MOVE from
+  `REF TO data` into the typed attribute. A system ends that with the runtime
+  error `OBJECTS_NOT_COMPATIBLE` ("Statement MOVE datRef1 TO datRef2 requires
+  operands to be compatible"). It is a runtime error, not an exception: no
+  `CATCH cx_root` around it helps.
+- **On the restore from the draft** `main_attri_db_load_resolve` did the same
+  with the parse result (`APP_STATE_RESTORE_ERROR ... wrong type for
+  parameter RESULT`). A down-cast alone does not fix that one: S-RTTI builds
+  the type from the payload as a new runtime type, structurally equal to the
+  declared one but not cast-compatible with it - `CX_SY_MOVE_CAST_ERROR`,
+  "not compatible, for the purposes of assignment".
+
+On a system `LTCL_TEST->LIVE_INSTANCE_UNTOUCHED` of `z2ui5_cl_ui5_serializer`
+dumped (and took the rest of its test class with it), and 15 tests of
+`z2ui5_cl_ui5_srv_model` `LTCL_05_DRAFT` failed. Found by a unit-test run on
+A4H and an 8.16 system; fixed in abap2UI5/abap2UI5#3176.
+
+Why nothing here saw it:
+
+- **The transpiled runtime does not compare reference types.** `=` between
+  two data references of different static types just copies the pointer, and
+  the parsed structure passes as the declared one. The tests that cover it
+  exist - they only fail on a system.
+- **abaplint cannot know the types.** Every one of these targets was a field
+  symbol `TYPE any`, set by a dynamic `ASSIGN` to the attribute of the app.
+  The static type of the reference exists only at run time, so the compiler
+  of a system accepts the line as well - it is a runtime error, not a syntax
+  error.
+
+The rules:
+
+- Into a data reference whose type you do not know statically (a field
+  symbol `TYPE any` over an attribute, a component reached by name), assign
+  a `REF TO data` with `?=`, never with `=`. A mismatch is then
+  `CX_SY_MOVE_CAST_ERROR`, which a `CATCH` stops.
+- A value parsed or created from a type handle (S-RTTI, `CREATE DATA ... TYPE
+  HANDLE`) is not the declared type, however equal it looks. For a typed
+  reference create a fresh object of the declared type
+  (`z2ui5_cl_ui5_util_context=>rtti_create_data_by_ref_type` on the unbound
+  variable) and copy the value into it; only a generic `REF TO data` takes the
+  parse result as it is.
+- A draft test of an app needs one attribute of each kind of reference:
+  `REF TO data`, `REF TO string`, `REF TO` a structure and a table type.
+
+Gate: open. A script could flag `<fs> = lr` where `<fs>` is a field symbol
+`TYPE any` and `lr` is a `REF TO data` - a heuristic with false positives (the
+target may well be generic), which is why it is a candidate, not a gate.
+
+**Backlog:** open-abap · TODO: a MOVE between data references of incompatible static types copies the pointer where a system raises OBJECTS_NOT_COMPATIBLE
+
 ### Three the run of a second user found, and a dump that hid the rest (2026-12-10)
 
 The unit tests of abap2UI5, abap2UI5-addons/abap-cloud-gui and
@@ -587,8 +643,11 @@ abap2UI5-addons/app-sql-console#90, abap-util/technical-api#182).
   rest of a test include copied from elsewhere - were listed as errors of the
   ABAP Unit run, with no message. The test doubles of the same include
   (`FOR TESTING`, no DURATION / RISK LEVEL) were not. The include was outside
-  the transpiled run (on-premise only) and abaplint has no such rule. Delete
-  the class, with doubles only it used. Gate: open - a script can decide it.
+  the transpiled run (on-premise only). Delete the class, with doubles only it
+  used; a helper or double keeps `FOR TESTING` without DURATION / RISK LEVEL.
+  Gate: open until the abaplint release after v2.120.143, which brings
+  `checkTestMethods` for `local_testclass_consistency` (off by default) - then
+  switch it on in abaplint.jsonc.
 
 **Backlog:** open-abap · runtime-loop-field-symbol-reassign
 **Backlog:** abaplint · abaplint-loop-field-symbol-reassigned, abaplint-test-class-without-test-method

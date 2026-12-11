@@ -21,6 +21,8 @@ _nothing exists upstream yet — this is the stock_
 
 | Item | What | Priority | In stock since | Upstream |
 |---|---|---|---|---|
+| [`abaplint-statement-length-release-scope`](items/abaplint-statement-length-release-scope.md) | 'Since #4815 (2.120.128) the parser takes any statement over 28,000 condensed characters as unknown, at v702, v750 and Cloud alike - but the limit is measured only on 7.40, longer statements activate on the system samples-controls checks against, and because the statement is no longer parsed the 702 downport cannot split it into the short statements that would import' | high | 2026-12-11 | abaplint/abaplint |
+| [`abaplint-syntax-inline-data-vs-parameter-data`](items/abaplint-syntax-inline-data-vs-parameter-data.md) | 'From 2.120.139 on, an inline declaration @DATA( lv_x ) in the INTO of a SELECT, in a method with an IMPORTING parameter named data, is reported as "DATA" cannot be modified, it is readonly - the statement declares a new variable and activates; 2.120.138 reports nothing' | high | 2026-12-11 | abaplint/abaplint |
 | [`abaplint-assert-in-production`](items/abaplint-assert-in-production.md) | 'ASSERT gives the uncatchable ASSERTION_FAILED dump; `ASSERT sy-subrc = 0` and `ASSERT 1 = 0` under WHEN OTHERS are the shapes users report'<br><sub>written up in [Wrong results and dumps — read every change for these](../.claude/skills/abap-check/SKILL.md)</sub> | medium | 2026-10-11 | abaplint/abaplint |
 | [`abaplint-call-parameter-type-conflict`](items/abaplint-call-parameter-type-conflict.md) | 'string passed to a CHAR formal, the wrong length - CALL_FUNCTION_CONFLICT_TYPE / CX_SY_DYN_CALL_ILLEGAL_TYPE at runtime'<br><sub>written up in [Wrong results and dumps — read every change for these](../.claude/skills/abap-check/SKILL.md)</sub> | medium | 2026-10-11 | abaplint/abaplint |
 | [`abaplint-commit-in-select-loop`](items/abaplint-commit-in-select-loop.md) | 'COMMIT/ROLLBACK WORK, CALL FUNCTION … DESTINATION, CALL TRANSACTION, WAIT or SUBMIT AND RETURN inside SELECT…ENDSELECT (or between OPEN CURSOR without WITH HOLD and CLOSE CURSOR) closes the cursor - DBIF_RSQL_INVALID_CURSOR on the next fetch'<br><sub>written up in [Wrong results and dumps — read every change for these](../.claude/skills/abap-check/SKILL.md)</sub> | medium | 2026-10-11 | abaplint/abaplint |
@@ -155,16 +157,16 @@ _merged or fixed upstream - it may not be in a release yet_
 - 2026-12-11 [`abaplint-downport-delete-table-expression-where`](items/abaplint-downport-delete-table-expression-where.md) — abaplint/abaplint#5064
 - 2026-12-11 [`abaplint-downport-named-void-type`](items/abaplint-downport-named-void-type.md) — abaplint/abaplint#5067
 - 2026-12-11 [`abaplint-downport-rap-eml`](items/abaplint-downport-rap-eml.md) — abaplint/abaplint#5069
+- 2026-12-11 [`abaplint-downport-value-ref-to-object`](items/abaplint-downport-value-ref-to-object.md) — abaplint/abaplint#5048
 - 2026-12-11 [`abaplint-literal-exceeds-target`](items/abaplint-literal-exceeds-target.md) — abaplint/abaplint#5068
+- 2026-12-11 [`abaplint-range-row-values-space`](items/abaplint-range-row-values-space.md) — abaplint/abaplint#5054
 - 2026-12-10 [`abaplint-abapdoc-before-deferred`](items/abaplint-abapdoc-before-deferred.md) — abaplint/abaplint#5039
 - 2026-12-10 [`abaplint-abapdoc-html-tag-namespaced`](items/abaplint-abapdoc-html-tag-namespaced.md) — abaplint/abaplint#5044
 - 2026-12-10 [`abaplint-check-subrc-insert-from-table`](items/abaplint-check-subrc-insert-from-table.md) — abaplint/abaplint#5034
 - 2026-12-10 [`abaplint-continue-last-in-loop`](items/abaplint-continue-last-in-loop.md) — abaplint/abaplint#5059
 - 2026-12-10 [`abaplint-downport-read-table-key-expression`](items/abaplint-downport-read-table-key-expression.md) — abaplint/abaplint#5035
-- 2026-12-10 [`abaplint-downport-value-ref-to-object`](items/abaplint-downport-value-ref-to-object.md) — abaplint/abaplint#5048
 - 2026-12-10 [`abaplint-invalid-date-literal`](items/abaplint-invalid-date-literal.md) — abaplint/abaplint#5060
 - 2026-12-10 [`abaplint-let-in-switch-cast`](items/abaplint-let-in-switch-cast.md) — abaplint/abaplint#5029
-- 2026-12-10 [`abaplint-range-row-values-space`](items/abaplint-range-row-values-space.md) — abaplint/abaplint#5054
 - 2026-12-10 [`abaplint-regex-posix-function`](items/abaplint-regex-posix-function.md) — abaplint/abaplint#5049
 - 2026-12-10 [`abaplint-rename-cds-rap`](items/abaplint-rename-cds-rap.md) — abaplint/abaplint#5036
 - 2026-12-10 [`abaplint-rename-connectivity-mime-objects`](items/abaplint-rename-connectivity-mime-objects.md) — abaplint/abaplint#5041
