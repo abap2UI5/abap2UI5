@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 0 | 1 | 19 |
 | abaplint: rename | 0 | 2 | 12 |
-| abaplint: syntax check / parser | 3 | 0 | 31 |
+| abaplint: syntax check / parser | 2 | 1 | 31 |
 | transpiler | 2 | 2 | 10 |
 | transpiler runtime | 6 | 5 | 15 |
 | open-abap (core library, shim) | 9 | 1 | 1 |
-| **total** | **20** | **11** | **88** |
+| **total** | **19** | **12** | **88** |
 
 ### abaplint: downport to 7.02 (1, 19 done)
 
@@ -58,7 +58,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 ### abaplint: syntax check / parser (3, 31 done)
 
-- [ ] 🟠 check_syntax: a local class DEFINITION DEFERRED that is never defined - "does not have a CLASS ... DEFINITION statement" · found 2026-12-11
+- [ ] 🟠 check_syntax: a local class DEFINITION DEFERRED that is never defined - "does not have a CLASS ... DEFINITION statement" – abaplint/abaplint#5073 · found 2026-12-11
 - [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter · found 2026-10-11
 - [ ] ⚪ Parser: COMMIT ENTITIES BEGIN ... END, CONVERT KEY OF and READ ENTITIES OPERATIONS · found 2026-11-27
 - [x] Report literals and constants that do not fit their target – abaplint/abaplint#5068 · found 2026-10-11, fixed 2026-12-11

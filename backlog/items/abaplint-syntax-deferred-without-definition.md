@@ -3,12 +3,15 @@ target: abaplint
 title: 'check_syntax: a local class DEFINITION DEFERRED that is never defined - "does not have a CLASS ... DEFINITION statement"'
 summary: '`CLASS ltc_x DEFINITION DEFERRED.` in a class pool whose includes have no `CLASS ltc_x DEFINITION` does not activate; abaplint 2.120.125 reports nothing, also when the deferred class is named in a FRIENDS list'
 priority: medium
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/5073
 first_seen: 2026-12-11
+checked_upstream: 2026-12-11
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5-addons/app-sql-console#90 / #91 (2026-12-11): two empty local test classes were deleted from the test include of a class; their `CLASS ... DEFINITION DEFERRED` and their entries in a `FRIENDS` list stayed in the local implementations. On a consumer system on S/4HANA the class did not activate - "CLASS LTC_... DEFINITION DEFERRED" does not have a "CLASS LTC_... DEFINITION" statement, once per class, on the DEFERRED lines. The repository''s abaplint gates were green; with `check_syntax` switched on for the test include (excluded there for its SAP types) the findings were the same before and after the fix'
   - 'probed 2026-12-11 against abaplint 2.120.125 with every default rule on (`abaplint -d`, 245 rules, check_syntax among them) on an isolated class: `CLASS ltc_removed DEFINITION DEFERRED.` in the local implementations, `ltc_removed` in the FRIENDS list of a local class, no definition in any include - no finding; the same with the second deferred class removed from the test include too'
+  - 'fix filed 2026-12-11 as abaplint/abaplint#5073: check_syntax reports a local CLASS ... DEFINITION DEFERRED (not PUBLIC) with no CLASS ... DEFINITION in the includes of the class pool or the INCLUDEs a program reaches, once at the DEFERRED; names outside the errorNamespace are void and not reported, so `ltc_` needs LTC_ in the errorNamespace; 15 tests, 5 fail without the change, the full core suite passes (19899), 0 findings in 20 repositories with 144 DEFERRED statements'
 ---
 
 # check_syntax: a local class DEFINITION DEFERRED that is never defined
