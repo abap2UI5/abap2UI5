@@ -39,6 +39,11 @@
  *                    the framework runs other requests meanwhile, and this
  *                    one's per-request state is put aside and back
  *                    (srv/turn.mjs, re-exported).
+ *   registerClass(cls, { name, interfaces, attributes }) and its
+ *   neighbours  a JavaScript class the framework calls as an ABAP class,
+ *                    the signatures and the boxes it deals in - the
+ *                    transpiler's class format in one place
+ *                    (srv/interop.mjs, re-exported).
  *   withSession(req, res, fn)
  *                    runs fn - one request - in the stateful session the
  *                    request names, and hands the session id back on the
@@ -297,6 +302,7 @@ export function configureDraftSweep({ intervalMs } = {}) {
 // not per handler: every createHandler() of the process drives the same
 // statics, so they queue on one line (srv/turn.mjs)
 export { exclusive, outside, REQUEST_STATE, PROCESS_STATE } from "./turn.mjs";
+export { registerClass, attribute, methodName, parameters, objectRef, box, isInitial } from "./interop.mjs";
 
 const SESSION_HEADER = "sap-contextid";
 // session id -> { handler, owner, last } - see STATEFUL SESSIONS above

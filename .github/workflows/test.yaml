@@ -194,6 +194,10 @@ jobs:
     # (srv/turn.mjs)
     - name: the turn given away while a request waits outside the framework
       run: npx playwright test -c node/playwright-unit.config.js turn
+    # interop.spec.js the same: a JavaScript class registered as an ABAP one,
+    # held against the classes the transpiler emitted (srv/interop.mjs)
+    - name: JavaScript classes beside the transpiled framework
+      run: npx playwright test -c node/playwright-unit.config.js interop
     # hostSeams.spec.js the same: what initialize() installs in the
     # framework - the user exit, the live-container serializer - and the
     # draft sweep over both (host.mjs, THE SEAMS and DRAFT SWEEP)

@@ -135,6 +135,59 @@ export const REQUEST_STATE: ReadonlyArray<readonly [string, readonly string[], {
 /** The non-constant statics that are the process's: shared by every request. */
 export const PROCESS_STATE: ReadonlyArray<readonly [string, readonly string[]]>;
 
+/** An ATTRIBUTES entry, as attribute( ) makes it. */
+export interface AttributeEntry {
+  type: () => any;
+  visibility: "U" | "O" | "I";
+  is_constant: "X" | " ";
+  is_class: "X" | " ";
+}
+
+/**
+ * Make `cls` the ABAP class `name` for the framework - the statics
+ * @abaplint/transpiler emits, an entry in `abap.Classes` and the JavaScript
+ * name RTTI reads. Refuses to replace a class the runtime has unless
+ * `replace`. See srv/interop.mjs.
+ */
+export function registerClass<C extends Function>(cls: C, options: {
+  name: string;
+  interfaces?: string[];
+  attributes?: Record<string, AttributeEntry>;
+  replace?: boolean;
+}): C;
+
+/** An attribute of a registered class: `type` makes its initial box. */
+export function attribute(type: () => any, options?: {
+  visibility?: "public" | "protected" | "private";
+  constant?: boolean;
+  static?: boolean;
+}): AttributeEntry;
+
+/** The JavaScript name of an interface method on an implementing class: `z2ui5_if_app$main`. */
+export function methodName(interfaceName: string, method: string): string;
+
+/** A method's parameters, in declaration order. */
+export function parameters(className: string, method: string): Array<{
+  name: string;
+  kind: "importing" | "exporting" | "changing" | "returning";
+  optional: boolean;
+  type: () => any;
+}>;
+
+/** A reference typed to `interfaceName`, holding `instance`. */
+export function objectRef(instance: object, interfaceName: string): any;
+
+/** The boxes the framework's parameters take. */
+export const box: {
+  string(v?: unknown): any;
+  bool(v: unknown): any;
+  integer(n: number): any;
+  stringTable(list: Iterable<unknown>): any;
+};
+
+/** ABAP's IS INITIAL. */
+export function isInitial(v: unknown): boolean;
+
 /**
  * Run `fn` - one request through the shim - in the stateful session the
  * request names (header or cookie `sap-contextid`), and put the id of the
