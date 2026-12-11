@@ -21,7 +21,6 @@ _nothing exists upstream yet — this is the stock_
 
 | Item | What | Priority | In stock since | Upstream |
 |---|---|---|---|---|
-| [`addon-rename-behind-core-1-151`](items/addon-rename-behind-core-1-151.md) | npm run rename is red on main of headless-frontend and abap-agent-runtime against abap2UI5 main (1.151.0) - router target and two new draft store methods; abap-cloud-gui is green only on its 1.150.0 pin (25 issues against main); DEV of all three passes - and abap-agent-runtime clones headless-frontend at its default branch instead of a pin | high | 2026-11-26 | abap2UI5-addons |
 | [`samples-rename-semantics`](items/samples-rename-semantics.md) | decided 2026-11-26 - every sample corpus must be renameable together with the framework; work list - samples (check-rename against an unrenamed framework, 140 class-name literals), samples-controls (no rename, 676 literals in the overview), samples-stack (object types abaplint cannot rename; its two tables over 11 characters shortened 2026-11-26) - via abaplint #4719 or derived class names, and the new abaplint renamer items | high | 2026-11-26 | abap2UI5/samples |
 | [`wire-protocol-3-simplification`](items/wire-protocol-3-simplification.md) | The wire is protocol 3 - event flags as an object, the response sections VIEWS / NAV / ACTIONS, one owner per teardown rule, the route of an app start parsed by the frontend - and abap2UI5/protocol follows on its branch DEV (specification, schemas, both suites, its two renderers), pinned by test.yaml; cap2UI5, the agent client of abap2UI5/mcp-server and the Web Components frontend still speak protocol 2; one decision about the app-state link is open | high | 2026-11-22 | abap2UI5/abap2UI5 |
 | [`abap2ui5-addon-rename-gaps`](items/abap2ui5-addon-rename-gaps.md) | thirteen addons have abap2UI5's namespace rename (rename.mjs, build-rename), custom-controls and custom-controls-customer a partial one since 2026-11-26 (without their BSP; custom-controls with the full 10 characters since its four class names over 25 were shortened); six do not - BSP applications, function groups, authorization objects, Gateway projects and CDS views abaplint cannot rename, class names over 25 characters, a dependency without a rename - and abap2UI5-ext has none, which a renamed installation needs for every app on the legacy API; rename.mjs fits it unchanged once its pin is 1.151.0 or later | medium | 2026-11-03 | abap2UI5-addons |
@@ -45,6 +44,14 @@ _a decision was made not to do this now, and why_
 | Item | What | Priority | In stock since | Upstream |
 |---|---|---|---|---|
 | [`frontend-action-named-api`](items/frontend-action-named-api.md) | 425 + 99 calls across 130 ports go through a positional argument table — deferred to a future dedicated ACTION OBJECT (maintainer decision 2026-08-11), and this item is the collected requirement for it | medium | 2026-08-11 | abap2UI5/abap2UI5 |
+
+---
+
+## Done upstream
+
+_merged or fixed upstream - it may not be in a release yet_
+
+- 2026-12-11 [`addon-rename-behind-core-1-151`](items/addon-rename-behind-core-1-151.md) — abap2UI5-addons/abap-agent-runtime#24
 
 ---
 

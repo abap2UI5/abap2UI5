@@ -4,6 +4,7 @@ title: 'Addon rename red on main: headless-frontend, abap-agent-runtime and abap
 summary: npm run rename is red on main of headless-frontend and abap-agent-runtime against abap2UI5 main (1.151.0) - router target and two new draft store methods; abap-cloud-gui is green only on its 1.150.0 pin (25 issues against main); DEV of all three passes - and abap-agent-runtime clones headless-frontend at its default branch instead of a pin
 priority: high
 state: done
+filed: https://github.com/abap2UI5-addons/abap-agent-runtime/pull/24
 done: 2026-12-11
 checked_upstream: 2026-12-11
 first_seen: 2026-11-26
@@ -15,6 +16,7 @@ evidence:
   - 'DEV: headless-frontend 7d60587 (protocol 3) renames green; abap-agent-runtime 6764687 renames green with RENAME_DEPS_FROM pointing at headless-frontend DEV (69 files) and red with the default clone of headless-frontend main; abap-cloud-gui 89dac17 moves to 1.151.0'
   - 'abap2UI5 changelog 1.151.0: z2ui5_if_ui5_draft_store has two new methods prune_chain( ) and touch( ) - BREAKING for an own store; cs_global_target-router removed (protocol 3); no tag 1.151.0 yet (ls-remote shows 1.150.0)'
   - 'measured 2026-12-11, npm ci && npm run rename on a fresh checkout of each main: headless-frontend (now abap2UI5/headless-frontend, c6c775b) 13 files, 0 issues against abap2UI5 main; abap-agent-runtime 39eafea 88 files, 0 issues - it now clones headless-frontend pinned (main @ 89aeb1c, .github/deps.json); abap-cloud-gui 4782eb3 226 files, 0 issues on its pin 1.152.0. cs_global_target-router is gone and every draft store double has prune_chain and touch'
+  - 'fixed by abap2UI5-addons/abap-agent-runtime#24 (draft store doubles, rename fix) and abap2UI5/headless-frontend#14 (protocol 3, no router target)'
 ---
 
 # Addon rename red on main: three addons lag abap2UI5 1.151.0
