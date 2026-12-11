@@ -3,7 +3,8 @@ target: open-abap
 title: 'runtime: no DecFloat16 type - a DATA … TYPE decfloat16 transpiles to abap.types.typeTodoDecFloat16Type and fails at load time'
 summary: '`transpile_types.ts` maps only `DecFloat34Type`; a `decfloat16` declaration becomes `new abap.types.typeTodoDecFloat16Type()`, a TypeError when the module loads, so every class touching the type is out of the transpiled suite (abap2UI5 tests cover decfloat34 only)'
 priority: medium
-state: filed
+state: done
+done: 2026-12-11
 filed: https://github.com/abaplint/transpiler/issues/963
 first_seen: 2026-10-22
 upstream: abaplint/transpiler
@@ -12,7 +13,8 @@ evidence:
   - 'the cause, read in the same checkout - `packages/runtime/src/types/` has `decfloat34.ts` and `_decimal.ts` only; `packages/transpiler/src/transpile_types.ts` maps `DecFloat34Type` and lets `DecFloat16Type` fall into the `typeTodo` default'
   - 'abap2UI5 `src/00/03/z2ui5_cl_ui5_util_context.clas.testclasses.abap:945-946` and `src/01/02/z2ui5_cl_ui5_srv_model.clas.testclasses.abap:4783-4785`: the decfloat16 branches of the JSON and binding conversions stay untested because ''the transpiled runtime has no type for the first'''
   - 'abaplint/transpiler#963 ''add type DecFloat16'' (opened 2022-10-30) is open on 2026-10-22 with no PR - this item is the case and the proposal for it'
-checked_upstream: 2026-10-29
+  - 'checked 2026-12-11 on abaplint/transpiler main 7a341c35: abaplint/transpiler#2244 (merged 2026-11-24) added DecFloat16 (16 significant digits, half away from zero); 1/3 is 0.3333333333333333, ''1234567890123456789'' is 1234567890123457000 as in the system measurement of #963. Left: DESCRIBE FIELD took the decfloat34 branch (TYPE e, 16 bytes) - abaplint/transpiler#2352 gives a, 8 bytes; 2 tests, both failed before'
+checked_upstream: 2026-12-11
 ---
 
 # runtime: no `decfloat16`

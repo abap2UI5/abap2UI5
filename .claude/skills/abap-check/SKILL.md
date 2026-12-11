@@ -1791,7 +1791,7 @@ transpiled to JS (`npm run auto_transpile`), and is linted against
 `check:standard` and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
-**Backlog:** open-abap · core-seo-interface-implem-get-all, runtime-alpha-in-width, core-deserialize-nested-data-ref, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
+**Backlog:** open-abap · core-seo-interface-implem-get-all, core-deserialize-nested-data-ref, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
 
 - **`CALL METHOD (name)=>meth` with an absolute type name** (`\CLASS=ZCL_X`)
   did not resolve in the transpiled runtime; abaplint/transpiler#2337
@@ -2945,9 +2945,10 @@ green. The first of them is also the cause the entry above could not name.
   extended-check finding on `ASSIGN` and `UNASSIGN` in section 3, and the
   same rule: every statement that sets a field symbol counts, also the
   `ASSIGNING` addition of `INSERT`, `APPEND`, `READ TABLE`, `MODIFY` and
-  `COLLECT`. Give the copy a field symbol of its own. Gate: open - a script
-  can decide it (the loop's field symbol as the target of any of these
-  statements before its `ENDLOOP`).
+  `COLLECT`. Give the copy a field symbol of its own. Gate: abaplint from
+  v2.120.143 on - `loop_target_misuse` reports the field symbol
+  of an enclosing `LOOP ... ASSIGNING` set again by these statements
+  (abaplint/abaplint#5058, option `reassignedInLoop`, on by default).
 - **A comparison converts, and a conversion inside a comparison is not
   caught.** `TRY. result = xsdbool( a = b ). CATCH cx_root.` with generic
   operands, a text `LH` against the number `100`: the text is converted to a
@@ -3021,7 +3022,6 @@ abap2UI5-addons/app-sql-console#90, abap-util/technical-api#182).
   abaplint/abaplint#5075) - then switch it on in abaplint.jsonc.
 
 **Backlog:** open-abap · runtime-loop-field-symbol-reassign
-**Backlog:** abaplint · abaplint-loop-field-symbol-reassigned
 
 ## 6. Blind spots — green, or red, for the wrong reason
 

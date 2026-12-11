@@ -11,7 +11,7 @@ transpiled to JS (`npm run auto_transpile`), and is linted against
 `check:standard` and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
-**Backlog:** open-abap · core-seo-interface-implem-get-all, runtime-alpha-in-width, core-deserialize-nested-data-ref, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
+**Backlog:** open-abap · core-seo-interface-implem-get-all, core-deserialize-nested-data-ref, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
 
 - **`CALL METHOD (name)=>meth` with an absolute type name** (`\CLASS=ZCL_X`)
   did not resolve in the transpiled runtime; abaplint/transpiler#2337
