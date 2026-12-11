@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 9 | 1 | 10 |
 | abaplint: rename | 4 | 1 | 9 |
-| abaplint: syntax check / parser | 6 | 3 | 23 |
+| abaplint: syntax check / parser | 7 | 3 | 23 |
 | transpiler | 7 | 2 | 5 |
 | transpiler runtime | 13 | 5 | 7 |
 | open-abap (core library, shim) | 9 | 1 | 1 |
-| **total** | **48** | **13** | **55** |
+| **total** | **49** | **13** | **55** |
 
 ### abaplint: downport to 7.02 (10, 10 done)
 
@@ -56,13 +56,14 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] rename SICF: into a custom namespace, and the namespace node – abaplint/abaplint#4718 · found 2026-11-26, fixed 2026-11-26
 - [x] rename: BSP applications (WAPA) – abaplint/abaplint#4722 · found 2026-11-26, fixed 2026-11-25
 
-### abaplint: syntax check / parser (9, 23 done)
+### abaplint: syntax check / parser (10, 23 done)
 
 - [ ] 🔴 check_syntax: an inline declaration in IMPORTING of a functional method call · found 2026-12-09
 - [ ] 🔴 check_syntax: READ TABLE ... WITH TABLE KEY that names only part of the key · found 2026-12-09
 - [ ] 🟠 check_syntax does not check member visibility in a function module or a program – abaplint/abaplint#4982 · found 2026-11-30
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343 · found 2026-10-11
 - [ ] 🟠 check_syntax: a CX_NO_CHECK exception in a RAISING clause - "was not derived from either CX_STATIC_CHECK or CX_DYNAMIC_CHECK" · found 2026-12-08
+- [ ] 🟠 check_syntax: a local class DEFINITION DEFERRED that is never defined - "does not have a CLASS ... DEFINITION statement" · found 2026-12-11
 - [ ] 🟠 check_syntax: a string template after WHEN - "String calculation not permitted here" · found 2026-12-07
 - [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter · found 2026-10-11
 - [ ] ⚪ check_syntax does not report the use of a private TYPES of another class – abaplint/abaplint#4990 · found 2026-11-29

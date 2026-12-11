@@ -963,6 +963,31 @@ brought two more errors and a third that was no bug of the class pulled:
 
 **Backlog:** abaplint · abaplint-syntax-read-table-key-incomplete, abaplint-downport-read-table-key-expression
 
+### A DEFINITION DEFERRED whose class was deleted (2026-12-11)
+
+abap2UI5-addons/app-sql-console#90 deleted two empty local test classes from
+the test include of a class. The local implementations still announced them -
+`CLASS ltc_... DEFINITION DEFERRED.` - and named them in the `FRIENDS` list of
+a local class; a consumer system on S/4HANA refused the class:
+
+```
+"CLASS LTC_CREATE_WHERE_CLAUSE DEFINITION DEFERRED" does not have a
+"CLASS LTC_CREATE_WHERE_CLAUSE DEFINITION" statement
+```
+
+A class pool is one program over several includes: a test class is defined
+in `.testclasses.abap` and announced, for `FRIENDS` and `LOCAL FRIENDS`, in
+`.locals_imp.abap` or `.locals_def.abap`. abaplint 2.120.125 reports neither
+the deferred name without its definition nor the `FRIENDS` entry - with every
+default rule on, `check_syntax` included - and the test include of that class
+was excluded from `check_syntax` besides. Fixed in #91. **When a local class
+goes, search every include of the class for its name** - `DEFINITION
+DEFERRED`, `FRIENDS`, `LOCAL FRIENDS` - not only the file it is defined in.
+Gate: open - a script can decide it (a local `DEFINITION DEFERRED` with no
+`CLASS <name> DEFINITION` in the includes of the same class).
+
+**Backlog:** abaplint · abaplint-syntax-deferred-without-definition
+
 ### Do not depend on DDIC objects that are not everywhere
 
 A sample that selects from `VBAK` compiles here — abaplint resolves it from the
