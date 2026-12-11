@@ -8,26 +8,26 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 | | backlog | open | done |
 |---|---|---|---|
-| abaplint: downport to 7.02 | 8 | 1 | 11 |
-| abaplint: rename | 4 | 1 | 9 |
-| abaplint: syntax check / parser | 8 | 3 | 23 |
-| transpiler | 7 | 2 | 5 |
-| transpiler runtime | 13 | 5 | 7 |
+| abaplint: downport to 7.02 | 0 | 1 | 19 |
+| abaplint: rename | 0 | 2 | 12 |
+| abaplint: syntax check / parser | 3 | 1 | 31 |
+| transpiler | 2 | 2 | 10 |
+| transpiler runtime | 6 | 5 | 15 |
 | open-abap (core library, shim) | 9 | 1 | 1 |
-| **total** | **49** | **13** | **56** |
+| **total** | **20** | **12** | **88** |
 
-### abaplint: downport to 7.02 (9, 11 done)
+### abaplint: downport to 7.02 (1, 19 done)
 
-- [ ] 🔴 downport: report the objects and statements that have no 7.02 form (EML, behavior pools, CDS, RAP) · found 2026-11-26
 - [ ] 🟠 The 702 downport leaves a CATCH cx_sy_itab_line_not_found standing around the table expression it lowers – abaplint/abaplint#1372 · found 2026-11-30
-- [ ] 🟠 The 702 downport does not lower READ TABLE ... WITH TABLE KEY k = <expression> · found 2026-11-29
-- [ ] 🟠 The 702 downport joins xsdbool( ) / boolc( ), COND and multi-line && onto one line over 255 characters · found 2026-11-29
-- [ ] 🟠 The 702 downport moves a line_exists( ) read ahead of the condition that guards it · found 2026-11-29
-- [ ] 🟠 The 702 downport writes CREATE OBJECT for NEW of a data type in an operand position or into a component target · found 2026-11-27
-- [ ] ⚪ The 702 downport does not lower a string template with ALPHA = IN|OUT and WIDTH · found 2026-11-27
-- [ ] ⚪ The 702 downport does not lower DELETE itab[ ... ]-comp WHERE ... · found 2026-11-29
-- [ ] ⚪ The 702 downport refuses an inline declaration or # whose type is a named void type · found 2026-11-27
+- [x] downport: report the objects and statements that have no 7.02 form (EML, behavior pools, CDS, RAP) – abaplint/abaplint#5069 · found 2026-11-26, fixed 2026-12-11
 - [x] downport: VALUE #( ) for a parameter typed REF TO object is left as it is - the statement is a parser error at v702, and the rule says nothing – abaplint/abaplint#5048 · found 2026-12-01, fixed 2026-12-11
+- [x] The 702 downport does not lower a string template with ALPHA = IN|OUT and WIDTH – abaplint/abaplint#5065 · found 2026-11-27, fixed 2026-12-11
+- [x] The 702 downport does not lower DELETE itab[ ... ]-comp WHERE ... – abaplint/abaplint#5064 · found 2026-11-29, fixed 2026-12-11
+- [x] The 702 downport refuses an inline declaration or # whose type is a named void type – abaplint/abaplint#5067 · found 2026-11-27, fixed 2026-12-11
+- [x] The 702 downport does not lower READ TABLE ... WITH TABLE KEY k = <expression> – abaplint/abaplint#5035 · found 2026-11-29, fixed 2026-12-10
+- [x] The 702 downport joins xsdbool( ) / boolc( ), COND and multi-line && onto one line over 255 characters – abaplint/abaplint#5009 · found 2026-11-29, fixed 2026-12-08
+- [x] The 702 downport moves a line_exists( ) read ahead of the condition that guards it – abaplint/abaplint#5008 · found 2026-11-29, fixed 2026-12-08
+- [x] The 702 downport writes CREATE OBJECT for NEW of a data type in an operand position or into a component target – abaplint/abaplint#5013 · found 2026-11-27, fixed 2026-12-08
 - [x] downport: a CAST or CONV in a COND result is run before the IF, also when its branch is not taken – abaplint/abaplint#4942 · found 2026-11-29, fixed 2026-12-05
 - [x] downport: ASSIGN COMPONENT ... OF STRUCTURE itab[ ... ] drops the component and assigns the row – abaplint/abaplint#4943 · found 2026-11-29, fixed 2026-12-05
 - [x] The 702 downport drops @ from an Open SQL host variable - a variable named like a column then compares the column with itself – abaplint/abaplint#4944 · found 2026-11-29, fixed 2026-12-05
@@ -39,13 +39,13 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] The 702 downport does not outline a built-in function used as CASE operand – abaplint/abaplint#4818 · found 2026-11-27, fixed 2026-11-27
 - [x] The 702 downport drops the not-found case: REF #( itab[ ... ] OPTIONAL ) and a bare line_index( ) – abaplint/abaplint#4820 · found 2026-11-25, fixed 2026-11-27
 
-### abaplint: rename (5, 9 done)
+### abaplint: rename (2, 12 done)
 
-- [ ] 🔴 rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM) · found 2026-11-26
-- [ ] 🔴 rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB) · found 2026-11-26
-- [ ] 🔴 rename: SAP Gateway objects (IWPR, IWSV, IWMO, IWOM, IWSG, G4BA) · found 2026-11-26
-- [ ] 🟠 rename: optionally rename references to objects of dependencies as well · found 2026-11-27
+- [ ] 🟠 rename: optionally rename references to objects of dependencies as well – abaplint/abaplint#5040 · found 2026-11-27
 - [ ] ⚪ rename: interface methods, method parameters and macros (known upstream) – abaplint/abaplint#3246 · found 2026-11-26
+- [x] rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM) – abaplint/abaplint#5041 · found 2026-11-26, fixed 2026-12-10
+- [x] rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB) – abaplint/abaplint#5036 · found 2026-11-26, fixed 2026-12-10
+- [x] rename: SAP Gateway objects (IWPR, IWSV, IWMO, IWOM, IWSG, G4BA) – abaplint/abaplint#5042 · found 2026-11-26, fixed 2026-12-10
 - [x] rename: an option to shorten a new name over 30 characters – abaplint/abaplint#4966 · found 2026-11-26, fixed 2026-12-06
 - [x] rename: authorization objects, fields and default values (SUSO, AUTH, SUSH) – abaplint/abaplint#4963 · found 2026-11-26, fixed 2026-12-06
 - [x] rename: function groups (FUGR) and their function modules – abaplint/abaplint#4969 · found 2026-11-26, fixed 2026-12-06
@@ -56,19 +56,20 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] rename SICF: into a custom namespace, and the namespace node – abaplint/abaplint#4718 · found 2026-11-26, fixed 2026-11-26
 - [x] rename: BSP applications (WAPA) – abaplint/abaplint#4722 · found 2026-11-26, fixed 2026-11-25
 
-### abaplint: syntax check / parser (11, 23 done)
+### abaplint: syntax check / parser (4, 31 done)
 
-- [ ] 🔴 check_syntax: an inline declaration in IMPORTING of a functional method call · found 2026-12-09
 - [ ] 🔴 check_syntax: INTO @DATA( x ) reported as a write to a parameter named data ("DATA" cannot be modified) · found 2026-12-11
-- [ ] 🔴 check_syntax: READ TABLE ... WITH TABLE KEY that names only part of the key · found 2026-12-09
-- [ ] 🟠 check_syntax does not check member visibility in a function module or a program – abaplint/abaplint#4982 · found 2026-11-30
-- [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343 · found 2026-10-11
-- [ ] 🟠 check_syntax: a CX_NO_CHECK exception in a RAISING clause - "was not derived from either CX_STATIC_CHECK or CX_DYNAMIC_CHECK" · found 2026-12-08
-- [ ] 🟠 check_syntax: a local class DEFINITION DEFERRED that is never defined - "does not have a CLASS ... DEFINITION statement" · found 2026-12-11
-- [ ] 🟠 check_syntax: a string template after WHEN - "String calculation not permitted here" · found 2026-12-07
+- [ ] 🟠 check_syntax: a local class DEFINITION DEFERRED that is never defined - "does not have a CLASS ... DEFINITION statement" – abaplint/abaplint#5073 · found 2026-12-11
 - [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter · found 2026-10-11
-- [ ] ⚪ check_syntax does not report the use of a private TYPES of another class – abaplint/abaplint#4990 · found 2026-11-29
 - [ ] ⚪ Parser: COMMIT ENTITIES BEGIN ... END, CONVERT KEY OF and READ ENTITIES OPERATIONS · found 2026-11-27
+- [x] Report literals and constants that do not fit their target – abaplint/abaplint#5068 · found 2026-10-11, fixed 2026-12-11
+- [x] check_syntax does not check member visibility in a function module or a program – abaplint/abaplint#4982 · found 2026-11-30, fixed 2026-12-10
+- [x] syntax and transpiler: LET in SWITCH and CAST - the LET variables are unknown, the transpiler throws "Let todo" – abaplint/abaplint#5029 · found 2026-12-09, fixed 2026-12-10
+- [x] check_syntax does not report the use of a private TYPES of another class – abaplint/abaplint#4990 · found 2026-11-29, fixed 2026-12-09
+- [x] check_syntax: an inline declaration in IMPORTING of a functional method call – abaplint/abaplint#5032 · found 2026-12-09, fixed 2026-12-09
+- [x] check_syntax: READ TABLE ... WITH TABLE KEY that names only part of the key – abaplint/abaplint#5033 · found 2026-12-09, fixed 2026-12-09
+- [x] check_syntax: a CX_NO_CHECK exception in a RAISING clause - "was not derived from either CX_STATIC_CHECK or CX_DYNAMIC_CHECK" – abaplint/abaplint#4985 · found 2026-12-08, fixed 2026-12-08
+- [x] check_syntax: a string template after WHEN - "String calculation not permitted here" – abaplint/abaplint#5007 · found 2026-12-07, fixed 2026-12-08
 - [x] check_syntax at v702 does not report RETURNING next to EXPORTING or CHANGING, and downport does not lower such a call – abaplint/abaplint#4987 · found 2026-11-30, fixed 2026-12-07
 - [x] check_syntax: assigning an internal table to one whose deep line type is not compatible – abaplint/abaplint#4988 · found 2026-11-30, fixed 2026-12-07
 - [x] A FOR variable and a later DATA( ) of the same name in one method are not reported – abaplint/abaplint#4790 · found 2026-11-25, fixed 2026-12-06
@@ -93,43 +94,44 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] SELECT FROM @itab: an unknown column in ORDER BY is not reported – abaplint/abaplint#4791 · found 2026-11-25, fixed 2026-11-27
 - [x] check_syntax: RAISE EXCEPTION (and a RAISING clause) in a method or function module that declares classic EXCEPTIONS – abaplint/abaplint#4547 · found 2026-10-24, fixed 2026-11-20
 
-### transpiler (9, 5 done)
+### transpiler (4, 10 done)
 
 - [ ] 🟠 transpiler: a variable, parameter or field symbol named abap emits `let abap` and collides with the runtime global - SyntaxError or TDZ ReferenceError for the whole method – abaplint/transpiler#2023 · found 2026-10-22
-- [ ] 🟠 transpiler: `NEW ty( comp = VALUE #( ... ) )` for a data type - the inner `VALUE #` is typed as the outer type: a runtime TypeError, and with a table inside the build stops · found 2026-10-24
-- [ ] 🟠 transpiler: the generated unit runner takes no filter, runs class_setup/setup outside its TRY and prints text only - three abap2UI5 tools patch or replace index.mjs by string surgery · found 2026-10-22
 - [ ] ⚪ transpiler: validation failures are thrown as one Error whose message is every issue joined by newline - a host that wants file, line and text per issue parses the string with a regex – abaplint/transpiler#2026 · found 2026-10-22
-- [ ] ⚪ transpiler: `LET <fs> = ...` stops the build - "LetTranspiler, Expected Field" · found 2026-10-24
-- [ ] ⚪ transpiler: `RAISE RESUMABLE EXCEPTION` stops the build - "RaiseTranspiler, RESUMABLE not implemented" · found 2026-10-24
-- [ ] ⚪ transpiler: `REF type( dobj )` with a type stops the build - "transpiler: REF # todo1" · found 2026-10-24
-- [ ] ⚪ transpiler: `super->constructor( )` in a class without a superclass fails at runtime - "(intermediate value).constructor_ is not a function" · found 2026-10-24
 - [ ] ⚪ transpiler: `unknownTypes: "runtimeError"` does not cover an unknown super class - the whole run stops · found 2026-11-03
+- [ ] ⚪ transpiler: the generated unit runner takes no filter, runs class_setup/setup outside its TRY and prints text only - three abap2UI5 tools patch or replace index.mjs by string surgery · found 2026-10-22
+- [x] transpiler: `LET <fs> = ...` stops the build - "LetTranspiler, Expected Field" – abaplint/transpiler#2334 · found 2026-10-24, fixed 2026-12-09
+- [x] transpiler: `NEW ty( comp = VALUE #( ... ) )` for a data type - the inner `VALUE #` is typed as the outer type: a runtime TypeError, and with a table inside the build stops – abaplint/abaplint#5014 · found 2026-10-24, fixed 2026-12-09
+- [x] transpiler: `RAISE RESUMABLE EXCEPTION` stops the build - "RaiseTranspiler, RESUMABLE not implemented" – abaplint/transpiler#2110 · found 2026-10-24, fixed 2026-12-09
+- [x] transpiler: `REF type( dobj )` with a type stops the build - "transpiler: REF # todo1" – abaplint/transpiler#2333 · found 2026-10-24, fixed 2026-12-09
+- [x] transpiler: `super->constructor( )` in a class without a superclass fails at runtime - "(intermediate value).constructor_ is not a function" – abaplint/transpiler#2335 · found 2026-10-24, fixed 2026-12-09
 - [x] transpiler 2.14.35: line_exists( <fs>[ ... ] ) on a field symbol of a table - "table.getRowType is not a function" – abaplint/transpiler#2319 · found 2026-11-26, fixed 2026-12-06
 - [x] transpiler: run( ) replaces the registry's configuration for its validation and leaves it in place - a host that keeps the registry for its own linting gets the transpiler's rules back – abaplint/transpiler#2027 · found 2026-10-22, fixed 2026-12-05
 - [x] transpiler: FOR TESTING methods inherited from a local test base class are not listed - a subclass with no methods of its own never runs – abaplint/transpiler#2025 · found 2026-10-22, fixed 2026-11-29
 - [x] transpiler: an option that refuses WRITE '@KERNEL …' outside allow-listed objects - today any ABAP file can emit raw JavaScript into the host – abaplint/transpiler#2034 · found 2026-10-22, fixed 2026-11-27
 - [x] transpiler: `CASE TYPE OF` with a `WHEN TYPE` without `INTO` crashes the build - "Traverse, node undefined" – abaplint/transpiler#2156 · found 2026-10-24, fixed 2026-11-21
 
-### transpiler runtime (18, 7 done)
+### transpiler runtime (11, 15 done)
 
-- [ ] 🔴 runtime: a dynamic method call takes an actual parameter of another type - a system raises CX_SY_DYN_CALL_ILLEGAL_TYPE · found 2026-12-10
-- [ ] 🔴 runtime: a reference or field symbol into an IMPORTING parameter is writable - a system keeps it write-protected · found 2026-12-10
-- [ ] 🟠 A conversion error assigning a RETURNING value straight into its target is catchable in the runtime - a system ends in the runtime error CONVT_NO_NUMBER – abaplint/transpiler#2328 · found 2026-12-08
-- [ ] 🟠 ASSIGN (name) with a -> path across an interface-typed reference finds attributes of the implementing class - a system does not – abaplint/transpiler#2327 · found 2026-12-08
-- [ ] 🟠 runtime: i overflows silently - 2147483647 + 1 answers 2147483648 and a 1e10 packed value fits into an i, where a system raises CX_SY_ARITHMETIC_OVERFLOW / CX_SY_CONVERSION_OVERFLOW – abaplint/transpiler#2014 · found 2026-10-22
+- [ ] 🔴 runtime: a dynamic method call takes an actual parameter of another type - a system raises CX_SY_DYN_CALL_ILLEGAL_TYPE – abaplint/transpiler#2344 · found 2026-12-10
+- [ ] 🔴 runtime: a reference or field symbol into an IMPORTING parameter is writable - a system keeps it write-protected – abaplint/transpiler#2345 · found 2026-12-10
 - [ ] 🟠 runtime: no DecFloat16 type - a DATA … TYPE decfloat16 transpiles to abap.types.typeTodoDecFloat16Type and fails at load time – abaplint/transpiler#963 · found 2026-10-22
 - [ ] 🟠 String templates: ALPHA = IN ignores WIDTH - `|{ `100` ALPHA = IN WIDTH = 4 }|` is `100 `, not `0100` – abaplint/transpiler#2126 · found 2026-10-24
-- [ ] 🟠 IMPORTING by reference: a typed parameter is copied when the type name of the actual differs - `REF #( )` of it is not the actual · found 2026-10-24
 - [ ] 🟠 runtime: comparing a text that is no number with a number answers false - a system ends in CONVT_NO_NUMBER · found 2026-12-10
 - [ ] 🟠 runtime: RTTI leaves abap_attrdescr-is_read_only empty, and a READ-ONLY attribute is writable from outside · found 2026-11-30
 - [ ] 🟠 runtime: the field symbol of a running LOOP can be reassigned - a system ends in ITAB_ILLEGAL_REG · found 2026-12-10
-- [ ] 🟠 segment( ) on an empty string returns an empty string - ABAP raises CX_SY_STRG_PAR_VAL · found 2026-12-07
-- [ ] ⚪ runtime: a data reference moved into a REF TO object through a generic field symbol is accepted, and RTTI on it ends in a JavaScript TypeError · found 2026-11-30
-- [ ] ⚪ runtime: an absolute type name of a local class (`\CLASS-POOL=ZCL_X\CLASS=LCL`) is not found - describe_by_name( ) and CALL METHOD (name)=>(m) fail · found 2026-10-24
-- [ ] ⚪ runtime: replace( val sub with occ = 1 ) replaces nothing - only occ = 0 and no occ at all are handled · found 2026-11-14
+- [ ] ⚪ runtime: an absolute type name of a local class (`\CLASS-POOL=ZCL_X\CLASS=LCL`) is not found - describe_by_name( ) and CALL METHOD (name)=>(m) fail – abaplint/transpiler#2337 · found 2026-10-24
 - [ ] ⚪ runtime: RTTI and conversions dispatch on constructor.name - a minified bundle (keepNames off) describes an abap.types.String as whatever the minifier called it, and CONVT_NO_NUMBER follows · found 2026-10-22
 - [ ] ⚪ runtime: sy-datum / sy-uzeit are set once when ABAP( ) is constructed and only GET TIME refreshes them - a long-lived host answers yesterday's date after midnight · found 2026-10-22
 - [ ] ⚪ String templates: ALPHA = OUT keeps the width of the value - `|{ `0000004711` ALPHA = OUT }|` is `4711 ` · found 2026-12-01
+- [x] A conversion error assigning a RETURNING value straight into its target is catchable in the runtime - a system ends in the runtime error CONVT_NO_NUMBER – abaplint/transpiler#2328 · found 2026-12-08, fixed 2026-12-10
+- [x] ASSIGN (name) with a -> path across an interface-typed reference finds attributes of the implementing class - a system does not – abaplint/transpiler#2327 · found 2026-12-08, fixed 2026-12-10
+- [x] IMPORTING by reference: a typed parameter is copied when the type name of the actual differs - `REF #( )` of it is not the actual – abaplint/transpiler#2331 · found 2026-10-24, fixed 2026-12-10
+- [x] runtime: a data reference moved into a REF TO object through a generic field symbol is accepted, and RTTI on it ends in a JavaScript TypeError – abaplint/transpiler#2336 · found 2026-11-30, fixed 2026-12-09
+- [x] runtime: contains( ) with off/len/case/occ, find( ) with len or regex+off, shift_right( ) with places/circular throw todo – abaplint/transpiler#2338 · found 2026-12-09, fixed 2026-12-09
+- [x] runtime: i overflows silently - 2147483647 + 1 answers 2147483648 and a 1e10 packed value fits into an i, where a system raises CX_SY_ARITHMETIC_OVERFLOW / CX_SY_CONVERSION_OVERFLOW – abaplint/transpiler#2014 · found 2026-10-22, fixed 2026-12-09
+- [x] runtime: replace( val sub with occ = 1 ) replaces nothing - only occ = 0 and no occ at all are handled – abaplint/transpiler#2332 · found 2026-11-14, fixed 2026-12-09
+- [x] segment( ) on an empty string returns an empty string - ABAP raises CX_SY_STRG_PAR_VAL – abaplint/transpiler#2326 · found 2026-12-07, fixed 2026-12-08
 - [x] runtime: `SYST` is no type by name - `CREATE DATA ... TYPE ('SYST')` and `describe_by_name( 'SYST' )` fail although `sy` is there – abaplint/transpiler#2323 · found 2026-10-22, fixed 2026-12-07
 - [x] CREATE OBJECT ... EXCEPTIONS: a classic exception of the constructor is not caught - sy-subrc is not set, the run dies – abaplint/transpiler#2322 · found 2026-10-24, fixed 2026-12-06
 - [x] DEFAULT with a constant of the superclass: `IMPORTING mode TYPE i DEFAULT false` is `$false`, undefined in JavaScript – abaplint/transpiler#2321 · found 2026-10-24, fixed 2026-12-06

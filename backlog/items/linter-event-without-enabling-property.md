@@ -3,7 +3,9 @@ target: abap2ui5-linter
 title: 'An event wired on a control whose property that switches the event on is left at its default'
 summary: 'Several UI5 events only fire once a property of the same control says so: navButtonPress needs showNavButton, valueHelpRequest needs showValueHelp, suggest needs showSuggestion, itemPress and the press of a list item need an item type other than Inactive, selectionChange needs a mode other than None, delete needs mode Delete. Each default is the off position, so a handler wired without the property is dead code - no error, nothing logged. event-on-disabled-control covers a literal enabled="false" only'
 priority: low
-state: open
+state: done
+done: 2026-12-11
+filed: https://github.com/abap2UI5/linter/pull/255
 first_seen: 2026-12-11
 evidence:
   - 'abap2UI5-linter 0.13.3 (commit db09ae5), a throwaway app class, 2026-12-10/11, every default rule on: a Page with navButtonPress and no showNavButton, an Input with valueHelpRequest and suggest and neither showValueHelp nor showSuggestion, a Table with itemPress, selectionChange and delete, no mode and a ColumnListItem without type - no finding on any of the six'
@@ -11,6 +13,8 @@ evidence:
   - 'measured 2026-12-11 with a throwaway detector over the documents the abap2UI5-linter 0.13.3 reconstructs from abap2UI5 (src and node/srv, 3050b74), samples (3468ab2), samples-controls (67e970b) and samples-stack (4dc3733) - 984 classes, 910 of them building a view, 1,054 documents: 0 sites and 340 correct wirings - navButtonPress with showNavButton 223, the press of a list item with a type 47, selectionChange with a mode 32, valueHelpRequest with showValueHelp 15, itemPress over items with an active type 11, delete with a mode 6, suggest and suggestionItemSelected with showSuggestion 5'
   - 'the same run, two shapes that look like a site and are correct: 21 sap.m.NotificationListItem with press and no type, in three classes of samples-controls - its init( ) sets the type to Active ("so the press and tap events are fired") - and a sap.m.MultiInput with valueHelpRequest, whose init( ) sets showValueHelp to true'
   - 'no case from an app in the field is known - the item says what the linter cannot see and how clean the corpora are, not that somebody was bitten'
+  - 'filed 2026-12-11 as abap2UI5/linter#246; npm run check green, no finding in abap2UI5, samples, samples-controls and samples-stack, an injected defect is reported'
+  - 'abap2UI5/linter#246 closed in favour of #255, which carries #246-#254 together; #255 merged 2026-12-11, after v0.13.3'
 ---
 # A handler that can never run, because the switch beside it is off
 

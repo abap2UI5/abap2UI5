@@ -427,17 +427,15 @@ abap2UI5-addons/pdf-forms#15, #16.
   TYPE zcl=>ty_private`, although `LOCAL FRIENDS` was there: after the
   definition, and the friendship counts from its statement on. Declare the
   test class `DEFINITION DEFERRED` and the friendship before its definition.
-  abaplint misses private `TYPES` altogether, and `check_visibility` misses
-  this shape too: it reads the uses in the implementation, not the signatures
-  of the definition.
+  abaplint reports the use of a private or protected `TYPES` of another class
+  from abaplint/abaplint#4990 on (v2.120.139). Whether it also counts the
+  friendship only from its statement on is not measured.
 
 And three field names that only a system can check, since business-api has no
 dependency with the logistics types (they are void, section 6): `RL03T-ALTME`
 (the unit of a transfer order is `LTAP-ALTME`), `BAPIHUITMUNPACK-LOWER_LEVEL_EXID`
 (`UNPACK_EXID`), `BAPI_MARA-GROSS_WT` (the gross weight is `BAPI_MARM-GROSS_WT`,
 per unit of measure). No rule can help there; only an activation can.
-
-**Backlog:** abaplint · abaplint-syntax-private-types-access
 
 ### Four more from a pull of ui-toolkit the same day (2026-11-30)
 
@@ -533,11 +531,8 @@ CASE lv_char.
   WHEN lv_lf.
 ```
 
-Fixed in abap2UI5-addons/app-admin-cockpit `504e419`. A script could find
-`WHEN |` in the source text, but the case belongs in `check_syntax`, which
-every repository runs.
-
-**Backlog:** abaplint · abaplint-syntax-when-string-template
+Fixed in abap2UI5-addons/app-admin-cockpit `504e419`. `check_syntax`
+reports it from abaplint/abaplint#5007 on.
 
 ### A CX_NO_CHECK exception in a RAISING clause (2026-12-08)
 
@@ -575,7 +570,9 @@ no RAISING clause. ui-toolkit gates it with
 resolves the CX_NO_CHECK classes of the scanned folders over any number of
 inheritance levels.
 
-**Backlog:** abaplint · abaplint-syntax-raising-no-check
+abaplint/abaplint#4985 (merged 2026-12-08) reports it in `check_syntax`
+below 7.55 - measured on ui-toolkit before its fix: the 38 clauses, nothing
+else. A release of abaplint after that turns the gates red on it.
 
 ### An inline declaration after IMPORTING of a functional call (2026-12-09)
 
@@ -592,8 +589,8 @@ DATA(lv_unit) = material_unit( EXPORTING iv_matnr = iv_matnr
 functional one - a call whose RETURNING value is assigned or used in an
 expression. abaplint 2.120.139 (`check_syntax`, every rule on) and the
 transpiled runtime accept it. Declare the variables before the call.
-
-**Backlog:** abaplint · abaplint-syntax-inline-importing-functional
+abaplint/abaplint#5032 (merged 2026-12-09, released in v2.120.141) reports it in
+`check_syntax` from 7.40 SP02 on, with the system's message.
 
 The next pull of the same day, of the implementations behind that repository,
 brought two more errors and a third that was no bug of the class pulled:
@@ -602,7 +599,9 @@ brought two more errors and a third that was no bug of the class pulled:
   or is incomplete* - `READ TABLE lt_all ... WITH TABLE KEY name = ...` on
   `abap_func_parmbind_tab`, keyed by KIND and NAME. `WITH TABLE KEY` must
   name the whole key; `WITH KEY` is the partial search. abaplint 2.120.139
-  reports nothing, for a declared HASHED or SORTED table either.
+  reports nothing, for a declared HASHED or SORTED table either;
+  abaplint/abaplint#5033 (merged 2026-12-09, released in v2.120.141) reports it in
+  `check_syntax` for a key whose components the type lists.
 - *The data type of the component "VENUM" of "LS_VEKP" is not compatible* -
   a local structure with `venum TYPE n LENGTH 10` as the target of `SELECT
   ... INTO CORRESPONDING FIELDS OF @ls`. Type such a structure by the table
@@ -613,8 +612,8 @@ brought two more errors and a third that was no bug of the class pulled:
   downport left `READ TABLE ... WITH KEY name = to_upper( condense( ... ) )`
   as it was and the 702 check failed on every push. A red downport job is a
   stale branch for every consumer below 7.50 - treat it as a broken build.
-
-**Backlog:** abaplint · abaplint-syntax-read-table-key-incomplete, abaplint-downport-read-table-key-expression
+  abaplint/abaplint#5035 (merged 2026-12-10, released in v2.120.141) outlines such
+  a built-in from the key operand.
 
 ### A DEFINITION DEFERRED whose class was deleted (2026-12-11)
 

@@ -3,7 +3,8 @@ target: abaplint
 title: 'check_syntax does not check member visibility in a function module or a program'
 summary: 'a protected or private method or attribute of a class used from a function module or a report is refused on a system; check_syntax reports the same use from another class, not from FUGR or PROG code'
 priority: medium
-state: filed
+state: done
+done: 2026-12-10
 filed: https://github.com/abaplint/abaplint/pull/4982
 first_seen: 2026-11-30
 checked_upstream: 2026-11-30
@@ -13,6 +14,7 @@ evidence:
   - 'probed 2026-11-30 with abaplint 2.120.127, check_syntax at v750: a class with a protected (and, separately, a private) CLASS-METHODS main, a protected CLASS-DATA and a protected TYPES; the same three uses from another class, a report and a function module. Reported: only the method call from the class ("Method "main" is protected and cannot be accessed"). Not reported: the method call and the attribute from the report and the function module. An unknown method (zcl_vis=>nope( )) is reported in all three, so the report and the function module are analysed'
   - 'gh search 2026-11-30 (repo:abaplint/abaplint "function module protected", "visibility function", "function group access"): nothing'
   - 'filed 2026-12-06 as abaplint/abaplint#4982 (methods, attributes, class-data and constants from a program, a form or a function module; TYPES stay with abaplint-syntax-private-types-access); a check_syntax build of the branch adds no finding across the 15 ecosystem repositories'
+  - 'abaplint/abaplint#4982 merged 2026-12-10 (released in v2.120.143)'
 ---
 
 # check_syntax does not check member visibility in a function module or a program

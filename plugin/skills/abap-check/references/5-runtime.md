@@ -228,14 +228,13 @@ does.
 - Keep generic data as a PUBLIC `REF TO data` attribute of the app, or as
   text. Never below an attribute.
 - The linter's `nonpublic-data-reference` covers the attributes of the app
-  class; a component of a line type and an attribute of a held object are the
-  rule candidate below. No script here decides it: whether the reference is a
-  defect depends on what it points to at run time.
+  class; a component of a line type and an attribute of a held object are
+  `data-reference-below-app-attribute` from abap2UI5/linter#243 (merged
+  2026-12-11, after v0.13.3) - narrower than the item: a PUBLIC structure and
+  an object in a PUBLIC attribute are dissolved by the framework itself.
 - A test that never binds a select-option, or only shows tables of named
   types, passes on every runtime. Give the draft test of an app one field of
   each kind.
-
-**Backlog:** abap2ui5-linter · linter-data-reference-below-app-attribute
 
 ### Two the transpiled suite cannot see — found by a user's unit-test run (2026-09-02)
 
@@ -377,9 +376,10 @@ the empty case passes in `npm run unit` and dumps in a system.
   empty string and all of `val` without a separator.
 - Read every `segment( )` on a field of a database row or of input for this.
 
-Fixed in abap2UI5-addons/app-admin-cockpit `504e419` (`head_of( )`).
-
-**Backlog:** open-abap · runtime-segment-empty-string
+Fixed in abap2UI5-addons/app-admin-cockpit `504e419` (`head_of( )`). The
+runtime raises `CX_SY_STRG_PAR_VAL` for an empty value since
+abaplint/transpiler#2326 (merged 2026-12-08); a runtime before that release
+still returns ``.
 
 ### Four the transpiled suite passed - found by a unit-test run on a system (2026-12-08)
 
@@ -399,11 +399,11 @@ system side is what A4H25 did.
   took the whole test class with it. The runtime raises the catchable
   `CX_SY_CONVERSION_NO_NUMBER`. Where a conversion may fail and is caught,
   take the value into a local of the method's own type first and assign the
-  local - then the system raises the catchable exception too. Gate: open
-  until abaplint/transpiler#2328 (measured on A4H: also through `CONV`,
-  `VALUE`, `RECEIVING` and a structure component; `meth( ) + 1` stays
-  catchable) is merged and pinned - from then on `npm run unit` dumps as the
-  system does. No abaplint rule: it would have to flag every functional call
+  local - then the system raises the catchable exception too. Gate: the
+  runtime from 2.15.1 on - abaplint/transpiler#2328 (merged 2026-12-10;
+  measured on A4H: also through `CONV`, `VALUE`, `RECEIVING` and a structure
+  component; `meth( ) + 1` stays catchable): once that version is pinned,
+  `npm run unit` dumps as the system does. No abaplint rule: it would have to flag every functional call
   into a generic target inside a conversion `CATCH`, and the type is only
   known at run time.
 - **`ASSIGN (name)` with a `->` path does not look through an
@@ -414,10 +414,10 @@ system side is what A4H25 did.
   INTERFACE_AND_OBJ_TABLE). The runtime follows the JS object and finds every
   public attribute of the dynamic class. The same hop through a `REF TO
   object` worked on the system - `attri_walk_hops` now walks the path one hop
-  at a time that way when the direct `ASSIGN` fails. Gate: open until
-  abaplint/transpiler#2327 (through an interface reference a dynamic name
-  reaches only that interface's components; measured on A4H) is merged and
-  pinned. abaplint does not evaluate a name built at run time.
+  at a time that way when the direct `ASSIGN` fails. Gate: the runtime
+  from 2.15.1 on - abaplint/transpiler#2327 (merged 2026-12-10; through an
+  interface reference a dynamic name reaches only that interface's
+  components; measured on A4H), once that version is pinned. abaplint does not evaluate a name built at run time.
 - **The asXML of a state is not its fingerprint.** `CALL TRANSFORMATION id`
   writes internal object and data-box ids into `<asx:heap>` (`o29`, `d120`);
   after the draft was parsed back and serialized again they differed though
@@ -439,7 +439,7 @@ system side is what A4H25 did.
   *before* the stub that counts is in place, and do not rely on what an
   earlier test left behind. Gate: open.
 
-**Backlog:** open-abap · runtime-returning-conversion-catchable, runtime-assign-dynamic-path-interface-ref, core-transformation-heap-ids-per-call
+**Backlog:** open-abap · core-transformation-heap-ids-per-call
 
 ### A REF TO data assigned to a typed data reference (2026-12-08)
 
@@ -595,7 +595,7 @@ green. The first of them is also the cause the entry above could not name.
   for the right reason. Gate: open.
 
 **Backlog:** open-abap · runtime-importing-reference-write-protected, runtime-dynamic-call-parameter-type-unchecked, runtime-loop-field-symbol-reassign, runtime-comparison-conversion-no-number
-**Backlog:** abaplint · abaplint-reference-to-importing-parameter-escapes, abaplint-dynamic-call-literal-parameter-type, abaplint-loop-field-symbol-reassigned
+**Backlog:** abaplint · abaplint-reference-to-importing-parameter-escapes, abaplint-dynamic-call-literal-parameter-type
 
 ### Four a third run found, in a mock catalog and an addon (2026-12-11)
 

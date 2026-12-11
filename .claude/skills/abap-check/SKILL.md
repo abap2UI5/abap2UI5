@@ -774,17 +774,15 @@ abap2UI5-addons/pdf-forms#15, #16.
   TYPE zcl=>ty_private`, although `LOCAL FRIENDS` was there: after the
   definition, and the friendship counts from its statement on. Declare the
   test class `DEFINITION DEFERRED` and the friendship before its definition.
-  abaplint misses private `TYPES` altogether, and `check_visibility` misses
-  this shape too: it reads the uses in the implementation, not the signatures
-  of the definition.
+  abaplint reports the use of a private or protected `TYPES` of another class
+  from abaplint/abaplint#4990 on (v2.120.139). Whether it also counts the
+  friendship only from its statement on is not measured.
 
 And three field names that only a system can check, since business-api has no
 dependency with the logistics types (they are void, section 6): `RL03T-ALTME`
 (the unit of a transfer order is `LTAP-ALTME`), `BAPIHUITMUNPACK-LOWER_LEVEL_EXID`
 (`UNPACK_EXID`), `BAPI_MARA-GROSS_WT` (the gross weight is `BAPI_MARM-GROSS_WT`,
 per unit of measure). No rule can help there; only an activation can.
-
-**Backlog:** abaplint · abaplint-syntax-private-types-access
 
 ### Four more from a pull of ui-toolkit the same day (2026-11-30)
 
@@ -880,11 +878,8 @@ CASE lv_char.
   WHEN lv_lf.
 ```
 
-Fixed in abap2UI5-addons/app-admin-cockpit `504e419`. A script could find
-`WHEN |` in the source text, but the case belongs in `check_syntax`, which
-every repository runs.
-
-**Backlog:** abaplint · abaplint-syntax-when-string-template
+Fixed in abap2UI5-addons/app-admin-cockpit `504e419`. `check_syntax`
+reports it from abaplint/abaplint#5007 on.
 
 ### A CX_NO_CHECK exception in a RAISING clause (2026-12-08)
 
@@ -922,7 +917,9 @@ no RAISING clause. ui-toolkit gates it with
 resolves the CX_NO_CHECK classes of the scanned folders over any number of
 inheritance levels.
 
-**Backlog:** abaplint · abaplint-syntax-raising-no-check
+abaplint/abaplint#4985 (merged 2026-12-08) reports it in `check_syntax`
+below 7.55 - measured on ui-toolkit before its fix: the 38 clauses, nothing
+else. A release of abaplint after that turns the gates red on it.
 
 ### An inline declaration after IMPORTING of a functional call (2026-12-09)
 
@@ -939,8 +936,8 @@ DATA(lv_unit) = material_unit( EXPORTING iv_matnr = iv_matnr
 functional one - a call whose RETURNING value is assigned or used in an
 expression. abaplint 2.120.139 (`check_syntax`, every rule on) and the
 transpiled runtime accept it. Declare the variables before the call.
-
-**Backlog:** abaplint · abaplint-syntax-inline-importing-functional
+abaplint/abaplint#5032 (merged 2026-12-09, released in v2.120.141) reports it in
+`check_syntax` from 7.40 SP02 on, with the system's message.
 
 The next pull of the same day, of the implementations behind that repository,
 brought two more errors and a third that was no bug of the class pulled:
@@ -949,7 +946,9 @@ brought two more errors and a third that was no bug of the class pulled:
   or is incomplete* - `READ TABLE lt_all ... WITH TABLE KEY name = ...` on
   `abap_func_parmbind_tab`, keyed by KIND and NAME. `WITH TABLE KEY` must
   name the whole key; `WITH KEY` is the partial search. abaplint 2.120.139
-  reports nothing, for a declared HASHED or SORTED table either.
+  reports nothing, for a declared HASHED or SORTED table either;
+  abaplint/abaplint#5033 (merged 2026-12-09, released in v2.120.141) reports it in
+  `check_syntax` for a key whose components the type lists.
 - *The data type of the component "VENUM" of "LS_VEKP" is not compatible* -
   a local structure with `venum TYPE n LENGTH 10` as the target of `SELECT
   ... INTO CORRESPONDING FIELDS OF @ls`. Type such a structure by the table
@@ -960,8 +959,8 @@ brought two more errors and a third that was no bug of the class pulled:
   downport left `READ TABLE ... WITH KEY name = to_upper( condense( ... ) )`
   as it was and the 702 check failed on every push. A red downport job is a
   stale branch for every consumer below 7.50 - treat it as a broken build.
-
-**Backlog:** abaplint · abaplint-syntax-read-table-key-incomplete, abaplint-downport-read-table-key-expression
+  abaplint/abaplint#5035 (merged 2026-12-10, released in v2.120.141) outlines such
+  a built-in from the key operand.
 
 ### A DEFINITION DEFERRED whose class was deleted (2026-12-11)
 
@@ -1018,7 +1017,7 @@ called on the wrong system.
 decide. The rest is **open** by construction: SLIN and ATC run in a system,
 and no gate outside one can stand in for them.
 
-**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-literal-exceeds-target, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-abapdoc-empty-documentation, abaplint-abapdoc-html-tag-namespaced, abaplint-modify-key-only-table, abaplint-replacement-object-tables, abaplint-select-from-itab-key
+**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-replacement-object-tables, abaplint-select-from-itab-key
 
 ### The warnings of the same pull (2026-11-30)
 
@@ -1036,8 +1035,11 @@ a literal that is no valid date in `CONV d( )`, a WHERE operand typed unlike
 the key component (*To optimize the loop ...*), `result = CONV string(
 <xstring call> )` into a string target (*Redundant conversion*), and the
 replacement-object tables, kept on purpose where a repository serves ECC.
+Two have a rule since: `regex =` in `obsolete_statement` (abaplint/abaplint#5049)
+and the date literal in `invalid_date_literal` (abaplint/abaplint#5060), both
+merged 2026-12-10, released in v2.120.143.
 
-**Backlog:** abaplint · abaplint-regex-posix-function, abaplint-invalid-date-literal, abaplint-where-operand-type-mismatch, abaplint-redundant-conversion-gaps, abaplint-replacement-object-tables
+**Backlog:** abaplint · abaplint-where-operand-type-mismatch, abaplint-redundant-conversion-gaps, abaplint-replacement-object-tables
 
 The pull of ui-toolkit the same day (section 2) brought the same picture: of
 its twelve warnings, eight are rules abaplint has and the repository did not
@@ -1063,7 +1065,8 @@ with them on, abaplint 2.120.121 reports eight of the nine lines. The one it
 misses even then:
 `abapdoc_html_tag` does not check the ABAP Doc block in front of `CLASS ...
 DEFINITION` (`"! ... <request>` in the class header - same tag in front of a
-`METHODS` is reported). Fix: `&lt;request&gt;`, and switch on all three
+`METHODS` is reported; checked since abaplint/abaplint#5015, merged
+2026-12-08). Fix: `&lt;request&gt;`, and switch on all three
 rules in a repository's `abaplint.jsonc`, not only fix what they would have
 found.
 
@@ -1077,8 +1080,6 @@ above and fails on the system, as app-basis-tools did on 2026-12-01 with
 behind `INTO`, which 7.02 does not take (fixed in 2.120.121): a unit run that
 builds in an abap2UI5 release with that abaplint (1.151.0) fails with a
 parser error - pin 1.152.0 or later.
-
-**Backlog:** abaplint · abaplint-abapdoc-html-tag-class-header
 
 The pull of abap-cloud-gui the same day brought three errors and six
 warnings, and abaplint 2.120.127 with every rule on reports one of the
@@ -1596,6 +1597,9 @@ and points here, so a new trap is added here and nowhere else.
 - **A literal that is no value of a d or t.** `adate = ``` in a VALUE
   constructor draws `"" is not an admissible value for type "D"` (same run).
   Where the empty string IS the test, it comes from a string variable.
+  abaplint's `literal_exceeds_target` reports it, and a literal longer than
+  its c or n target (abaplint/abaplint#5068, merged 2026-12-11, released in
+  v2.120.143).
 - **`ASSIGN (path)` with selectors in the text is the old variant in ABAP
   Cloud** - "The old variant of <dynamic-object> should not be used", six
   times on `z2ui5_cl_ui5_srv_model` (same run). **Left open on purpose:** the
@@ -1611,10 +1615,12 @@ and points here, so a new trap is added here and nowhere else.
   - *"Empty documentation is not allowed"* - `"! @parameter client |` with no
     text, a lone `"!` in front of `CLASS` or ending a block (~20 times in
     one class). Fix: write the text or drop the line; an empty
-    `"!` between two text lines is fine.
+    `"!` between two text lines is fine. The new rule `abapdoc_empty`
+    reports it from abaplint/abaplint#5003 on.
   - *"HTML tag <html:style> is not supported in ABAP Doc"* / *"... is not
-    closed"* - `abapdoc_html_tag` reports `<layoutData>` but not a namespaced
-    tag. Fix: `&lt;html:style&gt;`.
+    closed"* - `abapdoc_html_tag` reported `<layoutData>` but not a namespaced
+    tag; abaplint/abaplint#5044 (merged 2026-12-10, released in v2.120.141)
+    reports it. Fix: `&lt;html:style&gt;`.
   - *"... the type P(8,0) is used here implicitly"* on `DATA(x) = ( a + b ).`
     and `DATA(t) = a + VALUE #( lt[ 1 ]-quan OPTIONAL ).` -
     `inline_packed_computation` reported the bare chain only (both shapes
@@ -1624,7 +1630,8 @@ and points here, so a new trap is added here and nowhere else.
     with the operands' type, or `CONV ty_quan( ... )`.
   - *"Table ... contains only key fields. Entries can be inserted, but not
     modified"* - `MODIFY` of a table without non-key fields only ever inserts.
-    Fix: `DELETE` + `INSERT`, or give the table a data field.
+    Fix: `DELETE` + `INSERT`, or give the table a data field. The new rule
+    `modify_key_only_table` reports it from abaplint/abaplint#5004 on.
   - *"The component addressed here under the name COUNT is accessed in the
     current context under a different name"* - a `REDEFINITION` of
     `zif~count` implemented as `METHOD count.` via the superclass alias;
@@ -1714,10 +1721,13 @@ What no rule decides, measured against 2.120.139 with every rule on:
   REGEX` - *deprecated*. `obsolete_statement` reports the statement from
   syntax v756 on only and the functions never; these repositories target
   7.40/7.50. PCRE does not exist there: `##REGEX_POSIX`, as this repository
-  does.
+  does. abaplint/abaplint#5049 (merged 2026-12-10, released in v2.120.143) reports
+  `regex =` of the built-in functions too, also from v756 on.
 - **ABAP Doc in front of `CLASS ... DEFINITION DEFERRED`** in a test include -
   *No ABAP Doc comments are possible for the current statement*. abaplint#5000
-  covers INTERFACES and the section keywords, not this.
+  covers INTERFACES and the section keywords; abaplint/abaplint#5039 (merged
+  2026-12-10, released in v2.120.141) adds DEFERRED and LOCAL FRIENDS to
+  `wrong_abapdoc_position`.
 
 One warning on `DATA(lv_take) = nmin( val1 = lv_p1 val2 = lv_p2 )` (packed
 operands) arrived cut off in the log; the fix declared `lv_take` with the
@@ -1730,11 +1740,12 @@ change (see the 2026-11-30 entry above).
 The same pull of the implementations warned four times *Possible runtime
 error: INTO/APPENDING clause should be at the end of the SELECT* - dynamic
 SELECTs (`FROM (lv_table)`) with INTO in front of WHERE. `strict_sql` was
-on, but runs from syntax v750 only, and the repository targets 7.40 SP08.
-Fix: INTO last, `UP TO n ROWS` behind it. *The table MARC has a replacement
+on, but ran from syntax v750 only, and the repository targets 7.40 SP08;
+abaplint/abaplint#5046 (merged 2026-12-10, released in v2.120.141) checks a
+dynamic SELECT from v740sp08 on. Fix: INTO last, `UP TO n ROWS` behind it. *The table MARC has a replacement
 object* (MARC, MARD, MCHB, MBEW) stays where a repository serves ECC.
 
-**Backlog:** abaplint · abaplint-redundant-conversion-gaps, abaplint-regex-posix-function, abaplint-abapdoc-before-deferred, abaplint-config-extends, abaplint-strict-sql-below-750
+**Backlog:** abaplint · abaplint-redundant-conversion-gaps, abaplint-config-extends
 
 ### Two an ATC run reported with priority 1 (2026-12-10)
 
@@ -1755,7 +1766,9 @@ statement is valid, and neither check is one it has.
   idiom over `LOOP ... REFERENCE INTO` is `MOVE_TO_LOOP_REF` (section 5,
   2026-12-11). Gate: open - a script can decide it (the field symbol a `LOOP`
   names in its `ASSIGNING`, in an `ASSIGN ... TO` or `UNASSIGN` before the
-  `ENDLOOP`); none does yet.
+  `ENDLOOP`); none does yet. abaplint/abaplint#5058 (merged 2026-12-10, released in
+  v2.120.143) adds the field symbol part to `loop_target_misuse` (option
+  `reassignedInLoop`); the reference of `LOOP ... REFERENCE INTO` is not in it.
 - **A name that is an obsolete keyword, at the start of a statement** -
   abapOpenChecks reports *DEMAND is obsolete* for `demand = 12000.`, an
   assignment to an attribute called `demand` (a sample of custom-controls,
@@ -1776,7 +1789,7 @@ transpiled to JS (`npm run auto_transpile`), and is linted against
 `check:standard` and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
-**Backlog:** open-abap · core-seo-interface-implem-get-all, runtime-alpha-in-width, runtime-importing-copy-by-type-name, core-deserialize-nested-data-ref, transpiler-new-data-type-components, transpiler-raise-resumable, transpiler-super-constructor-root-class, runtime-absolute-class-name, transpiler-ref-with-type, transpiler-let-field-symbol, core-abap-matcher-create, transpiler-void-superclass, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
+**Backlog:** open-abap · core-seo-interface-implem-get-all, runtime-alpha-in-width, core-deserialize-nested-data-ref, runtime-absolute-class-name, core-abap-matcher-create, transpiler-void-superclass, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
 
 - **A negative half assigned to a packed field rounds towards zero** in
   @abaplint/runtime before 2.14.40 (`p = -10 + -5 / 10` with `DECIMALS 0` is
@@ -2277,7 +2290,8 @@ break one of those four.
   a system; assert what both share (one row, one path for both spellings).
   (2) `NEW lif_x=>ty_t( ... )` of a type of a LOCAL interface is downported
   to `CREATE OBJECT ... TYPE lif_x` (a check_syntax error of the downported
-  tree). (3) The runtime refuses `CREATE DATA ... TYPE lif_x=>ty_t`
+  tree; the downport writes `CREATE DATA` for `NEW` of a data type since
+  abaplint/abaplint#4819 and #5013, merged 2026-12-08). (3) The runtime refuses `CREATE DATA ... TYPE lif_x=>ty_t`
   (`CX_SY_CREATE_DATA_ERROR`) - write `CREATE DATA ... LIKE` a typed
   attribute. (4) `xsdbool( ... ) + xsdbool( ... )` is left unparsed by the
   downport (a parser_error its lint reports in `node/downport` - read that
@@ -2572,14 +2586,13 @@ does.
 - Keep generic data as a PUBLIC `REF TO data` attribute of the app, or as
   text. Never below an attribute.
 - The linter's `nonpublic-data-reference` covers the attributes of the app
-  class; a component of a line type and an attribute of a held object are the
-  rule candidate below. No script here decides it: whether the reference is a
-  defect depends on what it points to at run time.
+  class; a component of a line type and an attribute of a held object are
+  `data-reference-below-app-attribute` from abap2UI5/linter#243 (merged
+  2026-12-11, after v0.13.3) - narrower than the item: a PUBLIC structure and
+  an object in a PUBLIC attribute are dissolved by the framework itself.
 - A test that never binds a select-option, or only shows tables of named
   types, passes on every runtime. Give the draft test of an app one field of
   each kind.
-
-**Backlog:** abap2ui5-linter · linter-data-reference-below-app-attribute
 
 ### Two the transpiled suite cannot see — found by a user's unit-test run (2026-09-02)
 
@@ -2721,9 +2734,10 @@ the empty case passes in `npm run unit` and dumps in a system.
   empty string and all of `val` without a separator.
 - Read every `segment( )` on a field of a database row or of input for this.
 
-Fixed in abap2UI5-addons/app-admin-cockpit `504e419` (`head_of( )`).
-
-**Backlog:** open-abap · runtime-segment-empty-string
+Fixed in abap2UI5-addons/app-admin-cockpit `504e419` (`head_of( )`). The
+runtime raises `CX_SY_STRG_PAR_VAL` for an empty value since
+abaplint/transpiler#2326 (merged 2026-12-08); a runtime before that release
+still returns ``.
 
 ### Four the transpiled suite passed - found by a unit-test run on a system (2026-12-08)
 
@@ -2743,11 +2757,11 @@ system side is what A4H25 did.
   took the whole test class with it. The runtime raises the catchable
   `CX_SY_CONVERSION_NO_NUMBER`. Where a conversion may fail and is caught,
   take the value into a local of the method's own type first and assign the
-  local - then the system raises the catchable exception too. Gate: open
-  until abaplint/transpiler#2328 (measured on A4H: also through `CONV`,
-  `VALUE`, `RECEIVING` and a structure component; `meth( ) + 1` stays
-  catchable) is merged and pinned - from then on `npm run unit` dumps as the
-  system does. No abaplint rule: it would have to flag every functional call
+  local - then the system raises the catchable exception too. Gate: the
+  runtime from 2.15.1 on - abaplint/transpiler#2328 (merged 2026-12-10;
+  measured on A4H: also through `CONV`, `VALUE`, `RECEIVING` and a structure
+  component; `meth( ) + 1` stays catchable): once that version is pinned,
+  `npm run unit` dumps as the system does. No abaplint rule: it would have to flag every functional call
   into a generic target inside a conversion `CATCH`, and the type is only
   known at run time.
 - **`ASSIGN (name)` with a `->` path does not look through an
@@ -2758,10 +2772,10 @@ system side is what A4H25 did.
   INTERFACE_AND_OBJ_TABLE). The runtime follows the JS object and finds every
   public attribute of the dynamic class. The same hop through a `REF TO
   object` worked on the system - `attri_walk_hops` now walks the path one hop
-  at a time that way when the direct `ASSIGN` fails. Gate: open until
-  abaplint/transpiler#2327 (through an interface reference a dynamic name
-  reaches only that interface's components; measured on A4H) is merged and
-  pinned. abaplint does not evaluate a name built at run time.
+  at a time that way when the direct `ASSIGN` fails. Gate: the runtime
+  from 2.15.1 on - abaplint/transpiler#2327 (merged 2026-12-10; through an
+  interface reference a dynamic name reaches only that interface's
+  components; measured on A4H), once that version is pinned. abaplint does not evaluate a name built at run time.
 - **The asXML of a state is not its fingerprint.** `CALL TRANSFORMATION id`
   writes internal object and data-box ids into `<asx:heap>` (`o29`, `d120`);
   after the draft was parsed back and serialized again they differed though
@@ -2783,7 +2797,7 @@ system side is what A4H25 did.
   *before* the stub that counts is in place, and do not rely on what an
   earlier test left behind. Gate: open.
 
-**Backlog:** open-abap · runtime-returning-conversion-catchable, runtime-assign-dynamic-path-interface-ref, core-transformation-heap-ids-per-call
+**Backlog:** open-abap · core-transformation-heap-ids-per-call
 
 ### A REF TO data assigned to a typed data reference (2026-12-08)
 
@@ -2939,7 +2953,7 @@ green. The first of them is also the cause the entry above could not name.
   for the right reason. Gate: open.
 
 **Backlog:** open-abap · runtime-importing-reference-write-protected, runtime-dynamic-call-parameter-type-unchecked, runtime-loop-field-symbol-reassign, runtime-comparison-conversion-no-number
-**Backlog:** abaplint · abaplint-reference-to-importing-parameter-escapes, abaplint-dynamic-call-literal-parameter-type, abaplint-loop-field-symbol-reassigned
+**Backlog:** abaplint · abaplint-reference-to-importing-parameter-escapes, abaplint-dynamic-call-literal-parameter-type
 
 ### Four a third run found, in a mock catalog and an addon (2026-12-11)
 
@@ -3146,7 +3160,7 @@ fix.
   ASSERT in a test class are gated by abaplint's `unit_test_assertions` from
   2.120.109 (abaplint/abaplint#4583).
 
-**Backlog:** abaplint · abaplint-stale-sy-fields, abaplint-loop-target-misuse, abaplint-char-numeric-comparison, abaplint-literal-exceeds-target, abaplint-timestampl-to-timestamp, abaplint-string-offset-unguarded, abaplint-possibly-unbound-reference, abaplint-value-duplicate-unique-key, abaplint-caught-never-raised, abaplint-catch-handling, abaplint-unused-returning-value, abaplint-duplicate-code, abaplint-variable-scope, abaplint-sql-without-where, abaplint-inner-join-text-table, abaplint-fae-duplicate-rows, abaplint-commit-in-select-loop, abaplint-wildcard-mismatch, abaplint-call-parameter-type-conflict, abaplint-control-level-restricted-loop, abaplint-rap-forbidden-statement, abaplint-unit-test-assertions, abaplint-unit-test-side-effects, abaplint-assert-in-production, abaplint-truncating-char-assignment
+**Backlog:** abaplint · abaplint-stale-sy-fields, abaplint-loop-target-misuse, abaplint-char-numeric-comparison, abaplint-timestampl-to-timestamp, abaplint-string-offset-unguarded, abaplint-possibly-unbound-reference, abaplint-value-duplicate-unique-key, abaplint-caught-never-raised, abaplint-catch-handling, abaplint-unused-returning-value, abaplint-duplicate-code, abaplint-variable-scope, abaplint-sql-without-where, abaplint-inner-join-text-table, abaplint-fae-duplicate-rows, abaplint-commit-in-select-loop, abaplint-wildcard-mismatch, abaplint-call-parameter-type-conflict, abaplint-control-level-restricted-loop, abaplint-rap-forbidden-statement, abaplint-unit-test-assertions, abaplint-unit-test-side-effects, abaplint-assert-in-production, abaplint-truncating-char-assignment
 
 ### Activation — the system refuses these, `check_syntax` does not yet
 
@@ -3210,7 +3224,7 @@ These are Clean ABAP clean-ups, not defects. AGENTS.md
 | COLLECT; a table with the implicit default key | avoid (AGENTS.md: no default key) |
 | `"#EC CI_SUBRC` where sy-subrc is checked; an OPTIONAL parameter no caller supplies; a message nothing uses | remove |
 
-**Backlog:** abaplint · abaplint-comment-style, abaplint-guard-clauses, abaplint-method-signature-style, abaplint-class-design, abaplint-size-metrics, abaplint-modern-statements, abaplint-needless-code, abaplint-prefer-final, abaplint-sort-explicit-order, abaplint-magic-number, abaplint-hardcoded-values, abaplint-message-usage, abaplint-avoid-use-extensions, abaplint-unnecessary-ec-ci-subrc, abaplint-unused-method-parameter-global, abaplint-unused-message, abaplint-public-method-only-local, abaplint-continue-last-in-loop
+**Backlog:** abaplint · abaplint-comment-style, abaplint-guard-clauses, abaplint-method-signature-style, abaplint-class-design, abaplint-size-metrics, abaplint-modern-statements, abaplint-needless-code, abaplint-prefer-final, abaplint-sort-explicit-order, abaplint-magic-number, abaplint-hardcoded-values, abaplint-message-usage, abaplint-avoid-use-extensions, abaplint-unnecessary-ec-ci-subrc, abaplint-unused-method-parameter-global, abaplint-unused-message, abaplint-public-method-only-local
 
 ### Objects and files
 

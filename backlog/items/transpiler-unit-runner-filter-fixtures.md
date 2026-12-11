@@ -1,8 +1,8 @@
 ---
 target: open-abap
 title: 'transpiler: the generated unit runner takes no filter, runs class_setup/setup outside its TRY and prints text only - three abap2UI5 tools patch or replace index.mjs by string surgery'
-summary: '`unitTestScript( )` emits a runner that iterates every test class of the output, calls `class_setup` and `setup` outside the per-method try (one failing fixture aborts the whole run), accepts no object/class/method argument and reports in prose; the MCP server string-replaces the loop to filter, abap-agent-runtime cuts the file at `async function run` and appends its own runner, the playground runs one class at a time to survive a fixture failure'
-priority: medium
+summary: '`unitTestScript( )` reports in prose only - abaplint/transpiler#2292 (merged 2026-12-07) added `--filter` and `--keep-going` (a failing setup or class_setup no longer ends the run); left is a result a caller can read without parsing text, so the MCP server, abap-agent-runtime and the playground can drop their own runners'
+priority: low
 state: open
 first_seen: 2026-10-22
 upstream: abaplint/transpiler
@@ -11,7 +11,8 @@ evidence:
   - 'abap2UI5-addons/abap-agent-runtime `.github/scripts/unit.mjs:129-237`: cuts the generated `index.mjs` at `"async function run"` (`:131`) and appends a runner with a prefix filter (`UNIT_FILTER`), a try around `class_setup` and PASS/FAIL/SKIP tallies'
   - 'abap2UI5/browser-playground `src/runtime/index.mjs:153-158`: runs one test class at a time because ''The runner calls class_setup and setup outside its own TRY … every test of every class came back failed'''
   - 'read 2026-10-22 in abaplint/transpiler main 53a708f - `packages/transpiler/src/unit_test.ts:231`: `if (localClass.class_setup) await localClass.class_setup();` with no try; the runner reads no arguments; JSON output exists only in `unitTestScriptOpen`'
-checked_upstream: 2026-10-22
+  - 'abaplint/transpiler#2292 (merged 2026-12-07): the generated runner takes --keep-going (a failing test, setup, teardown, class_setup or class_teardown is reported and counted, the rest runs, exit code 1 at the end) and --filter <text> (OBJECT: localclass->method, case insensitive, no match is an error). Not in it: a structured result'
+checked_upstream: 2026-12-08
 ---
 
 # transpiler: a unit runner with a filter, fixture isolation and machine output

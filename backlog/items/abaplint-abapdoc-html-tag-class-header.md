@@ -3,9 +3,11 @@ target: abaplint
 title: 'abapdoc_html_tag: check the ABAP Doc block in front of CLASS ... DEFINITION'
 summary: 'an unsupported tag in the class header comment ("! ... <request> in front of CLASS) is not reported, the same tag in front of a METHODS is - SLIN reports both ("HTML tag <request> is not supported in ABAP Doc" and "... is not closed")'
 priority: medium
-state: open
+state: done
+done: 2026-12-08
+filed: https://github.com/abaplint/abaplint/pull/5015
 first_seen: 2026-12-01
-checked_upstream: 2026-12-07
+checked_upstream: 2026-12-08
 upstream: abaplint/abaplint
 evidence:
   - 'one pull of a downstream app repository into a consumer system (2026-12-01) warned "HTML tag <request> is not supported in ABAP Doc" and "HTML tag <request> is not closed (HTML tags must be noted in a line)" at line 5 of a class - the class header comment, a placeholder written as `ToC <request>`; the repository had abapdoc_html_tag off, but switching it on did not report it either'

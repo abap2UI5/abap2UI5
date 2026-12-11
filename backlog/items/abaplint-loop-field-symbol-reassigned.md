@@ -5,12 +5,15 @@ summary: 'inside `LOOP AT ... ASSIGNING <fs>`: `ASSIGN ... TO <fs>`, `UNASSIGN <
 priority: medium
 state: open
 first_seen: 2026-12-10
+checked_upstream: 2026-12-11
 upstream: abaplint/abaplint
 evidence:
   - 'abap-util/abap-pdf#13 (2026-12-10): an ATC run on a consumer system on S/4HANA reported, with priority 1, "Use of ASSIGN or UNASSIGN on field symbol ... forbidden" for an `UNASSIGN <repeat>` inside `LOOP AT ... ASSIGNING <repeat>`; the same finding several times in a second catalog of the same landscape. abaplint green'
   - 'abap-util/technical-api#181 (2026-12-10): `INSERT <line> INTO TABLE <keep> ASSIGNING <line>` inside the loop over `<line>` ended a unit test on the same system with ITAB_ILLEGAL_REG, in two loops of one method. abaplint green, the transpiled unit run green (runtime-loop-field-symbol-reassign)'
   - 'probed 2026-12-10 against abaplint 2.120.125 with every default rule on (`abaplint -d`, 245 rules, loop_target_misuse among them) on an isolated class with both shapes: no finding on either statement; control - 13 other rules reported on the same file'
   - 'a throwaway scan of the six repositories of that day (about 700 .abap files) for the three statement shapes inside the loop of the same field symbol: the three sites above and no other'
+  - 'fix filed 2026-12-10 as abaplint/abaplint#5058: loop_target_misuse option reassignedInLoop (default true) reports ASSIGN ... TO <fs>, UNASSIGN <fs> and INSERT/APPEND/COLLECT/MODIFY/READ TABLE ... ASSIGNING <fs> for the field symbol of an enclosing LOOP ... ASSIGNING; 11 new cases plus option-off, defaults and message tests, 8 fail without the change, the full core suite passes (19739)'
+  - 'abaplint/abaplint#5058 merged 2026-12-10 (released in v2.120.143) - covers the field symbol of LOOP ... ASSIGNING only; the LOOP ... REFERENCE INTO part added 2026-12-11 (CLEAR dref and other writes to dref, MOVE_TO_LOOP_REF) is still open'
   - 'abap-util/business-api#29 (2026-12-11): seven unit tests ended on a consumer system on S/4HANA in runtime errors - six ITAB_ILLEGAL_REG from `UNASSIGN <row>` inside `LOOP AT ... ASSIGNING <row>`, one MOVE_TO_LOOP_REF ("illegal assignment to dref in a LOOP ... REFERENCE INTO dref") from `CLEAR dref` inside `LOOP AT ... REFERENCE INTO dref`, both in the "found it" idiom; 13 such loops in six classes, abaplint and the transpiled unit run green. The repository was not among the six of the scan above'
   - 'probed 2026-12-11 against abaplint 2.120.125 with every default rule on (`abaplint -d`): no finding on `UNASSIGN <fs>` in the loop of `<fs>`, nor on `CLEAR dref` in `LOOP ... REFERENCE INTO dref`'
 ---

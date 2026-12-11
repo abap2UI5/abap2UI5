@@ -7,7 +7,7 @@
 decide. The rest is **open** by construction: SLIN and ATC run in a system,
 and no gate outside one can stand in for them.
 
-**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-literal-exceeds-target, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-abapdoc-empty-documentation, abaplint-abapdoc-html-tag-namespaced, abaplint-modify-key-only-table, abaplint-replacement-object-tables, abaplint-select-from-itab-key
+**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-replacement-object-tables, abaplint-select-from-itab-key
 
 ### The warnings of the same pull (2026-11-30)
 
@@ -25,8 +25,11 @@ a literal that is no valid date in `CONV d( )`, a WHERE operand typed unlike
 the key component (*To optimize the loop ...*), `result = CONV string(
 <xstring call> )` into a string target (*Redundant conversion*), and the
 replacement-object tables, kept on purpose where a repository serves ECC.
+Two have a rule since: `regex =` in `obsolete_statement` (abaplint/abaplint#5049)
+and the date literal in `invalid_date_literal` (abaplint/abaplint#5060), both
+merged 2026-12-10, released in v2.120.143.
 
-**Backlog:** abaplint · abaplint-regex-posix-function, abaplint-invalid-date-literal, abaplint-where-operand-type-mismatch, abaplint-redundant-conversion-gaps, abaplint-replacement-object-tables
+**Backlog:** abaplint · abaplint-where-operand-type-mismatch, abaplint-redundant-conversion-gaps, abaplint-replacement-object-tables
 
 The pull of ui-toolkit the same day (section 2) brought the same picture: of
 its twelve warnings, eight are rules abaplint has and the repository did not
@@ -52,7 +55,8 @@ with them on, abaplint 2.120.121 reports eight of the nine lines. The one it
 misses even then:
 `abapdoc_html_tag` does not check the ABAP Doc block in front of `CLASS ...
 DEFINITION` (`"! ... <request>` in the class header - same tag in front of a
-`METHODS` is reported). Fix: `&lt;request&gt;`, and switch on all three
+`METHODS` is reported; checked since abaplint/abaplint#5015, merged
+2026-12-08). Fix: `&lt;request&gt;`, and switch on all three
 rules in a repository's `abaplint.jsonc`, not only fix what they would have
 found.
 
@@ -66,8 +70,6 @@ above and fails on the system, as app-basis-tools did on 2026-12-01 with
 behind `INTO`, which 7.02 does not take (fixed in 2.120.121): a unit run that
 builds in an abap2UI5 release with that abaplint (1.151.0) fails with a
 parser error - pin 1.152.0 or later.
-
-**Backlog:** abaplint · abaplint-abapdoc-html-tag-class-header
 
 The pull of abap-cloud-gui the same day brought three errors and six
 warnings, and abaplint 2.120.127 with every rule on reports one of the
@@ -585,6 +587,9 @@ and points here, so a new trap is added here and nowhere else.
 - **A literal that is no value of a d or t.** `adate = ``` in a VALUE
   constructor draws `"" is not an admissible value for type "D"` (same run).
   Where the empty string IS the test, it comes from a string variable.
+  abaplint's `literal_exceeds_target` reports it, and a literal longer than
+  its c or n target (abaplint/abaplint#5068, merged 2026-12-11, released in
+  v2.120.143).
 - **`ASSIGN (path)` with selectors in the text is the old variant in ABAP
   Cloud** - "The old variant of <dynamic-object> should not be used", six
   times on `z2ui5_cl_ui5_srv_model` (same run). **Left open on purpose:** the
@@ -600,10 +605,12 @@ and points here, so a new trap is added here and nowhere else.
   - *"Empty documentation is not allowed"* - `"! @parameter client |` with no
     text, a lone `"!` in front of `CLASS` or ending a block (~20 times in
     one class). Fix: write the text or drop the line; an empty
-    `"!` between two text lines is fine.
+    `"!` between two text lines is fine. The new rule `abapdoc_empty`
+    reports it from abaplint/abaplint#5003 on.
   - *"HTML tag <html:style> is not supported in ABAP Doc"* / *"... is not
-    closed"* - `abapdoc_html_tag` reports `<layoutData>` but not a namespaced
-    tag. Fix: `&lt;html:style&gt;`.
+    closed"* - `abapdoc_html_tag` reported `<layoutData>` but not a namespaced
+    tag; abaplint/abaplint#5044 (merged 2026-12-10, released in v2.120.141)
+    reports it. Fix: `&lt;html:style&gt;`.
   - *"... the type P(8,0) is used here implicitly"* on `DATA(x) = ( a + b ).`
     and `DATA(t) = a + VALUE #( lt[ 1 ]-quan OPTIONAL ).` -
     `inline_packed_computation` reported the bare chain only (both shapes
@@ -613,7 +620,8 @@ and points here, so a new trap is added here and nowhere else.
     with the operands' type, or `CONV ty_quan( ... )`.
   - *"Table ... contains only key fields. Entries can be inserted, but not
     modified"* - `MODIFY` of a table without non-key fields only ever inserts.
-    Fix: `DELETE` + `INSERT`, or give the table a data field.
+    Fix: `DELETE` + `INSERT`, or give the table a data field. The new rule
+    `modify_key_only_table` reports it from abaplint/abaplint#5004 on.
   - *"The component addressed here under the name COUNT is accessed in the
     current context under a different name"* - a `REDEFINITION` of
     `zif~count` implemented as `METHOD count.` via the superclass alias;
@@ -703,10 +711,13 @@ What no rule decides, measured against 2.120.139 with every rule on:
   REGEX` - *deprecated*. `obsolete_statement` reports the statement from
   syntax v756 on only and the functions never; these repositories target
   7.40/7.50. PCRE does not exist there: `##REGEX_POSIX`, as this repository
-  does.
+  does. abaplint/abaplint#5049 (merged 2026-12-10, released in v2.120.143) reports
+  `regex =` of the built-in functions too, also from v756 on.
 - **ABAP Doc in front of `CLASS ... DEFINITION DEFERRED`** in a test include -
   *No ABAP Doc comments are possible for the current statement*. abaplint#5000
-  covers INTERFACES and the section keywords, not this.
+  covers INTERFACES and the section keywords; abaplint/abaplint#5039 (merged
+  2026-12-10, released in v2.120.141) adds DEFERRED and LOCAL FRIENDS to
+  `wrong_abapdoc_position`.
 
 One warning on `DATA(lv_take) = nmin( val1 = lv_p1 val2 = lv_p2 )` (packed
 operands) arrived cut off in the log; the fix declared `lv_take` with the
@@ -719,11 +730,12 @@ change (see the 2026-11-30 entry above).
 The same pull of the implementations warned four times *Possible runtime
 error: INTO/APPENDING clause should be at the end of the SELECT* - dynamic
 SELECTs (`FROM (lv_table)`) with INTO in front of WHERE. `strict_sql` was
-on, but runs from syntax v750 only, and the repository targets 7.40 SP08.
-Fix: INTO last, `UP TO n ROWS` behind it. *The table MARC has a replacement
+on, but ran from syntax v750 only, and the repository targets 7.40 SP08;
+abaplint/abaplint#5046 (merged 2026-12-10, released in v2.120.141) checks a
+dynamic SELECT from v740sp08 on. Fix: INTO last, `UP TO n ROWS` behind it. *The table MARC has a replacement
 object* (MARC, MARD, MCHB, MBEW) stays where a repository serves ECC.
 
-**Backlog:** abaplint · abaplint-redundant-conversion-gaps, abaplint-regex-posix-function, abaplint-abapdoc-before-deferred, abaplint-config-extends, abaplint-strict-sql-below-750
+**Backlog:** abaplint · abaplint-redundant-conversion-gaps, abaplint-config-extends
 
 ### Two an ATC run reported with priority 1 (2026-12-10)
 
@@ -744,7 +756,9 @@ statement is valid, and neither check is one it has.
   idiom over `LOOP ... REFERENCE INTO` is `MOVE_TO_LOOP_REF` (section 5,
   2026-12-11). Gate: open - a script can decide it (the field symbol a `LOOP`
   names in its `ASSIGNING`, in an `ASSIGN ... TO` or `UNASSIGN` before the
-  `ENDLOOP`); none does yet.
+  `ENDLOOP`); none does yet. abaplint/abaplint#5058 (merged 2026-12-10, released in
+  v2.120.143) adds the field symbol part to `loop_target_misuse` (option
+  `reassignedInLoop`); the reference of `LOOP ... REFERENCE INTO` is not in it.
 - **A name that is an obsolete keyword, at the start of a statement** -
   abapOpenChecks reports *DEMAND is obsolete* for `demand = 12000.`, an
   assignment to an attribute called `demand` (a sample of custom-controls,

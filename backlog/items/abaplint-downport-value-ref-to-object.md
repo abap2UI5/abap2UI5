@@ -7,10 +7,13 @@ state: done
 filed: https://github.com/abaplint/abaplint/pull/5048
 done: 2026-12-11
 first_seen: 2026-12-01
+checked_upstream: 2026-12-10
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5-addons/ui-toolkit - two unit tests passed an unbound reference as `app = VALUE #( )` to a method whose parameter is TYPE REF TO object; the 7.02 gate of the repository (a scratch copy, `abaplint --fix`, then a lint at v702) failed with "Statement does not exist in the configured ABAP version(or a parser error)" on both statements, and nothing named the constructor. The tests declare a typed reference variable instead'
   - 'probed 2026-12-01 against abaplint 2.120.125, syntax v702, rules downport, parser_error, check_syntax and unknown_types on, one isolated class, `abaplint --fix` and then a lint: `lv_count = take( app = VALUE #( ) names = VALUE #( ( `A` ) ) ).` with `app TYPE REF TO object` keeps `app = VALUE #( )` while `names` becomes a temporary - 2 findings, both parser_error, none of downport. With `app TYPE REF TO zcl_probe_dp` the same file is downported completely (`DATA temp1 TYPE REF TO zcl_probe_dp. CLEAR temp1.`) and lints with 0 issues'
+  - 'fix filed 2026-12-10 as abaplint/abaplint#5048: the inferred type of VALUE #( ) for a REF TO object / REF TO data target is now REF TO object / REF TO data, so the constructor becomes a typed temporary; 3 new downport tests, 2 fail without the change, the full core suite passes (19642)'
+  - 'abaplint/abaplint#5048 merged 2026-12-10 (after v2.120.140)'
   - 'measured 2026-12-11: the class of the probe above, syntax v702, rules downport, parser_error and check_syntax, `abaplint --fix` and then a lint - 2.120.125 leaves `app = VALUE #( )` and reports parser_error, 2.120.142 downports the statement and reports nothing; released in 2.120.142 (abaplint/abaplint#5048)'
 ---
 

@@ -11,7 +11,7 @@ transpiled to JS (`npm run auto_transpile`), and is linted against
 `check:standard` and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
-**Backlog:** open-abap · core-seo-interface-implem-get-all, runtime-alpha-in-width, runtime-importing-copy-by-type-name, core-deserialize-nested-data-ref, transpiler-new-data-type-components, transpiler-raise-resumable, transpiler-super-constructor-root-class, runtime-absolute-class-name, transpiler-ref-with-type, transpiler-let-field-symbol, core-abap-matcher-create, transpiler-void-superclass, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
+**Backlog:** open-abap · core-seo-interface-implem-get-all, runtime-alpha-in-width, core-deserialize-nested-data-ref, runtime-absolute-class-name, core-abap-matcher-create, transpiler-void-superclass, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
 
 - **A negative half assigned to a packed field rounds towards zero** in
   @abaplint/runtime before 2.14.40 (`p = -10 + -5 / 10` with `DECIMALS 0` is
@@ -512,7 +512,8 @@ break one of those four.
   a system; assert what both share (one row, one path for both spellings).
   (2) `NEW lif_x=>ty_t( ... )` of a type of a LOCAL interface is downported
   to `CREATE OBJECT ... TYPE lif_x` (a check_syntax error of the downported
-  tree). (3) The runtime refuses `CREATE DATA ... TYPE lif_x=>ty_t`
+  tree; the downport writes `CREATE DATA` for `NEW` of a data type since
+  abaplint/abaplint#4819 and #5013, merged 2026-12-08). (3) The runtime refuses `CREATE DATA ... TYPE lif_x=>ty_t`
   (`CX_SY_CREATE_DATA_ERROR`) - write `CREATE DATA ... LIKE` a typed
   attribute. (4) `xsdbool( ... ) + xsdbool( ... )` is left unparsed by the
   downport (a parser_error its lint reports in `node/downport` - read that
