@@ -2733,11 +2733,11 @@ system side is what A4H25 did.
   took the whole test class with it. The runtime raises the catchable
   `CX_SY_CONVERSION_NO_NUMBER`. Where a conversion may fail and is caught,
   take the value into a local of the method's own type first and assign the
-  local - then the system raises the catchable exception too. Gate: open
-  until abaplint/transpiler#2328 (measured on A4H: also through `CONV`,
-  `VALUE`, `RECEIVING` and a structure component; `meth( ) + 1` stays
-  catchable) is merged and pinned - from then on `npm run unit` dumps as the
-  system does. No abaplint rule: it would have to flag every functional call
+  local - then the system raises the catchable exception too. Gate: the
+  runtime from 2.15.1 on - abaplint/transpiler#2328 (merged 2026-12-10;
+  measured on A4H: also through `CONV`, `VALUE`, `RECEIVING` and a structure
+  component; `meth( ) + 1` stays catchable): once that version is pinned,
+  `npm run unit` dumps as the system does. No abaplint rule: it would have to flag every functional call
   into a generic target inside a conversion `CATCH`, and the type is only
   known at run time.
 - **`ASSIGN (name)` with a `->` path does not look through an
@@ -2748,10 +2748,10 @@ system side is what A4H25 did.
   INTERFACE_AND_OBJ_TABLE). The runtime follows the JS object and finds every
   public attribute of the dynamic class. The same hop through a `REF TO
   object` worked on the system - `attri_walk_hops` now walks the path one hop
-  at a time that way when the direct `ASSIGN` fails. Gate: open until
-  abaplint/transpiler#2327 (through an interface reference a dynamic name
-  reaches only that interface's components; measured on A4H) is merged and
-  pinned. abaplint does not evaluate a name built at run time.
+  at a time that way when the direct `ASSIGN` fails. Gate: the runtime
+  from 2.15.1 on - abaplint/transpiler#2327 (merged 2026-12-10; through an
+  interface reference a dynamic name reaches only that interface's
+  components; measured on A4H), once that version is pinned. abaplint does not evaluate a name built at run time.
 - **The asXML of a state is not its fingerprint.** `CALL TRANSFORMATION id`
   writes internal object and data-box ids into `<asx:heap>` (`o29`, `d120`);
   after the draft was parsed back and serialized again they differed though
@@ -2773,7 +2773,7 @@ system side is what A4H25 did.
   *before* the stub that counts is in place, and do not rely on what an
   earlier test left behind. Gate: open.
 
-**Backlog:** open-abap · runtime-returning-conversion-catchable, runtime-assign-dynamic-path-interface-ref, core-transformation-heap-ids-per-call
+**Backlog:** open-abap · core-transformation-heap-ids-per-call
 
 ### Three the run of a second user found, and a dump that hid the rest (2026-12-10)
 
