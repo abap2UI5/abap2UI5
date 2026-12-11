@@ -52,16 +52,15 @@ break one of those four.
   abap2UI5-addons/abap-cloud-gui summed "420" in its second run where the
   first said "210". `CLEAR` the target before the call - right on a system as
   well, where a node that is missing leaves the target alone.
-- **`VALUE #( )` for a parameter typed `REF TO object` is not downported.**
+- **`VALUE #( )` for a parameter typed `REF TO object` was not downported before abaplint 2.120.142.**
   `take( app = VALUE #( ) names = VALUE #( ( `A` ) ) )`: `abaplint --fix` at
   v702 moves the table constructor into a temporary and leaves the reference
   one where it stands, so the 7.02 gate fails with `parser_error` on the
   statement and nothing names the constructor (measured 2026-12-01, abaplint
   2.120.125; with `REF TO <class>` the same call is downported). Found in two
   unit tests of abap2UI5-addons/ui-toolkit - declare a reference variable and
-  pass that.
-
-  **Backlog:** abaplint · abaplint-downport-value-ref-to-object
+  pass that. The downport writes the temporary itself from abaplint 2.120.142
+  on (abaplint/abaplint#5048, measured 2026-12-11).
 
 - **A test guarded with `IF sy-sysid = 'ABC'. RETURN.` never runs under `npm run unit`** -
   `ABC` is the fixed `sy-sysid` of `@abaplint/runtime`, so the guard is a Node skip in

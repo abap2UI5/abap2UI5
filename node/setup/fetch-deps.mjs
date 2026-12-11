@@ -44,7 +44,7 @@ const PINS = [
   {
     name: "open-abap-core",
     url: "https://github.com/open-abap/open-abap-core",
-    sha: "370c4b50506c74adec4e3755e498b8730d6a6a8c",
+    sha: "73e0289030c33db171ef4f5b038d8251eb26d5ed",
   },
   {
     name: "express-icf-shim",
