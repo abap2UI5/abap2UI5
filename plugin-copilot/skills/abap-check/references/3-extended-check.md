@@ -27,7 +27,7 @@ the key component (*To optimize the loop ...*), `result = CONV string(
 replacement-object tables, kept on purpose where a repository serves ECC.
 Two have a rule since: `regex =` in `obsolete_statement` (abaplint/abaplint#5049)
 and the date literal in `invalid_date_literal` (abaplint/abaplint#5060), both
-merged 2026-12-10, after v2.120.142.
+merged 2026-12-10, released in v2.120.143.
 
 **Backlog:** abaplint · abaplint-where-operand-type-mismatch, abaplint-redundant-conversion-gaps, abaplint-replacement-object-tables
 
@@ -590,8 +590,8 @@ and points here, so a new trap is added here and nowhere else.
   constructor draws `"" is not an admissible value for type "D"` (same run).
   Where the empty string IS the test, it comes from a string variable.
   abaplint's `literal_exceeds_target` reports it, and a literal longer than
-  its c or n target (abaplint/abaplint#5068, merged 2026-12-11, after
-  v2.120.142).
+  its c or n target (abaplint/abaplint#5068, merged 2026-12-11, released in
+  v2.120.143).
 - **`ASSIGN (path)` with selectors in the text is the old variant in ABAP
   Cloud** - "The old variant of <dynamic-object> should not be used", six
   times on `z2ui5_cl_ui5_srv_model` (same run). **Left open on purpose:** the
@@ -713,7 +713,7 @@ What no rule decides, measured against 2.120.139 with every rule on:
   REGEX` - *deprecated*. `obsolete_statement` reports the statement from
   syntax v756 on only and the functions never; these repositories target
   7.40/7.50. PCRE does not exist there: `##REGEX_POSIX`, as this repository
-  does. abaplint/abaplint#5049 (merged 2026-12-10, after v2.120.142) reports
+  does. abaplint/abaplint#5049 (merged 2026-12-10, released in v2.120.143) reports
   `regex =` of the built-in functions too, also from v756 on.
 - **ABAP Doc in front of `CLASS ... DEFINITION DEFERRED`** in a test include -
   *No ABAP Doc comments are possible for the current statement*. abaplint#5000
@@ -758,8 +758,8 @@ statement is valid, and neither check is one it has.
   idiom over `LOOP ... REFERENCE INTO` is `MOVE_TO_LOOP_REF` (section 5,
   2026-12-11). Gate: open - a script can decide it (the field symbol a `LOOP`
   names in its `ASSIGNING`, in an `ASSIGN ... TO` or `UNASSIGN` before the
-  `ENDLOOP`); none does yet. abaplint/abaplint#5058 (merged 2026-12-10, after
-  v2.120.142) adds the field symbol part to `loop_target_misuse` (option
+  `ENDLOOP`); none does yet. abaplint/abaplint#5058 (merged 2026-12-10, released in
+  v2.120.143) adds the field symbol part to `loop_target_misuse` (option
   `reassignedInLoop`); the reference of `LOOP ... REFERENCE INTO` is not in it.
 - **A name that is an obsolete keyword, at the start of a statement** -
   abapOpenChecks reports *DEMAND is obsolete* for `demand = 12000.`, an

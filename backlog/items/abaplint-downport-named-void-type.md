@@ -15,7 +15,7 @@ evidence:
   - 'rules/downport.ts notDownported refuses when the void type has no qualified name, while getVoided( ) holds the name written after TYPE; the refusal message is recent and deliberate, so this needs the maintainer to agree first'
   - 'fix prepared 2026-12-10 on oblomov-dev/fork-abaplint downport-named-void-type (85b59afdb), not filed - the five-PR limit: a method parameter TYPE <unknown name> keeps the name on its void type, and downport declares DATA(x) = meth( ), IMPORTING p = DATA(x) and a # constructor argument with TYPE <name>; 4 new cases fail without the change, the full core suite passes (19802)'
   - 'filed 2026-12-11 as abaplint/abaplint#5067 (main merged in, the full core suite passes, 19812)'
-  - 'abaplint/abaplint#5067 merged 2026-12-11, after v2.120.142'
+  - 'abaplint/abaplint#5067 merged 2026-12-11, released in v2.120.143'
 ---
 
 # The 702 downport: a void type that has a name

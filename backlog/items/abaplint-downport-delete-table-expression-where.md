@@ -13,7 +13,7 @@ evidence:
   - 'abap2UI5/samples-controls app_115:328 reads the row into a field symbol first'
   - 'probed 2026-11-29 (ecosystem workaround audit) with abaplint 2.120.125 and abaplint main 126de9d, both the same'
   - 'fix filed 2026-12-10 as abaplint/abaplint#5064: DeleteInternal joins the statements whose Target table expression is outlined (READ TABLE ... ASSIGNING, sy-tabix kept, CX_SY_ITAB_LINE_NOT_FOUND raised), so WHERE, INDEX, WITH TABLE KEY and ADJACENT DUPLICATES FROM are lowered; 4 new cases, the 3 lowered ones fail without the change, the full core suite passes (19799)'
-  - 'abaplint/abaplint#5064 merged 2026-12-11 (after v2.120.142)'
+  - 'abaplint/abaplint#5064 merged 2026-12-11 (released in v2.120.143)'
 ---
 
 # The 702 downport: `DELETE` on a table component of a table expression

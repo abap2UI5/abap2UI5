@@ -13,7 +13,7 @@ evidence:
   - 'abap-util/technical-api#147: a user''s pull (2026-11-30) warned on a test class of zabaputil_cl_util_context: "The value "20240230" does not match type "D". Admissible: "20240229 (yyyymmdd)"" - CONV d( `20240230` ), on purpose (the test checks that an invalid date raises); moved into a variable'
   - 'probed 2026-11-30 against abaplint 2.120.127, every rule on from `abaplint --default`, a control finding firing: DATA(lv_date) = CONV d( `20240230` ) - no finding'
   - 'fix filed 2026-12-10 as abaplint/abaplint#5060: new rule invalid_date_literal reports an 8-digit literal that is no valid date yyyymmdd in CONV d( ), DATA/CONSTANTS TYPE d VALUE and an assignment to a d target (00000000 and valid dates incl. 20240229 not reported; a TYPE d method parameter not covered); 20 testRule cases and a message test, 9 fail with the check disabled, the full core suite passes (19764)'
-  - 'abaplint/abaplint#5060 merged 2026-12-10 (after v2.120.142), rule invalid_date_literal'
+  - 'abaplint/abaplint#5060 merged 2026-12-10 (released in v2.120.143), rule invalid_date_literal'
 ---
 
 # Report a literal that is no valid date where a TYPE d is built from it
