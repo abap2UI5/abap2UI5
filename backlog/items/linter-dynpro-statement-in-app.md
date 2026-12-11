@@ -3,13 +3,15 @@ target: abap2ui5-linter
 title: 'A dialog statement of classic ABAP in an app class: MESSAGE without INTO, WRITE, CALL SCREEN, a POPUP_ function module'
 summary: 'An abap2UI5 app runs inside an HTTP request. There a MESSAGE of type I, S or W is ignored - the user sees nothing - and one of type E, A or X ends the request with a rollback; WRITE has no list to write to, CALL SCREEN and the POPUP_* and REUSE_ALV_* function modules have no GUI. It is what a report moved into an app class carries along. No rule of the linter reads these statements; abaplint judges them as ABAP, which they validly are'
 priority: low
-state: open
+state: filed
+filed: https://github.com/abap2UI5/linter/pull/252
 first_seen: 2026-12-11
 evidence:
   - 'abap2UI5-linter 0.13.3 (commit db09ae5), a throwaway app class, 2026-12-10/11, every default rule on: an app class whose event handler holds MESSAGE `Saved` TYPE S, MESSAGE e001(zmsg) WITH …, WRITE: / …, CALL FUNCTION POPUP_TO_CONFIRM, CALL SCREEN 100 and a cl_gui_frontend_services=> call - no finding on any of them'
   - 'ABAP keyword documentation, "Behavior of Messages" for ICF processing, read 2026-12-11 in a mirror of the 7.40 edition: messages behave as in RFC processing, types I, S and W are ignored, types A, E and X end the processing with a database rollback, and dialog and list processing need the GUI link of the service. Not tried on a system for this item'
   - 'measured 2026-12-11 with a throwaway detector over the documents the abap2UI5-linter 0.13.3 reconstructs from abap2UI5 (src and node/srv, 3050b74), samples (3468ab2), samples-controls (67e970b) and samples-stack (4dc3733) - 984 classes, 910 of them building a view, 1,054 documents: no such statement in an app class. The one MESSAGE statement of the corpora is a MESSAGE … INTO (a class of samples-stack), which is the form that is right; the eight other hits of the detector were assignments to a variable or a component named message'
   - 'no case from an app in the field is known - the item says what the linter cannot see and how clean the corpora are, not that somebody was bitten. The corpora are apps written for abap2UI5, so they could not hold one; the place to measure this rule is a report on its way into an app class'
+  - 'filed 2026-12-11 as abap2UI5/linter#252 - measured for precision only, no ported reports at hand; npm run check green, no finding in abap2UI5, samples, samples-controls and samples-stack, an injected defect is reported'
 ---
 # What a report brings along into an app class
 

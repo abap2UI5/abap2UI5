@@ -3,7 +3,8 @@ target: abap2ui5-linter
 title: 'selectedKey is bound and the items of the control carry no key'
 summary: 'A Select, ComboBox, SegmentedButton or IconTabBar whose selectedKey is bound, with items written without a key: every item has the same empty key, so the bound attribute cannot tell them apart - whatever the user picks, the backend reads an initial value. The view loads and renders the texts. No rule looks at the pair'
 priority: low
-state: open
+state: filed
+filed: https://github.com/abap2UI5/linter/pull/248
 first_seen: 2026-12-11
 evidence:
   - 'abap2UI5-linter 0.13.3 (commit db09ae5), a throwaway app class, 2026-12-10/11, every default rule on: a Select with selectedKey = client->_bind( mv_key ), items bound to a table and a core:Item template with a text and no key - no finding'
@@ -11,6 +12,7 @@ evidence:
   - 'measured 2026-12-11 with a throwaway detector over the documents the abap2UI5-linter 0.13.3 reconstructs from abap2UI5 (src and node/srv, 3050b74), samples (3468ab2), samples-controls (67e970b) and samples-stack (4dc3733) - 984 classes, 910 of them building a view, 1,054 documents: 174 controls with a bound selectedKey whose items all carry a key, and no control whose items have none'
   - 'the same run, what the first detector took for a site and is none: nine Select in three classes whose items DO write a key, with a value the reconstructor does not resolve (a loop variable, a string template with sy-index, a constant of another class) - the attribute is dropped from the reconstructed document; and two IconTabBar whose fifth item is an IconTabSeparator, which has no key property'
   - 'no case from an app in the field is known - the item says what the linter cannot see and how clean the corpora are, not that somebody was bitten'
+  - 'filed 2026-12-11 as abap2UI5/linter#248; npm run check green, no finding in abap2UI5, samples, samples-controls and samples-stack, an injected defect is reported'
 ---
 # The backend asks which entry was picked, and every entry answers ""
 

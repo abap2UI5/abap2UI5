@@ -3,11 +3,13 @@ target: abap2ui5-linter
 title: 'unknown-property: a member name is not judged when its value is not a literal'
 summary: 'An attribute whose value the reconstructor cannot resolve (a local variable, a method result, a template with a runtime part) is dropped from the reconstructed view. For those attributes the property walk runs member-too-new and the enum rules on the NAME, but not unknown-property - so a( n = `texxt` v = lv_text ) is green, while the same typo with a literal or a binding is an error'
 priority: high
-state: open
+state: filed
+filed: https://github.com/abap2UI5/linter/pull/242
 first_seen: 2026-12-10
 evidence:
   - 'abap2UI5-linter 0.13.3 (commit db09ae5), 2026-12-10, a throwaway app class with two typos on one view: `->a( n = `valeu` v = client->_bind( mv_val ) )` is reported (`sap.m.Input has no property/event/association valeu`, unknown-property, error), `->a( n = `texxt` v = lv_txt )` with `DATA(lv_txt) = get_text( ).` is not - the only finding on that line is unescaped-text-in-attribute, which reads the misspelled name back without doubting it'
   - 'the same linter over this repository''s own app classes (`abap2ui5lint.jsonc`: src and node/srv, 24 classes), 2026-12-10: the run summary reports `read in part  9 sources with 35 values or calls the reconstructor could not read`. Template expressions are in that number too, so it is an upper bound - but every attribute among them is one whose name no rule checks against the metadata'
+  - 'filed 2026-12-11 as abap2UI5/linter#242; npm run check green, no finding in abap2UI5, samples, samples-controls and samples-stack, an injected defect is reported'
 ---
 
 # A typo in a member name is green when the value is a variable

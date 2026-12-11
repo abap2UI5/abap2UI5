@@ -3,10 +3,12 @@ target: abap2ui5-linter
 title: 'chain-unbalanced-parens is followed by unknown-builder-method errors for the statements behind the chain'
 summary: 'One closing parenthesis too many at the end of a builder chain is reported by chain-unbalanced-parens, whose message says the statement reader runs the chain into the statement behind it and no other rule judges the class. unknown-builder-method judges it all the same: every client-> call up to the end of the method is reported as a method the view builder does not have - errors about code that is correct, behind a warning'
 priority: low
-state: open
+state: filed
+filed: https://github.com/abap2UI5/linter/pull/251
 first_seen: 2026-12-10
 evidence:
   - 'abap2UI5-linter 0.13.3 (commit db09ae5), 2026-12-10, a 23-line app class whose chain ends in `)->a( n = `press` v = client->_event( `GO` ) ) ).` - one `)` more than the chain opened: one warning chain-unbalanced-parens at the parenthesis, then three errors unknown-builder-method, for `client->view_display( view->stringify( ) )`, `client->check_on_event( `GO` )` and `client->nav_app_leave( )` ("view_display( ) is no method of z2ui5_cl_ui5_view_builder … write the control as ele( `View_display` )")'
+  - 'filed 2026-12-11 as abap2UI5/linter#251; npm run check green, no finding in abap2UI5, samples, samples-controls and samples-stack, an injected defect is reported'
 ---
 
 # Three errors about correct code behind one real warning
