@@ -12,9 +12,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | abaplint: rename | 0 | 2 | 12 |
 | abaplint: syntax check / parser | 2 | 0 | 31 |
 | transpiler | 2 | 2 | 10 |
-| transpiler runtime | 8 | 3 | 15 |
+| transpiler runtime | 7 | 4 | 15 |
 | open-abap (core library, shim) | 9 | 1 | 1 |
-| **total** | **21** | **11** | **86** |
+| **total** | **20** | **12** | **86** |
 
 ### abaplint: downport to 7.02 (3, 17 done)
 
@@ -111,7 +111,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 ### transpiler runtime (11, 15 done)
 
-- [ ] 🔴 runtime: a dynamic method call takes an actual parameter of another type - a system raises CX_SY_DYN_CALL_ILLEGAL_TYPE · found 2026-12-10
+- [ ] 🔴 runtime: a dynamic method call takes an actual parameter of another type - a system raises CX_SY_DYN_CALL_ILLEGAL_TYPE – abaplint/transpiler#2344 · found 2026-12-10
 - [ ] 🔴 runtime: a reference or field symbol into an IMPORTING parameter is writable - a system keeps it write-protected · found 2026-12-10
 - [ ] 🟠 runtime: no DecFloat16 type - a DATA … TYPE decfloat16 transpiles to abap.types.typeTodoDecFloat16Type and fails at load time – abaplint/transpiler#963 · found 2026-10-22
 - [ ] 🟠 String templates: ALPHA = IN ignores WIDTH - `|{ `100` ALPHA = IN WIDTH = 4 }|` is `100 `, not `0100` – abaplint/transpiler#2126 · found 2026-10-24
