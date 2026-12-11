@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 0 | 1 | 19 |
 | abaplint: rename | 0 | 2 | 12 |
-| abaplint: syntax check / parser | 3 | 1 | 31 |
+| abaplint: syntax check / parser | 2 | 1 | 32 |
 | transpiler | 2 | 2 | 10 |
 | transpiler runtime | 6 | 5 | 15 |
 | open-abap (core library, shim) | 9 | 1 | 1 |
-| **total** | **20** | **12** | **88** |
+| **total** | **19** | **12** | **89** |
 
 ### abaplint: downport to 7.02 (1, 19 done)
 
@@ -56,12 +56,12 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] rename SICF: into a custom namespace, and the namespace node – abaplint/abaplint#4718 · found 2026-11-26, fixed 2026-11-26
 - [x] rename: BSP applications (WAPA) – abaplint/abaplint#4722 · found 2026-11-26, fixed 2026-11-25
 
-### abaplint: syntax check / parser (4, 31 done)
+### abaplint: syntax check / parser (3, 32 done)
 
-- [ ] 🔴 check_syntax: INTO @DATA( x ) reported as a write to a parameter named data ("DATA" cannot be modified) · found 2026-12-11
 - [ ] 🟠 check_syntax: a local class DEFINITION DEFERRED that is never defined - "does not have a CLASS ... DEFINITION statement" – abaplint/abaplint#5073 · found 2026-12-11
 - [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter · found 2026-10-11
 - [ ] ⚪ Parser: COMMIT ENTITIES BEGIN ... END, CONVERT KEY OF and READ ENTITIES OPERATIONS · found 2026-11-27
+- [x] check_syntax: INTO @DATA( x ) reported as a write to a parameter named data ("DATA" cannot be modified) – abaplint/abaplint#5078 · found 2026-12-11, fixed 2026-12-11
 - [x] Report literals and constants that do not fit their target – abaplint/abaplint#5068 · found 2026-10-11, fixed 2026-12-11
 - [x] check_syntax does not check member visibility in a function module or a program – abaplint/abaplint#4982 · found 2026-11-30, fixed 2026-12-10
 - [x] syntax and transpiler: LET in SWITCH and CAST - the LET variables are unknown, the transpiler throws "Let todo" – abaplint/abaplint#5029 · found 2026-12-09, fixed 2026-12-10

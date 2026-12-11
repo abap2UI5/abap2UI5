@@ -222,6 +222,8 @@ both with the content of the file right:
 
 Measured against abaplint 2.120.139 with every rule on: no finding for
 either. `check:abapgit` decides neither here either - abap2UI5 writes no
-shorttext synchronized and its sidecars are generated.
+shorttext synchronized and its sidecars are generated. The second is covered
+by `xml_consistency` from the abaplint release after v2.120.143 on
+(abaplint/abaplint#5061, merged 2026-12-11).
 
-**Backlog:** abaplint · abaplint-xml-abapgit-format, abaplint-shorttext-description-mismatch
+**Backlog:** abaplint · abaplint-xml-abapgit-format

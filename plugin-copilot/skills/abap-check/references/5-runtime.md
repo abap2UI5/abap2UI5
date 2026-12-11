@@ -646,8 +646,8 @@ abap2UI5-addons/app-sql-console#90, abap-util/technical-api#182).
   the transpiled run (on-premise only). Delete the class, with doubles only it
   used; a helper or double keeps `FOR TESTING` without DURATION / RISK LEVEL.
   Gate: open until the abaplint release after v2.120.143, which brings
-  `checkTestMethods` for `local_testclass_consistency` (off by default) - then
-  switch it on in abaplint.jsonc.
+  `checkTestMethods` for `local_testclass_consistency` (off by default,
+  abaplint/abaplint#5075) - then switch it on in abaplint.jsonc.
 
 **Backlog:** open-abap · runtime-loop-field-symbol-reassign
-**Backlog:** abaplint · abaplint-loop-field-symbol-reassigned, abaplint-test-class-without-test-method
+**Backlog:** abaplint · abaplint-loop-field-symbol-reassigned

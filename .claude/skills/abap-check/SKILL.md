@@ -343,9 +343,11 @@ both with the content of the file right:
 
 Measured against abaplint 2.120.139 with every rule on: no finding for
 either. `check:abapgit` decides neither here either - abap2UI5 writes no
-shorttext synchronized and its sidecars are generated.
+shorttext synchronized and its sidecars are generated. The second is covered
+by `xml_consistency` from the abaplint release after v2.120.143 on
+(abaplint/abaplint#5061, merged 2026-12-11).
 
-**Backlog:** abaplint · abaplint-xml-abapgit-format, abaplint-shorttext-description-mismatch
+**Backlog:** abaplint · abaplint-xml-abapgit-format
 
 ## 2. Activation — compiles here, syntax error there
 
@@ -3004,11 +3006,11 @@ abap2UI5-addons/app-sql-console#90, abap-util/technical-api#182).
   the transpiled run (on-premise only). Delete the class, with doubles only it
   used; a helper or double keeps `FOR TESTING` without DURATION / RISK LEVEL.
   Gate: open until the abaplint release after v2.120.143, which brings
-  `checkTestMethods` for `local_testclass_consistency` (off by default) - then
-  switch it on in abaplint.jsonc.
+  `checkTestMethods` for `local_testclass_consistency` (off by default,
+  abaplint/abaplint#5075) - then switch it on in abaplint.jsonc.
 
 **Backlog:** open-abap · runtime-loop-field-symbol-reassign
-**Backlog:** abaplint · abaplint-loop-field-symbol-reassigned, abaplint-test-class-without-test-method
+**Backlog:** abaplint · abaplint-loop-field-symbol-reassigned
 
 ## 6. Blind spots — green, or red, for the wrong reason
 
