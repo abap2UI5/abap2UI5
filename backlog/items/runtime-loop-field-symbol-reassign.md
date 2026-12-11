@@ -1,7 +1,7 @@
 ---
 target: open-abap
 title: 'runtime: the field symbol of a running LOOP can be reassigned - a system ends in ITAB_ILLEGAL_REG'
-summary: '`INSERT <line> INTO TABLE <keep> ASSIGNING <line>` inside `LOOP AT ... ASSIGNING <line>` runs transpiled; a system ends in the runtime error ITAB_ILLEGAL_REG (illegal reassignment of a LOOP field symbol)'
+summary: '`INSERT <line> INTO TABLE <keep> ASSIGNING <line>` or `UNASSIGN <line>` inside `LOOP AT ... ASSIGNING <line>`, and `CLEAR dref` inside `LOOP AT ... REFERENCE INTO dref`, run transpiled; a system ends in the runtime error ITAB_ILLEGAL_REG (illegal reassignment of a LOOP field symbol) or MOVE_TO_LOOP_REF'
 priority: medium
 state: open
 first_seen: 2026-12-10
@@ -9,6 +9,7 @@ upstream: abaplint/transpiler
 evidence:
   - 'abap-util/technical-api#181 (2026-12-10): a unit test ended on a consumer system on S/4HANA with ITAB_ILLEGAL_REG "Illegal reassignment of a LOOP field symbol" - a method copied the rows it keeps with `INSERT <line> INTO TABLE <keep> ASSIGNING <line>` inside the loop over `<line>`, in two loops. Green in the transpiled unit run'
   - 'measured 2026-12-10 with @abaplint/runtime 2.14.41 and open-abap-core 73e0289: the example below runs without an error and the loop sees every row; `UNASSIGN <line>` inside the loop runs too'
+  - 'abap-util/business-api#29 (2026-12-11): on a consumer system on S/4HANA, `UNASSIGN <row>` inside `LOOP AT ... ASSIGNING <row>` ended six unit tests in ITAB_ILLEGAL_REG, and `CLEAR dref` inside `LOOP AT ... REFERENCE INTO dref` one in MOVE_TO_LOOP_REF ("illegal assignment to dref in a LOOP ... REFERENCE INTO dref"). The transpiled unit run of the repository (500 tests) was green on both'
 ---
 
 # The field symbol of a LOOP can be reassigned inside it
@@ -40,7 +41,9 @@ What the change must NOT touch: the same field symbol after `ENDLOOP`, a
 nested loop with a field symbol of its own, and `LOOP ... INTO` - a work area
 is free.
 
-Whether a plain `ASSIGN ... TO <line>` or `UNASSIGN <line>` inside the loop
-is a runtime error as well, or only the finding of the extended check, was
-not measured on a system; `abaplint-loop-field-symbol-reassigned` is the
-static half.
+`UNASSIGN <line>` inside the loop is a runtime error as well (measured on a
+system, 2026-12-11), not only the finding of the extended check - so is a
+write to the reference variable of a running `LOOP ... REFERENCE INTO dref`
+(`CLEAR dref`: MOVE_TO_LOOP_REF). The change covers `ASSIGN ... TO <line>`,
+`UNASSIGN <line>` and, for a reference loop, every statement that writes
+`dref`. `abaplint-loop-field-symbol-reassigned` is the static half.

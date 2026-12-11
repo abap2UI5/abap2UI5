@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 0 | 3 | 17 |
 | abaplint: rename | 0 | 2 | 12 |
-| abaplint: syntax check / parser | 2 | 0 | 31 |
+| abaplint: syntax check / parser | 3 | 0 | 31 |
 | transpiler | 2 | 2 | 10 |
 | transpiler runtime | 7 | 4 | 15 |
 | open-abap (core library, shim) | 9 | 1 | 1 |
-| **total** | **20** | **12** | **86** |
+| **total** | **21** | **12** | **86** |
 
 ### abaplint: downport to 7.02 (3, 17 done)
 
@@ -56,8 +56,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] rename SICF: into a custom namespace, and the namespace node – abaplint/abaplint#4718 · found 2026-11-26, fixed 2026-11-26
 - [x] rename: BSP applications (WAPA) – abaplint/abaplint#4722 · found 2026-11-26, fixed 2026-11-25
 
-### abaplint: syntax check / parser (2, 31 done)
+### abaplint: syntax check / parser (3, 31 done)
 
+- [ ] 🟠 check_syntax: a local class DEFINITION DEFERRED that is never defined - "does not have a CLASS ... DEFINITION statement" · found 2026-12-11
 - [ ] 🟠 Report actual parameters incompatible with a function module's formal parameter · found 2026-10-11
 - [ ] ⚪ Parser: COMMIT ENTITIES BEGIN ... END, CONVERT KEY OF and READ ENTITIES OPERATIONS · found 2026-11-27
 - [x] Report literals and constants that do not fit their target – abaplint/abaplint#5068 · found 2026-10-11, fixed 2026-12-11
