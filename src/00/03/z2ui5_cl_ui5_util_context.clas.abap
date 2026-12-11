@@ -4057,10 +4057,7 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
     " the name of an IF_ABAP_BEHV=>T_FAIL_CAUSE value to its base value;
     " -1 for a name this release does not know, which the text keeps
-    " the name in a variable: a SWITCH on to_upper( ) becomes a CASE on it
-    " in the 7.02 downport, which 7.02 does not take
-    DATA(lv_cause) = to_upper( name ).
-    result = SWITCH i( lv_cause
+    result = SWITCH i( to_upper( name )
       WHEN `UNSPECIFIC`      THEN 0
       WHEN `UNAUTHORIZED`    THEN 401
       WHEN `NOT_FOUND`       THEN 404

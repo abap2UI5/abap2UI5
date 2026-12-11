@@ -185,16 +185,16 @@ break one of those four.
   66 `LIKE` / `LIKE REF TO` / `LIKE LINE OF` shapes on a generic field
   symbol (measured 2026-11-29) - so the two test classes pass `REF #( <tab> )`
   directly again since that day. The 12 it misses are the field symbols
-  typed `c`, `n`, `x`, `p` without a length, for which the downport still
-  writes `LIKE REF TO` (both fixed from abaplint/abaplint#4981 on, which
-  reports the 12 and makes the downport write `TYPE REF TO data`):
-  for those, **assign to a typed variable first** - `lr = REF #( <c> ).` with
+  typed `c`, `n`, `x`, `p` without a length, for which the downport wrote
+  `LIKE REF TO`; abaplint/abaplint#4981 reports those 12 as well and makes
+  the downport write `TYPE REF TO data` - released, measured on 2.120.142
+  (2026-12-11, all four types reported, 2.120.125 none). Before that
+  release, **assign to a typed variable first** - `lr = REF #( <c> ).` with
   `lr TYPE REF TO data`, then pass `lr`. **Gate:** `npm run downport` -
-  its `abaplint --fix` run reports the 54 (`check_syntax`, read after the
-  fixes), and it ends with `downport-fix.mjs check-generic-like`, which reads
-  the OUTPUT and fails on any `DATA … LIKE [REF TO | LINE OF]` a field symbol
-  the same method types `c`, `n`, `x` or `p` (until 2026-11-29 it read every
-  generic type); `test.yaml` runs it on every pull request. Generic
+  its `abaplint --fix` run reports all 66 (`check_syntax`, read after the
+  fixes); `test.yaml` runs it on every pull request. The step
+  `downport-fix.mjs check-generic-like`, which read the output for the four
+  types, left with the 2.120.142 pin. Generic
   *parameters* (`val TYPE any`) in the same position are not covered - no
   case yet.
 - **Do not let an inline `DATA(…)` take its type from an offset/length
