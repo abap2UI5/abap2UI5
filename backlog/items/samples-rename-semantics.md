@@ -5,7 +5,7 @@ summary: decided 2026-11-26 - every sample corpus must be renameable together wi
 priority: high
 state: open
 first_seen: 2026-11-26
-checked_upstream: 2026-11-26
+checked_upstream: 2026-12-11
 upstream: abap2UI5/samples
 evidence:
   - 'samples origin/main a3b0c03, npm run rename (.github/abaplint/rename_test.jsonc) 2026-11-26: 0 issues, 294 files - pattern ^z2ui5(.*)$ -> zabap2ui5$1 over src/*.* only, abap2UI5 main a plain dependency (not renamed), no literal check; 140 literals of the form ''z2ui5_cl_smp_...'' in src (z2ui5_cl_smp_app_000 and others)'
@@ -14,6 +14,7 @@ evidence:
   - 'DEV of the three corpora, 2026-11-26 - the work list done as far as abaplint carries it: samples (npm run rename is the shared scripts/rename.mjs, 294 files, 0 issues, 7 literals of z2ui5_cl_smp_app_104/105 kept and listed), samples-controls (check-rename / build-rename, 1395 files, 0 issues - the generator writes derived names), samples-stack (check-rename / build-rename, 47 files, 0 issues, 10 packages left out by config.renameSkip, each with its reason)'
   - 'samples-stack, new in that run: src/06 and src/10 cannot be renamed for a reason that is not abaplint''s - their tables z2ui5_t_smps_01 (15 characters) and z2ui5_t_smps_llm (16) leave no room under the 16 of a transparent table ("a new name is too long for its object type: TABL Z2UI5_T_SMPS_LLM -> zxxxxxxxxx_T_SMPS_LLM"); with a 5-character name the run reaches the next gap - three literals naming Z2UI5_T_SMPS_01 in the lock samples and three class names in z2ui5_cl_smps_llm_factory. Shortening a table is breaking (data); the decision is open'
   - 'samples-stack DEV 2026-11-26, maintainer decision: the two tables shortened (breaking) - Z2UI5_T_SMPS_01 -> Z2UI5_T_SLK, Z2UI5_T_SMPS_LLM -> Z2UI5_T_SAI (11 characters, the most a transparent table the rename takes may have); the lock samples read the table name from a typed row, z2ui5_cl_smps_llm_factory=>class_name( ) completes its transport names; src/06 and src/10 out of config.renameSkip - npm run rename 90 files, 0 issues, 8 packages left out; the README says how to copy the configuration row and to delete the old tables'
+  - 'measured 2026-12-11, npm ci && npm run rename on a fresh checkout of each main: samples 68d5002 296 files, 0 issues, 7 literals of z2ui5_cl_smp_app_104/105 kept and listed; samples-controls 4c9daa5 1395 files, 0 issues; samples-stack 99052f5 90 files, 0 issues, 8 paths not renamed (03-05, 07, 08, 11-13, each with its reason). Points 1-3 hold on main; point 4 is still open - docs advanced/renaming.md lists the samples namespaces (smp, smps, smpc) but does not say that the samples rename with the framework, nor how'
 ---
 
 # Sample corpora and the rename
