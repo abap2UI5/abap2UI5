@@ -8,7 +8,7 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION LOCAL FRIENDS ltcl_fast_json.
 
 " drop an initial string leaf - the filter of an omit_initial binding
 CLASS ltcl_shp_filter DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES if_serializable_object.

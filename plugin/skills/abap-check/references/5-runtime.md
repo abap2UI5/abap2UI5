@@ -587,8 +587,11 @@ abap2UI5-addons/app-sql-console#90, abap-util/technical-api#182).
   rest of a test include copied from elsewhere - were listed as errors of the
   ABAP Unit run, with no message. The test doubles of the same include
   (`FOR TESTING`, no DURATION / RISK LEVEL) were not. The include was outside
-  the transpiled run (on-premise only) and abaplint has no such rule. Delete
-  the class, with doubles only it used. Gate: open - a script can decide it.
+  the transpiled run (on-premise only). Delete the class, with doubles only it
+  used; a helper or double keeps `FOR TESTING` without DURATION / RISK LEVEL.
+  Gate: open until the abaplint release after v2.120.143, which brings
+  `checkTestMethods` for `local_testclass_consistency` (off by default) - then
+  switch it on in abaplint.jsonc.
 
 **Backlog:** open-abap · runtime-loop-field-symbol-reassign
 **Backlog:** abaplint · abaplint-loop-field-symbol-reassigned, abaplint-test-class-without-test-method

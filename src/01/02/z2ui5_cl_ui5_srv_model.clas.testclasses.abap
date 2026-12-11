@@ -2,7 +2,7 @@
 " Helper: app with a tree-like table (rows carry a sub-table and a struct)
 "------------------------------------------------------------------------
 CLASS ltcl_app_tree DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -43,7 +43,7 @@ ENDCLASS.
 
 
 CLASS ltcl_app_typed DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -87,7 +87,7 @@ ENDCLASS.
 " the numeric and character kinds a delta cell converts into beyond the
 " packed price above: what the wire's text has to land as, exactly
 CLASS ltcl_app_conv DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -134,7 +134,7 @@ ENDCLASS.
 " references), a table of references to rows, and numbers with more digits
 " than a double keeps - on every road the model goes out by
 CLASS ltcl_app_edge DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -212,7 +212,7 @@ ENDCLASS.
 
 " three levels of tables - a delta that walks two nested __delta nodes
 CLASS ltcl_app_deep3 DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -258,7 +258,7 @@ ENDCLASS.
 " the client, any helper an app keeps in an attribute. It must come back
 " initial from the draft - and it must not fail the draft (S15)
 CLASS ltcl_shp_dead DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     DATA mv_text TYPE string.
@@ -272,7 +272,7 @@ ENDCLASS.
 " the OUTER app's anonymous table (sample 339: mo_layout->mr_data) and a
 " chain to another instance of itself (S12, S14, S18)
 CLASS ltcl_shp_inner DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES if_serializable_object.
@@ -295,7 +295,7 @@ ENDCLASS.
 
 
 CLASS ltcl_app_shapes DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -592,7 +592,7 @@ ENDCLASS.
 " ---------------------------------------------------------------------------
 
 CLASS ltcl_shp_sub_a DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -631,7 +631,7 @@ ENDCLASS.
 
 
 CLASS ltcl_shp_sub_b DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -670,7 +670,7 @@ ENDCLASS.
 
 
 CLASS ltcl_app_host DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -693,7 +693,7 @@ ENDCLASS.
 " ---------------------------------------------------------------------------
 
 CLASS ltcl_app_shared_last DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -716,7 +716,7 @@ ENDCLASS.
 " ---------------------------------------------------------------------------
 
 CLASS ltcl_app_samples DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -768,7 +768,7 @@ ENDCLASS.
 " a serializable filter - what an app's own filter class has to be to
 " survive the draft (z2ui5_cl_ui5_srv_bind refuses one that is not)
 CLASS ltcl_shp_filter DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES if_serializable_object.
@@ -4635,7 +4635,7 @@ ENDCLASS.
 " at the table component of its own target
 " ---------------------------------------------------------------------------
 CLASS ltcl_app_struct_alias DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -4745,7 +4745,7 @@ ENDCLASS.
 " would name the same variable and r_val would come back pointing at itself
 " ---------------------------------------------------------------------------
 CLASS ltcl_app_alias_dref DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -4843,7 +4843,7 @@ ENDCLASS.
 " fresh-instance load resolves MR_A while MR_B is still initial
 " ---------------------------------------------------------------------------
 CLASS ltcl_app_two_refs DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -4967,7 +4967,7 @@ ENDCLASS.
 " ---------------------------------------------------------------------------
 
 CLASS ltcl_app_sub_view DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -4997,7 +4997,7 @@ ENDCLASS.
 
 
 CLASS ltcl_app_view_host DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
