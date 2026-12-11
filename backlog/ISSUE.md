@@ -8,15 +8,15 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 | | backlog | open | done |
 |---|---|---|---|
-| abaplint: downport to 7.02 | 9 | 1 | 10 |
+| abaplint: downport to 7.02 | 8 | 1 | 11 |
 | abaplint: rename | 4 | 1 | 9 |
-| abaplint: syntax check / parser | 7 | 3 | 23 |
+| abaplint: syntax check / parser | 8 | 3 | 23 |
 | transpiler | 7 | 2 | 5 |
 | transpiler runtime | 13 | 5 | 7 |
 | open-abap (core library, shim) | 9 | 1 | 1 |
-| **total** | **49** | **13** | **55** |
+| **total** | **49** | **13** | **56** |
 
-### abaplint: downport to 7.02 (10, 10 done)
+### abaplint: downport to 7.02 (9, 11 done)
 
 - [ ] 🔴 downport: report the objects and statements that have no 7.02 form (EML, behavior pools, CDS, RAP) · found 2026-11-26
 - [ ] 🟠 The 702 downport leaves a CATCH cx_sy_itab_line_not_found standing around the table expression it lowers – abaplint/abaplint#1372 · found 2026-11-30
@@ -24,10 +24,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🟠 The 702 downport joins xsdbool( ) / boolc( ), COND and multi-line && onto one line over 255 characters · found 2026-11-29
 - [ ] 🟠 The 702 downport moves a line_exists( ) read ahead of the condition that guards it · found 2026-11-29
 - [ ] 🟠 The 702 downport writes CREATE OBJECT for NEW of a data type in an operand position or into a component target · found 2026-11-27
-- [ ] ⚪ downport: VALUE #( ) for a parameter typed REF TO object is left as it is - the statement is a parser error at v702, and the rule says nothing · found 2026-12-01
 - [ ] ⚪ The 702 downport does not lower a string template with ALPHA = IN|OUT and WIDTH · found 2026-11-27
 - [ ] ⚪ The 702 downport does not lower DELETE itab[ ... ]-comp WHERE ... · found 2026-11-29
 - [ ] ⚪ The 702 downport refuses an inline declaration or # whose type is a named void type · found 2026-11-27
+- [x] downport: VALUE #( ) for a parameter typed REF TO object is left as it is - the statement is a parser error at v702, and the rule says nothing – abaplint/abaplint#5048 · found 2026-12-01, fixed 2026-12-11
 - [x] downport: a CAST or CONV in a COND result is run before the IF, also when its branch is not taken – abaplint/abaplint#4942 · found 2026-11-29, fixed 2026-12-05
 - [x] downport: ASSIGN COMPONENT ... OF STRUCTURE itab[ ... ] drops the component and assigns the row – abaplint/abaplint#4943 · found 2026-11-29, fixed 2026-12-05
 - [x] The 702 downport drops @ from an Open SQL host variable - a variable named like a column then compares the column with itself – abaplint/abaplint#4944 · found 2026-11-29, fixed 2026-12-05
@@ -56,9 +56,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] rename SICF: into a custom namespace, and the namespace node – abaplint/abaplint#4718 · found 2026-11-26, fixed 2026-11-26
 - [x] rename: BSP applications (WAPA) – abaplint/abaplint#4722 · found 2026-11-26, fixed 2026-11-25
 
-### abaplint: syntax check / parser (10, 23 done)
+### abaplint: syntax check / parser (11, 23 done)
 
 - [ ] 🔴 check_syntax: an inline declaration in IMPORTING of a functional method call · found 2026-12-09
+- [ ] 🔴 check_syntax: INTO @DATA( x ) reported as a write to a parameter named data ("DATA" cannot be modified) · found 2026-12-11
 - [ ] 🔴 check_syntax: READ TABLE ... WITH TABLE KEY that names only part of the key · found 2026-12-09
 - [ ] 🟠 check_syntax does not check member visibility in a function module or a program – abaplint/abaplint#4982 · found 2026-11-30
 - [ ] 🟠 Report literals and constants that do not fit their target – abaplint/abaplint#1343 · found 2026-10-11

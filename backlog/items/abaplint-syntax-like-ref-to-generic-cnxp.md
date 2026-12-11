@@ -11,10 +11,11 @@ checked_upstream: 2026-11-29
 upstream: abaplint/abaplint
 evidence:
   - 'probed 2026-11-29 with abaplint 2.120.125 and abaplint main 126de9d: for 66 declarations LIKE / LIKE LINE OF / LIKE REF TO a generically typed field symbol, check_syntax at v702 reports 54; the 12 it misses are field symbols TYPE c, n, x and p, and the downport writes DATA temp1 LIKE REF TO <c> for them'
-  - 'abap2UI5 main, node/setup/downport-fix.mjs check-generic-like: the gate stays for these four types only; src has no such field symbol today'
+  - 'abap2UI5 main until 2026-12-11, node/setup/downport-fix.mjs check-generic-like: the gate stayed for these four types only; src had no such field symbol'
   - 'abap2UI5 2026-11-29: check-generic-like narrowed to field symbols TYPE c, n, x and p - the other 54 shapes are left to the check_syntax of the downport run'
   - 'filed 2026-12-06 as abaplint/abaplint#4981, with the 702 downport declaring the temporary TYPE REF TO data; a check_syntax build of the branch adds no finding across the 15 ecosystem repositories'
   - 'merged 2026-12-06 as abaplint/abaplint#4981'
+  - 'released: measured 2026-12-11, check_syntax at v702 over a class with all four shapes (DATA LIKE REF TO <c>, DATA LIKE <n>, FIELD-SYMBOLS LIKE <x>, DATA LIKE REF TO <p>) - abaplint 2.120.125 reports 0, 2.120.142 reports 4; abap2UI5 dropped check-generic-like with the 2.120.142 pin'
 ---
 
 # `LIKE REF TO` a field symbol typed `c`, `n`, `x` or `p`

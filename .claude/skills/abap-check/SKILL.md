@@ -1018,7 +1018,7 @@ called on the wrong system.
 decide. The rest is **open** by construction: SLIN and ATC run in a system,
 and no gate outside one can stand in for them.
 
-**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-literal-exceeds-target, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-abapdoc-empty-documentation, abaplint-abapdoc-html-tag-namespaced, abaplint-modify-key-only-table, abaplint-replacement-object-tables, abaplint-select-from-itab-key, abaplint-range-row-values-space
+**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-literal-exceeds-target, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-abapdoc-empty-documentation, abaplint-abapdoc-html-tag-namespaced, abaplint-modify-key-only-table, abaplint-replacement-object-tables, abaplint-select-from-itab-key
 
 ### The warnings of the same pull (2026-11-30)
 
@@ -1140,12 +1140,13 @@ and points here, so a new trap is added here and nowhere else.
   (abaplint/abaplint#4415), on in `abaplint.jsonc` since the 2.120.75 pin; it
   replaced `check:atc`'s `range_row`. Only literals are judged, and a
   header default (`VALUE #( sign = `I` option = `EQ` ( low = … ) )`) counts.
-  **`space` is not a literal to the rule, but it is to the system:** `( sign
-  = space option = space low = … )` passes abaplint and warns *" " is not a
-  permitted value for component "SIGN"* (and "OPTION") - four of them on
-  2026-12-09 in two tests that check a row without sign and option is taken
-  as I EQ. The rule refuses leaving the two out, which is what led to
-  `space`. A blank row passes the blank through a local variable.
+  **`space` is judged like the literal `' '`** from abaplint 2.120.142 on
+  (abaplint/abaplint#5054): `( sign = space option = space low = … )` warns
+  *" " is not a permitted value for component "SIGN"* (and "OPTION") on a
+  system - four of them on 2026-12-09 in two tests that check a row without
+  sign and option is taken as I EQ - and up to 2.120.141 it passed abaplint.
+  The rule refuses leaving the two out, which is what led to `space`. A blank
+  row passes the blank through a local variable.
 - **`LOOP AT … WHERE` over a standard table is a sequential read** and wants
   `"#EC CI_SORTSEQ` on the statement. Fifteen were annotated in the three
   sweeps above, and the gate found seven more that had accumulated since.
@@ -1816,16 +1817,15 @@ break one of those four.
   abap2UI5-addons/abap-cloud-gui summed "420" in its second run where the
   first said "210". `CLEAR` the target before the call - right on a system as
   well, where a node that is missing leaves the target alone.
-- **`VALUE #( )` for a parameter typed `REF TO object` is not downported.**
+- **`VALUE #( )` for a parameter typed `REF TO object` was not downported before abaplint 2.120.142.**
   `take( app = VALUE #( ) names = VALUE #( ( `A` ) ) )`: `abaplint --fix` at
   v702 moves the table constructor into a temporary and leaves the reference
   one where it stands, so the 7.02 gate fails with `parser_error` on the
   statement and nothing names the constructor (measured 2026-12-01, abaplint
   2.120.125; with `REF TO <class>` the same call is downported). Found in two
   unit tests of abap2UI5-addons/ui-toolkit - declare a reference variable and
-  pass that.
-
-  **Backlog:** abaplint · abaplint-downport-value-ref-to-object
+  pass that. The downport writes the temporary itself from abaplint 2.120.142
+  on (abaplint/abaplint#5048, measured 2026-12-11).
 
 - **A test guarded with `IF sy-sysid = 'ABC'. RETURN.` never runs under `npm run unit`** -
   `ABC` is the fixed `sy-sysid` of `@abaplint/runtime`, so the guard is a Node skip in
@@ -1950,16 +1950,16 @@ break one of those four.
   66 `LIKE` / `LIKE REF TO` / `LIKE LINE OF` shapes on a generic field
   symbol (measured 2026-11-29) - so the two test classes pass `REF #( <tab> )`
   directly again since that day. The 12 it misses are the field symbols
-  typed `c`, `n`, `x`, `p` without a length, for which the downport still
-  writes `LIKE REF TO` (both fixed from abaplint/abaplint#4981 on, which
-  reports the 12 and makes the downport write `TYPE REF TO data`):
-  for those, **assign to a typed variable first** - `lr = REF #( <c> ).` with
+  typed `c`, `n`, `x`, `p` without a length, for which the downport wrote
+  `LIKE REF TO`; abaplint/abaplint#4981 reports those 12 as well and makes
+  the downport write `TYPE REF TO data` - released, measured on 2.120.142
+  (2026-12-11, all four types reported, 2.120.125 none). Before that
+  release, **assign to a typed variable first** - `lr = REF #( <c> ).` with
   `lr TYPE REF TO data`, then pass `lr`. **Gate:** `npm run downport` -
-  its `abaplint --fix` run reports the 54 (`check_syntax`, read after the
-  fixes), and it ends with `downport-fix.mjs check-generic-like`, which reads
-  the OUTPUT and fails on any `DATA … LIKE [REF TO | LINE OF]` a field symbol
-  the same method types `c`, `n`, `x` or `p` (until 2026-11-29 it read every
-  generic type); `test.yaml` runs it on every pull request. Generic
+  its `abaplint --fix` run reports all 66 (`check_syntax`, read after the
+  fixes); `test.yaml` runs it on every pull request. The step
+  `downport-fix.mjs check-generic-like`, which read the output for the four
+  types, left with the 2.120.142 pin. Generic
   *parameters* (`val TYPE any`) in the same position are not covered - no
   case yet.
 - **Do not let an inline `DATA(…)` take its type from an offset/length

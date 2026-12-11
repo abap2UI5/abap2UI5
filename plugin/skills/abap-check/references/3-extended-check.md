@@ -7,7 +7,7 @@
 decide. The rest is **open** by construction: SLIN and ATC run in a system,
 and no gate outside one can stand in for them.
 
-**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-literal-exceeds-target, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-abapdoc-empty-documentation, abaplint-abapdoc-html-tag-namespaced, abaplint-modify-key-only-table, abaplint-replacement-object-tables, abaplint-select-from-itab-key, abaplint-range-row-values-space
+**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-literal-exceeds-target, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-abapdoc-empty-documentation, abaplint-abapdoc-html-tag-namespaced, abaplint-modify-key-only-table, abaplint-replacement-object-tables, abaplint-select-from-itab-key
 
 ### The warnings of the same pull (2026-11-30)
 
@@ -129,12 +129,13 @@ and points here, so a new trap is added here and nowhere else.
   (abaplint/abaplint#4415), on in `abaplint.jsonc` since the 2.120.75 pin; it
   replaced `check:atc`'s `range_row`. Only literals are judged, and a
   header default (`VALUE #( sign = `I` option = `EQ` ( low = … ) )`) counts.
-  **`space` is not a literal to the rule, but it is to the system:** `( sign
-  = space option = space low = … )` passes abaplint and warns *" " is not a
-  permitted value for component "SIGN"* (and "OPTION") - four of them on
-  2026-12-09 in two tests that check a row without sign and option is taken
-  as I EQ. The rule refuses leaving the two out, which is what led to
-  `space`. A blank row passes the blank through a local variable.
+  **`space` is judged like the literal `' '`** from abaplint 2.120.142 on
+  (abaplint/abaplint#5054): `( sign = space option = space low = … )` warns
+  *" " is not a permitted value for component "SIGN"* (and "OPTION") on a
+  system - four of them on 2026-12-09 in two tests that check a row without
+  sign and option is taken as I EQ - and up to 2.120.141 it passed abaplint.
+  The rule refuses leaving the two out, which is what led to `space`. A blank
+  row passes the blank through a local variable.
 - **`LOOP AT … WHERE` over a standard table is a sequential read** and wants
   `"#EC CI_SORTSEQ` on the statement. Fifteen were annotated in the three
   sweeps above, and the gate found seven more that had accumulated since.

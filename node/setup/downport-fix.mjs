@@ -18,7 +18,6 @@
  *   node node/setup/downport-fix.mjs downport-config
  *   node node/setup/downport-fix.mjs copy-src
  *   node node/setup/downport-fix.mjs prepare-transpile
- *   node node/setup/downport-fix.mjs check-generic-like
  *   node node/setup/downport-fix.mjs assert-bool
  *   node node/setup/downport-fix.mjs check-702
  */
@@ -73,7 +72,14 @@ const MODES = {
    *                      in abap_702.jsonc writes that now
    *   strip-trailing-ws  abaplint's --fix leaves no trailing blank any more;
    *                      the last ones came from assert-bool below, which
-   *                      writes none since */
+   *                      writes none since
+   * and a third until abaplint 2.120.142 (measured 2026-12-11):
+   *   check-generic-like a DATA / FIELD-SYMBOLS LIKE [REF TO | LINE OF] a
+   *                      field symbol typed c, n, x or p in the output;
+   *                      abaplint's v702 check_syntax, which the
+   *                      `abaplint --fix` step runs over the output, reports
+   *                      all four shapes itself from 2.120.142 on
+   *                      (abaplint/abaplint#4981; 2.120.125 reported none) */
 
   /* `auto_downport` copies abap_702.jsonc over abaplint.jsonc. That config
    * is read from .github/abaplint/, so its glob reaches up two levels; at
@@ -140,64 +146,6 @@ const MODES = {
     rmSync(DOWNPORT, { recursive: true, force: true });
     cpSync(join(ROOT, "src"), DOWNPORT, { recursive: true });
     console.log("copy-src: src/ copied to node/downport/");
-  },
-
-  /* The downport lowers `REF #( x )` in an operand position into
-   *
-   *   DATA temp1 LIKE REF TO x.
-   *   GET REFERENCE OF x INTO temp1.
-   *
-   * and does so for a generically typed field symbol too, which a real
-   * 7.02-7.4x system refuses: "The field "<TAB>" specified under LIKE either
-   * does not have a type or has a generic type" - the whole class pool, test
-   * include included, fails to compile. Since abaplint/abaplint#4405
-   * (2.120.72) the downport itself writes `TYPE REF TO data` for a generic
-   * source, and its v702 check_syntax, which the `abaplint --fix` step runs
-   * over the output, reports `LIKE`, `LIKE REF TO` and `LIKE LINE OF` a
-   * field symbol typed any, data, simple, clike, csequence, xsequence,
-   * numeric, decfloat or any of the generic table types - measured on
-   * 2.120.125 (2026-11-29), 66 shapes, 54 reported. The 12 it passes are the
-   * four generic elementary types with an open length, TYPE c / n / x / p,
-   * and that is all this check still reads (it read every generic type until
-   * then). It reads the downport's OUTPUT, the only place the shape exists.
-   * Fix in src/: assign to a typed variable first (`lr = REF #( <fs> ).`
-   * with `lr TYPE REF TO data`), then pass the variable - the downport turns
-   * that into a plain `GET REFERENCE OF <fs> INTO lr`. */
-  "check-generic-like": () => {
-    const SELF_TEST = [
-      ["METHOD m.\n  FIELD-SYMBOLS <c> TYPE c.\n  DATA temp1 LIKE REF TO <c>.", 1],
-      ["METHOD m.\n  FIELD-SYMBOLS <n> TYPE n.\n  DATA temp1 LIKE <n>.", 1],
-      ["METHOD m.\n  FIELD-SYMBOLS <x> TYPE x.\n  FIELD-SYMBOLS <temp1> LIKE <x>.", 1],
-      ["METHOD m.\n  FIELD-SYMBOLS <p> TYPE p.\n  DATA temp1 LIKE REF TO <p>.", 1],
-      // abaplint's v702 check_syntax reports these - not this check's
-      ["METHOD m.\n  FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.\n  DATA temp1 LIKE REF TO <tab>.", 0],
-      ["METHOD m.\n  FIELD-SYMBOLS <row> TYPE any.\n  DATA temp1 LIKE <row>.", 0],
-      // a length makes the type complete, and a structure is never generic
-      ["METHOD m.\n  FIELD-SYMBOLS <c> TYPE c LENGTH 10.\n  DATA temp1 LIKE <c>.", 0],
-      ["METHOD m.\n  FIELD-SYMBOLS <row> TYPE ty_s_row.\n  DATA temp1 LIKE REF TO <row>.", 0],
-      // the typed declaration in the NEXT method must not see the generic one
-      ["METHOD a.\n  FIELD-SYMBOLS <v> TYPE c.\nENDMETHOD.\nMETHOD b.\n  FIELD-SYMBOLS <v> TYPE string.\n  DATA temp1 LIKE REF TO <v>.", 0],
-    ];
-    for (const [text, expected] of SELF_TEST) {
-      const got = genericLikeFindings(text).length;
-      if (got !== expected) {
-        console.error("check-generic-like: self-test failed");
-        console.error(`  ${text.replaceAll("\n", " | ")}`);
-        console.error(`  expected ${expected} finding(s), got ${got}`);
-        process.exit(1);
-      }
-    }
-    const files = abapFiles(DOWNPORT);
-    const findings = files.flatMap((file) =>
-      genericLikeFindings(readFileSync(file, "utf8")).map((f) => ({ file: file.slice(DOWNPORT.length + 1), ...f })));
-    if (findings.length) {
-      console.error(`check-generic-like: ${findings.length} declaration(s) LIKE a generically typed field symbol:`);
-      for (const f of findings) console.error(`  node/downport/${f.file}:${f.line}: ${f.text}`);
-      console.error("  7.02-7.4x refuses these (\"specified under LIKE ... has a generic type\").");
-      console.error("  In src/: assign REF #( <fs> ) to a variable TYPE REF TO data first and pass that.");
-      process.exit(1);
-    }
-    console.log(`check-generic-like: ${files.length} file(s), no LIKE on a generic field symbol - OK`);
   },
 
   /* CL_ABAP_UNIT_ASSERT on 7.02 has no ASSERT_TRUE / ASSERT_FALSE (they
@@ -302,34 +250,6 @@ const MODES = {
     console.log(`prepare-transpile: node/output cleared, ${copied} node/srv file(s) copied`);
   },
 };
-
-/* A field symbol typed with an open-length elementary type - `TYPE c`, `n`,
- * `x`, `p` - carries no complete type a declaration could copy, and is the
- * one generic kind abaplint's v702 check_syntax does not report (see
- * check-generic-like above). */
-const GENERIC_FS = /^TYPE\s+(?:c|n|x|p)\s*\.?$/i;
-const FS_DECL = /^\s*FIELD-SYMBOLS\s+(<\w+>)\s+(.*?)\s*$/i;
-// DATA x and FIELD-SYMBOLS <x> alike: the downport of a table expression declares
-// `FIELD-SYMBOLS <temp1> LIKE LINE OF <tab>` for the row it reads
-const DATA_LIKE_FS = /^\s*(?:DATA\s+\w+|FIELD-SYMBOLS\s+<\w+>)\s+LIKE\s+(?:REF\s+TO\s+|LINE\s+OF\s+)?(<\w+>)\s*\./i;
-
-/* Every `DATA x` or `FIELD-SYMBOLS <x>` `LIKE [REF TO | LINE OF] <fs>` whose <fs> the same method
- * declares generically. Scoped per METHOD because the same name is `TYPE
- * any` in one test method and a concrete row type in the next. */
-function genericLikeFindings(text) {
-  const out = [];
-  let decl = new Map();
-  text.split("\n").forEach((line, i) => {
-    if (/^\s*(?:METHOD|FORM|FUNCTION)\s/i.test(line)) decl = new Map();
-    const fs = FS_DECL.exec(line);
-    if (fs) decl.set(fs[1].toLowerCase(), fs[2]);
-    const like = DATA_LIKE_FS.exec(line);
-    if (like && GENERIC_FS.test(decl.get(like[1].toLowerCase()) ?? "")) {
-      out.push({ line: i + 1, text: line.trim() });
-    }
-  });
-  return out;
-}
 
 /* The index of the `)` that closes the `(` at `open`, skipping literals
  * ('...', `...`, |...| with its { } expressions) and " comments; -1 when

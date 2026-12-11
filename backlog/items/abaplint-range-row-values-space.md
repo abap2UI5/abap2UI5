@@ -3,12 +3,15 @@ target: abaplint
 title: 'range_row_values: judge the built-in constant SPACE like the literal '' '''
 summary: '`VALUE ty_range( ( sign = space option = space low = … ) )` - the system warns that " " is not a permitted value for SIGN and OPTION, the rule reports `'' ''` and an empty literal but skips `space`; abaplint 2.120.125 reports nothing'
 priority: medium
-state: open
+state: done
+filed: https://github.com/abaplint/abaplint/pull/5054
+done: 2026-12-11
 first_seen: 2026-12-09
 upstream: abaplint/abaplint
 evidence:
   - 'a user''s system (2026-12-09), the test classes of the master of this repository''s vendored context class: four warnings, " " is not a permitted value for component "SIGN" / "OPTION" in a selection structure, on two test rows written `( sign = space option = space low = … )` - tests that a row without sign and option is taken as I EQ. That repository has `range_row_values` on (abaplint 2.120.125); its lint, rename run and transpiled unit tests were green. Leaving the two components out is refused by the rule (Specification SIGN is missing), which is how `space` got there. Fixed by passing the blank through a local variable'
   - 'probed 2026-12-09 against abaplint 2.120.125, only `range_row_values` on, syntax v757: in one method, rows with `sign = '' '' option = '' ''`, `sign = `` option = ``` and `sign = ''i''` are reported (5 findings); the row with `sign = space option = space` before them is not'
+  - 'measured 2026-12-11: the same row `( sign = space option = space low = `A` )`, only `range_row_values` on, syntax v750 - abaplint 2.120.125 reports nothing, 2.120.142 reports " " for SIGN and for OPTION (2 findings); released in 2.120.142 (abaplint/abaplint#5054)'
 ---
 
 # range_row_values: judge the built-in constant SPACE like the literal ' '
