@@ -739,9 +739,11 @@ statement is valid, and neither check is one it has.
   own and assign the row that matches to the one the code goes on with. This
   is not the rule of section 5 turned around: `UNASSIGN` in front of an
   `ASSIGN` in a loop body is right for every symbol but the loop's own.
-  Gate: open - a script can decide it (the field symbol a `LOOP` names in
-  its `ASSIGNING`, in an `ASSIGN ... TO` or `UNASSIGN` before the `ENDLOOP`);
-  none does yet.
+  On a system it is also the runtime error `ITAB_ILLEGAL_REG`, and the same
+  idiom over `LOOP ... REFERENCE INTO` is `MOVE_TO_LOOP_REF` (section 5,
+  2026-12-11). Gate: open - a script can decide it (the field symbol a `LOOP`
+  names in its `ASSIGNING`, in an `ASSIGN ... TO` or `UNASSIGN` before the
+  `ENDLOOP`); none does yet.
 - **A name that is an obsolete keyword, at the start of a statement** -
   abapOpenChecks reports *DEMAND is obsolete* for `demand = 12000.`, an
   assignment to an attribute called `demand` (a sample of custom-controls,

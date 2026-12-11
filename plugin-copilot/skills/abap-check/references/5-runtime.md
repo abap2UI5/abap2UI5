@@ -540,3 +540,55 @@ green. The first of them is also the cause the entry above could not name.
 
 **Backlog:** open-abap · runtime-importing-reference-write-protected, runtime-dynamic-call-parameter-type-unchecked, runtime-loop-field-symbol-reassign, runtime-comparison-conversion-no-number
 **Backlog:** abaplint · abaplint-reference-to-importing-parameter-escapes, abaplint-dynamic-call-literal-parameter-type, abaplint-loop-field-symbol-reassigned
+
+### Four a third run found, in a mock catalog and an addon (2026-12-11)
+
+The unit tests of abap-util/business-api, abap2UI5-addons/app-sql-console and
+abap-util/technical-api on an S/4HANA system: 7, 5 and 1 red, every
+transpiled suite and abaplint green (abap-util/business-api#29,
+abap2UI5-addons/app-sql-console#90, abap-util/technical-api#182).
+
+- **The search loop that resets its own target** - `UNASSIGN <row>` inside
+  `LOOP AT ... ASSIGNING <row>`, `CLEAR lr_row` inside
+  `LOOP AT ... REFERENCE INTO lr_row`, each after `IF match. EXIT. ENDIF.` -
+  is not only the extended-check finding of section 3: it is the runtime
+  error `ITAB_ILLEGAL_REG` for the field symbol and `MOVE_TO_LOOP_REF`
+  (*illegal assignment to "dref" in a LOOP ... REFERENCE INTO dref*) for the
+  reference, 13 loops in six mock classes. The reference variable of a
+  reference loop belongs to the loop just as the field symbol does. Search
+  with a second one, clear the target before the loop and assign it on the
+  hit: `ASSIGN <ls_hit> TO <ls_row>.` / `lr_row = lr_hit.`, then `EXIT`.
+  Gate: open - the same script as the entry above, with `CLEAR`, `FREE` and
+  any assignment to the variable a `LOOP ... REFERENCE INTO` names.
+- **A native statement with its terminator.** ADBC
+  (`cl_sql_statement->execute_query`) got the statement with a closing `;`,
+  the one a console adds after `LIMIT n`. On S/4HANA it failed with *sql
+  syntax error: incorrect syntax near "WITH"* at the column right after the
+  semicolon - the statement ended there, so the `WITH` was appended on the
+  way to the database, and after a `;` it is a second, broken statement. Every statement of the
+  console failed there, not only the tests. Strip a trailing `;` (outside a
+  literal) before the call; a console that shows the user a `;` keeps it in
+  the editor only. No transpiled run reaches a database. Gate: open - a
+  script can flag a literal that ends in `;` and goes to `execute_query` /
+  `execute_update`, not a statement built at run time.
+- **A test that assumes what is not installed.** Two tests held on the
+  transpiled runtime and failed on a system that had more installed: one expected the S-RTTI classes of its own vendored copy in a
+  serialized document, but `xml_srtti_stringify` writes the original
+  project's classes (`ZCL_SRTTI_*`) where that project is installed; the
+  other expected every `bds_*` method to raise "no BDS", and on an
+  on-premise system `CL_BDS_DOCUMENT_SET` is there and an unknown object
+  simply has no documents. The twin of *a test that reads a class of another
+  repository* above: a test must not depend on the absence of an optional
+  object either. Ask the code under test which branch it takes (the same
+  `rtti_check_class_exists` it asks), or skip the assertion where the object
+  is there. Gate: open.
+- **A test class without a test method.** Two local classes with `DURATION
+  SHORT RISK LEVEL HARMLESS` and a `setup`, but no method `FOR TESTING` - the
+  rest of a test include copied from elsewhere - were listed as errors of the
+  ABAP Unit run, with no message. The test doubles of the same include
+  (`FOR TESTING`, no DURATION / RISK LEVEL) were not. The include was outside
+  the transpiled run (on-premise only) and abaplint has no such rule. Delete
+  the class, with doubles only it used. Gate: open - a script can decide it.
+
+**Backlog:** open-abap · runtime-loop-field-symbol-reassign
+**Backlog:** abaplint · abaplint-loop-field-symbol-reassigned, abaplint-test-class-without-test-method
