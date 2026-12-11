@@ -2,7 +2,7 @@
 " implemented - the transpiled runtime generates no stubs for a PARTIALLY
 " IMPLEMENTED interface (abap-check section 4)
 CLASS ltcl_store_double DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_ui5_draft_store.

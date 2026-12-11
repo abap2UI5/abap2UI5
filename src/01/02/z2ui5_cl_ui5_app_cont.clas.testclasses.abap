@@ -11,7 +11,7 @@
 " ---------------------------------------------------------------------------
 
 CLASS ltcl_cont_dead DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     DATA mv_text TYPE string.
@@ -22,7 +22,7 @@ ENDCLASS.
 
 
 CLASS ltcl_cont_inner DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES if_serializable_object.
@@ -37,7 +37,7 @@ ENDCLASS.
 " the sub-apps of a host (sample 338): different classes, different
 " attribute names, each with a runtime-built table and a helper pointing at it
 CLASS ltcl_cont_sub_a DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -52,7 +52,7 @@ ENDCLASS.
 
 
 CLASS ltcl_cont_sub_b DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -67,7 +67,7 @@ ENDCLASS.
 
 
 CLASS ltcl_cont_app DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  FOR TESTING.
 
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
