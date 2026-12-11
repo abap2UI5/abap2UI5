@@ -8,17 +8,17 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 | | backlog | open | done |
 |---|---|---|---|
-| abaplint: downport to 7.02 | 1 | 2 | 17 |
+| abaplint: downport to 7.02 | 0 | 3 | 17 |
 | abaplint: rename | 0 | 2 | 12 |
 | abaplint: syntax check / parser | 2 | 0 | 31 |
 | transpiler | 2 | 2 | 10 |
 | transpiler runtime | 8 | 5 | 13 |
 | open-abap (core library, shim) | 9 | 1 | 1 |
-| **total** | **22** | **12** | **84** |
+| **total** | **21** | **13** | **84** |
 
 ### abaplint: downport to 7.02 (3, 17 done)
 
-- [ ] 🔴 downport: report the objects and statements that have no 7.02 form (EML, behavior pools, CDS, RAP) · found 2026-11-26
+- [ ] 🔴 downport: report the objects and statements that have no 7.02 form (EML, behavior pools, CDS, RAP) – abaplint/abaplint#5069 · found 2026-11-26
 - [ ] 🟠 The 702 downport leaves a CATCH cx_sy_itab_line_not_found standing around the table expression it lowers – abaplint/abaplint#1372 · found 2026-11-30
 - [ ] ⚪ The 702 downport refuses an inline declaration or # whose type is a named void type – abaplint/abaplint#5067 · found 2026-11-27
 - [x] The 702 downport does not lower a string template with ALPHA = IN|OUT and WIDTH – abaplint/abaplint#5065 · found 2026-11-27, fixed 2026-12-11
