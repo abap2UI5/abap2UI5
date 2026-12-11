@@ -3,7 +3,9 @@ target: abap2ui5-linter
 title: 'selectedKey is bound and the items of the control carry no key'
 summary: 'A Select, ComboBox, SegmentedButton or IconTabBar whose selectedKey is bound, with items written without a key: every item has the same empty key, so the bound attribute cannot tell them apart - whatever the user picks, the backend reads an initial value. The view loads and renders the texts. No rule looks at the pair'
 priority: low
-state: open
+state: done
+done: 2026-12-11
+filed: https://github.com/abap2UI5/linter/pull/255
 first_seen: 2026-12-11
 evidence:
   - 'abap2UI5-linter 0.13.3 (commit db09ae5), a throwaway app class, 2026-12-10/11, every default rule on: a Select with selectedKey = client->_bind( mv_key ), items bound to a table and a core:Item template with a text and no key - no finding'
@@ -12,7 +14,7 @@ evidence:
   - 'the same run, what the first detector took for a site and is none: nine Select in three classes whose items DO write a key, with a value the reconstructor does not resolve (a loop variable, a string template with sy-index, a constant of another class) - the attribute is dropped from the reconstructed document; and two IconTabBar whose fifth item is an IconTabSeparator, which has no key property'
   - 'no case from an app in the field is known - the item says what the linter cannot see and how clean the corpora are, not that somebody was bitten'
   - 'filed 2026-12-11 as abap2UI5/linter#248; npm run check green, no finding in abap2UI5, samples, samples-controls and samples-stack, an injected defect is reported'
-  - 'abap2UI5/linter#248 closed without merge 2026-12-11 by the maintainer; the branch claude/linter-selected-key-without-item-key is kept'
+  - 'abap2UI5/linter#248 closed in favour of #255, which carries #246-#254 together; #255 merged 2026-12-11, after v0.13.3'
 ---
 # The backend asks which entry was picked, and every entry answers ""
 

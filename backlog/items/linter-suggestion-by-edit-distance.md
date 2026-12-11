@@ -3,13 +3,15 @@ target: abap2ui5-linter
 title: 'A finding about an unknown name says "typo?" and does not name the one it is close to'
 summary: 'The rules about a name outside a closed set (unknown-property, unknown-aggregation, unknown-control, unknown-icon, invalid-property-value, …) suggest a name only when the written one differs in case or in - and _ (caseMatch in lib/suggest.mjs), because the suggestion is also the fix. A transposed or doubled letter - valeu, acceptt, Emphasised - gets "typo?" or the whole list of allowed values. Proposed: a nearest name in the MESSAGE only, never as a fix. This argues with a decision written down at that helper'
 priority: low
-state: open
+state: done
+done: 2026-12-11
+filed: https://github.com/abap2UI5/linter/pull/255
 first_seen: 2026-12-10
 evidence:
   - 'abap2UI5-linter 0.13.3 (commit db09ae5), 2026-12-10, a throwaway app class: `valeu` on sap.m.Input -> "sap.m.Input has no property/event/association valeu — typo?"; `sap-icon://acceptt` -> "is in no release of the SAP icon font … — typo?"; `type = Emphasised` on sap.m.Button -> "is not a valid value (allowed: Default, Back, Accept, Reject, Transparent, Ghost, Up, Unstyled, Emphasized, Critical, Negative, Success, Neutral, Attention)". None of the three names `value`, `accept` or `Emphasized`'
   - 'read in the same commit: lib/suggest.mjs holds the one helper, `caseMatch( )`, used by sixteen rules and by the config reader for an unknown rule id; its comment declines anything fuzzier on purpose ("an edit distance would offer `Button` for `Buttom` and `Text` for `Test` alike, and the second is a guess")'
   - 'filed 2026-12-11 as abap2UI5/linter#249; npm run check green, no finding in abap2UI5, samples, samples-controls and samples-stack, an injected defect is reported'
-  - 'abap2UI5/linter#249 closed without merge 2026-12-11 by the maintainer; the branch claude/linter-suggestion-by-edit-distance is kept'
+  - 'abap2UI5/linter#249 closed in favour of #255, which carries #246-#254 together; #255 merged 2026-12-11, after v0.13.3'
 ---
 
 # "typo?" without the name it is a typo of

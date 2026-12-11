@@ -3,7 +3,9 @@ target: abap2ui5-linter
 title: 'An expression binding compares an abap_bool or a numeric attribute with a string literal'
 summary: 'An abap_bool attribute reaches the model as true/false and a numeric one as a number, so {= ${/MV_FLAG} === X } and {= ${/MV_COUNT} === 0 } are false for every value - the ABAP habit of asking a flag for X. The view loads; the control is simply never visible, enabled or styled. binding-type-mismatch knows the ABAP type of a bound attribute and invalid-expression-binding reads the expression, neither compares the two'
 priority: low
-state: open
+state: done
+done: 2026-12-11
+filed: https://github.com/abap2UI5/linter/pull/255
 first_seen: 2026-12-11
 evidence:
   - 'abap2UI5-linter 0.13.3 (commit db09ae5), a throwaway app class, 2026-12-10/11, every default rule on: Text controls with visible = |{= ${ client->_bind( mv_flag ) } === X }| (mv_flag TYPE abap_bool) and the same against 0 for a TYPE i attribute - no finding, with the render gate on as well: the view loads, the expression is simply false'
@@ -11,7 +13,7 @@ evidence:
   - 'measured 2026-12-11 with a throwaway detector over the documents the abap2UI5-linter 0.13.3 reconstructs from abap2UI5 (src and node/srv, 3050b74), samples (3468ab2), samples-controls (67e970b) and samples-stack (4dc3733) - 984 classes, 910 of them building a view, 1,054 documents: 142 comparisons of a root attribute with a string literal in an expression, all in samples-controls and all on attributes declared TYPE string - correct, and what the rule must leave alone. None on an abap_bool or a numeric attribute. The detector resolved root paths only (${/NAME}), not a path relative to a row'
   - 'no case from an app in the field is known - the item says what the linter cannot see and how clean the corpora are, not that somebody was bitten'
   - 'filed 2026-12-11 as abap2UI5/linter#250; npm run check green, no finding in abap2UI5, samples, samples-controls and samples-stack, an injected defect is reported'
-  - 'abap2UI5/linter#250 closed without merge 2026-12-11 by the maintainer; the branch claude/linter-expression-compares-boolean-to-string is kept'
+  - 'abap2UI5/linter#250 closed in favour of #255, which carries #246-#254 together; #255 merged 2026-12-11, after v0.13.3'
 ---
 # `=== 'X'` on a value that is `true`
 
