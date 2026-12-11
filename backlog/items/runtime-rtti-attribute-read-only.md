@@ -12,6 +12,7 @@ evidence:
   - 'abap2UI5 2026-11-30, z2ui5_cl_ui5_srv_model=>check_attri_read_only (#3129): asks the app''s RTTI for READ-ONLY attributes so the model write-back traces an edit instead of writing through a write-protected field symbol (MOVE_TO_LIT_NOTALLOWED_NODATA on a system, not catchable). Its unit test read_only_traced returns early when the runtime answers is_read_only = space - the transpiled suite cannot exercise the guard'
   - 'abap2UI5-addons/abap-cloud-gui#115 (2026-12-10): a superclass that restores the public attributes of the object by name (`ASSIGN me->(name)`) ended on a consumer system on S/4HANA in MOVE_TO_LIT_NOTALLOWED_NODATA for a READ-ONLY attribute of a subclass; green transpiled. The fix skips what RTTI marks is_read_only - a guard the transpiled suite cannot exercise, as in abap-util/abap-pdf#14'
   - 'checked 2026-12-11: the transpiler emits no read-only flag for attributes (buildAttributes), so open-abap-core cannot fill is_read_only; the transpiler change comes first, then a one-line follow-up in add_attributes'
+  - 'abaplint/transpiler#2353 (opened 2026-12-11): the transpiler writes is_read_only into the ATTRIBUTES metadata of classes, interfaces and INTF~ATTR entries; 8 tests, all failed before. Open: open-abap-core add_attributes has to read it (one line like is_class), and reads the flags of inherited attributes from the wrong entry'
 ---
 
 # runtime: `is_read_only` of an attribute is never filled
