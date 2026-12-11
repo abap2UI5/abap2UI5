@@ -38,6 +38,7 @@ UI5 itself comes from the CDN.
 | `hostGuard({ host, allowedHosts })` | That Host/Origin check as a middleware, `(req, res, next)` - `serve()` puts it in front; `createApp()` and `createHandler()` leave it to the host that mounts them |
 | `compress()` | The gzip middleware `createApp()` puts in front, `(req, res, next)` - for an express app of your own that mounts `createHandler()` (see [Compression](#compression)); also importable alone, as `@abap2ui5/node-runtime/compress` |
 | `exclusive(fn)`, `withSession(req, res, fn)` | What `createHandler()` puts around every request: one request in the framework at a time, in its stateful session (see [Stateful sessions](#stateful-sessions)) - for a host that calls the shim itself |
+| `outside(fn)`, `REQUEST_STATE`, `PROCESS_STATE` | Run `fn` - I/O the request waits for outside the framework, such as a draft store on a database - without the turn `exclusive()` gave: other requests run meanwhile, and this one's per-request state is put aside and back (see [A store that waits](#a-store-that-waits)) |
 | `configureSessions({ ttlMs, max })`, `sessionCount()` | How long an idle stateful session is kept (30 minutes) and how many at most (1000); how many there are |
 | `sweepDrafts()`, `configureDraftSweep({ intervalMs })`, `DRAFT_SWEEP_MS` | Drop the expired drafts now (the table's rows and the live containers behind them, inside `exclusive()`); how often the timer does it (five minutes; 0 stops it) |
 | `HANDLER_CLASS` | `"ZCL_SICF"`, the `if_http_extension` class every request goes to |
@@ -359,6 +360,33 @@ minutes; `0`/`false` leaves it off) that runs `sweepDrafts()` - the store's
 user exit answers (`draft_exp_time_in_hours`, 4 by default), inside
 `exclusive()`. The timer never keeps the process alive on its own; a host
 that schedules its own maintenance calls `sweepDrafts()` itself.
+
+### A store that waits
+
+A store on a real database waits for it, and the request waiting holds the
+framework - one request at a time - for as long. A store written in
+JavaScript (as cap2UI5's is) runs its I/O in `outside()`:
+
+```js
+import { outside } from "@abap2ui5/node-runtime";
+
+async z2ui5_if_ui5_draft_store$read_draft(INPUT) {
+  const row = await outside(() => db.query("SELECT ...", [INPUT.id.get()]));
+  // back in the framework: build the result
+}
+```
+
+`outside()` puts the request's per-request state aside - the statics listed
+in `REQUEST_STATE` (the exit's request context, the draft buffer, the shim's
+request and response), `sy` and the ABAP memory - lets the next request run
+from the state between requests, and puts it back once the turn is this
+request's again. Every other non-constant static is on `PROCESS_STATE`, and
+the package's tests fail on one that is on neither list. Two limits: `fn`
+must not call into the framework (it would run on whichever request holds
+the turn), and the runtime's own database connections are one transaction
+each for the process - a request with uncommitted writes there must not give
+its turn away. With a cursor or an update task open, `outside()` keeps the
+turn and only runs `fn`.
 
 ## The user exit
 

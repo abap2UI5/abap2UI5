@@ -55,6 +55,7 @@
     "setup/transpile.mjs",
     "srv/host.mjs",
     "srv/hostcore.mjs",
+    "srv/turn.mjs",
     "srv/framework.mjs",
     "srv/claim.mjs",
     "srv/host.d.ts",

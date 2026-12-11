@@ -189,6 +189,11 @@ jobs:
     # session against one transpiled framework (host.mjs, STATEFUL SESSIONS)
     - name: stateful sessions in the transpiled framework
       run: npx playwright test -c node/playwright-unit.config.js sessions
+    # turn.spec.js the same: outside( ) gives the turn away while a request
+    # waits, and every static is classified as per request or the process's
+    # (srv/turn.mjs)
+    - name: the turn given away while a request waits outside the framework
+      run: npx playwright test -c node/playwright-unit.config.js turn
     # hostSeams.spec.js the same: what initialize() installs in the
     # framework - the user exit, the live-container serializer - and the
     # draft sweep over both (host.mjs, THE SEAMS and DRAFT SWEEP)

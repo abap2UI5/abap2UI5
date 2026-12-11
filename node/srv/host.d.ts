@@ -115,6 +115,25 @@ export function configureDraftSweep(options?: { intervalMs?: number }): { interv
 export function exclusive<T>(fn: () => T | Promise<T>): Promise<T>;
 
 /**
+ * Run `fn` without the turn `exclusive()` gave: for I/O a request waits for
+ * outside the framework - a host's draft store on a database, a JavaScript
+ * app's own query. The framework runs other requests meanwhile; the
+ * per-request state of this one (`REQUEST_STATE`, `sy`, ABAP memory) is put
+ * aside and back, and `outside()` resolves once the turn is this request's
+ * again. Outside `exclusive()`, or while the runtime has a cursor or an update
+ * task open, it only runs `fn`. `fn` must not call into the framework: that
+ * would run on whichever request holds the turn. The runtime's own database
+ * connections are not separated - a request with uncommitted writes there must
+ * not give its turn away.
+ */
+export function outside<T>(fn: () => T | Promise<T>): Promise<T>;
+
+/** The statics `outside()` puts aside: [class, attributes, { instance }?] - see srv/turn.mjs. */
+export const REQUEST_STATE: ReadonlyArray<readonly [string, readonly string[], { instance: readonly [string, readonly string[]] }?]>;
+/** The non-constant statics that are the process's: shared by every request. */
+export const PROCESS_STATE: ReadonlyArray<readonly [string, readonly string[]]>;
+
+/**
  * Run `fn` - one request through the shim - in the stateful session the
  * request names (header or cookie `sap-contextid`), and put the id of the
  * stateful session it leaves behind on the response: a header when the
