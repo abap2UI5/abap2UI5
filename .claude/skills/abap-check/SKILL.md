@@ -1791,8 +1791,12 @@ transpiled to JS (`npm run auto_transpile`), and is linted against
 `check:standard` and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
-**Backlog:** open-abap · core-seo-interface-implem-get-all, runtime-alpha-in-width, core-deserialize-nested-data-ref, runtime-absolute-class-name, core-abap-matcher-create, transpiler-void-superclass, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
+**Backlog:** open-abap · core-seo-interface-implem-get-all, runtime-alpha-in-width, core-deserialize-nested-data-ref, runtime-absolute-class-name, transpiler-void-superclass, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
 
+- **`cl_abap_matcher=>create( )` and `replace_all( )`** were missing in
+  open-abap-core. open-abap/open-abap-core#1345 and #1378 added them; a host
+  that bundles an older core (@abap2ui5/node-runtime 1.148.0) still stops on
+  `Method "create" not found`.
 - **A negative half assigned to a packed field rounds towards zero** in
   @abaplint/runtime before 2.14.40 (`p = -10 + -5 / 10` with `DECIMALS 0` is
   -10, not -11). The transpiler covers it from abaplint/transpiler#2209 on

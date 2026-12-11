@@ -5,10 +5,12 @@ summary: 'the asXML of an empty table is `<DATA></DATA>`; read back with CALL TR
 priority: medium
 state: open
 first_seen: 2026-12-01
+checked_upstream: 2026-12-11
 upstream: open-abap/open-abap-core
 evidence:
   - 'abap2UI5-addons/abap-cloud-gui - a report keeps the values of its global fields as asXML and writes them back before it runs again; with a table that was empty when the copy was taken, the rows of the first run were still there in the second, and the runtime test of a report that sums twenty numbers read "Sum: 420" where it expected "Sum: 210" (2026-12-01, @abap2ui5/node-runtime 1.152.0). The report clears each field before it reads the document now'
   - 'measured 2026-12-01 with @abaplint/runtime 2.14.41 against open-abap-core main in a unit test: `CALL TRANSFORMATION id SOURCE data = lt_empty RESULT XML lv_xml.` gives `<asx:values><DATA></DATA></asx:values>`; after two INSERTs into lt_full, `CALL TRANSFORMATION id SOURCE XML lv_xml RESULT data = lt_full.` leaves `lines( lt_full )` at 2 - for `string_table` and for a table of a structure with an i and a string. The same round trip with `lv_empty TYPE i` into `lv_full TYPE i VALUE 420` gives 0'
+  - 'fix prepared 2026-12-11 on oblomov-dev/fork-open-abap-core branch transformation-empty-table-clears-target (882fbdf): CLEAR of the target table in kernel_ixml_xml_to_data=>traverse; 4 tests failed before, unit 1288 -> 1292 OK. PR to open-abap/open-abap-core not opened yet. The JSON reader has the same pattern'
 ---
 
 # CALL TRANSFORMATION id: an empty table does not empty the target

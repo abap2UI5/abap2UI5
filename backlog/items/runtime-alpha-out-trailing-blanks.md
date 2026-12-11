@@ -5,10 +5,12 @@ summary: 'a string template with ALPHA = OUT and no WIDTH answers the digits fol
 priority: low
 state: open
 first_seen: 2026-12-01
+checked_upstream: 2026-12-11
 upstream: abaplint/transpiler
 evidence:
   - 'abap-util/technical-api - a helper that applies an edit mask answered `==ALPHA` with `|{ lv_value ALPHA = OUT }|`; its transpiled unit test failed with "Expected ''4711'', got ''4711      ''" (2026-12-01). The helper cuts the blanks at the end itself now'
   - 'measured 2026-12-01 with @abaplint/runtime 2.14.41 and @abaplint/transpiler-cli 2.14.41 in a unit test of two methods: `DATA(lv_val) = `0000004711`. DATA(lv_out) = |{ lv_val ALPHA = OUT }|.` and the same with `DATA lv_val TYPE c LENGTH 10 VALUE ''0000004711''` - both `|[{ lv_out }]|` are `[4711      ]`'
+  - 'checked 2026-12-11 in abaplint/transpiler main 389e238: the keyword documentation keeps the blanks without WIDTH and the runtime follows it since abaplint/transpiler#2220 - the premise of this item (blanks removed) does not hold; to be confirmed on a system before anything is filed'
 ---
 
 # String templates: ALPHA = OUT keeps the width of the value

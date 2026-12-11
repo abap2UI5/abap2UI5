@@ -3,12 +3,15 @@ target: open-abap
 title: 'runtime: comparing a text that is no number with a number answers false - a system ends in CONVT_NO_NUMBER'
 summary: '`IF a = b` with generic operands, a text `LH` against the number 100: the runtime answers false; a system converts the text for the comparison and ends in the runtime error CONVT_NO_NUMBER, also inside TRY ... CATCH cx_root'
 priority: medium
-state: open
+state: filed
+filed: https://github.com/abaplint/transpiler/pull/2349
 first_seen: 2026-12-10
+checked_upstream: 2026-12-11
 upstream: abaplint/transpiler
 evidence:
   - 'abap-util/technical-api#181 (2026-12-10): a unit test ended on a consumer system on S/4HANA with CONVT_NO_NUMBER `"LH" cannot be interpreted as a number` - a method compares every component of a structure with a value (`TRY. result = xsdbool( a = b ). CATCH cx_root.`, both `TYPE any`), and the first component was a text. Green in the transpiled unit run'
   - 'measured 2026-12-10 with @abaplint/runtime 2.14.41 and open-abap-core 73e0289: the example below answers false, the CATCH is not reached'
+  - 'abaplint/transpiler#2349 (opened 2026-12-11): a text that is no number against i, int8, p, f or decfloat34 raises the non-catchable CONVT_NO_NUMBER in every comparison operator; 128 tests, 113 failed before. Left open: empty string = p 0 answers false (separate bug in the generic eq path)'
 ---
 
 # A text against a number: false in the runtime, a runtime error on a system
