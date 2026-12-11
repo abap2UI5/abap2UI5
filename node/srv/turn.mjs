@@ -216,22 +216,42 @@ export async function exclusive(fn) {
  * framework runs other requests meanwhile; this one's state is put aside and
  * back, and it resumes once the turn is its own again. Outside exclusive( ),
  * or where the runtime has a cursor or an update task open, it just runs fn.
- * fn must not touch the framework: what it calls there runs on whichever
- * request holds the turn - reach it with exclusive( ) again.
+ *
+ * fn must not touch the framework directly: what it calls there would run on
+ * whichever request holds the turn. It is handed `within(g)` for that, which
+ * waits for the turn, runs g in THIS request's state and gives the turn away
+ * again - an app that awaits its own query and then calls the client. Once
+ * outside( ) has settled, within( ) refuses: the request has its turn back.
  * @template T
- * @param {() => T | Promise<T>} fn
+ * @param {(within: <U>(g: () => U | Promise<U>) => Promise<U>) => T | Promise<T>} fn
  * @returns {Promise<T>}
  */
 export async function outside(fn) {
   const turn = turns.getStore();
-  if (!turn?.holding || !turn.entry || !separable()) return fn();
-  const own = capture();
+  if (!turn?.holding || !turn.entry || !separable()) return fn((g) => Promise.resolve().then(g));
+  let own = capture();
+  let settled = false;
   restore(turn.entry);
   turn.holding = false;
   release();
+  const within = async (g) => {
+    if (settled) throw new Error("abap2ui5: within( ) after its outside( ) settled - the request has its turn back, call the framework directly");
+    await acquire();
+    restore(own);
+    turn.holding = true;
+    try {
+      return await turns.run(turn, g);
+    } finally {
+      own = capture();
+      restore(turn.entry);
+      turn.holding = false;
+      release();
+    }
+  };
   try {
-    return await turns.run(null, fn);
+    return await turns.run(null, () => fn(within));
   } finally {
+    settled = true;
     await acquire();
     restore(own);
     turn.holding = true;

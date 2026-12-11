@@ -121,12 +121,14 @@ export function exclusive<T>(fn: () => T | Promise<T>): Promise<T>;
  * per-request state of this one (`REQUEST_STATE`, `sy`, ABAP memory) is put
  * aside and back, and `outside()` resolves once the turn is this request's
  * again. Outside `exclusive()`, or while the runtime has a cursor or an update
- * task open, it only runs `fn`. `fn` must not call into the framework: that
- * would run on whichever request holds the turn. The runtime's own database
+ * task open, it only runs `fn`. `fn` must not call into the framework itself:
+ * that would run on whichever request holds the turn - it is handed
+ * `within(g)`, which runs `g` with the turn and this request's state, and
+ * refuses once `outside()` has settled. The runtime's own database
  * connections are not separated - a request with uncommitted writes there must
  * not give its turn away.
  */
-export function outside<T>(fn: () => T | Promise<T>): Promise<T>;
+export function outside<T>(fn: (within: <U>(g: () => U | Promise<U>) => Promise<U>) => T | Promise<T>): Promise<T>;
 
 /** The statics `outside()` puts aside: [class, attributes, { instance }?] - see srv/turn.mjs. */
 export const REQUEST_STATE: ReadonlyArray<readonly [string, readonly string[], { instance: readonly [string, readonly string[]] }?]>;

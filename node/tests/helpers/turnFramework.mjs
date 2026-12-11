@@ -59,9 +59,20 @@ const mark = (path, subrc) => {
 const swap = {};
 let bIn;
 const bEntered = new Promise((resolve) => (bIn = resolve));
+let kept;
 const a = exclusive(async () => {
   mark("/a", 7);
-  await outside(() => bEntered.then(() => sleep(20)));
+  await outside(async (within) => {
+    kept = within;
+    await bEntered;
+    // back in the framework for a moment, in A's own state - B set its own
+    swap.aWithin = await within(() => {
+      const seen = look();
+      EXIT.gs_context.get().path.set("/a-within");
+      return seen;
+    });
+    await sleep(20);
+  });
   swap.aAfter = look();
 });
 await sleep(5);
@@ -72,6 +83,7 @@ const b = exclusive(async () => {
 });
 await Promise.all([a, b]);
 swap.end = look();
+swap.lateWithin = await kept(() => "ran").catch((e) => `refused: ${e.message}`);
 
 // --- a store that waits outside the framework before every call
 const SRV = abap.Classes["Z2UI5_CL_UI5_SRV_DRAFT"];

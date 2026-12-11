@@ -382,8 +382,9 @@ request and response), `sy` and the ABAP memory - lets the next request run
 from the state between requests, and puts it back once the turn is this
 request's again. Every other non-constant static is on `PROCESS_STATE`, and
 the package's tests fail on one that is on neither list. Two limits: `fn`
-must not call into the framework (it would run on whichever request holds
-the turn), and the runtime's own database connections are one transaction
+must not call into the framework itself (it would run on whichever request
+holds the turn) - it is handed `within(g)`, which runs `g` with the turn and
+this request's state - and the runtime's own database connections are one transaction
 each for the process - a request with uncommitted writes there must not give
 its turn away. With a cursor or an update task open, `outside()` keeps the
 turn and only runs `fn`.

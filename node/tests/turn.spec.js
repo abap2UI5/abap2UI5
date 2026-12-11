@@ -43,7 +43,14 @@ test("outside( ) puts a request's state aside, and the next one starts between r
   expect(swap.bSaw.path).toBe("");
   expect(swap.bSaw.buffered).toBe(0);
   expect(swap.bSaw.subrc).not.toBe(7);
-  expect(swap.aAfter).toEqual({ path: "/a", buffered: 1, subrc: 7 });
+  expect(swap.aAfter).toEqual({ path: "/a-within", buffered: 1, subrc: 7 });
+});
+
+test("within( ) runs in the waiting request's own state, and refuses once outside( ) has settled", () => {
+  const { swap } = framework();
+  // B had set /b and its own subrc meanwhile; A's within( ) sees A's
+  expect(swap.aWithin).toEqual({ path: "/a", buffered: 1, subrc: 7 });
+  expect(swap.lateWithin).toMatch(/^refused: .*has its turn back/);
 });
 
 test("requests enter the framework while others wait outside( ), and each gets its own data", () => {
