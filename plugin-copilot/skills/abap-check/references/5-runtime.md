@@ -586,7 +586,8 @@ green. The first of them is also the cause the entry above could not name.
   catchable `cx_sy_conversion_no_number`. The transpiled runtime answers
   false. Convert first, by an assignment inside the `TRY`, and compare the
   result; and a structure, a table or a reference against a value of another
-  kind is not a comparison to try at all. Gate: open.
+  kind is not a comparison to try at all. Gate: open. The transpiler raises
+  the runtime error too from abaplint/transpiler#2349 on (merged 2026-12-11).
 - **A test that reads a class of another repository** is `CX_OO_CLIF_NOT_EXISTS`
   on every system that does not have that repository installed. The method
   under test could not run under the transpiler, so the test was on the skip
@@ -594,7 +595,7 @@ green. The first of them is also the cause the entry above could not name.
   repository ships; a test on the skip list is a test nobody has seen fail
   for the right reason. Gate: open.
 
-**Backlog:** open-abap · runtime-importing-reference-write-protected, runtime-dynamic-call-parameter-type-unchecked, runtime-loop-field-symbol-reassign, runtime-comparison-conversion-no-number
+**Backlog:** open-abap · runtime-importing-reference-write-protected, runtime-dynamic-call-parameter-type-unchecked, runtime-loop-field-symbol-reassign
 **Backlog:** abaplint · abaplint-reference-to-importing-parameter-escapes, abaplint-dynamic-call-literal-parameter-type
 
 ### Four a third run found, in a mock catalog and an addon (2026-12-11)

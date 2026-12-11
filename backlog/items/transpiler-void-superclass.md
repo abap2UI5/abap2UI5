@@ -3,7 +3,8 @@ target: open-abap
 title: 'transpiler: `unknownTypes: "runtimeError"` does not cover an unknown super class - the whole run stops'
 summary: 'with `unknownTypes: "runtimeError"` the transpiler turns an unknown type into a runtime error, but a class INHERITING FROM a class it does not know (`/IWBEP/CL_MGW_PUSH_ABS_DATA`, any `cl_`/`zcl_` that is not there) fails validation - "check_syntax, Super class ... not found" - and no file is written; an addon with one SAP Gateway class cannot be transpiled at all'
 priority: low
-state: filed
+state: done
+done: 2026-12-11
 filed: https://github.com/abaplint/transpiler/pull/2348
 first_seen: 2026-11-03
 upstream: abaplint/transpiler
@@ -12,6 +13,7 @@ evidence:
   - 'reduced 2026-11-03 with @abaplint/transpiler-cli 2.14.15 (the newest) - one class `zcl_void_super DEFINITION PUBLIC INHERITING FROM /iwbep/cl_mgw_push_abs_data` with one method, options ignoreSyntaxCheck false and unknownTypes runtimeError: "Error: check_syntax, Super class \"/iwbep/cl_mgw_push_abs_data\" not found or contains errors"; the same with `cl_unknown_base` and `zcl_unknown_base`'
   - 're-measured 2026-12-09 on abaplint/transpiler main (core 2.120.133): unchanged for all three super class names. The error comes from abaplint core: _object_oriented findSuperDefinition throws "Super class ... not found or contains errors" whatever the errorNamespace - with a plain abaplint config (errorNamespace ^(Z|Y|LCL_)) cl_unknown_base fails the same way. A stub super class in the transpiler alone would not carry SEGW classes, they redefine methods and use attributes of the super class - needs a decision whether core treats a super class outside the errorNamespace as void'
   - 'abaplint/transpiler#2348 (opened 2026-12-11): a class whose super class is unknown gets a stand-in that throws `Void type: <SUPER>` when used; 6 tests, 5 failed before'
+  - 'abaplint/transpiler#2348 merged 2026-12-11 (not yet in a release on that day)'
 checked_upstream: 2026-12-11
 ---
 # transpiler: `unknownTypes: "runtimeError"` does not cover an unknown super class

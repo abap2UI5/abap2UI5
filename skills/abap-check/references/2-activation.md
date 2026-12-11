@@ -636,9 +636,9 @@ was excluded from `check_syntax` besides. Fixed in #91. **When a local class
 goes, search every include of the class for its name** - `DEFINITION
 DEFERRED`, `FRIENDS`, `LOCAL FRIENDS` - not only the file it is defined in.
 Gate: open - a script can decide it (a local `DEFINITION DEFERRED` with no
-`CLASS <name> DEFINITION` in the includes of the same class).
-
-**Backlog:** abaplint · abaplint-syntax-deferred-without-definition
+`CLASS <name> DEFINITION` in the includes of the same class). abaplint
+reports the deferred name without its definition from abaplint/abaplint#5073
+on (merged 2026-12-11, not yet in a release that day).
 
 ### Do not depend on DDIC objects that are not everywhere
 

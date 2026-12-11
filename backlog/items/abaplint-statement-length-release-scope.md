@@ -3,7 +3,8 @@ target: abaplint
 title: 'Statement too long: the 28 KB limit of a 7.40 kernel is applied at every syntax version, and stops the downport'
 summary: 'Since #4815 (2.120.128) the parser takes any statement over 28,000 condensed characters as unknown, at v702, v750 and Cloud alike - but the limit is measured only on 7.40, longer statements activate on the system samples-controls checks against, and because the statement is no longer parsed the 702 downport cannot split it into the short statements that would import'
 priority: high
-state: filed
+state: done
+done: 2026-12-11
 filed: https://github.com/abaplint/abaplint/pull/5079
 checked_upstream: 2026-12-11
 first_seen: 2026-12-11
@@ -14,6 +15,7 @@ evidence:
   - 'abap2UI5/samples-controls scripts/pattern-lint.mjs: statements on main are budgeted at 75,000 raw characters because a 73,997-character statement (app 012, model_init) and a 63,234-character one (app 033) are live-verified there (status checked); the 28 KB limit is checked separately, on the DOWNPORTED tree, by scripts/check-statement-size-702.mjs, after a 7.40 system refused one of 40,261 condensed characters (#3048, 2026-11-25)'
   - 'abap2UI5/samples, 2026-12-11: get_catalog( ), one VALUE #( ) of 32,287 characters, reported by 2.120.142 at v750 and Cloud; split into one statement per group with VALUE #( BASE result ... ) in its generator to pass'
   - 'fix filed 2026-12-11 as abaplint/abaplint#5079: the parser parses a statement whatever its length, parser_error reports the 28000 characters only below v750; the 400-row VALUE #( ) at v702 with all downport fixes becomes 400 INSERTs and 0 issues (main: not downported); samples-controls 28 and samples 1 "Statement too long" at v750 on main, 0 with the change; 6 new tests, 4 fail before; full core suite passes (19929)'
+  - 'abaplint/abaplint#5079 merged 2026-12-11 (not yet in a release on that day)'
 ---
 
 # Statement too long: scope it to the release, and let the downport see it
