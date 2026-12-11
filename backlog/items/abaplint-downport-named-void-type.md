@@ -3,7 +3,8 @@ target: abaplint
 title: 'The 702 downport refuses an inline declaration or # whose type is a named void type'
 summary: 'DATA(ls_item) = item( ... ) with a RETURNING parameter of a type abaplint does not know stops with "Cannot downport, type of ls_item is void", although the name written after TYPE in the signature is what the declaration needs'
 priority: low
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/5067
 first_seen: 2026-11-27
 checked_upstream: 2026-12-10
 upstream: abaplint/abaplint
@@ -12,6 +13,7 @@ evidence:
   - 'probed 2026-11-27 against abaplint main after 2.120.122, syntax v702: "Cannot downport, type of ls_item is void" and "Cannot downport, inferred type is void"; VALUE #( ( ls_item ) ) for a formal typed with a class-local table type is downported'
   - 'rules/downport.ts notDownported refuses when the void type has no qualified name, while getVoided( ) holds the name written after TYPE; the refusal message is recent and deliberate, so this needs the maintainer to agree first'
   - 'fix prepared 2026-12-10 on oblomov-dev/fork-abaplint downport-named-void-type (85b59afdb), not filed - the five-PR limit: a method parameter TYPE <unknown name> keeps the name on its void type, and downport declares DATA(x) = meth( ), IMPORTING p = DATA(x) and a # constructor argument with TYPE <name>; 4 new cases fail without the change, the full core suite passes (19802)'
+  - 'filed 2026-12-11 as abaplint/abaplint#5067 (main merged in, the full core suite passes, 19812)'
 ---
 
 # The 702 downport: a void type that has a name
