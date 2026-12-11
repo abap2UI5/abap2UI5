@@ -3,8 +3,7 @@ target: abap2ui5-linter
 title: 'A deprecated value of an enum is not reported, only a deprecated control or member'
 summary: 'The metadata snapshot records for an enum which values exist and since when (enums, enumSince), not which are deprecated. sap.m.Input type="Date" - deprecated since 1.9.1 together with Datetime, DatetimeLocale, Month, Time and Week - passes control-deprecated, member-deprecated and deprecated-after-target, with a deprecation horizon set as well. At least 17 values in 6 enums of the pinned OpenUI5 carry @deprecated'
 priority: low
-state: filed
-filed: https://github.com/abap2UI5/linter/pull/247
+state: open
 first_seen: 2026-12-11
 evidence:
   - 'abap2UI5-linter 0.13.3 (commit db09ae5), a throwaway app class, 2026-12-10/11, every default rule on: a sap.m.Input with type = `Date` - no finding about the value, with --deprecated-at 1.136 either'
@@ -12,6 +11,7 @@ evidence:
   - 'measured 2026-12-11 with a throwaway detector over the documents the abap2UI5-linter 0.13.3 reconstructs from abap2UI5 (src and node/srv, 3050b74), samples (3468ab2), samples-controls (67e970b) and samples-stack (4dc3733) - 984 classes, 910 of them building a view, 1,054 documents: none of those 17 values is written on a property of its enum type'
   - 'no case from an app in the field is known - the item says what the linter cannot see and how clean the corpora are, not that somebody was bitten'
   - 'filed 2026-12-11 as abap2UI5/linter#247; npm run check green, no finding in abap2UI5, samples, samples-controls and samples-stack, an injected defect is reported'
+  - 'abap2UI5/linter#247 closed without merge 2026-12-11 by the maintainer; the branch claude/linter-deprecated-enum-value is kept'
 ---
 # An enum value on its way out
 

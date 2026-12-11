@@ -228,14 +228,13 @@ does.
 - Keep generic data as a PUBLIC `REF TO data` attribute of the app, or as
   text. Never below an attribute.
 - The linter's `nonpublic-data-reference` covers the attributes of the app
-  class; a component of a line type and an attribute of a held object are the
-  rule candidate below. No script here decides it: whether the reference is a
-  defect depends on what it points to at run time.
+  class; a component of a line type and an attribute of a held object are
+  `data-reference-below-app-attribute` from abap2UI5/linter#243 (merged
+  2026-12-11, after v0.13.3) - narrower than the item: a PUBLIC structure and
+  an object in a PUBLIC attribute are dissolved by the framework itself.
 - A test that never binds a select-option, or only shows tables of named
   types, passes on every runtime. Give the draft test of an app one field of
   each kind.
-
-**Backlog:** abap2ui5-linter · linter-data-reference-below-app-attribute
 
 ### Two the transpiled suite cannot see — found by a user's unit-test run (2026-09-02)
 

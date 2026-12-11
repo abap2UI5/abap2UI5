@@ -3,14 +3,14 @@ target: abap2ui5-linter
 title: 'Move the reconstructor''s own regex readers onto the ABAP model, and split the module'
 summary: 'lib/reconstruct.mjs is 3,302 lines with about 200 lines that build or apply a regular expression, next to lib/abap-model.mjs (tokens, statements, methods, attributes), which every rule is asked to prefer. The roadmap names the move as the measurement for "the rest of the reconstructor''s regex readers" and lists it under no candidate, so it happens when a defect forces it'
 priority: low
-state: filed
-filed: https://github.com/abap2UI5/linter/pull/254
+state: open
 first_seen: 2026-12-10
 evidence:
   - 'abap2UI5-linter 0.13.3 (commit db09ae5), counted 2026-12-10: lib/reconstruct.mjs 3,302 lines and 49 top-level functions, about 200 lines that build or apply a regular expression (a grep, not a parse); lib/abap-model.mjs 541 lines. The next largest module, lib/properties.mjs, is 1,680 lines'
   - 'a defect of exactly this kind, the same day: one closing parenthesis too many makes "the statement reader here run the chain into the statement behind it" (the message of chain-unbalanced-parens), and three false unknown-builder-method errors follow - backlog item linter-findings-behind-unbalanced-chain. A statement boundary is something the model has and the reader re-derives'
   - 'docs/agents/roadmap.md of that commit, "Rules of the trade": declarationElements( ), the resolver''s signatures and its locals already moved onto lib/abap-model.mjs, held byte-identical by scripts/corpus-snapshot.mjs - "and it is the measurement for the rest of the reconstructor''s own regex readers"'
   - 'filed 2026-12-11 as abap2UI5/linter#254 - step 1 and one reader only; the further steps are one pull request each; npm run check green, no finding in abap2UI5, samples, samples-controls and samples-stack, an injected defect is reported'
+  - 'abap2UI5/linter#254 closed without merge 2026-12-11 by the maintainer; the branch claude/linter-reconstructor-onto-abap-model is kept'
 ---
 
 # The reconstructor still reads ABAP its own way

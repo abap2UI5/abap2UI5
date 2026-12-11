@@ -3,13 +3,15 @@ target: abap2ui5-linter
 title: 'CLI: print the view a class was judged as, and run one rule'
 summary: 'The run summary says how many values the reconstructor could not read and --verbose names each expression, but nothing prints the reconstructed document - the view every view rule judged. And a run cannot be narrowed to one rule: adopting a rule on an existing code base, or asking why one rule is silent, means every other finding in the output'
 priority: low
-state: filed
+state: done
+done: 2026-12-11
 filed: https://github.com/abap2UI5/linter/pull/245
 first_seen: 2026-12-10
 evidence:
   - 'abap2UI5-linter 0.13.3 (commit db09ae5), 2026-12-10, over this repository''s own app classes: "read in part  9 sources with 35 values or calls the reconstructor could not read - they are missing from the view the rules judged (--verbose lists them)". --verbose lists the expressions; the view they are missing from can be read through the library (`./reconstruct`) only. The flags of lib/cli/args.mjs hold no rule filter and nothing that prints a document; `--format json` carries counts per file, no document'
   - 'the same day, checking whether a rule existed for a shape: the answer for one rule had to be picked out of a run with every default rule on'
   - 'filed 2026-12-11 as abap2UI5/linter#245; npm run check green, no finding in abap2UI5, samples, samples-controls and samples-stack, an injected defect is reported'
+  - 'abap2UI5/linter#245 merged 2026-12-11, after v0.13.3'
 ---
 
 # Two flags for the question "what did the linter see?"

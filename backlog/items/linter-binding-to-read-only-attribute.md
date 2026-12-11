@@ -3,7 +3,8 @@ target: abap2ui5-linter
 title: 'An editable property bound to a READ-ONLY attribute: the edit never arrives on a system'
 summary: 'A PUBLIC ... READ-ONLY attribute is write-protected for the framework, which reaches it from outside the class. Since abap2UI5 #3129 the model write-back skips such an attribute and traces the edit; before, the write was the runtime error MOVE_TO_LIT_NOTALLOWED_NODATA. The transpiled runtime knows no write protection, so the same app takes the edit in every test. The linter reads READ-ONLY into its model (readOnly, lib/abap-model.mjs) and no rule asks for it'
 priority: medium
-state: filed
+state: done
+done: 2026-12-11
 filed: https://github.com/abap2UI5/linter/pull/244
 first_seen: 2026-12-11
 evidence:
@@ -12,6 +13,7 @@ evidence:
   - 'abap2UI5-linter 0.13.3 (commit db09ae5), a throwaway app class, 2026-12-10/11, every default rule on: `DATA mv_ro TYPE string READ-ONLY.` with `)->a( n = `value` v = client->_bind( mv_ro ) )` on a sap.m.Input - no finding'
   - 'measured 2026-12-11 with a throwaway detector over the documents the abap2UI5-linter 0.13.3 reconstructs from abap2UI5 (src and node/srv, 3050b74), samples (3468ab2), samples-controls (67e970b) and samples-stack (4dc3733) - 984 classes, 910 of them building a view, 1,054 documents: no editable property is bound to a READ-ONLY attribute; five display properties are (the text of a Title, an InfoLabel and a Button, in four classes of samples and samples-stack) - the shape the rule must leave alone'
   - 'filed 2026-12-11 as abap2UI5/linter#244; npm run check green, no finding in abap2UI5, samples, samples-controls and samples-stack, an injected defect is reported'
+  - 'abap2UI5/linter#244 merged 2026-12-11, after v0.13.3'
 ---
 # A control the user edits, bound to an attribute the framework may not write
 
