@@ -18,7 +18,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 ### abaplint: downport to 7.02 (1, 19 done)
 
-- [ ] 🟠 The 702 downport leaves a CATCH cx_sy_itab_line_not_found standing around the table expression it lowers – abaplint/abaplint#1372 · found 2026-11-30
+- [ ] 🟠 The 702 downport leaves a CATCH cx_sy_itab_line_not_found standing around the table expression it lowers – abaplint/abaplint#5080 · found 2026-11-30
 - [x] downport: report the objects and statements that have no 7.02 form (EML, behavior pools, CDS, RAP) – abaplint/abaplint#5069 · found 2026-11-26, fixed 2026-12-11
 - [x] downport: VALUE #( ) for a parameter typed REF TO object is left as it is - the statement is a parser error at v702, and the rule says nothing – abaplint/abaplint#5048 · found 2026-12-01, fixed 2026-12-11
 - [x] The 702 downport does not lower a string template with ALPHA = IN|OUT and WIDTH – abaplint/abaplint#5065 · found 2026-11-27, fixed 2026-12-11

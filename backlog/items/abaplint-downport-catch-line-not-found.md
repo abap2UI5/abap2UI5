@@ -4,13 +4,14 @@ title: 'The 702 downport leaves a CATCH cx_sy_itab_line_not_found standing aroun
 summary: 'TRY. x = itab[ k = v ]. CATCH cx_sy_itab_line_not_found. ... - the expression becomes READ TABLE plus the tableExpressionNotFound statement, the CATCH stays: on 7.02 the class does not exist (no activation), and with "ASSERT 1 = 0." the not-found case dumps instead of reaching the handler; the v702 check is green because open-abap-core ships the class'
 priority: medium
 state: filed
-filed: https://github.com/abaplint/abaplint/issues/1372
+filed: https://github.com/abaplint/abaplint/pull/5080
 first_seen: 2026-11-30
-checked_upstream: 2026-11-30
+checked_upstream: 2026-12-11
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5-addons/custom-controls, branch 702 of 2026-11-30: samples 05 and 07 kept CATCH cx_sy_itab_line_not_found after the downport (tableExpressionNotFound "ASSERT 1 = 0."); the 7.02 check with open-abap-core as dependency reported nothing, a build of abap2UI5/distributions found it. Fixed at the source with line_exists( ) first'
   - 'abaplint 2.120.125; upstream: #1372 (open, "catching cx_sy_itab_line_not_found ... mostly these can be avoided with line_exists or VALUE DEFAULT"), #3240 and #3735 (open, downport of the class), #4797 (merged, tableExpressionNotFound) - the option decides what a lowered expression runs when the row is missing, nothing touches a CATCH written in the source'
+  - 'fix filed 2026-12-11 as abaplint/abaplint#5080 (See #1372): a TRY whose first statement holds its only table expression, with one CATCH of exactly cx_sy_itab_line_not_found and no INTO/CLEANUP, becomes IF line_exists( ... ) ... ELSE. <handler> ENDIF.; the example of this item at v702 with ASSERT 1 = 0. and all downport fixes: main keeps the CATCH, the change gives READ TABLE and 0 issues; other shapes are left as they were, reporting them is still open; 10 new tests, 2 fail before; full core suite passes (19934)'
 ---
 
 # The 702 downport and a hand-written `CATCH cx_sy_itab_line_not_found`
