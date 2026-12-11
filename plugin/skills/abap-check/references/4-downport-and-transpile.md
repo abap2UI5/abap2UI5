@@ -11,8 +11,11 @@ transpiled to JS (`npm run auto_transpile`), and is linted against
 `check:standard` and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
-**Backlog:** open-abap · core-seo-interface-implem-get-all, runtime-alpha-in-width, core-deserialize-nested-data-ref, runtime-absolute-class-name, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
+**Backlog:** open-abap · core-seo-interface-implem-get-all, runtime-alpha-in-width, core-deserialize-nested-data-ref, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
 
+- **`CALL METHOD (name)=>meth` with an absolute type name** (`\CLASS=ZCL_X`)
+  did not resolve in the transpiled runtime; abaplint/transpiler#2337
+  (merged 2026-12-09, in 2.15.1) resolves it.
 - **`cl_abap_matcher=>create( )` and `replace_all( )`** were missing in
   open-abap-core. open-abap/open-abap-core#1345 and #1378 added them; a host
   that bundles an older core (@abap2ui5/node-runtime 1.148.0) still stops on

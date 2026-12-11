@@ -568,7 +568,10 @@ green. The first of them is also the cause the entry above could not name.
   transpiled call works. Declare the actual parameter with exactly the type
   of the formal one. A `CATCH cx_root` around a dynamic call cannot tell a
   class that is not there from a parameter of the wrong type - a test with a
-  known result on a system is what tells them apart. Gate: open.
+  known result on a system is what tells them apart. Gate: open. The
+  transpiler raises `CX_SY_DYN_CALL_ILLEGAL_TYPE` for an actual of another
+  type than a fully typed formal from abaplint/transpiler#2344 on (merged
+  2026-12-11).
 - **`INSERT <line> INTO TABLE <keep> ASSIGNING <line>` inside
   `LOOP AT ... ASSIGNING <line>`** is the runtime error `ITAB_ILLEGAL_REG`
   (*illegal reassignment of a LOOP field symbol*) - the runtime twin of the
@@ -595,7 +598,7 @@ green. The first of them is also the cause the entry above could not name.
   repository ships; a test on the skip list is a test nobody has seen fail
   for the right reason. Gate: open.
 
-**Backlog:** open-abap · runtime-importing-reference-write-protected, runtime-dynamic-call-parameter-type-unchecked, runtime-loop-field-symbol-reassign
+**Backlog:** open-abap · runtime-importing-reference-write-protected, runtime-loop-field-symbol-reassign
 **Backlog:** abaplint · abaplint-reference-to-importing-parameter-escapes, abaplint-dynamic-call-literal-parameter-type
 
 ### Four a third run found, in a mock catalog and an addon (2026-12-11)

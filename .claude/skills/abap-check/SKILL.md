@@ -1791,8 +1791,11 @@ transpiled to JS (`npm run auto_transpile`), and is linted against
 `check:standard` and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
-**Backlog:** open-abap · core-seo-interface-implem-get-all, runtime-alpha-in-width, core-deserialize-nested-data-ref, runtime-absolute-class-name, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
+**Backlog:** open-abap · core-seo-interface-implem-get-all, runtime-alpha-in-width, core-deserialize-nested-data-ref, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
 
+- **`CALL METHOD (name)=>meth` with an absolute type name** (`\CLASS=ZCL_X`)
+  did not resolve in the transpiled runtime; abaplint/transpiler#2337
+  (merged 2026-12-09, in 2.15.1) resolves it.
 - **`cl_abap_matcher=>create( )` and `replace_all( )`** were missing in
   open-abap-core. open-abap/open-abap-core#1345 and #1378 added them; a host
   that bundles an older core (@abap2ui5/node-runtime 1.148.0) still stops on
@@ -2932,7 +2935,10 @@ green. The first of them is also the cause the entry above could not name.
   transpiled call works. Declare the actual parameter with exactly the type
   of the formal one. A `CATCH cx_root` around a dynamic call cannot tell a
   class that is not there from a parameter of the wrong type - a test with a
-  known result on a system is what tells them apart. Gate: open.
+  known result on a system is what tells them apart. Gate: open. The
+  transpiler raises `CX_SY_DYN_CALL_ILLEGAL_TYPE` for an actual of another
+  type than a fully typed formal from abaplint/transpiler#2344 on (merged
+  2026-12-11).
 - **`INSERT <line> INTO TABLE <keep> ASSIGNING <line>` inside
   `LOOP AT ... ASSIGNING <line>`** is the runtime error `ITAB_ILLEGAL_REG`
   (*illegal reassignment of a LOOP field symbol*) - the runtime twin of the
@@ -2959,7 +2965,7 @@ green. The first of them is also the cause the entry above could not name.
   repository ships; a test on the skip list is a test nobody has seen fail
   for the right reason. Gate: open.
 
-**Backlog:** open-abap · runtime-importing-reference-write-protected, runtime-dynamic-call-parameter-type-unchecked, runtime-loop-field-symbol-reassign
+**Backlog:** open-abap · runtime-importing-reference-write-protected, runtime-loop-field-symbol-reassign
 **Backlog:** abaplint · abaplint-reference-to-importing-parameter-escapes, abaplint-dynamic-call-literal-parameter-type
 
 ### Four a third run found, in a mock catalog and an addon (2026-12-11)
