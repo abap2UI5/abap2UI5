@@ -9,7 +9,8 @@
     "Three more abap2UI5-addons repositories (app-system-cockpit - app-basis-tools since 2026-12-03 -, app-pdf-forms, ui-toolkit) were added on 2026-11-30, read from their default branches that day; the pins --live reported as stale that day were corrected to what the repositories said then (app-sql-console now builds on ui-toolkit and ships z2ui5_t_32 alone).",
     "'tables' are the z2ui5_t_NN tables a repository ships (its own, not a dependency's copy): all addons share one numbering, and two of them taking the same number collide silently on a system - the second pull overwrites the first table. The checker refuses a number listed twice or listed in 'retiredTables' (shipped once and dropped - still on the systems that pulled it) and names the next free one; with --live it compares each list with the repository's tree. Read 2026-11-27.",
     "The npm, abaplint and deps.json pins of the abap2UI5-addons repositories were read again on 2026-12-12, from the branches of the dependency update that moved them (@abaplint/cli 2.120.144, @abap2ui5/linter 0.13.2).",
-  "A pin's 'ref' is what the file names today: a branch or tag for an abaplint dependency (null = no \"branch\" key, abaplint clones the default branch), a commit for .github/deps.json / A2UI5_PIN / a script pin, a version range for npm."
+  "A pin's 'ref' is what the file names today: a branch or tag for an abaplint dependency (null = no \"branch\" key, abaplint clones the default branch), a commit for .github/deps.json / A2UI5_PIN / a script pin, a version range for npm.",
+  "The canary was switched off on 2026-12-12 for the six legacy-* addons (legacy-layout-management, legacy-popups, legacy-table-maintenance, legacy-range-filter, legacy-se16n, legacy-table-content-loader): ui-toolkit and app-basis-tools succeed them, four of them moved out of abap2UI5-addons that day, and abaplint 2.120.144 broke those four against main (abap2UI5/abap2UI5#3210). Their entries stay - the pins and the tables are still facts."
   ],
   "schema": 1,
   "core": "abap2UI5/abap2UI5",
@@ -371,7 +372,7 @@
         { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
-      "canary": { "lint": ["abaplint.jsonc"], "rename": true }
+      "canary": null
     },
     {
       "repo": "abap2UI5-addons/legacy-popups",
@@ -394,7 +395,7 @@
         { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
-      "canary": { "lint": ["abaplint.jsonc"], "rename": true }
+      "canary": null
     },
     {
       "repo": "abap2UI5-addons/legacy-table-maintenance",
@@ -417,7 +418,7 @@
         { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
-      "canary": { "lint": ["abaplint.jsonc"], "rename": true }
+      "canary": null
     },
     {
       "repo": "abap2UI5-addons/custom-controls",
@@ -579,7 +580,7 @@
         { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
-      "canary": { "lint": ["abaplint.jsonc"], "rename": true }
+      "canary": null
     },
     {
       "repo": "abap2UI5-addons/legacy-se16n",
@@ -602,7 +603,7 @@
         { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
-      "canary": { "lint": ["abaplint.jsonc"], "rename": true }
+      "canary": null
     },
     {
       "repo": "abap2UI5-addons/legacy-table-content-loader",
@@ -624,7 +625,7 @@
         { "repo": "abap2UI5-addons/rap-runtime", "via": "workflow", "file": ".github/workflows/ci.yaml", "field": "jobs.check.uses", "ref": null, "note": "the shared CI template of abap2UI5-addons (addon-check.yaml), called by commit; bump-deps moves the commit, so the map records the dependency, not the sha" }
       ],
       "check": "npm run check",
-      "canary": { "lint": ["abaplint.jsonc"], "rename": true }
+      "canary": null
     },
     {
       "repo": "abap2UI5-addons/config-management",
