@@ -1782,7 +1782,6 @@ CLASS ltcl_app_price_editor IMPLEMENTATION.
         " nothing about which MT_PRODUCT row owns that T_POS - so this is the
         " best an app can do
         message_add( |{ label_of( ls_skip-field ) } in a position row was not accepted| ).
-        CONTINUE.
       ENDIF.
 
     ENDLOOP.
