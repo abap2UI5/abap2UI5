@@ -2,7 +2,7 @@
 // Gate: the release's bill of materials (tools/sbom.mjs) is complete because
 // nothing third-party is shipped - and stays so.
 //
-// The SBOM lists two parts of abap2UI5 and UI5, and nothing else. That is true
+// The SBOM lists three parts of abap2UI5 and UI5, and nothing else. That is true
 // only while no library is copied into what reaches a system: src/ (what
 // abapGit imports) and bundle/webapp/ (embedded into src/01/03). A vendored file
 // is the one change that would make the list silently incomplete, so this

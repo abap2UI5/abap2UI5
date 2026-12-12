@@ -114,8 +114,8 @@ const MAX_NAMESPACE_LEN = 8;
 // BSP object name used when only a namespace is given (/ABAPGIT/ -> /ABAPGIT/UI5).
 const DEFAULT_NS_LEAF = "UI5";
 
-// BSP pages (the z2ui5.wapa.<page> files under src/02 of the generated
-// standard branches) are stored in the abapGit WAPA page format: every line
+// BSP pages (the z2ui5.wapa.<page> files under src/03/02) are stored in
+// the abapGit WAPA page format: every line
 // space-padded to exactly 255 characters, longer lines wrapped into 255-char
 // chunks, no trailing newline (see tools/bsp/lib/page.mjs). A content edit
 // changes line lengths, so edited page files must be re-padded afterwards.

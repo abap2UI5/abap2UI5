@@ -21,10 +21,11 @@ CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC.
     DATA mv_session_sticky TYPE abap_bool.
 
     " the app INSTANCE a first start runs, in place of a new instance of
-    " the class the request names - set by the test harness
-    " z2ui5_cl_ui5_test=>start( ) only, which hands in an app its test has
-    " prepared. Never set from a request: a request names a class, and
-    " app_create checks that name before anything is created. Bound, it
+    " the class the request names - set by z2ui5_cl_ui5_headless->request(
+    " app ) only (the core's tests and the harness z2ui5_cl_ui5_test go
+    " through it), which hands in an app its test has prepared. Never set
+    " from a request: a request names a class, and app_create checks that
+    " name before anything is created. Bound, it
     " makes a request without a draft id a first start (main_begin) whether
     " or not the request names an app - the harness names none, a local test
     " class has no name a URL could carry

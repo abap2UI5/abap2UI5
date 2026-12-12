@@ -187,7 +187,7 @@ sap.ui.define(
         // args[0] as the event array (name + flags) and Server.roundtrip
         // shifts the WHOLE array away, so anything placed inside it never
         // reaches T_EVENT_ARG - the action then has to be the first
-        // positional argument, like evImageEditorPopupClose's eB(["SAVE"], image)
+        // positional argument
         const aEvent = answerEvent(oController, o.onClose);
         // ... and the same liveness guard showToast carries: a message box
         // waits for a user, so the app it belongs to may well be gone by the

@@ -351,7 +351,7 @@ jobs:
     - run: tar -xzf transpiled.tar.gz -C node
     - name: Pack @abap2ui5/node-runtime from this checkout
       run: npm run pack:node-runtime -- --out npm-package
-    - name: abap2UI5/protocol at a pinned commit of its branch DEV
+    - name: abap2UI5/protocol at a pinned commit of its main
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         repository: abap2UI5/protocol
@@ -400,7 +400,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
-    - name: abap2UI5/protocol at a pinned commit of its branch DEV
+    - name: abap2UI5/protocol at a pinned commit of its main
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         repository: abap2UI5/protocol

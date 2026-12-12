@@ -204,9 +204,10 @@ export function withSession<T>(req: object, res: object, fn: () => T | Promise<T
 /**
  * How long an idle stateful session is kept (`ttlMs`, default 30 minutes) and
  * how many are kept at most (`max`, default 1000 - the least recently used
- * goes first). Returns the limits in force.
+ * goes first). `secure` marks the session cookie `Secure`, for a host behind
+ * TLS (default off). Returns the limits in force.
  */
-export function configureSessions(limits?: { ttlMs?: number; max?: number }): { ttlMs: number; max: number };
+export function configureSessions(limits?: { ttlMs?: number; max?: number; secure?: boolean }): { ttlMs: number; max: number; secure: boolean };
 
 /** The number of stateful sessions the process keeps right now. */
 export function sessionCount(): number;

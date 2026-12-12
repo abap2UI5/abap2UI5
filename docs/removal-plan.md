@@ -395,9 +395,14 @@ a `- BREAKING:` line in `changelog.txt`, and a note in the docs
       `z2ui5_cl_frontend_sim` of abap2UI5/headless-frontend (the issue maps
       every method). Before it can go: the simulator needs what it lacks
       (`start_called( )`, `nav_called( )` / `nav_left( )`, `timer( )`, the
-      app instance of `app( )`); the core's tests on it
+      app instance of `app( )`); ~~the core's tests on it
       (`z2ui5_cl_ui5_handler`, `z2ui5_cl_ui5_app_hi_world`) move to
-      `z2ui5_cl_ui5_headless`; the callers outside migrate -
+      `z2ui5_cl_ui5_headless`~~ (done 2026-12-12: `ltcl_04_nav`'s
+      `popup_app_answers_alone` and `way_back_reads_popup_app` and the app's
+      `test_post_names_input` send request JSON and read the response;
+      section 08 of the handler's tests, `ltcl_08_harness`, tests the
+      harness itself and stays until the class goes, with it); the callers
+      outside migrate -
       abap2UI5-addons/app-pdf-form-editor (a test class), abap2UI5/docs
       (tutorial step 12, tooling, agents); the docs Deprecations page and the
       linter's released-API list follow. `mo_app_start` of the handler stays:
@@ -588,6 +593,23 @@ controls a public contract, so these break hand-written view XML. Regenerate
       handler (`press=".destroyPopup"`) - close a popup from the backend
       (`popup_destroy( )`) or with the frontend action `cs_event-popup_close`.
 
+- [ ] **`z2ui5.cc.ExcelBridge` and `z2ui5.cc.NativeBridgeScan`** -
+      deprecated on 2026-12-12 (#3201, `// OBSOLETE:` header in both
+      files, `!` line in `changelog.txt`). They work only next to one addon
+      each (abap2UI5-addons/embed-excel, abap2UI5-addons/embed-mobile), and
+      the core carries no control that needs a particular addon.
+      Replacement: `z2ui5_cci.cc.ExcelBridge` and
+      `z2ui5_cci.cc.NativeBridgeScan` of abap2UI5-addons/custom-controls,
+      same properties and events - an app changes the namespace and installs
+      custom-controls. Callers on 2026-12-12: one each, the demo app of the
+      addon it belongs to, both switched with the move. Before it can go: custom-controls has released
+      both; the two addons point their README at it; the docs Deprecations
+      page lists them; the callers are counted again. Then delete
+      `bundle/webapp/cc/ExcelBridge.js`, `NativeBridgeScan.js`, their specs
+      `node/tests/excelBridge.spec.js` and `nativeBridgeScan.spec.js`, run
+      `npm run app2abap` and `npm run linter-manifest`, and follow
+      `docs/agents/test-inventory.md` and `docs/concepts/mobile-app.md`.
+
 > **Not obsolete, do not remove:** the app-state hash handling in
 > `core/Router.js` (`appStateOf( )`, the last branch of `sync( )`). This
 > entry used to list it as legacy, to go "if the pre-routing app-state hash
@@ -615,6 +637,24 @@ Not part of any public contract; removable whenever.
       known slots; `cs_view_slot_list` and `cs_model_slot_list` are gone, and
       with them four `ASSIGN COMPONENT` runtime guards that the syntax check
       now covers instead.
+
+- [ ] **The outbound half of `z2ui5_cl_ui5_util_http`** (`client_create`,
+      `client_call`, `client_request` and their helpers, about 560 lines) -
+      deprecated on 2026-12-12 (#3202, at the declaration, `!` line in
+      `changelog.txt`). Not part of `src/02`, but the class comment offered it
+      to app code, so it goes through the deprecation release anyway. The
+      framework calls none of it; its one caller in the ecosystem was the Jira
+      ticket of abap2UI5-addons/app-admin-cockpit, by class name, which has a
+      sender of its own now. Replacement for app code: an own client
+      (`cl_http_client`, `cl_web_http_client_manager`), or the same methods
+      from abap-util (`zabaputil_cl_util_util_http`) or ui-toolkit
+      (`z2ui5_cl_utk_util_http`). Before it can go: count the callers again,
+      including dynamic ones (`CLIENT_REQUEST` / `CLIENT_CALL` /
+      `CLIENT_CREATE` as a literal). Then delete the methods and their tests,
+      set `"trimmed": true` on the copy in `.github/abap-util.json` (the sync
+      check then accepts methods the master has and the copy has not), and
+      extend `check:frozen-only` to this class so a method without a caller
+      in the core cannot come back. The server half stays.
 
 ---
 

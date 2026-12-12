@@ -19,12 +19,15 @@ CLASS z2ui5_cl_ui5_util_http DEFINITION PUBLIC.
         status_reason TYPE string,
       END OF ty_s_http_res.
 
-    " Outbound-HTTP utility surface vendored from abap-util for APP code and
-    " kept in the catalog sync. No addon calls client_call: the consumer
-    " side of abap2UI5-addons/connector-http forwards with its own
-    " cl_http_client (by name) and uses only the server half of this class -
-    " factory, get_req_info (with the raw query), get_header_field,
-    " set_cdata, set_header_field, set_status - as connector-rfc does.
+    " DEPRECATED (abap2UI5/abap2UI5#3202) - the outbound half of this
+    " class, client_create, client_call and client_request with their
+    " helpers, leaves the core in a later release: the framework never sends
+    " an outbound request itself. Send one with your own client
+    " (cl_http_client, cl_web_http_client_manager) or take the same methods
+    " from abap-util/technical-api (zabaputil_cl_util_util_http) or
+    " ui-toolkit (z2ui5_cl_utk_util_http). The server half - factory,
+    " factory_cloud, get_req_info, get_header_field, set_cdata,
+    " set_header_field, set_status, the cookies, set_session_stateful - stays.
     " client_request is the general form below, which client_call wraps
     CLASS-METHODS client_create
       IMPORTING
