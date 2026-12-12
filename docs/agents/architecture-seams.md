@@ -1,4 +1,4 @@
-# Architecture seams — the draft store, the serializer, the roundtrip monitor, the codepage fallback
+# Architecture seams — the draft store, the serializer, the roundtrip monitor, the codepage fallback, the launchpad hash, the utility copies
 
 > Extracted from `AGENTS.md`, which points here. The sections below are
 > the places where the framework deliberately lets something be swapped,
@@ -288,3 +288,41 @@ view, so losing it must not cost the render.
 ## The exit interface (`z2ui5_if_ui5_exit`)
 
 **Exit Pattern:** `z2ui5_if_ui5_exit` (the public extension point) implemented by `z2ui5_cl_ui5_user_exit` for custom themes, CSP headers, etc. **A host installs the exit without the lookup:** `z2ui5_cl_ui5_user_exit=>set_instance( )` takes the shipped exit (the defaults, latched as "no exit installed") or any other implementation of `z2ui5_if_ui5_exit`, which is then called through the shipped exit exactly as a customer exit the lookup found - the defaults seeded first - and named by `get_user_exit_class( )`; an unbound reference restores the lookup. It exists because the lookup is a repository read that RAISES in a runtime without a class repository, and a raised lookup is deliberately not latched (a transient repository error on a system must not leave a sticky session on the shipped defaults for good) - so the transpiled runtime paid the RTTI walk and the dynamic call on every `get_instance( )`, three times per POST. `node/srv/host.mjs` calls it from `initialize()`; the no-latch contract for a system is untouched. **One interface, one lookup:** until 2026-11-17 the superseded name `z2ui5_if_exit` was honoured next to it - a second repository lookup when the current one named nothing, a second class-data reference and a second dispatch branch in `z2ui5_cl_ui5_user_exit`. The interface is deleted and all three with it (maintainer decision, `docs/agents/decisions.md`): an exit class written against the old name no longer compiles until it implements `z2ui5_if_ui5_exit`, which carries the same two methods and types. A class the lookup names that does not implement the interface fails closed in `exit_instantiate( )` like any other class that cannot be used.
+
+## Inside the Fiori Launchpad - who owns the hash
+
+`AGENTS.md` keeps the prohibition (two places know the split, no third one);
+the parts of it worth knowing when you work there:
+
+- The POST body may arrive without its `{ "value": … }` envelope;
+  `z2ui5_cl_ui5_handler=>request_parse_body` handles both.
+- The shell owns the front of the URL hash. `bundle/webapp/core/Router.js`
+  (`splitHash()`) splits it in the browser, `z2ui5_cl_ui5_handler`
+  (`hash_get_shell_part`) for the links it composes.
+- What a hash asks an app start to restore is read by the router alone and
+  travels parsed, as `S_FRONT.ROUTE` (`Router.startRoute`) - the backend never
+  parses a route out of `S_FRONT.HASH`.
+- An app hash is written through `Router.navTo()`, never rebuilt from
+  `location.href.split("#")[0]`.
+
+## The utility copies - `src/00/03` and abap-util
+
+`AGENTS.md`, "Utilities", has the rule (the context class is the only door) and
+the short form of this procedure.
+
+**When the function you need is missing:**
+
+1. **Look in [abap-util](https://github.com/abap-util/technical-api) first** — the master catalog.
+2. **If it exists there, copy it into `z2ui5_cl_ui5_util_context`** with its private helpers, renamed to this namespace.
+3. **If it does not, write it directly in `z2ui5_cl_ui5_util_context`.** No upstream-first step.
+4. **Then it goes up**: the same change into abap-util, with its tests, and `commit` of `.github/abap-util.json`
+   moves to the abap-util commit that has it - every other consumer takes it from there. The workflow `sync`
+   fails while a copy differs from the master at that commit and the difference is neither synced back nor
+   named under `settled` with its reason; abap-util's workflow `consumers` fails while the copies here are
+   behind its `main` ([its AGENTS.md](https://github.com/abap-util/technical-api/blob/main/AGENTS.md), the rule
+   both ways: a fix never lives in one place only).
+
+The sync compares method bodies and declarations without comments and with
+whitespace collapsed, so a comment in a copy is no finding. A copy that
+carries only part of the master's methods says `"trimmed": true` in
+`.github/abap-util.json` (`z2ui5_cl_ui5_util_context` does).
