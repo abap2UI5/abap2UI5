@@ -9,12 +9,12 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | | backlog | open | done |
 |---|---|---|---|
 | abaplint: downport to 7.02 | 1 | 1 | 19 |
-| abaplint: rename | 0 | 2 | 12 |
+| abaplint: rename | 1 | 2 | 12 |
 | abaplint: syntax check / parser | 3 | 1 | 31 |
 | transpiler | 2 | 2 | 10 |
 | transpiler runtime | 6 | 5 | 15 |
 | open-abap (core library, shim) | 9 | 1 | 1 |
-| **total** | **21** | **12** | **88** |
+| **total** | **22** | **12** | **88** |
 
 ### abaplint: downport to 7.02 (2, 19 done)
 
@@ -40,9 +40,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] The 702 downport does not outline a built-in function used as CASE operand – abaplint/abaplint#4818 · found 2026-11-27, fixed 2026-11-27
 - [x] The 702 downport drops the not-found case: REF #( itab[ ... ] OPTIONAL ) and a bare line_index( ) – abaplint/abaplint#4820 · found 2026-11-25, fixed 2026-11-27
 
-### abaplint: rename (2, 12 done)
+### abaplint: rename (3, 12 done)
 
 - [ ] 🟠 rename: optionally rename references to objects of dependencies as well – abaplint/abaplint#5040 · found 2026-11-27
+- [ ] 🟠 rename: the parameter types of a function module interface · found 2026-12-12
 - [ ] ⚪ rename: interface methods, method parameters and macros (known upstream) – abaplint/abaplint#3246 · found 2026-11-26
 - [x] rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM) – abaplint/abaplint#5041 · found 2026-11-26, fixed 2026-12-10
 - [x] rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB) – abaplint/abaplint#5036 · found 2026-11-26, fixed 2026-12-10
