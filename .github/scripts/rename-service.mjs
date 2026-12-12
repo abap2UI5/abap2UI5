@@ -24,7 +24,7 @@
  * name) and by build-rename.yaml (the real branches) - one way to build it.
  */
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -72,10 +72,23 @@ run(process.execPath, ["tools/bsp_rename/rename-bsp.mjs", name, "--dir", target,
 
 // nothing of the original identity may be left in a file NAME: a file that
 // kept it is an object that kept it, and collides with the installation the
-// rename exists to sit next to
+// rename exists to sit next to. One exception: the namespace /Z2UI5/ (the
+// registered namespace of abap2UI5, built by build-rename on every push to
+// main) brings its namespace nodes /sap/bc/z2ui5/, /sap/bc/ui5_ui5/z2ui5/
+// and /sap/bc/bsp/z2ui5/ - ICF nodes named z2ui5 that are its own, told
+// apart by their URL (abap2UI5/distributions makes the same exception). The
+// first of them is the node the original serves its handler from: install
+// /Z2UI5/ or the original in a system, not both
+const bare = namespace ? name.slice(1, -1) : null;
+const ownNodes = new Set(bare ? [`/sap/bc/${bare}/`, `/sap/bc/ui5_ui5/${bare}/`, `/sap/bc/bsp/${bare}/`] : []);
+const ownNode = (file) => {
+  if (!file.endsWith(".sicf.xml") || !/(^|[\\/])z2ui5 /i.test(file)) return false;
+  const url = /<URL>([^<]+)<\/URL>/.exec(readFileSync(join(target, file), "utf8"))?.[1];
+  return ownNodes.has(url);
+};
 const kept = readdirSync(target, { recursive: true })
   .map(String)
-  .filter((file) => /(^|[\\/])z2ui5[ ._]/i.test(file));
+  .filter((file) => /(^|[\\/])z2ui5[ ._]/i.test(file) && !ownNode(file));
 if (kept.length) {
   console.error("rename-service: still named after the original:\n  " + kept.join("\n  "));
   process.exit(1);

@@ -24,15 +24,28 @@ name: build-rename
 # the very pipeline auto_downport.yaml builds the branch 702 with (downport,
 # the 7.02 rewrites and checks, drop-bsp), so there is one way to downport, and
 # it does not care about the prefix as long as the 25+5 name budget holds -
-# then linted with the 702 config before it is pushed. There is no renamed
-# cloud variant: the service objects of cloud/src/03 (HTTP service, SCO2,
-# SIA*, SUSH) have no renamer (backlog/items/rename-variants-cloud.md).
+# then linted with the 702 config before it is pushed. With cloud (default
+# on) it also pushes rename_<name>_cloud: the tree of the branch `cloud`
+# (tools/build-cloud.mjs) renamed by .github/scripts/rename-cloud.mjs -
+# abaplint's renamers of HTTP, SCO2 and SIA6 for the service package, the
+# SUSH and the launchpad integration (cloud/src/03/02) left out - and linted
+# with the cloud tree's own abaplint.jsonc.
+#
+# /Z2UI5/, the registered namespace of abap2UI5, is built on EVERY push to
+# main, into the branches standard-#z2ui5#, 702-#z2ui5# and cloud-#z2ui5#
+# (# for the / of the namespace, as abapGit writes it) - the same three
+# variants as above, under the names every abap2UI5 repository uses for
+# them. A dispatch with the name /z2ui5/ builds the same branches. Install
+# /Z2UI5/ or the original in a system, not both: its namespace node
+# /sap/bc/z2ui5 is the node the original serves its handler from.
 # Re-running with the same name updates the branch to the current main
 # state; without content changes nothing is pushed. The main commit is
 # carried as second parent so GitHub shows the branch as "ahead" instead
 # of "behind" main.
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       namespace:
@@ -45,6 +58,11 @@ on:
         required: false
         type: boolean
         default: true
+      with_cloud:
+        description: "Also build rename_<name>_cloud (the tree of the branch cloud, renamed)"
+        required: false
+        type: boolean
+        default: true
 
 # read at the workflow level, write on the one job that pushes the branch -
 # the shape every other writing workflow here has. It was `contents: write`
@@ -53,17 +71,22 @@ permissions:
   contents: read
 
 concurrency:
-  group: build_rename-${{ inputs.namespace }}
+  group: build_rename-${{ inputs.namespace || '/z2ui5/' }}
   cancel-in-progress: false
 
 jobs:
   build_rename:
+    # a push builds /Z2UI5/ - in abap2UI5 itself, never in a fork
+    if: github.event_name != 'push' || github.repository == 'abap2UI5/abap2UI5'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     permissions:
       contents: write
     env:
-      NAMESPACE: ${{ inputs.namespace }}
+      # a push has no inputs: /Z2UI5/ with all three variants
+      NAMESPACE: ${{ inputs.namespace || '/z2ui5/' }}
+      WITH_702: ${{ github.event_name == 'push' || inputs.with_702 }}
+      WITH_CLOUD: ${{ github.event_name == 'push' || inputs.with_cloud }}
     steps:
     # validate the input and derive the object name prefix and the branch
     # name before building. A customer name ZMYUI5 takes the place of z2ui5
@@ -96,9 +119,19 @@ jobs:
           echo "::error::Invalid name '$NAMESPACE' (a customer name: letter + letters/digits/underscore, max. 10 characters, e.g. ZMYUI5 - or a namespace with both slashes, max. 10 characters, e.g. /CA2UI5/)"
           exit 1
         fi
-        echo "PREFIX=$prefix" >> "$GITHUB_ENV"
-        echo "BRANCH=rename_$name" >> "$GITHUB_ENV"
-        echo "Renaming z2ui5_ to $prefix, building branch: rename_$name"
+        # /Z2UI5/ has the branch names every abap2UI5 repository uses for it
+        if [ "$ns" = "/z2ui5/" ]; then
+          branch="standard-#z2ui5#"; branch_702="702-#z2ui5#"; branch_cloud="cloud-#z2ui5#"
+        else
+          branch="rename_$name"; branch_702="rename_${name}_702"; branch_cloud="rename_${name}_cloud"
+        fi
+        {
+          echo "PREFIX=$prefix"
+          echo "BRANCH=$branch"
+          echo "BRANCH_702=$branch_702"
+          echo "BRANCH_CLOUD=$branch_cloud"
+        } >> "$GITHUB_ENV"
+        echo "Renaming z2ui5_ to $prefix, building branch: $branch"
 
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - uses: ./.github/actions/setup
@@ -111,7 +144,7 @@ jobs:
     # writes the renamed sources to .github/abaplint/output/src - from a run
     # config at the root, which is what keeps them there from
     # @abaplint/cli 2.120.122 on (rename-run.mjs has why)
-    - name: Rename to ${{ inputs.namespace }}
+    - name: Rename to ${{ env.NAMESPACE }}
       run: node .github/scripts/rename-run.mjs "$PREFIX"
 
     # abaplint --rename rewrites references, never string literals: a literal
@@ -151,17 +184,44 @@ jobs:
     # (it rewrites src/ in place and puts the 702 config at abaplint.jsonc)
     # and a plain `npx abaplint`, the 702 lint of the tree about to be pushed
     - name: Downport the renamed tree to 7.02
-      if: ${{ inputs.with_702 }}
+      if: env.WITH_702 == 'true'
       run: |
         rm -rf src
         cp -r ".github/out/$BRANCH/src" src
         npm run auto_downport
         npx abaplint
         node .github/scripts/rename-literal-gate.mjs --renamed src
-        out=".github/out/${BRANCH}_702"
+        out=".github/out/$BRANCH_702"
         rm -rf "$out"
         mkdir -p "$out"
         cp -r src "$out/src"
+        cp LICENSE LICENSES-THIRD-PARTY.txt "$out/"
+        cp ".github/out/$BRANCH/.abapgit.xml" "$out/"
+        # the checkout's src/ again, for the cloud variant below
+        git checkout -- src abaplint.jsonc
+        git clean -fdq src
+
+    # the cloud variant: the tree of the branch `cloud` as auto-cloud.yaml
+    # builds it, renamed by rename-cloud.mjs (the header there says what is
+    # not carried), then the literal gate and the cloud tree's own
+    # abaplint.jsonc over the renamed src/ - what somebody who clones the
+    # branch lints with
+    - name: Rename the cloud tree
+      if: env.WITH_CLOUD == 'true'
+      run: |
+        node tools/build-cloud.mjs
+        node .github/scripts/rename-cloud.mjs "$NAMESPACE"
+        node .github/scripts/rename-literal-gate.mjs --renamed tools/out/cloud-renamed
+        lint="$RUNNER_TEMP/cloud-lint"
+        rm -rf "$lint"
+        mkdir -p "$lint"
+        cp -r tools/out/cloud-renamed/src "$lint/src"
+        cp tools/out/cloud/abaplint.jsonc "$lint/"
+        (cd "$lint" && "$GITHUB_WORKSPACE/node_modules/.bin/abaplint")
+        out=".github/out/$BRANCH_CLOUD"
+        rm -rf "$out"
+        mkdir -p "$out"
+        cp -r tools/out/cloud-renamed/src "$out/src"
         cp LICENSE LICENSES-THIRD-PARTY.txt "$out/"
         cp ".github/out/$BRANCH/.abapgit.xml" "$out/"
 
@@ -169,9 +229,8 @@ jobs:
       run: |
         git config user.name 'github-actions[bot]'
         git config user.email 'github-actions[bot]@users.noreply.github.com'
-        branches="$BRANCH"
-        if [ -d ".github/out/${BRANCH}_702" ]; then branches="$branches ${BRANCH}_702"; fi
-        for b in $branches; do
+        for b in "$BRANCH" "$BRANCH_702" "$BRANCH_CLOUD"; do
+          [ -d ".github/out/$b" ] || continue
           git fetch origin "$b" --depth 1 2>/dev/null || true
           parent=$(git rev-parse -q --verify "refs/remotes/origin/$b" || true)
           index="$RUNNER_TEMP/index-$b"
