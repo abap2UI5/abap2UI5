@@ -362,7 +362,7 @@
       "status": "active",
       "defaultBranch": "main",
       "branches": { "702": ".github/workflows/ci-702.yaml" },
-      "release": { "mode": "with-core" },
+      "release": { "mode": "none", "note": "out of the ecosystem release since 2026-12-12, with the other legacy-* addons" },
       "tables": ["z2ui5_t_11", "z2ui5_t_12"],
       "dependsOn": [
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "1.151.0" },
@@ -382,7 +382,7 @@
       "status": "active",
       "defaultBranch": "main",
       "branches": { "702": ".github/workflows/ci-702.yaml" },
-      "release": { "mode": "with-core" },
+      "release": { "mode": "none", "note": "out of the ecosystem release since 2026-12-12, with the other legacy-* addons" },
       "dependsOn": [
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "1.151.0" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "1.151.0" },
@@ -405,7 +405,7 @@
       "status": "active",
       "defaultBranch": "main",
       "branches": { "702": ".github/workflows/ci-702.yaml" },
-      "release": { "mode": "with-core" },
+      "release": { "mode": "none", "note": "out of the ecosystem release since 2026-12-12, with the other legacy-* addons" },
       "dependsOn": [
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": "abaplint.jsonc", "field": "dependencies[].branch", "ref": "1.151.0" },
         { "repo": "abap2UI5/abap2UI5", "via": "abaplint", "file": ".github/abaplint/abap_cloud.jsonc", "field": "dependencies[].branch", "ref": "1.151.0" },
