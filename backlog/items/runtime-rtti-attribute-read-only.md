@@ -13,6 +13,7 @@ evidence:
   - 'abap2UI5-addons/abap-cloud-gui#115 (2026-12-10): a superclass that restores the public attributes of the object by name (`ASSIGN me->(name)`) ended on a consumer system on S/4HANA in MOVE_TO_LIT_NOTALLOWED_NODATA for a READ-ONLY attribute of a subclass; green transpiled. The fix skips what RTTI marks is_read_only - a guard the transpiled suite cannot exercise, as in abap-util/abap-pdf#14'
   - 'checked 2026-12-11: the transpiler emits no read-only flag for attributes (buildAttributes), so open-abap-core cannot fill is_read_only; the transpiler change comes first, then a one-line follow-up in add_attributes'
   - 'abaplint/transpiler#2353 (opened 2026-12-11): the transpiler writes is_read_only into the ATTRIBUTES metadata of classes, interfaces and INTF~ATTR entries; 8 tests, all failed before. Open: open-abap-core add_attributes has to read it (one line like is_class), and reads the flags of inherited attributes from the wrong entry'
+  - 'abaplint/transpiler#2353: the maintainer asked for an abaplint meta instead of reading the tokens; abaplint/abaplint#5086 (IdentifierMeta.AttributeReadOnly) merged 2026-12-12, not in a release yet (latest 2.120.144) - #2353 switches to it after the next release'
 ---
 
 # runtime: `is_read_only` of an attribute is never filled
