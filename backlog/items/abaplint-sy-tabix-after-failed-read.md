@@ -3,10 +3,11 @@ target: abaplint
 title: 'Report sy-tabix read after a READ TABLE without a sy-subrc check'
 summary: 'after a READ TABLE that finds nothing sy-tabix is not a defined index, yet code takes it as the position (or as 0); three real cases acted on the wrong row - the same shape the 7.02 downport of line_index( ) produced before abaplint#4820'
 priority: medium
-state: filed
+state: done
+done: 2026-12-12
 filed: https://github.com/abaplint/abaplint/pull/5063
 first_seen: 2026-11-30
-checked_upstream: 2026-12-10
+checked_upstream: 2026-12-12
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5-addons/ui-toolkit z2ui5_cl_utk_var_pop_read->get_selected: `READ TABLE mt_variant WITH KEY selkz = abap_true TRANSPORTING NO FIELDS. lv_index = sy-tabix. IF lv_index <= 0. RETURN. ENDIF.` - with no row selected Open/Delete could act on another variant. Fixed 2026-11-30 with IF sy-subrc <> 0 (ui-toolkit #24)'
@@ -17,6 +18,7 @@ evidence:
   - 'fix filed 2026-12-10 as abaplint/abaplint#5063: new rule sy_tabix_after_read reports the first read of sy-tabix after READ TABLE with no sy-subrc mention and no IS ASSIGNED/BOUND/INITIAL of the target in between; BINARY SEARCH, INSERT ... INDEX sy-tabix and anything after a statement that may set sy-tabix are left out; a sorted table read without BINARY SEARCH whose insert position is copied is reported (documented); 24 testRule cases and a message test, 8 fail with the check disabled, the full core suite passes (19820)'
   - 'abaplint/abaplint#5063 closed unmerged 2026-12-10 to free a slot for the downport items; the branch stays on the fork'
   - 'abaplint/abaplint#5063 reopened 2026-12-11 with main merged; full core suite 19979 passing, lint and api-extractor clean'
+  - 'abaplint/abaplint#5063 merged 2026-12-12 (rule sy_tabix_after_read), released in 2.120.144'
 ---
 
 # Report sy-tabix read after a READ TABLE without a sy-subrc check
