@@ -4,7 +4,10 @@
  * abap2UI5 itself has (build-rename workflow, .github/abaplint/rename.jsonc):
  * `abaplint --rename` turns every z2ui5_ object into <prefix>..., where the
  * prefix is a customer name (ZMYUI5 -> zmyui5_) or a registered namespace
- * (/CA2UI5/ -> /ca2ui5/), at most 10 characters either way.
+ * (/CA2UI5/ -> /ca2ui5/), at most 10 characters either way. A namespace
+ * counts one less than it has: its two slashes put as much in front of a
+ * name as the "_" after a customer name (/ca2ui5/ and zca2ui5_ are both 8),
+ * so /CA2UI5/ counts 7 - and has at most 10 with its slashes all the same.
  *
  * What an addon adds to the core's mechanism: the result has to run on a
  * RENAMED abap2UI5 (and on the renamed addons it builds on), so every
@@ -16,9 +19,20 @@
  * keeps only src/. Rename abap2UI5 and every addon of an installation with
  * the same name.
  *
+ * A renamed ICF node moves below a node of the namespace (z2ui5_rfc ->
+ * /sap/bc/z2ui5/rfc/), which abaplint adds. That node is abap2UI5's: its
+ * renamed variant delivers it (/sap/bc/z2ui5/ in standard-#z2ui5#), so the
+ * addon's copy - the same object - is left out; in the addon's package the
+ * pull would take it over, and an uninstall delete it.
+ *
  * After the rename it checks what abaplint does not:
  *   - the length of every renamed object (CLAS/INTF/PROG/DTEL/DOMA/TTYP 30,
- *     a transparent table 16, a message class 20, an ICF node 15)
+ *     a transparent table 16, a message class 20, an ICF node 15, a function
+ *     group 26, a function module 30)
+ *   - the interface of a function module: abaplint renames a table or data
+ *     element where ABAP code names it, not where the module's interface in
+ *     the .fugr.xml (and the comment block abapGit writes into its source)
+ *     does - this script renames those, and fails on a name it left behind
  *   - string literals: --rename rewrites references, never a literal, so a
  *     literal naming a renamed object would look up the ORIGINAL one in the
  *     renamed installation (production code only, test classes excluded)
@@ -143,9 +157,15 @@ export function prefixOf(name, maxLength = 10, why = "") {
   } else {
     throw new Error(`invalid name '${name}' - a customer name (letter + letters/digits/underscore, e.g. ZMYUI5) or a namespace with both slashes (e.g. /CA2UI5/)`);
   }
-  const length = prefix.endsWith("_") ? prefix.length - 1 : prefix.length;
+  // what it puts in front of a name, less one: the "_" of a customer name, one
+  // of the two slashes of a namespace (/ca2ui5/ is as long as zca2ui5_)
+  const length = prefix.length - 1;
+  if (!prefix.endsWith("_") && prefix.length > 10) {
+    throw new Error(`'${name}' has ${prefix.length} characters - a namespace has at most 10, slashes included`);
+  }
   if (length > maxLength) {
-    throw new Error(`'${name}' has ${length} characters, this repository allows at most ${maxLength} (package.json config.renameMaxLength${why ? ` - ${why}` : ""})`);
+    const counted = prefix.endsWith("_") ? `${length} characters` : `${prefix.length} characters (${length} - a namespace counts one less)`;
+    throw new Error(`'${name}' has ${counted}, this repository allows at most ${maxLength} (package.json config.renameMaxLength${why ? ` - ${why}` : ""})`);
   }
   return prefix;
 }
@@ -177,7 +197,9 @@ export function renamedSource(output, root, source) {
   return undefined;
 }
 
-const TYPES = "CLAS|INTF|TABL|DTEL|DOMA|TTYP|PROG|MSAG|SICF";
+// FUGR and FUNC: a function group, and its modules - abaplint renames a
+// module as FUNC, in its group (@abaplint/cli 2.120.144)
+const TYPES = "CLAS|INTF|TABL|DTEL|DOMA|TTYP|PROG|MSAG|SICF|FUGR|FUNC";
 
 // the global.exclude pattern of one renameSkip path (below the root; a folder
 // ends with "/"). abaplint tests it against the ABSOLUTE file name, so a
@@ -209,6 +231,24 @@ export function objectOf(file) {
   const raw = m[1].replace(/#/g, "/");
   const name = m[2] === "sicf" && raw.length === 40 ? raw.slice(0, 15).trimEnd() : raw.split(" ")[0];
   return { name, type: m[2].toUpperCase(), file };
+}
+
+// the names abaplint left in the interface of the function modules of a
+// group: the parameter types in its .fugr.xml (<TYP>, <DBFIELD>, ...) and
+// the comment block abapGit writes at the top of a module's source (*"
+// lines). renames maps an original name to its new one, both upper case;
+// a name is replaced only as a whole word (Z2UI5_S_REQ, not in
+// Z2UI5_S_REQUEST), where a function group file has it
+export function renameFunctionInterface(text, renames, xml) {
+  if (renames.size === 0) return text;
+  const names = [...renames.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[/]/g, "\\/"));
+  const re = new RegExp(`(?<![A-Za-z0-9_/])(${names.join("|")})(?![A-Za-z0-9_])`, "gi");
+  const swap = (part) => part.replace(re, (found) => {
+    const to = renames.get(found.toUpperCase());
+    return found === found.toUpperCase() ? to : to.toLowerCase();
+  });
+  if (xml) return swap(text);
+  return text.split("\n").map((line) => (line.startsWith('*"') ? swap(line) : line)).join("\n");
 }
 
 export function runConfig({ source, deps = [], skipped = [], others = [], prefix, renameOwn, own = {}, output }) {
@@ -496,8 +536,45 @@ function main() {
     }
   }
 
+  // the interface of the function modules: abaplint left the original names
+  // of the tables and data elements it types its parameters with - every
+  // renamed object, what renameSkip keeps excepted
+  const kept = new Set();
+  for (const path of Object.keys(SKIP)) {
+    const p = join(ROOT, path);
+    for (const f of statSync(p).isDirectory() ? walk(p) : [p]) {
+      const o = objectOf(f);
+      if (o) kept.add(o.name.toUpperCase());
+    }
+  }
+  const renames = new Map();
+  for (const n of original) {
+    if (kept.has(n)) continue;
+    const m = OWN.map((re) => re.exec(n)).find(Boolean);
+    if (m) renames.set(n, `${prefix}${m[1]}`.toUpperCase());
+  }
+  for (const f of walk(srcOut)) {
+    if (!/\.fugr\./.test(basename(f))) continue;
+    const text = readFileSync(f, "utf8");
+    const after = renameFunctionInterface(text, renames, f.endsWith(".xml"));
+    if (after !== text) writeFileSync(f, after);
+  }
+
+  // the node of the namespace abaplint added above the renamed ICF nodes -
+  // abap2UI5's own, which its renamed variant delivers (see the top)
+  if (!prefix.endsWith("_")) {
+    const node = prefix.slice(1, -1);
+    const ownNodes = new Set(walk(SRC).map(objectOf).filter((o) => o?.type === "SICF").map((o) => o.name.toLowerCase()));
+    for (const f of walk(srcOut)) {
+      const o = objectOf(f);
+      if (o?.type !== "SICF" || o.name.toLowerCase() !== node || ownNodes.has(node)) continue;
+      rmSync(f);
+      console.log(`rename: left out ${relative(srcOut, f)} - the ICF node /${node}/ of the namespace, abap2UI5's renamed variant delivers it`);
+    }
+  }
+
   const problems = [];
-  const LIMIT = { CLAS: 30, INTF: 30, PROG: 30, DTEL: 30, DOMA: 30, TTYP: 30, MSAG: 20, SICF: 15 };
+  const LIMIT = { CLAS: 30, INTF: 30, PROG: 30, DTEL: 30, DOMA: 30, TTYP: 30, MSAG: 20, SICF: 15, FUGR: 26 };
   for (const f of walk(srcOut)) {
     const o = objectOf(f);
     if (!o || !TYPES.split("|").includes(o.type)) continue;

@@ -20,7 +20,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { objectOf, outRefusal, parseJsonc, pinnedRef, prefixOf, renamedSource, runConfig, skipPattern } from "../shared/rename.mjs";
+import { objectOf, outRefusal, parseJsonc, pinnedRef, prefixOf, renameFunctionInterface, renamedSource, runConfig, skipPattern } from "../shared/rename.mjs";
 import { formatLike, nextSpec, pinActions, transpilerOf, withoutSecrets } from "../shared/update-deps.mjs";
 
 test("JSONC: comments, trailing commas, // inside a string", () => {
@@ -111,6 +111,25 @@ test("rename: the names distributions and build-rename take, and no other", () =
   assert.throws(() => prefixOf("/ca2ui5"), /invalid name/);
   assert.throws(() => prefixOf("zabcdefghij"), /11 characters, this repository allows at most 10/);
   assert.throws(() => prefixOf("zabcdefg", 6, "four classes over 25"), /at most 6 \(.*four classes over 25\)/);
+  // a namespace counts one less: /z2ui5/ puts as much in front as zmyui5_
+  assert.equal(prefixOf("/Z2UI5/", 6), "/z2ui5/");
+  assert.throws(() => prefixOf("/CA2UI5/", 6), /8 characters \(7 - a namespace counts one less\), this repository allows at most 6/);
+  assert.equal(prefixOf("/abcdefgh/"), "/abcdefgh/");
+  assert.throws(() => prefixOf("/abcdefghi/"), /a namespace has at most 10, slashes included/);
+});
+
+test("rename: the interface of a function module, where abaplint leaves the old names", () => {
+  const renames = new Map([["Z2UI5_S_REQ", "/Z2UI5/S_REQ"], ["Z2UI5_S_RES", "ZMY_S_RES"]]);
+  // the .fugr.xml: every whole name, never a longer one that starts with it
+  assert.equal(
+    renameFunctionInterface("<TYP>Z2UI5_S_REQ</TYP><TYP>Z2UI5_S_REQUEST</TYP><TYP>/X/Z2UI5_S_REQ</TYP>", renames, true),
+    "<TYP>/Z2UI5/S_REQ</TYP><TYP>Z2UI5_S_REQUEST</TYP><TYP>/X/Z2UI5_S_REQ</TYP>");
+  // a module's source: the comment block abapGit writes, not the code -
+  // that is abaplint's
+  assert.equal(
+    renameFunctionInterface('*"     VALUE(IS_REQ) TYPE  Z2UI5_S_REQ\n*"     VALUE(ES_RES) TYPE  z2ui5_s_res\n  DATA ls TYPE z2ui5_s_req.', renames, false),
+    '*"     VALUE(IS_REQ) TYPE  /Z2UI5/S_REQ\n*"     VALUE(ES_RES) TYPE  zmy_s_res\n  DATA ls TYPE z2ui5_s_req.');
+  assert.equal(renameFunctionInterface("<TYP>Z2UI5_S_REQ</TYP>", new Map(), true), "<TYP>Z2UI5_S_REQ</TYP>");
 });
 
 test("rename: an ICF node's name, padded or exactly 15 characters long", () => {
