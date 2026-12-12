@@ -14,8 +14,8 @@ evidence:
   - 'abap2UI5 `src/00/03/z2ui5_cl_ui5_util_context.clas.testclasses.abap:945-946` and `src/01/02/z2ui5_cl_ui5_srv_model.clas.testclasses.abap:4783-4785`: the decfloat16 branches of the JSON and binding conversions stay untested because ''the transpiled runtime has no type for the first'''
   - 'abaplint/transpiler#963 ''add type DecFloat16'' (opened 2022-10-30) is open on 2026-10-22 with no PR - this item is the case and the proposal for it'
   - 'checked 2026-12-11 on abaplint/transpiler main 7a341c35: abaplint/transpiler#2244 (merged 2026-11-24) added DecFloat16 (16 significant digits, half away from zero); 1/3 is 0.3333333333333333, ''1234567890123456789'' is 1234567890123457000 as in the system measurement of #963. Left: DESCRIBE FIELD took the decfloat34 branch (TYPE e, 16 bytes) - abaplint/transpiler#2352 gives a, 8 bytes; 2 tests, both failed before'
-checked_upstream: 2026-12-11
   - 'abaplint/transpiler#2352 merged 2026-12-12: DESCRIBE FIELD gives type kind a and 8 bytes for decfloat16'
+checked_upstream: 2026-12-12
 ---
 
 # runtime: no `decfloat16`
