@@ -33,7 +33,17 @@
  *   exclusive(fn)    runs fn once no other request of this process is in
  *                    the framework - what createHandler() puts around every
  *                    request (ONE REQUEST AT A TIME, below). For a host that
- *                    calls the shim itself.
+ *                    calls the shim itself. srv/turn.mjs, re-exported.
+ *   outside(fn)      runs fn - I/O outside the framework, a host's draft
+ *                    store or a JavaScript app's query - WITHOUT the turn:
+ *                    the framework runs other requests meanwhile, and this
+ *                    one's per-request state is put aside and back
+ *                    (srv/turn.mjs, re-exported).
+ *   registerClass(cls, { name, interfaces, attributes }) and its
+ *   neighbours  a JavaScript class the framework calls as an ABAP class,
+ *                    the signatures and the boxes it deals in - the
+ *                    transpiler's class format in one place
+ *                    (srv/interop.mjs, re-exported).
  *   withSession(req, res, fn)
  *                    runs fn - one request - in the stateful session the
  *                    request names, and hands the session id back on the
@@ -94,7 +104,11 @@
  * single work process takes them. A request that waits holds the others up
  * for as long as it waits - which is the price of the shared state, not of
  * the queue. node/tests/concurrency.spec.js holds it, against flows of the
- * app stack with a request that waits in the middle.
+ * app stack with a request that waits in the middle. Where the wait is the
+ * host's own I/O and not the framework's - a draft store on a database, a
+ * JavaScript app's query - the host runs it in outside( ), which puts the
+ * request's state aside and gives the turn to the next request meanwhile
+ * (srv/turn.mjs; turn.spec.js holds which statics that state is).
  *
  * STATEFUL SESSIONS. An app that calls client->set_session_stateful( ) is
  * kept in memory between its requests: the framework holds its handler in
@@ -188,6 +202,7 @@ import { framework } from "./framework.mjs";
 import { accelerate } from "./accelerate.mjs";
 import { compress } from "./compress.mjs";
 import { hostGuard } from "./hostguard.mjs";
+import { exclusive } from "./turn.mjs";
 
 export { accelerate, RUNTIME_VERSION } from "./accelerate.mjs";
 export { compress } from "./compress.mjs";
@@ -283,29 +298,11 @@ export function configureDraftSweep({ intervalMs } = {}) {
   return { ...sweep };
 }
 
-// the request in the framework, or the last one queued behind it - module
-// level, not per handler: every createHandler() of the process drives the
-// same statics, so they queue on one line
-let queue = Promise.resolve();
-
-/**
- * Run `fn` once every request queued before it has left the framework, and
- * hold the next one back until `fn` has settled - see ONE REQUEST AT A TIME
- * above. A rejection is handed to the caller and does not stop the queue.
- * createHandler() runs every request through it; a host that calls
- * cl_express_icf_shim.run() itself (cap2UI5) wraps that call in it.
- * @template T
- * @param {() => T | Promise<T>} fn
- * @returns {Promise<T>}
- */
-export function exclusive(fn) {
-  const run = queue.then(() => fn());
-  queue = run.then(
-    () => undefined,
-    () => undefined,
-  );
-  return run;
-}
+// exclusive( ) and outside( ): the one turn in the framework - module level,
+// not per handler: every createHandler() of the process drives the same
+// statics, so they queue on one line (srv/turn.mjs)
+export { exclusive, outside, REQUEST_STATE, PROCESS_STATE } from "./turn.mjs";
+export { registerClass, attribute, methodName, parameters, objectRef, box, isInitial } from "./interop.mjs";
 
 const SESSION_HEADER = "sap-contextid";
 // session id -> { handler, owner, last } - see STATEFUL SESSIONS above
