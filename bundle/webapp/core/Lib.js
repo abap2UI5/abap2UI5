@@ -18,8 +18,8 @@
 // module that bridges UI5 1.71 and the current release (element registry,
 // messaging, theming, localization, the synchronous-fragment workaround).
 //
-// Shared rendering pattern of the custom controls (Timer.js, Focus.js,
-// Scrolling.js, ...): the renderer only *marks* work by setting a
+// Shared rendering pattern of the custom controls (cc/Storage.js,
+// cc/Geolocation.js, ...): the renderer only *marks* work by setting a
 // `_pending*` flag on the control instance, and onAfterRendering() consumes
 // the flag and performs the actual DOM work (focus, scrolling, timers, tree
 // state). Renderers must stay cheap and free of visible side effects
@@ -630,7 +630,7 @@ sap.ui.define(
     // Collapse a UI5 Device `system` flag object into a single label. The
     // order matters - phone/tablet/combi are mutually exclusive with the
     // desktop fallback. Shared by core/Session.js (request payload) and
-    // the Info control so both report the same value.
+    // devtools/Inspect.js (the Environment view) so both report the same value.
     function deriveSystemType(system) {
       if (!system) return "desktop";
       if (system.phone) return "phone";
@@ -787,7 +787,7 @@ sap.ui.define(
     }
 
     // Build the delta object sent to the backend. `paths` is the set of
-    // model paths that the user edited; `model` is the full view model data.
+    // model paths that the user edited; `modelData` is the full view model data.
     // Table edits become (recursively nested) __delta structures, so a cell
     // edit in a nested/tree table ships only the changed cell instead of
     // the whole outer table.

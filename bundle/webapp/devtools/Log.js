@@ -29,9 +29,10 @@ sap.ui.define(
       debug: "DEBUG",
     };
 
-    // Column width of the origin marker. The longest is "rejection" at
-    // nine characters, so nine would leave no separating space.
-    const SOURCE_WIDTH = 10;
+    // Column width of the origin marker. The longest is "box.information"
+    // at fifteen characters (messageSource), so fifteen would leave no
+    // separating space.
+    const SOURCE_WIDTH = 16;
 
     // Indent of a wrapped line (a stack trace) so it lines up under the
     // message rather than under the timestamp.

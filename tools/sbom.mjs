@@ -136,7 +136,7 @@ export function sbom() {
       },
     },
     components: [
-      part("abap2UI5 ABAP objects", "The ABAP packages Z2UI5 (src/00-99) an abapGit pull imports", abap, "src"),
+      part("abap2UI5 ABAP objects", "The ABAP packages Z2UI5 (src/00-03) an abapGit pull imports", abap, "src"),
       part("abap2UI5 frontend", "The UI5 frontend, shipped inside the ABAP objects of src/01/03 as string constants", webapp, "bundle/webapp"),
       part(
         "abap2UI5 page app",

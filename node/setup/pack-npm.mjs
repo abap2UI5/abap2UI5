@@ -243,7 +243,7 @@ const FIXTURES = [...new Set(
 
 /* A fixture that stands in for a class of ANOTHER repository, under that
  * class's own name: the framework calls the real one dynamically
- * (z2ui5_cl_ui5_http_handler=>_cci_class, abap2UI5-addons/custom-controls)
+ * (z2ui5_cl_ui5_http_get=>_cci_class, abap2UI5-addons/custom-controls)
  * and may spell the name out. Its files stay out like every fixture's; only
  * the content scan of verify( ) cannot take the NAME for a leak. */
 const STAND_INS = new Set(["z2ui5_cl_cci_bundle"]);
@@ -381,6 +381,8 @@ try {
     fs.rmSync(tarball, { force: true });
     console.error("pack-npm: the tarball is not what a host expects - removed it:");
     for (const p of problems) console.error(`  ${p}`);
+    // process.exit( ) skips the finally below
+    fs.rmSync(stage, { recursive: true, force: true });
     process.exit(1);
   }
 

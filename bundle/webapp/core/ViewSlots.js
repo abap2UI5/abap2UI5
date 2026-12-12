@@ -315,7 +315,7 @@ sap.ui.define(
     }
 
     // Resolve a control id in the SAME slot as `owner` - an invisible
-    // companion control (Tree, Focus, Scrolling, MultiInputExt, ...) authored
+    // companion control (Tree, MultiInputExt, ...) authored
     // in that slot's view next to the control it drives. Preferred over
     // resolveById for companions: it resolves the target in the companion's
     // own slot, so a same local id in another open slot (e.g. a dialog) is

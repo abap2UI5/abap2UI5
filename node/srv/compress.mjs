@@ -40,7 +40,7 @@
  * oldest out first) and a reload that does not revalidate costs no gzip.
  * The path is part of the key because the framework's tag is not: the
  * ?z2ui5-bundle answer carries the path it was asked under (its nodePath
- * token, z2ui5_cl_ui5_http_handler=>_http_get_bundle) under one tag for
+ * token, z2ui5_cl_ui5_http_get=>_http_get_bundle) under one tag for
  * every path, so keyed by the tag alone the bundle compressed for /aaaa was
  * handed to /bbbb - a body of the same length, with the other node's path in
  * it. The query stays out: the version a page asks the bundle by
