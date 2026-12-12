@@ -2535,3 +2535,56 @@ test.describe("slotValue (the null-safe read)", () => {
     restore();
   });
 });
+
+// _firedWhileBuilding: an event fired while a response is in process is kept
+// (replayed after the swap) only when it comes from the view that response is
+// building. A rebuild of MAIN empties the slot before it builds
+// (ViewSlots.detach) while the old view stays on screen: a click on that one
+// must be dropped like a click on any earlier response's screen, or the second
+// click of a double-click runs the event again on the new screen.
+test.describe("_firedWhileBuilding (the window of a MAIN rebuild)", () => {
+  function loadFor(getView) {
+    const { Lib, state, ctx } = loadLib();
+    const { module: ctrl } = loadModule("controller/View1.controller.js", {
+      deps: {
+        "z2ui5/core/Env": classEnv,
+        "sap/ui/core/mvc/Controller": { extend: (name, methods) => methods },
+        "z2ui5/core/Lib": withBusy(Lib),
+        "z2ui5/core/ViewSlots": {
+          keyOfController: () => "MAIN",
+          getView: () => getView(),
+          getViewToken: () => "T-OLD",
+          foreignApp,
+        },
+      },
+    });
+    ctrl.ctx = ctx;
+    state.oResponse = { TOKEN: "T-NEW", _processing: true };
+    return { ctrl, state };
+  }
+  const rendered = { getDomRef: () => ({}), isDestroyed: () => false };
+  const destroyed = { getDomRef: () => null, isDestroyed: () => true };
+
+  test("an empty slot whose old view is still on screen drops the click", () => {
+    const { ctrl, state } = loadFor(() => null);
+    state.slotLeaving = { MAIN: rendered };
+    expect(ctrl._firedWhileBuilding()).toBe(false);
+  });
+
+  test("an empty slot with no view leaving keeps the event (first response, a popup opening)", () => {
+    const { ctrl, state } = loadFor(() => null);
+    state.slotLeaving = {};
+    expect(ctrl._firedWhileBuilding()).toBe(true);
+  });
+
+  test("a leaving view already destroyed no longer counts", () => {
+    const { ctrl, state } = loadFor(() => null);
+    state.slotLeaving = { MAIN: destroyed };
+    expect(ctrl._firedWhileBuilding()).toBe(true);
+  });
+
+  test("a filled slot still decides by its token", () => {
+    const { ctrl } = loadFor(() => rendered);
+    expect(ctrl._firedWhileBuilding()).toBe(false);
+  });
+});

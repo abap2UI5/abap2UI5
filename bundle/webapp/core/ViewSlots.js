@@ -132,6 +132,7 @@ sap.ui.define(
       // the whole model and every view XML, and a slot would keep them
       // alive for as long as its view stands (Server.readHttp, TOKEN)
       ctx.state.slotToken[key] = ctx.state.oResponse?.TOKEN;
+      delete ctx.state.slotLeaving[key];
       attachSharedModels(ctx, view);
     }
 
@@ -352,6 +353,7 @@ sap.ui.define(
       delete slotXmlStore(ctx)[key];
       delete slotAppStore(ctx)[key];
       delete ctx.state.slotToken[key];
+      delete ctx.state.slotLeaving[key];
       const view = ctx.state[slot.prop];
       if (!view) return;
       // a slot that sits inside this view goes down with it - asked of the
@@ -415,6 +417,10 @@ sap.ui.define(
       delete ctx.state.slotToken[key];
       const view = ctx.state[slot.prop];
       if (!view) return undefined;
+      // the view leaves the slot but stays on screen until its successor is
+      // swapped in (Slots.displayMain/displayPaged): a click on it meanwhile
+      // is a click on an earlier response's screen (View1._firedWhileBuilding)
+      ctx.state.slotLeaving[key] = view;
       try {
         Env.getMessaging?.()?.unregisterObject(view);
       } catch (e) {
