@@ -53,7 +53,8 @@ test("rename: the clones, the skipped paths and the order of the other dependenc
   });
   assert.deepEqual(config.global.files, ["/conformance/apps/abap/**/*.*", "/.github/abaplint/rename-deps/abap2ui5/src/0[0-2]/**/*.*"]);
   assert.deepEqual(config.global.exclude, ["/repo/src/01/"]);
-  assert.deepEqual(config.dependencies, [{ url: "b" }, { url: "a" }]);
+  // the addon's own first (level 0), the clones' after it
+  assert.deepEqual(config.dependencies, [{ url: "a" }, { url: "b" }]);
   // the Gateway names first, then the catch-all and the repository's own
   assert.deepEqual(config.rename.patterns.map((p) => [p.type, p.newName]), [
     ["IWMO|IWSV", "/ns/$1"],
@@ -68,10 +69,13 @@ test("rename: the clones, the skipped paths and the order of the other dependenc
   // rename.literals only when the repository asks for it, and the lint's
   // skipGenerated* settings, nothing else of its global block
   const segw = runConfig({ source: "src", prefix: "/ns/", output: "out", literals: true,
-    own: { global: { files: "/x/**", skipGeneratedGatewayClasses: true, skipGeneratedFunctionGroups: false } } });
+    own: { global: { files: "/x/**", skipGeneratedGatewayClasses: true, skipGeneratedFunctionGroups: false, noIssues: ["/src/a.clas.abap"] } } });
   assert.equal(segw.rename.literals, true);
   assert.equal(segw.global.skipGeneratedGatewayClasses, true);
   assert.equal(segw.global.skipGeneratedFunctionGroups, false);
+  assert.deepEqual(segw.global.noIssues, ["/src/a.clas.abap", "rename-deps/.*\\.testclasses\\.abap$"]);
+  assert.ok(new RegExp(segw.global.noIssues[1]).test(".github/abaplint/rename-deps/ui-toolkit/src/01/z2ui5_cl_a.clas.testclasses.abap"));
+  assert.ok(!new RegExp(segw.global.noIssues[1]).test("src/z2ui5_cl_a.clas.testclasses.abap"));
   assert.deepEqual(segw.global.files, ["/src/**/*.*"]);
 });
 

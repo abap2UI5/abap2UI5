@@ -264,18 +264,31 @@ export function renameFunctionInterface(text, renames, xml) {
 // column. abaplint takes the new name without them and keeps the version
 const GATEWAY = { type: "IWMO|IWSV", oldName: "^z2ui5_(\\S+) +\\d{4}$" };
 
+const CLONE_TESTS = "rename-deps/.*\\.testclasses\\.abap$";
+
 export function runConfig({ source, deps = [], skipped = [], others = [], prefix, renameOwn, own = {}, output, literals = false }) {
   const config = {
     global: {
       files: [`/${source}/**/*.*`, ...deps.map(([folder, glob]) => `/.github/abaplint/rename-deps/${folder}${glob}`)],
       ...(skipped.length > 0 ? { exclude: skipped } : {}),
       // what the addon's lint leaves alone, the rename's checks do as well:
-      // the classes SEGW generates implement nothing of their interfaces
+      // the classes SEGW generates implement nothing of their interfaces,
+      // and noIssues names what abaplint cannot parse (dynamic EML)
       ...Object.fromEntries(Object.entries(own.global ?? {}).filter(([key]) => key.startsWith("skipGenerated"))),
+      // the test classes of a clone test the clone, not the addon: a clone's
+      // branch head may already follow the next abap2UI5 release while the
+      // addon pins the last one (ui-toolkit's fake client without
+      // window_bind_tab next to abap2UI5 1.152.0)
+      noIssues: [...(own.global?.noIssues ?? []), CLONE_TESTS],
     },
-    // the clones' own dependencies first: abaplint takes the first definition
-    // of an object, and abap2UI5 compiles against the one it lints with
-    dependencies: [...others].sort((a, b) => b.level - a.level).map(({ level: _level, ...d }) => d),
+    // the addon's own dependencies first, then those of the clones, deeper
+    // ones later: abaplint takes the first definition of an object, and the
+    // addon's sources are what this run checks. abap2UI5 lints with less
+    // than an addon needs - steampunk-2305-api-intersect-702 next to an
+    // addon's steampunk-2305-api, open-abap-core on its 702 branch next to
+    // abaplint/deps - and the narrower one first refused a method the
+    // addon's own lint knows (get_ddic_fixed_values, applies_to_class)
+    dependencies: [...others].sort((a, b) => a.level - b.level).map(({ level: _level, ...d }) => d),
     rename: {
       output,
       ...(literals ? { literals: true } : {}),
