@@ -36,7 +36,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import yaml from 'js-yaml';
+import { load as yamlLoad } from 'js-yaml';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const COPILOT = 'plugin-copilot';
@@ -54,7 +54,7 @@ function frontmatter(rel) {
   assert.ok(m, `${rel}: no frontmatter at the very top of the file`);
   let data;
   try {
-    data = yaml.load(m[1]);
+    data = yamlLoad(m[1]);
   } catch (e) {
     assert.fail(`${rel}: frontmatter is not valid YAML - ${e.message}`);
   }

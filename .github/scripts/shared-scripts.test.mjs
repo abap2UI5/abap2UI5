@@ -190,6 +190,10 @@ test("update-deps: only a single version moves, in its own style", () => {
   assert.equal(nextSpec("~1.2.3", "1.4.0"), "~1.4.0");
   assert.equal(nextSpec("1.2.3", "2.0.0"), "2.0.0");
   assert.equal(nextSpec("^1.0.0-beta.1", "1.0.0"), "^1.0.0");
+  // never down - the `latest` dist-tag may name an older line
+  assert.equal(nextSpec("7.0.0", "6.1.2"), undefined);
+  assert.equal(nextSpec("^1.4.0", "1.3.9"), undefined);
+  assert.equal(nextSpec("^1.0.0", "1.0.0-rc.1"), undefined);
   for (const spec of ["1.x", "^1 || ^2", ">=1.2.0", "latest", "1.2", "npm:@openui5/sap.m@1.71.81", "github:a/b"]) {
     assert.equal(nextSpec(spec, "9.9.9"), undefined, spec);
   }

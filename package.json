@@ -110,18 +110,18 @@
   },
   "homepage": "https://abap2UI5.org",
   "devDependencies": {
-    "@abap2ui5/linter": "^0.13.1",
+    "@abap2ui5/linter": "^0.13.2",
     "@abaplint/cli": "^2.120.144",
     "@abaplint/database-sqlite": "^2.14.35",
     "@abaplint/runtime": "^2.15.1",
     "@abaplint/transpiler-cli": "^2.15.1",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.64.1",
+    "@playwright/test": "^1.66.0",
     "c8": "^12.0.0",
-    "eslint": "^10.14.0",
+    "eslint": "^10.17.0",
     "express": "^5.3.0",
-    "globals": "^17.14.0",
-    "js-yaml": "^4.3.2",
+    "globals": "^17.15.0",
+    "js-yaml": "^5.6.0",
     "terser": "^5.51.2"
   }
 }

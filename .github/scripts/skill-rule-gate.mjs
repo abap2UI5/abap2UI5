@@ -90,6 +90,7 @@ const PENDING = new Map([
   // That is the mechanism working, not an accident of timing: an entry here
   // is an exemption the pin has not caught up with, and the loop below FAILS
   // on it the moment it has.
+  ['data-reference-below-app-attribute', 'abap2UI5/linter#243, merged 2026-12-11 - on the linter\'s main, in no published version yet (npm has 0.13.2)'],
 ]);
 
 const TOKEN = /`([a-z][a-z0-9]*(?:-[a-z0-9]+)+)`/g;
