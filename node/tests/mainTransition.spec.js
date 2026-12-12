@@ -543,6 +543,20 @@ test.describe("the plain swap stays what it was", () => {
     expect(env.state.oView.getId()).toBe("mainView");
   });
 
+  test("without an old page - after a view_destroy( ) - the OData clients still go", async () => {
+    const env = load();
+    const client = {
+      destroyed: false,
+      destroy() {
+        this.destroyed = true;
+      },
+    };
+    env.state.odataClients.add(client);
+    await env.display({}, "ZCL_A");
+    expect(env.state.odataClients.size).toBe(0);
+    expect(client.destroyed).toBe(true);
+  });
+
   test("the OData clients of the old page die with it, after the placement", async () => {
     const env = load();
     await env.display({}, "ZCL_A");

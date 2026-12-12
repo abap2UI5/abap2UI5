@@ -189,7 +189,7 @@ sap.ui.define(
       }
     }
 
-    // HISTORY_BACK: one step back in the browser history - the app-side
+    // HASH_BACK: one step back in the browser history - the app-side
     // spelling of window.history.go(-1), which is how a UI5 router app's
     // back button leaves a full-screen page. With the app-owned hash
     // routing (cs_event-hash_attach_changed) the resulting hash change

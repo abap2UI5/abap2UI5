@@ -10,7 +10,7 @@
   // ships to be imitated is checked with the tool it ships for imitators.
   //
   // This is NOT a gate over the framework's engine: `src/01/01`–`src/01/03`,
-  // `src/00`, `src/03` and `src/99` build no views and the linter has nothing to say
+  // `src/00` and `src/03` build no views and the linter has nothing to say
   // about them. abaplint (`npm run check`) remains the ABAP gate for all of it.
   "$schema": "./node_modules/@abap2ui5/linter/data/abap2ui5lint.schema.json",
 
@@ -20,8 +20,7 @@
   // they were ported onto z2ui5_cl_ui5_view_builder, arrived with 16
   // findings nobody could act on in frozen code, and were excused as a
   // package (`ignore: /src/99/`). They left for the extension repository on
-  // 2026-11-17 and the excuse with them: what is left of src/99 is one
-  // interface, which builds no view.
+  // 2026-11-17 and the excuse with them; src/99 itself is gone since.
   //
   // Not collected, the BSP of src/03/02: the minimal app of app_source/webapp as pages,
   // generated - its view names the embed control, a dependency of that app
@@ -42,10 +41,9 @@
      * rule collects a class that builds its view with z2ui5_cl_xml_view
      * instead of skipping it, and that lit up the 17 popup classes of
      * src/99/02. Both the reason and the exclusion are gone — those classes
-     * build with z2ui5_cl_ui5_view_builder now, and the package is not
-     * collected at all (`ignore` above). Anything OUTSIDE src/99 is still
-     * reported: an app on the retired builder is exactly what the rule exists
-     * to catch. */
+     * build with z2ui5_cl_ui5_view_builder now, and the package is no
+     * longer part of this repository. Everything collected is reported: an
+     * app on the retired builder is exactly what the rule exists to catch. */
 
     // The reason the linter is a dependency here at all. It replaces
     // .github/scripts/chain-format-gate.mjs, which was this rule reimplemented

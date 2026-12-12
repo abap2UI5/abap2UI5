@@ -188,6 +188,8 @@ try {
     fs.rmSync(out, { force: true });
     console.error("pack-backend: the archive is not what the consumer expects - removed it:");
     for (const p of problems) console.error(`  ${p}`);
+    // process.exit( ) skips the finally below
+    fs.rmSync(stage, { recursive: true, force: true });
     process.exit(1);
   }
 

@@ -129,8 +129,8 @@ machine-readable as
 - [AGENTS.md](AGENTS.md): the complete briefing for changes to this
   repository - architecture, layered design, coding rules, validation
 - [Repository map](docs/agents/repository-map.md): what lives in which
-  directory outside src/ - app/, node/, tools/, frontend/, .github/
-  and every gate script in it
+  directory outside src/ - bundle/, app_source/, node/, tools/, cloud/,
+  .github/ and every gate script in it
 - [CI/CD workflows](docs/agents/ci-workflows.md): what every workflow does,
   grouped by purpose, and the two deliveries of the transpiled backend
 - [Architecture seams](docs/agents/architecture-seams.md): the swappable

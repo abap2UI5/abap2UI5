@@ -516,9 +516,6 @@ sap.ui.define(
       }
     }
 
-    // Write the metadata of the newest records away for the next page load.
-    // Payload references are dropped on purpose: they are the expensive part
-    // and would not survive serialization usefully anyway.
     // A record without its payload references - what survives a reload and
     // what the export falls back to. Same key order as the record itself.
     function withoutPayloads(record) {
@@ -529,6 +526,9 @@ sap.ui.define(
       return copy;
     }
 
+    // Write the metadata of the newest records away for the next page load.
+    // Payload references are dropped on purpose: they are the expensive part
+    // and would not survive serialization usefully anyway.
     function persist(rec) {
       const slim = rec.records.slice(-RELOAD_MAX_RECORDS).map((record) => ({
         ...withoutPayloads(record),

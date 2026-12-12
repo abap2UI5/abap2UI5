@@ -295,6 +295,35 @@
       "note": "no package.json; abaplint.jsonc lints input/ with no framework dependency"
     },
     {
+      "repo": "abap2UI5/distributions",
+      "checkout": "distributions",
+      "kind": "generated",
+      "status": "active",
+      "defaultBranch": "main",
+      "branches": {
+        "zabap2ui5-standard": ".github/workflows/build.yaml",
+        "zabap2ui5-cloud": ".github/workflows/build.yaml",
+        "#z2ui5#-standard": ".github/workflows/build.yaml",
+        "#z2ui5#-cloud": ".github/workflows/build.yaml",
+        "#kro#-standard": ".github/workflows/build.yaml",
+        "#kro#-cloud": ".github/workflows/build.yaml",
+        "#ca2ui5#-standard": ".github/workflows/build.yaml",
+        "#ca2ui5#-cloud": ".github/workflows/build.yaml"
+      },
+      "release": { "mode": "none" },
+      "dependsOn": [
+        { "repo": "abap2UI5/abap2UI5", "via": "script", "file": "build.mjs", "field": "COMPONENTS[abap2UI5].branch.standard", "ref": "702", "note": "build.mjs sync takes src/ of the branch 702 into src/standard/01 and records the commit in sources.json" },
+        { "repo": "abap2UI5/abap2UI5", "via": "script", "file": "build.mjs", "field": "COMPONENTS[abap2UI5].branch.cloud", "ref": "cloud", "note": "src/cloud/01, plus the rename tooling under upstream/; the core's trigger-distributions.yaml dispatches the build when 702 or cloud has a new head" },
+        { "repo": "abap2UI5-addons/custom-controls", "via": "script", "file": "build.mjs", "field": "COMPONENTS[custom-controls].branch", "ref": null, "note": "702 for src/standard/02, main for src/cloud/02" },
+        { "repo": "abap2UI5-addons/ui-toolkit", "via": "script", "file": "build.mjs", "field": "COMPONENTS[ui-toolkit].branch", "ref": null, "note": "702 for src/standard/03, main for src/cloud/03" },
+        { "repo": "abap2UI5-addons/app-basis-tools", "via": "script", "file": "build.mjs", "field": "COMPONENTS[system-cockpit].branch", "ref": null, "note": "build.mjs, its README and its workflow still name it by its former name abap2UI5-addons/app-system-cockpit, which GitHub redirects; 702 for src/standard/04, main for src/cloud/04" },
+        { "repo": "abap2UI5/linter", "via": "npm", "file": "package.json", "field": "devDependencies.@abap2ui5/linter", "ref": "^0.12.1" }
+      ],
+      "check": "npm run lint",
+      "canary": null,
+      "note": "renamed installations of the framework and three addons, one delivery branch per name and variant (deliveries.json); its abaplint configs lint the copies in src/, so there is no git dependency on the core to point at main"
+    },
+    {
       "repo": "abap2UI5/headless-frontend",
       "checkout": "headless-frontend",
       "kind": "addon",

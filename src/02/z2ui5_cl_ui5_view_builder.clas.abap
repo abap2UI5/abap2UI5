@@ -257,7 +257,7 @@ CLASS z2ui5_cl_ui5_view_builder IMPLEMENTATION.
     " is no element to attach to, and a duplicate name renders invalid XML.
     " Raised, not ASSERTed: ASSERTION_FAILED is a short dump that no TRY can
     " take, so it bypassed the single top-level catch in
-    " z2ui5_cl_ui5_http_handler=>_main( ) - the developer got an ST22 dump
+    " z2ui5_cl_ui5_http_handler=>_dispatch( ) - the developer got an ST22 dump
     " instead of the 500 body with the error overlay every other framework
     " error produces, and the dump could not even name the attribute
     IF name IS INITIAL AND t_child IS INITIAL.

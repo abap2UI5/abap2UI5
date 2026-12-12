@@ -2,7 +2,8 @@
 "! written before the app is serialized (main_attri_db_save_srtti), the
 "! rows the draft stores (main_attri_db_rows), and the restore of those
 "! references after a load (main_attri_db_load). Part of
-"! z2ui5_cl_ui5_srv_model, which creates it and owns the attribute table.
+"! z2ui5_cl_ui5_srv_model, which owns the attribute table; the caller
+"! creates the part it needs.
 CLASS z2ui5_cl_ui5_srv_model_db DEFINITION PUBLIC CREATE PUBLIC.
 
   PUBLIC SECTION.
@@ -58,10 +59,6 @@ CLASS z2ui5_cl_ui5_srv_model_db DEFINITION PUBLIC CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE abap_bool.
 
-    " Is anything the VIEW reads stored under this attribute - the attribute
-    " itself, or one of its dissolved descendants at ANY depth (the bound row
-    " below a struct alias sits two levels down)? Decides how loud a failed
-    " restore is (main_attri_db_load_resolve).
     " a READ-ONLY reference attribute is write-protected from here: the
     " CLEAR of the detach (and the reattach after the save) would end the
     " request with a runtime error no CATCH stops. Asked before anything is
@@ -70,6 +67,10 @@ CLASS z2ui5_cl_ui5_srv_model_db DEFINITION PUBLIC CREATE PUBLIC.
       IMPORTING
         it_dref TYPE z2ui5_cl_ui5_srv_model=>ty_t_ref_idx.
 
+    " Is anything the VIEW reads stored under this attribute - the attribute
+    " itself, or one of its dissolved descendants at ANY depth (the bound row
+    " below a struct alias sits two levels down)? Decides how loud a failed
+    " restore is (main_attri_db_load_resolve).
     METHODS check_attri_bound
       IMPORTING
         iv_name       TYPE string
@@ -549,11 +550,14 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     " object back instead of a parsed copy
     LOOP AT lt_dref REFERENCE INTO DATA(lr_dref).
       ASSIGN lr_dref->ref->* TO <dref>.
+      " only a bound reference is written: an initial one has nothing to
+      " detach, and a READ-ONLY one that check_raise_read_only let through
+      " for being initial must not be written at all
       IF <dref> IS BOUND.
         INSERT VALUE #( name = lr_dref->name
                         ref  = <dref> ) INTO TABLE mo_model->mt_detached.
+        CLEAR <dref>.
       ENDIF.
-      CLEAR <dref>.
     ENDLOOP.
 
   ENDMETHOD.
