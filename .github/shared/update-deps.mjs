@@ -64,9 +64,21 @@ export function withoutSecrets(env) {
 }
 
 export function nextSpec(spec, latest) {
-  const m = /^([\^~]?)\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(spec ?? "");
+  const m = /^([\^~]?)(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(spec ?? "");
   if (!m || typeof latest !== "string") return undefined;
-  return m[1] + latest;
+  // never down: the `latest` dist-tag is whatever the publisher pointed it
+  // at, and it can name an older line than the one pinned
+  // (tesseract.js-core: 7.0.0 pinned, `latest` 6.1.2 on 2026-12-12)
+  const l = /^(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?/.exec(latest);
+  if (!l) return undefined;
+  for (let i = 2; i <= 4; i++) {
+    const d = Number(l[i - 1]) - Number(m[i]);
+    if (d > 0) return m[1] + latest;
+    if (d < 0) return undefined;
+  }
+  // same version core: only a pre-release moving to its release (or on)
+  if (m[5] && !l[4]) return m[1] + latest;
+  return m[5] && l[4] && l[4] !== m[5] ? m[1] + latest : undefined;
 }
 
 // a JSON document written the way the original was: its indentation, its
@@ -160,6 +172,15 @@ function main() {
     const engineMajor = Number(
       (pkg.engines?.node ?? "").match(/\d+/)?.[0] ?? NaN,
     );
+    // `npm outdated` compares the INSTALLED tree with the registry: without
+    // node_modules it lists nothing but what is missing, so on a fresh
+    // checkout - every run of bump-deps - no spec ever moved and only the
+    // lockfile was refreshed within the ranges. Install the locked tree
+    // first; --ignore-scripts, since nothing has to run for npm to read it
+    if (!existsSync(join(dir, "node_modules")) &&
+        run(npm, dir, ["ci", "--ignore-scripts", "--no-audit", "--no-fund"]).status !== 0 &&
+        run(npm, dir, ["install", "--ignore-scripts", "--no-audit", "--no-fund"]).status !== 0)
+      throw new Error(`${rel}: npm ci failed, so npm outdated could not see the installed versions`);
     const outdated = JSON.parse(
       run(npm, dir, ["outdated", "--json"]).stdout || "{}",
     );

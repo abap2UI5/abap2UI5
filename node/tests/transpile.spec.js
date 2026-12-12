@@ -67,7 +67,7 @@ test.describe("transpileConfig", () => {
     const own = JSON.parse(fs.readFileSync(path.join(PACKAGE_DIR, "setup", "abap_transpile.json"), "utf8"));
     const config = mod.transpileConfig({ cwd, abap: inside("abap"), output: inside("out"), ...folders });
     const { skip, setup, ...options } = own.options;
-    expect(skip.length).toBeGreaterThan(0); // unit-test skips - nothing a transpile without unit tests needs
+    expect(Array.isArray(skip)).toBe(true); // unit-test skips (none since 2026-12-12) - nothing a transpile without unit tests needs
     expect(config.options).toEqual({ ...options, setup: { ...setup, filename: config.options.setup.filename } });
     expect(own.libs.map((/** @type {{ url: string }} */ l) => l.url)).toEqual(config.libs.map((/** @type {{ url: string }} */ l) => l.url));
   });
