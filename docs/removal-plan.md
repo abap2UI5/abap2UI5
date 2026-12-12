@@ -395,9 +395,14 @@ a `- BREAKING:` line in `changelog.txt`, and a note in the docs
       `z2ui5_cl_frontend_sim` of abap2UI5/headless-frontend (the issue maps
       every method). Before it can go: the simulator needs what it lacks
       (`start_called( )`, `nav_called( )` / `nav_left( )`, `timer( )`, the
-      app instance of `app( )`); the core's tests on it
+      app instance of `app( )`); ~~the core's tests on it
       (`z2ui5_cl_ui5_handler`, `z2ui5_cl_ui5_app_hi_world`) move to
-      `z2ui5_cl_ui5_headless`; the callers outside migrate -
+      `z2ui5_cl_ui5_headless`~~ (done 2026-12-12: `ltcl_04_nav`'s
+      `popup_app_answers_alone` and `way_back_reads_popup_app` and the app's
+      `test_post_names_input` send request JSON and read the response;
+      section 08 of the handler's tests, `ltcl_08_harness`, tests the
+      harness itself and stays until the class goes, with it); the callers
+      outside migrate -
       abap2UI5-addons/app-pdf-form-editor (a test class), abap2UI5/docs
       (tutorial step 12, tooling, agents); the docs Deprecations page and the
       linter's released-API list follow. `mo_app_start` of the handler stays:

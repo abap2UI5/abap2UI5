@@ -316,6 +316,16 @@ CLASS ltcl_00_base DEFINITION ABSTRACT
       RETURNING
         VALUE(result) TYPE REF TO z2ui5_cl_ui5_handler.
 
+    " the request JSON event_on( ) sends - for a test that drives the same
+    " roundtrip through z2ui5_cl_ui5_headless
+    METHODS event_body
+      IMPORTING
+        iv_id         TYPE string
+        iv_event      TYPE string
+        iv_model      TYPE string OPTIONAL
+      RETURNING
+        VALUE(result) TYPE string.
+
     METHODS check_display
       IMPORTING
         io_handler    TYPE REF TO z2ui5_cl_ui5_handler
@@ -380,15 +390,25 @@ CLASS ltcl_00_base IMPLEMENTATION.
 
   METHOD event_on.
 
-    DATA(lv_payload) = `{"value":{"S_FRONT":{"ID":"` && iv_id && `","EVENT":"` && iv_event &&
-                       `","ORIGIN":"O","PATHNAME":"/","SEARCH":""}`.
-    IF iv_model IS NOT INITIAL.
-      lv_payload = lv_payload && `,"MODEL":` && iv_model.
-    ENDIF.
-    lv_payload = lv_payload && `}}`.
+    " the body in a variable of its own: the 7.02 downport reads named
+    " parameters inside NEW #( ) as the constructor's
+    DATA(lv_payload) = event_body( iv_id    = iv_id
+                                   iv_event = iv_event
+                                   iv_model = iv_model ).
     result = NEW #( lv_payload ).
     result->main_begin( ).
     result->main_loop( ).
+
+  ENDMETHOD.
+
+  METHOD event_body.
+
+    result = `{"value":{"S_FRONT":{"ID":"` && iv_id && `","EVENT":"` && iv_event &&
+             `","ORIGIN":"O","PATHNAME":"/","SEARCH":""}`.
+    IF iv_model IS NOT INITIAL.
+      result = result && `,"MODEL":` && iv_model.
+    ENDIF.
+    result = result && `}}`.
 
   ENDMETHOD.
 
@@ -2480,6 +2500,10 @@ CLASS ltcl_04_nav DEFINITION FINAL INHERITING FROM ltcl_00_base
   FOR TESTING RISK LEVEL HARMLESS DURATION MEDIUM.
 
   PRIVATE SECTION.
+    " the first POST of a page: no draft id, no app named - what
+    " z2ui5_cl_ui5_headless->request( app ) starts the handed instance on
+    CONSTANTS c_start TYPE string VALUE `{"value":{"S_FRONT":{"ORIGIN":"https://localhost","PATHNAME":"/sap/bc/z2ui5"}}}`.
+
     METHODS popup_app_answers_alone FOR TESTING RAISING cx_static_check.
     METHODS silent_popup_app_no_model FOR TESTING RAISING cx_static_check.
     METHODS way_back_reads_popup_app FOR TESTING RAISING cx_static_check.
@@ -2528,23 +2552,33 @@ CLASS ltcl_04_nav IMPLEMENTATION.
 
   METHOD popup_app_answers_alone.
 
-    " driven through the public harness (z2ui5_cl_ui5_test) - the browser's
-    " view of the same roundtrip: the row click hands over to the popup app
-    DATA(lo_test) = z2ui5_cl_ui5_test=>start( NEW ltcl_app_popup_caller( ) )->event( `ROW_SELECT` ).
+    " driven through the released roundtrip (z2ui5_cl_ui5_headless) - the
+    " browser's view of the same exchange, request JSON in and response JSON
+    " out: the start shows the caller's table, the row click hands over to
+    " the popup app
+    DATA(lo_tab) = NEW z2ui5_cl_ui5_headless( ).
+    DATA(lo_start) = z2ui5_cl_ui5_ajs=>parse( lo_tab->request( body = c_start
+                                                               app  = NEW ltcl_app_popup_caller( ) ) ).
+    DATA(lv_response) = lo_tab->request( event_body( iv_id    = lo_start->get_string( `/S_FRONT/ID` )
+                                                     iv_event = `ROW_SELECT` ) ).
+    DATA(lo_json) = z2ui5_cl_ui5_ajs=>parse( lv_response ).
 
-    " the response names the CALLED app...
+    " the response names the CALLED app, the instance that answered it...
     " (a CAST that fails is the assertion - IS INSTANCE OF is not 7.02)
-    DATA(lo_popup) = CAST ltcl_app_popup_bound( lo_test->app( ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lo_test->nav_called( ) = lo_popup ) ).
-    " ...opens its popup over the caller's table, which stays on screen...
-    cl_abap_unit_assert=>assert_true( xsdbool( lo_test->popup_xml( ) CS `/MS_ROW/NAME` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lo_test->view_xml( ) CS `/MT_TAB` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( lo_test->response( ) CS `"MAIN"` ) ).
+    DATA(lo_popup) = CAST ltcl_app_popup_bound( lo_tab->get_app( ) ).
+    cl_abap_unit_assert=>assert_bound( lo_popup ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lo_json->get_string( `/S_FRONT/APP` ) CS `POPUP_BOUND` )
+                                      msg = lv_response ).
+    " ...opens its popup over the caller's table, which stays on screen -
+    " the start displayed it and the hop displays no main view...
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_json->get_string( `/S_FRONT/VIEWS/POPUP/XML` ) CS `/MS_ROW/NAME` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_start->get_string( `/S_FRONT/VIEWS/MAIN/XML` ) CS `/MT_TAB` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_response CS `"MAIN"` ) ).
     " ...and ships ITS model, which knows nothing of the caller's table -
     " the reason the frontend must not push it into the caller's view
     cl_abap_unit_assert=>assert_equals( exp = `edit me`
-                                        act = lo_test->model( `/MS_ROW/NAME` ) ).
-    cl_abap_unit_assert=>assert_initial( lo_test->model( `/MT_TAB` ) ).
+                                        act = lo_json->get_string( `/MODEL/MS_ROW/NAME` ) ).
+    cl_abap_unit_assert=>assert_false( lo_json->exists( `/MODEL/MT_TAB` ) ).
 
   ENDMETHOD.
 
@@ -2569,22 +2603,33 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     " back with check_on_navigated, reads the edit out of the popup app
     " (get_app_prev) and re-displays its table - one roundtrip, and the
     " response is the CALLER's again: its class, its main view, its model.
-    " Driven through the public harness (z2ui5_cl_ui5_test)
-    DATA(lo_test) = z2ui5_cl_ui5_test=>start( NEW ltcl_app_popup_caller( )
-                                       )->event( `ROW_SELECT`
-                                       )->event( `CLOSE` ).
+    " Driven through the released roundtrip (z2ui5_cl_ui5_headless)
+    DATA(lo_tab) = NEW z2ui5_cl_ui5_headless( ).
+    DATA(lo_json) = z2ui5_cl_ui5_ajs=>parse( lo_tab->request( body = c_start
+                                                              app  = NEW ltcl_app_popup_caller( ) ) ).
+    lo_json = z2ui5_cl_ui5_ajs=>parse( lo_tab->request( event_body( iv_id    = lo_json->get_string( `/S_FRONT/ID` )
+                                                                    iv_event = `ROW_SELECT` ) ) ).
+    DATA(lv_response) = lo_tab->request( event_body( iv_id    = lo_json->get_string( `/S_FRONT/ID` )
+                                                     iv_event = `CLOSE` ) ).
+    lo_json = z2ui5_cl_ui5_ajs=>parse( lv_response ).
 
-    cl_abap_unit_assert=>assert_bound( CAST ltcl_app_popup_caller( lo_test->app( ) ) ).
-    DATA(lo_left) = CAST ltcl_app_popup_bound( lo_test->nav_left( ) ).
+    " the caller answers - the response names it, no forward hop...
+    DATA(lo_caller) = CAST ltcl_app_popup_caller( lo_tab->get_app( ) ).
+    cl_abap_unit_assert=>assert_bound( lo_caller ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lo_json->get_string( `/S_FRONT/APP` ) CS `POPUP_CALLER` )
+                                      msg = lv_response ).
+    " ...and the app that left is the one get_app_prev( ) handed it, with
+    " the edit it made on the way out
     cl_abap_unit_assert=>assert_equals( exp = `edited`
-                                        act = lo_left->ms_row-name ).
-    cl_abap_unit_assert=>assert_initial( lo_test->nav_called( ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lo_test->response( ) CS `"MAIN"` ) ).
-    cl_abap_unit_assert=>assert_initial( lo_test->popup_xml( ) ).
+                                        act = lo_caller->mv_from_popup ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `"MAIN"` ) ).
+    " the popup closes with it
+    cl_abap_unit_assert=>assert_true( lo_json->get_boolean( `/S_FRONT/VIEWS/POPUP/DESTROY` ) ).
+    " model paths of ajson count rows from 1: the first row
     cl_abap_unit_assert=>assert_equals( exp = `one`
-                                        act = lo_test->model( `/MT_TAB/0/NAME` ) ).
+                                        act = lo_json->get_string( `/MODEL/MT_TAB/1/NAME` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `edited`
-                                        act = lo_test->model( `/MV_FROM_POPUP` )
+                                        act = lo_json->get_string( `/MODEL/MV_FROM_POPUP` )
                                         msg = `the caller could not read the popup app back` ).
 
   ENDMETHOD.
