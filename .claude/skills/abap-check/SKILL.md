@@ -3162,7 +3162,9 @@ fix.
   FUNCTION … DESTINATION or a MESSAGE inside `SELECT … ENDSELECT` or an open
   cursor; SQL wildcards in CP (`%`) and ABAP wildcards in LIKE (`*`).
 - **Function module calls** whose actual parameter type does not fit the
-  formal one — the dump comes at runtime, not at activation.
+  formal one — the dump comes at runtime, not at activation. abaplint's
+  `function_parameter_type` reports it for a module in the registry, from the
+  release after 2.120.144 (abaplint/abaplint#5082).
 - **Control levels** (`AT NEW`, `AT END OF`, `AT FIRST`/`LAST`) inside
   `LOOP … WHERE` or `FROM`/`TO` — they see the filtered rows and break wrongly.
 - **RAP.** COMMIT/ROLLBACK WORK, IN UPDATE TASK or SUBMIT in a behavior
@@ -3173,7 +3175,7 @@ fix.
   ASSERT in a test class are gated by abaplint's `unit_test_assertions` from
   2.120.109 (abaplint/abaplint#4583).
 
-**Backlog:** abaplint · abaplint-stale-sy-fields, abaplint-loop-target-misuse, abaplint-char-numeric-comparison, abaplint-timestampl-to-timestamp, abaplint-string-offset-unguarded, abaplint-possibly-unbound-reference, abaplint-value-duplicate-unique-key, abaplint-caught-never-raised, abaplint-catch-handling, abaplint-unused-returning-value, abaplint-duplicate-code, abaplint-variable-scope, abaplint-sql-without-where, abaplint-inner-join-text-table, abaplint-fae-duplicate-rows, abaplint-commit-in-select-loop, abaplint-wildcard-mismatch, abaplint-call-parameter-type-conflict, abaplint-control-level-restricted-loop, abaplint-rap-forbidden-statement, abaplint-unit-test-assertions, abaplint-unit-test-side-effects, abaplint-assert-in-production, abaplint-truncating-char-assignment
+**Backlog:** abaplint · abaplint-stale-sy-fields, abaplint-loop-target-misuse, abaplint-char-numeric-comparison, abaplint-timestampl-to-timestamp, abaplint-string-offset-unguarded, abaplint-possibly-unbound-reference, abaplint-value-duplicate-unique-key, abaplint-caught-never-raised, abaplint-catch-handling, abaplint-unused-returning-value, abaplint-duplicate-code, abaplint-variable-scope, abaplint-sql-without-where, abaplint-inner-join-text-table, abaplint-fae-duplicate-rows, abaplint-commit-in-select-loop, abaplint-wildcard-mismatch, abaplint-control-level-restricted-loop, abaplint-rap-forbidden-statement, abaplint-unit-test-assertions, abaplint-unit-test-side-effects, abaplint-assert-in-production, abaplint-truncating-char-assignment
 
 ### Activation — the system refuses these, `check_syntax` does not yet
 

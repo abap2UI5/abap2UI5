@@ -113,7 +113,6 @@ _an issue or PR exists; when it merges the item moves to done_
 
 | Item | What | Priority | In stock since | Upstream |
 |---|---|---|---|---|
-| [`abaplint-call-parameter-type-conflict`](items/abaplint-call-parameter-type-conflict.md) | 'string passed to a CHAR formal, the wrong length - CALL_FUNCTION_CONFLICT_TYPE / CX_SY_DYN_CALL_ILLEGAL_TYPE at runtime'<br><sub>written up in [Wrong results and dumps — read every change for these](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/abaplint/abaplint/pull/5082</sub> | medium | 2026-10-11 | abaplint/abaplint |
 | [`abaplint-duplicate-code`](items/abaplint-duplicate-code.md) | 'identical WHEN branches of one CASE (merge the conditions or a copy-paste bug) and repeated statement sequences across methods are the same token comparison at two scopes'<br><sub>written up in [Wrong results and dumps — read every change for these](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/abaplint/abaplint/issues/432</sub> | medium | 2026-10-12 | abaplint/abaplint |
 | [`abaplint-dynamic-call-literal-parameter-type`](items/abaplint-dynamic-call-literal-parameter-type.md) | '`lv_class = `CL_X`. CALL METHOD (lv_class)=>(`METH`) EXPORTING p = lv_c10` for a formal typed string: the static call is a syntax error, the dynamic one CX_SY_DYN_CALL_ILLEGAL_TYPE on a system - abaplint knows the class and the method and could compare the types'<br><sub>written up in [Five the same run found one level down, in the catalog the addons vendor (2026-12-10)](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/abaplint/abaplint/pull/5081</sub> | medium | 2026-12-10 | abaplint/abaplint |
 | [`abaplint-rename-dependency-references`](items/abaplint-rename-dependency-references.md) | '--rename skips every object of a dependency, so a reference in src/ to a class the dependency defines keeps the old name - three sample repositories clone their dependencies into the rename run and delete them afterwards to get it'<br><sub>https://github.com/abaplint/abaplint/pull/5040</sub> | medium | 2026-11-27 | abaplint/abaplint |
@@ -145,6 +144,7 @@ _a decision was made not to do this now, and why_
 
 _merged or fixed upstream - it may not be in a release yet_
 
+- 2026-12-12 [`abaplint-call-parameter-type-conflict`](items/abaplint-call-parameter-type-conflict.md) — abaplint/abaplint#5082
 - 2026-12-12 [`abaplint-sy-tabix-after-failed-read`](items/abaplint-sy-tabix-after-failed-read.md) — abaplint/abaplint#5063
 - 2026-12-11 [`abaplint-downport-alpha-width`](items/abaplint-downport-alpha-width.md) — abaplint/abaplint#5065
 - 2026-12-11 [`abaplint-downport-catch-line-not-found`](items/abaplint-downport-catch-line-not-found.md) — abaplint/abaplint#5080
