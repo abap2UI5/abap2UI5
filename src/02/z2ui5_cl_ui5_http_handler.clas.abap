@@ -111,8 +111,8 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC CREATE PROTECTED.
     " The exit's own security headers, guarded like the config read in
     " _error_response. set_response runs AFTER the outer TRY of main( ), on
     " the error path too, and config_http_get( ) latches its cache only once
-    " the exit returned: a GET whose set_config_http_get raised inside
-    " _http_get (a 500 by now) asked the exit a second time here, it raised
+    " the exit returned: a GET whose set_config_http_get raised while the
+    " page was built (a 500 by now) asked the exit a second time here, it raised
     " again, and the ICF stack dumped with no body and no status; on a POST
     " the GET exit ran here for the first time, unguarded. A raising exit now
     " costs its headers, not the response.
@@ -156,7 +156,7 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC CREATE PROTECTED.
       RETURNING
         VALUE(result) TYPE string.
 
-    " The whole 500 response for an exception that reached one of the two
+    " The whole 500 response for an exception that reached one of the three
     " top-level catches - main( ), _main( ) and _dispatch( ) share it. Everything it does is
     " guarded, because it RUNS INSIDE A CATCH BLOCK and a raise there is not
     " caught by its own TRY: it would replace the error report with an
@@ -216,7 +216,7 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
         z2ui5_cl_ui5_user_exit=>init_context( ms_req ).
         CLEAR: z2ui5_cl_ui5_http_get=>ss_config_http_get, z2ui5_cl_ui5_http_get=>sv_config_http_get_set, z2ui5_cl_ui5_http_get=>sv_if_none_match.
 
-        " the validator of a conditional GET, for _http_get( ) - only a GET
+        " the validator of a conditional GET, for z2ui5_cl_ui5_http_get - only a GET
         " carries one worth reading: the read is a dynamic call into the ICF
         " request, and the shell is the one response that revalidates
         IF ms_req-method = `GET`.
@@ -437,7 +437,7 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     " GET exactly, not HEAD: HEAD of this URL is the session-terminate ping,
     " deliberately answered no-store rather than as "GET without a body" -
     " the reasoning sits at the HEAD branch in main( ).
-    " The 304 itself is decided in _http_get( ) now, before the page is
+    " The 304 itself is decided in z2ui5_cl_ui5_http_get now, before the page is
     " assembled (see sv_if_none_match) - it arrives here as a bodyless 304
     " that still has to carry the tag and the revalidation policy. The
     " compare below stays for a 200 that reached this method without
