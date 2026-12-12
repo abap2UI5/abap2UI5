@@ -338,6 +338,16 @@ CLASS ltcl_00_base DEFINITION ABSTRACT
       RETURNING
         VALUE(result) TYPE REF TO /z2ui5/cl_ui5_handler.
 
+    " the request JSON event_on( ) sends - for a test that drives the same
+    " roundtrip through z2ui5_cl_ui5_headless
+    METHODS event_body
+      IMPORTING
+        iv_id         TYPE string
+        iv_event      TYPE string
+        iv_model      TYPE string OPTIONAL
+      RETURNING
+        VALUE(result) TYPE string.
+
     METHODS check_display
       IMPORTING
         io_handler    TYPE REF TO /z2ui5/cl_ui5_handler
@@ -404,16 +414,26 @@ CLASS ltcl_00_base IMPLEMENTATION.
 
   METHOD event_on.
 
+    " the body in a variable of its own: the 7.02 downport reads named
+    " parameters inside NEW #( ) as the constructor's
     DATA lv_payload TYPE string.
-    lv_payload = `{"value":{"S_FRONT":{"ID":"` && iv_id && `","EVENT":"` && iv_event &&
-                       `","ORIGIN":"O","PATHNAME":"/","SEARCH":""}`.
-    IF iv_model IS NOT INITIAL.
-      lv_payload = lv_payload && `,"MODEL":` && iv_model.
-    ENDIF.
-    lv_payload = lv_payload && `}}`.
+    lv_payload = event_body( iv_id    = iv_id
+                                   iv_event = iv_event
+                                   iv_model = iv_model ).
     CREATE OBJECT result EXPORTING VAL = lv_payload.
     result->main_begin( ).
     result->main_loop( ).
+
+  ENDMETHOD.
+
+  METHOD event_body.
+
+    result = `{"value":{"S_FRONT":{"ID":"` && iv_id && `","EVENT":"` && iv_event &&
+             `","ORIGIN":"O","PATHNAME":"/","SEARCH":""}`.
+    IF iv_model IS NOT INITIAL.
+      result = result && `,"MODEL":` && iv_model.
+    ENDIF.
+    result = result && `}}`.
 
   ENDMETHOD.
 
@@ -2761,6 +2781,10 @@ CLASS ltcl_04_nav DEFINITION FINAL INHERITING FROM ltcl_00_base
   FOR TESTING RISK LEVEL HARMLESS DURATION MEDIUM.
 
   PRIVATE SECTION.
+    " the first POST of a page: no draft id, no app named - what
+    " z2ui5_cl_ui5_headless->request( app ) starts the handed instance on
+    CONSTANTS c_start TYPE string VALUE `{"value":{"S_FRONT":{"ORIGIN":"https://localhost","PATHNAME":"/sap/bc/z2ui5"}}}`.
+
     METHODS popup_app_answers_alone FOR TESTING RAISING cx_static_check.
     METHODS silent_popup_app_no_model FOR TESTING RAISING cx_static_check.
     METHODS way_back_reads_popup_app FOR TESTING RAISING cx_static_check.
@@ -2809,37 +2833,50 @@ CLASS ltcl_04_nav IMPLEMENTATION.
 
   METHOD popup_app_answers_alone.
 
-    " driven through the public harness (z2ui5_cl_ui5_test) - the browser's
-    " view of the same roundtrip: the row click hands over to the popup app
-    DATA lo_test TYPE REF TO /z2ui5/cl_ui5_test.
+    " driven through the released roundtrip (z2ui5_cl_ui5_headless) - the
+    " browser's view of the same exchange, request JSON in and response JSON
+    " out: the start shows the caller's table, the row click hands over to
+    " the popup app
+    DATA lo_tab TYPE REF TO /z2ui5/cl_ui5_headless.
+    DATA lo_start TYPE REF TO /z2ui5/cl_ui5_ajs.
     DATA temp4 TYPE REF TO ltcl_app_popup_caller.
+    DATA lv_response TYPE string.
+    DATA lo_json TYPE REF TO /z2ui5/cl_ui5_ajs.
     DATA temp56 TYPE REF TO ltcl_app_popup_bound.
     DATA lo_popup LIKE temp56.
     DATA temp33 TYPE xsdboolean.
     DATA temp34 TYPE xsdboolean.
     DATA temp35 TYPE xsdboolean.
     DATA temp36 TYPE xsdboolean.
+    CREATE OBJECT lo_tab TYPE /z2ui5/cl_ui5_headless.
     CREATE OBJECT temp4 TYPE ltcl_app_popup_caller.
-    lo_test = /z2ui5/cl_ui5_test=>start( temp4 )->event( `ROW_SELECT` ).
+    lo_start = /z2ui5/cl_ui5_ajs=>parse( lo_tab->request( body = c_start
+                                                               app  = temp4 ) ).
+    lv_response = lo_tab->request( event_body( iv_id    = lo_start->get_string( `/S_FRONT/ID` )
+                                                     iv_event = `ROW_SELECT` ) ).
+    lo_json = /z2ui5/cl_ui5_ajs=>parse( lv_response ).
 
-    " the response names the CALLED app...
+    " the response names the CALLED app, the instance that answered it...
     " (a CAST that fails is the assertion - IS INSTANCE OF is not 7.02)
-    temp56 ?= lo_test->app( ).
+    temp56 ?= lo_tab->get_app( ).
     lo_popup = temp56.
-    temp33 = boolc( lo_test->nav_called( ) = lo_popup ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp33 ).
-    " ...opens its popup over the caller's table, which stays on screen...
-    temp34 = boolc( lo_test->popup_xml( ) CS `/MS_ROW/NAME` ).
+    cl_abap_unit_assert=>assert_bound( lo_popup ).
+    temp33 = boolc( lo_json->get_string( `/S_FRONT/APP` ) CS `POPUP_BOUND` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp33
+                                      msg = lv_response ).
+    " ...opens its popup over the caller's table, which stays on screen -
+    " the start displayed it and the hop displays no main view...
+    temp34 = boolc( lo_json->get_string( `/S_FRONT/VIEWS/POPUP/XML` ) CS `/MS_ROW/NAME` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp34 ).
-    temp35 = boolc( lo_test->view_xml( ) CS `/MT_TAB` ).
+    temp35 = boolc( lo_start->get_string( `/S_FRONT/VIEWS/MAIN/XML` ) CS `/MT_TAB` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp35 ).
-    temp36 = boolc( lo_test->response( ) CS `"MAIN"` ).
+    temp36 = boolc( lv_response CS `"MAIN"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp36 ).
     " ...and ships ITS model, which knows nothing of the caller's table -
     " the reason the frontend must not push it into the caller's view
     cl_abap_unit_assert=>assert_equals( exp = `edit me`
-                                        act = lo_test->model( `/MS_ROW/NAME` ) ).
-    cl_abap_unit_assert=>assert_initial( lo_test->model( `/MT_TAB` ) ).
+                                        act = lo_json->get_string( `/MODEL/MS_ROW/NAME` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = lo_json->exists( `/MODEL/MT_TAB` ) ).
 
   ENDMETHOD.
 
@@ -2870,32 +2907,45 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     " back with check_on_navigated, reads the edit out of the popup app
     " (get_app_prev) and re-displays its table - one roundtrip, and the
     " response is the CALLER's again: its class, its main view, its model.
-    " Driven through the public harness (z2ui5_cl_ui5_test)
-    DATA lo_test TYPE REF TO /z2ui5/cl_ui5_test.
+    " Driven through the released roundtrip (z2ui5_cl_ui5_headless)
+    DATA lo_tab TYPE REF TO /z2ui5/cl_ui5_headless.
+    DATA lo_json TYPE REF TO /z2ui5/cl_ui5_ajs.
     DATA temp5 TYPE REF TO ltcl_app_popup_caller.
+    DATA lv_response TYPE string.
     DATA temp57 TYPE REF TO ltcl_app_popup_caller.
-    DATA temp58 TYPE REF TO ltcl_app_popup_bound.
-    DATA lo_left LIKE temp58.
+    DATA lo_caller LIKE temp57.
     DATA temp39 TYPE xsdboolean.
+    DATA temp40 TYPE xsdboolean.
+    CREATE OBJECT lo_tab TYPE /z2ui5/cl_ui5_headless.
     CREATE OBJECT temp5 TYPE ltcl_app_popup_caller.
-    lo_test = /z2ui5/cl_ui5_test=>start( temp5
-                                       )->event( `ROW_SELECT`
-                                       )->event( `CLOSE` ).
+    lo_json = /z2ui5/cl_ui5_ajs=>parse( lo_tab->request( body = c_start
+                                                              app  = temp5 ) ).
+    lo_json = /z2ui5/cl_ui5_ajs=>parse( lo_tab->request( event_body( iv_id    = lo_json->get_string( `/S_FRONT/ID` )
+                                                                    iv_event = `ROW_SELECT` ) ) ).
+    lv_response = lo_tab->request( event_body( iv_id    = lo_json->get_string( `/S_FRONT/ID` )
+                                                     iv_event = `CLOSE` ) ).
+    lo_json = /z2ui5/cl_ui5_ajs=>parse( lv_response ).
 
-    temp57 ?= lo_test->app( ).
-    cl_abap_unit_assert=>assert_bound( temp57 ).
-    temp58 ?= lo_test->nav_left( ).
-    lo_left = temp58.
+    " the caller answers - the response names it, no forward hop...
+    temp57 ?= lo_tab->get_app( ).
+    lo_caller = temp57.
+    cl_abap_unit_assert=>assert_bound( lo_caller ).
+    temp39 = boolc( lo_json->get_string( `/S_FRONT/APP` ) CS `POPUP_CALLER` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp39
+                                      msg = lv_response ).
+    " ...and the app that left is the one get_app_prev( ) handed it, with
+    " the edit it made on the way out
     cl_abap_unit_assert=>assert_equals( exp = `edited`
-                                        act = lo_left->ms_row-name ).
-    cl_abap_unit_assert=>assert_initial( lo_test->nav_called( ) ).
-    temp39 = boolc( lo_test->response( ) CS `"MAIN"` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp39 ).
-    cl_abap_unit_assert=>assert_initial( lo_test->popup_xml( ) ).
+                                        act = lo_caller->mv_from_popup ).
+    temp40 = boolc( lv_response CS `"MAIN"` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp40 ).
+    " the popup closes with it
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_json->get_boolean( `/S_FRONT/VIEWS/POPUP/DESTROY` ) ).
+    " model paths of ajson count rows from 1: the first row
     cl_abap_unit_assert=>assert_equals( exp = `one`
-                                        act = lo_test->model( `/MT_TAB/0/NAME` ) ).
+                                        act = lo_json->get_string( `/MODEL/MT_TAB/1/NAME` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `edited`
-                                        act = lo_test->model( `/MV_FROM_POPUP` )
+                                        act = lo_json->get_string( `/MODEL/MV_FROM_POPUP` )
                                         msg = `the caller could not read the popup app back` ).
 
   ENDMETHOD.
@@ -2908,10 +2958,10 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     DATA lo_start TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp6 TYPE REF TO ltcl_app_call_self.
     DATA lo_self TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp59 TYPE REF TO ltcl_app_call_self.
+    DATA temp58 TYPE REF TO ltcl_app_call_self.
     DATA lo_back TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_root TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp40 TYPE xsdboolean.
+    DATA temp41 TYPE xsdboolean.
     CREATE OBJECT temp6 TYPE ltcl_app_call_self.
     lo_start = started_with( temp6 ).
     lo_self = event_on( iv_id    = lo_start->ms_response-s_front-id
@@ -2921,10 +2971,10 @@ CLASS ltcl_04_nav IMPLEMENTATION.
                                          msg = `the called draft's stack points at itself` ).
     " the same instance in a new container is no first roundtrip: its init
     " block ran once, on the start
-    temp59 ?= lo_self->mo_action->mo_app->mo_app.
+    temp58 ?= lo_self->mo_action->mo_app->mo_app.
     cl_abap_unit_assert=>assert_equals(
         exp = 1
-        act = temp59->mv_inits
+        act = temp58->mv_inits
         msg = `check_on_init( ) was true again after nav_app_call( me )` ).
 
     lo_back = event_on( iv_id    = lo_self->ms_response-s_front-id
@@ -2934,8 +2984,8 @@ CLASS ltcl_04_nav IMPLEMENTATION.
 
     lo_root = event_on( iv_id    = lo_back->ms_response-s_front-id
                               iv_event = `BACK` ).
-    temp40 = boolc( lo_root->ms_response-model CS `"root"` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp40
+    temp41 = boolc( lo_root->ms_response-model CS `"root"` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp41
                                       msg = lo_root->ms_response-model ).
 
   ENDMETHOD.
@@ -2952,8 +3002,8 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     DATA temp7 TYPE REF TO ltcl_app_hop_caller.
     DATA lo_popup TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_back TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp41 TYPE xsdboolean.
     DATA temp42 TYPE xsdboolean.
+    DATA temp43 TYPE xsdboolean.
     CREATE OBJECT temp7 TYPE ltcl_app_hop_caller.
     lo_start = started_with( temp7 ).
     lo_popup = event_on( iv_id    = lo_start->ms_response-s_front-id
@@ -2962,10 +3012,10 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     lo_back = event_on( iv_id    = lo_popup->ms_response-s_front-id
                               iv_event = `CLOSE` ).
 
-    temp41 = boolc( lo_back->ms_response-s_front-app CS `HOP_CALLER` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp41 ).
-    temp42 = boolc( lo_back->ms_response-model CS `"changed"` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp42
+    temp42 = boolc( lo_back->ms_response-s_front-app CS `HOP_CALLER` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp42 ).
+    temp43 = boolc( lo_back->ms_response-model CS `"changed"` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp43
                                       msg = |the way back did not push the hop-time change: { lo_back->ms_response-model }| ).
 
   ENDMETHOD.
@@ -2974,32 +3024,32 @@ CLASS ltcl_04_nav IMPLEMENTATION.
 
     DATA lo_outer TYPE REF TO ltcl_app_twice.
     DATA lo_start TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp43 TYPE xsdboolean.
-    DATA lo_inner TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp44 TYPE xsdboolean.
+    DATA lo_inner TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp45 TYPE xsdboolean.
     DATA temp46 TYPE xsdboolean.
-    DATA lo_back TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp47 TYPE xsdboolean.
+    DATA lo_back TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp48 TYPE xsdboolean.
+    DATA temp49 TYPE xsdboolean.
     CREATE OBJECT lo_outer TYPE ltcl_app_twice.
     lo_outer->mv_name = `outer`.
     lo_start = started_with( lo_outer ).
-    temp43 = boolc( lo_start->ms_response-model CS `"outer"` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp43 ).
+    temp44 = boolc( lo_start->ms_response-model CS `"outer"` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp44 ).
 
     " the hop: the inner instance answers, with ITS value under the same
     " attribute name
     lo_inner = event_on( iv_id    = lo_start->ms_response-s_front-id
                                iv_event = `CALL` ).
-    temp44 = boolc( lo_inner->ms_response-s_front-app CS `APP_TWICE` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp44 ).
+    temp45 = boolc( lo_inner->ms_response-s_front-app CS `APP_TWICE` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp45 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = check_display( io_handler = lo_inner
                                                      iv_slot    = /z2ui5/if_client=>cs_view-main ) ).
-    temp45 = boolc( lo_inner->ms_response-model CS `"inner"` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp45 ).
-    temp46 = boolc( lo_inner->ms_response-model CS `"outer"` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp46 ).
+    temp46 = boolc( lo_inner->ms_response-model CS `"inner"` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp46 ).
+    temp47 = boolc( lo_inner->ms_response-model CS `"outer"` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp47 ).
     " two drafts, not one overwritten
     cl_abap_unit_assert=>assert_differs( exp = lo_start->ms_response-s_front-id
                                          act = lo_inner->ms_response-s_front-id ).
@@ -3010,10 +3060,10 @@ CLASS ltcl_04_nav IMPLEMENTATION.
                               iv_event = `BACK` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = check_display( io_handler = lo_back
                                                      iv_slot    = /z2ui5/if_client=>cs_view-main ) ).
-    temp47 = boolc( lo_back->ms_response-model CS `"MV_NAME":"outer"` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp47 ).
-    temp48 = boolc( lo_back->ms_response-model CS `"MV_FROM_INNER":"inner"` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp48
+    temp48 = boolc( lo_back->ms_response-model CS `"MV_NAME":"outer"` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp48 ).
+    temp49 = boolc( lo_back->ms_response-model CS `"MV_FROM_INNER":"inner"` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp49
                                       msg = `the outer could not read the inner back` ).
 
   ENDMETHOD.
@@ -3022,14 +3072,14 @@ CLASS ltcl_04_nav IMPLEMENTATION.
 
     DATA lo_handler TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp8 TYPE REF TO ltcl_app_popup_caller.
-    DATA temp49 TYPE xsdboolean.
+    DATA temp50 TYPE xsdboolean.
     CREATE OBJECT temp8 TYPE ltcl_app_popup_caller.
     lo_handler = started_with( temp8 ).
 
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = check_display( io_handler = lo_handler
                                                      iv_slot    = /z2ui5/if_client=>cs_view-main ) ).
-    temp49 = boolc( lo_handler->ms_response-model CS `"MT_TAB"` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp49 ).
+    temp50 = boolc( lo_handler->ms_response-model CS `"MT_TAB"` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp50 ).
     result = lo_handler->ms_response-s_front-id.
 
   ENDMETHOD.
@@ -3039,42 +3089,42 @@ CLASS ltcl_04_nav IMPLEMENTATION.
 
     DATA lo_start TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp9 TYPE REF TO ltcl_app_dref_caller.
-    DATA temp50 TYPE xsdboolean.
-    DATA lo_popup TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp51 TYPE xsdboolean.
+    DATA lo_popup TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp52 TYPE xsdboolean.
-    DATA lo_back TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp53 TYPE xsdboolean.
+    DATA lo_back TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp54 TYPE xsdboolean.
     DATA temp55 TYPE xsdboolean.
+    DATA temp56 TYPE xsdboolean.
     CREATE OBJECT temp9 TYPE ltcl_app_dref_caller.
     lo_start = started_with( temp9 ).
-    temp50 = boolc( lo_start->ms_response-model CS `"two"` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp50 ).
+    temp51 = boolc( lo_start->ms_response-model CS `"two"` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp51 ).
 
     " the hop saves the caller - its generic reference is detached for the
     " draft and has to be back before the popup app runs
     lo_popup = event_on( iv_id    = lo_start->ms_response-s_front-id
                                iv_event = `OPEN` ).
-    temp51 = boolc( lo_popup->ms_response-s_front-app CS `DREF_POPUP` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp51 ).
+    temp52 = boolc( lo_popup->ms_response-s_front-app CS `DREF_POPUP` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp52 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = check_display( io_handler = lo_popup
                                                      iv_slot    = /z2ui5/if_client=>cs_view-popup ) ).
-    temp52 = boolc( lo_popup->ms_response-model CS `"MV_FROM_CALLER":"two"` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp52
+    temp53 = boolc( lo_popup->ms_response-model CS `"MV_FROM_CALLER":"two"` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp53
                                       msg = `the popup app could not read the caller's table` ).
 
     " the way back: the caller renders its table again, both rows
     lo_back = event_on( iv_id    = lo_popup->ms_response-s_front-id
                               iv_event = `CLOSE` ).
-    temp53 = boolc( lo_back->ms_response-s_front-app CS `DREF_CALLER` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp53 ).
+    temp54 = boolc( lo_back->ms_response-s_front-app CS `DREF_CALLER` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp54 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = check_display( io_handler = lo_back
                                                      iv_slot    = /z2ui5/if_client=>cs_view-main ) ).
-    temp54 = boolc( lo_back->ms_response-model CS `"one"` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp54 ).
-    temp55 = boolc( lo_back->ms_response-model CS `"two"` ).
+    temp55 = boolc( lo_back->ms_response-model CS `"one"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp55 ).
+    temp56 = boolc( lo_back->ms_response-model CS `"two"` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp56 ).
 
   ENDMETHOD.
 
@@ -3083,30 +3133,30 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     DATA lo_start TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp10 TYPE REF TO ltcl_app_dref_caller.
     DATA lo_popup TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp56 TYPE xsdboolean.
-    DATA lo_back TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp57 TYPE xsdboolean.
+    DATA lo_back TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp58 TYPE xsdboolean.
     DATA temp59 TYPE xsdboolean.
+    DATA temp60 TYPE xsdboolean.
     CREATE OBJECT temp10 TYPE ltcl_app_dref_caller.
     lo_start = started_with( temp10 ).
     lo_popup = event_on( iv_id    = lo_start->ms_response-s_front-id
                                iv_event = `OPEN` ).
-    temp56 = boolc( lo_popup->ms_response-s_front-app CS `DREF_POPUP` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp56 ).
+    temp57 = boolc( lo_popup->ms_response-s_front-app CS `DREF_POPUP` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp57 ).
 
     " the popup app appends a row to the caller's runtime-built table and
     " leaves to the caller instance it holds: the caller renders three rows
     lo_back = event_on( iv_id    = lo_popup->ms_response-s_front-id
                               iv_event = `APPEND` ).
-    temp57 = boolc( lo_back->ms_response-s_front-app CS `DREF_CALLER` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp57 ).
+    temp58 = boolc( lo_back->ms_response-s_front-app CS `DREF_CALLER` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp58 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = check_display( io_handler = lo_back
                                                      iv_slot    = /z2ui5/if_client=>cs_view-main ) ).
-    temp58 = boolc( lo_back->ms_response-model CS `"one"` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp58 ).
-    temp59 = boolc( lo_back->ms_response-model CS `"three"` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp59
+    temp59 = boolc( lo_back->ms_response-model CS `"one"` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp59 ).
+    temp60 = boolc( lo_back->ms_response-model CS `"three"` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp60
                                       msg = `the row the popup app appended was lost on the way back` ).
 
   ENDMETHOD.
@@ -3121,7 +3171,7 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     DATA lo_callee TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_back TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_event TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp60 TYPE xsdboolean.
+    DATA temp61 TYPE xsdboolean.
     CREATE OBJECT temp11 TYPE ltcl_app_tag_caller.
     lo_start = started_with( temp11 ).
     lo_caller ?= lo_start->mo_action->mo_app->mo_app.
@@ -3151,8 +3201,8 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     lo_back = event_on( iv_id    = lo_callee->ms_response-s_front-id
                         iv_event = `BACK` ).
     lo_caller ?= lo_back->mo_action->mo_app->mo_app.
-    temp60 = boolc( lo_back->ms_response-s_front-app CS `TAG_CALLER` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp60 ).
+    temp61 = boolc( lo_back->ms_response-s_front-app CS `TAG_CALLER` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp61 ).
     cl_abap_unit_assert=>assert_initial( lo_caller->mv_seen ).
 
   ENDMETHOD.
@@ -3167,10 +3217,10 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     DATA temp12 TYPE REF TO ltcl_app_back_caller.
     DATA lo_call TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_back TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp61 TYPE xsdboolean.
+    DATA temp62 TYPE xsdboolean.
     DATA lo_event TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_popup TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp62 TYPE xsdboolean.
+    DATA temp63 TYPE xsdboolean.
     CREATE OBJECT temp12 TYPE ltcl_app_back_caller.
     lo_start = started_with( temp12 ).
     lo_caller ?= lo_start->mo_action->mo_app->mo_app.
@@ -3188,8 +3238,8 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     lo_caller ?= lo_back->mo_action->mo_app->mo_app.
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_caller->mv_nav_back ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_caller->mv_navigated ).
-    temp61 = boolc( lo_back->ms_response-s_front-app CS `BACK_CALLER` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp61 ).
+    temp62 = boolc( lo_back->ms_response-s_front-app CS `BACK_CALLER` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp62 ).
 
     " a plain event after the return is none
     lo_event = event_on( iv_id    = lo_back->ms_response-s_front-id
@@ -3208,8 +3258,8 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     " a popup app that closes and leaves hands the screen back as well
     lo_popup = event_on( iv_id    = lo_back->ms_response-s_front-id
                                iv_event = `CALL_POPUP` ).
-    temp62 = boolc( lo_popup->ms_response-s_front-app CS `HOP_POPUP` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp62 ).
+    temp63 = boolc( lo_popup->ms_response-s_front-app CS `HOP_POPUP` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp63 ).
     lo_back = event_on( iv_id    = lo_popup->ms_response-s_front-id
                         iv_event = `CLOSE` ).
     lo_caller ?= lo_back->mo_action->mo_app->mo_app.
@@ -3251,11 +3301,11 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     DATA lo_start TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp14 TYPE REF TO ltcl_app_anim_caller.
     DATA lv_system TYPE string.
-    DATA temp63 TYPE xsdboolean.
     DATA temp64 TYPE xsdboolean.
-    DATA lo_plain TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp65 TYPE xsdboolean.
+    DATA lo_plain TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp66 TYPE xsdboolean.
+    DATA temp67 TYPE xsdboolean.
     CREATE OBJECT temp14 TYPE ltcl_app_anim_caller.
     lo_start = started_with( temp14 ).
     lv_system = system_actions_of( lo_start ).
@@ -3264,10 +3314,10 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     " the instance the frontend compares before it plays a way back
     cl_abap_unit_assert=>assert_char_cp( exp = `*"appInstance":"*`
                                          act = lv_system ).
-    temp63 = boolc( lv_system CS `transitionBack` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp63 ).
-    temp64 = boolc( lv_system CS `navBack` ).
+    temp64 = boolc( lv_system CS `transitionBack` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp64 ).
+    temp65 = boolc( lv_system CS `navBack` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp65 ).
 
     " a display without a transition sends what it always sent - no name,
     " no instance, no direction
@@ -3276,10 +3326,10 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     lv_system = system_actions_of( lo_plain ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = check_display( io_handler = lo_plain
                                                      iv_slot    = /z2ui5/if_client=>cs_view-main ) ).
-    temp65 = boolc( lv_system CS `"transition` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp65 ).
-    temp66 = boolc( lv_system CS `appInstance` ).
+    temp66 = boolc( lv_system CS `"transition` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp66 ).
+    temp67 = boolc( lv_system CS `appInstance` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp67 ).
 
   ENDMETHOD.
 
@@ -3290,11 +3340,11 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     DATA lv_caller TYPE string.
     DATA lo_callee TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lv_system TYPE string.
-    DATA temp67 TYPE xsdboolean.
     DATA temp68 TYPE xsdboolean.
-    DATA lo_back TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp69 TYPE xsdboolean.
+    DATA lo_back TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp70 TYPE xsdboolean.
+    DATA temp71 TYPE xsdboolean.
     CREATE OBJECT temp15 TYPE ltcl_app_anim_caller.
     lo_start = started_with( temp15 ).
     lv_caller = substring_before( val = substring_after( val = system_actions_of( lo_start )
@@ -3309,23 +3359,23 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     lv_system = system_actions_of( lo_callee ).
     cl_abap_unit_assert=>assert_char_cp( exp = `*"transition":"fade"*`
                                          act = lv_system ).
-    temp67 = boolc( lv_system CS `navBack` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp67 ).
-    temp68 = boolc( lv_system CS lv_caller ).
+    temp68 = boolc( lv_system CS `navBack` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp68 ).
+    temp69 = boolc( lv_system CS lv_caller ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp69 ).
 
     " the leave returns to the caller restored from the stack - the way back
     lo_back = event_on( iv_id    = lo_callee->ms_response-s_front-id
                               iv_event = `BACK` ).
     lv_system = system_actions_of( lo_back ).
-    temp69 = boolc( lo_back->ms_response-s_front-app CS `ANIM_CALLER` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp69 ).
+    temp70 = boolc( lo_back->ms_response-s_front-app CS `ANIM_CALLER` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp70 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_back->mo_action->ms_actual-check_nav_back ).
     cl_abap_unit_assert=>assert_char_cp( exp = `*"navBack":true*`
                                          act = lv_system ).
     " ...recognized, not asked for: the app's own transition_back stays off
-    temp70 = boolc( lv_system CS `transitionBack` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp70 ).
+    temp71 = boolc( lv_system CS `transitionBack` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp71 ).
     " ...with the caller's own transition - the one it leaves with on ITS
     " way back - and the SAME instance it arrived as: it came out of its
     " draft, so the frontend can tell it from the page being left
@@ -3343,8 +3393,8 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     DATA lo_callee TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_fresh TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lv_system TYPE string.
-    DATA temp71 TYPE xsdboolean.
     DATA temp72 TYPE xsdboolean.
+    DATA temp73 TYPE xsdboolean.
     CREATE OBJECT temp16 TYPE ltcl_app_anim_caller.
     lo_start = started_with( temp16 ).
     lo_callee = event_on( iv_id    = lo_start->ms_response-s_front-id
@@ -3354,12 +3404,12 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     lo_fresh = event_on( iv_id    = lo_callee->ms_response-s_front-id
                                iv_event = `REPLACE` ).
     lv_system = system_actions_of( lo_fresh ).
-    temp71 = boolc( lo_fresh->ms_response-s_front-app CS `ANIM_CALLER` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp71 ).
+    temp72 = boolc( lo_fresh->ms_response-s_front-app CS `ANIM_CALLER` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp72 ).
     cl_abap_unit_assert=>assert_char_cp( exp = `*"transition":"slide"*`
                                          act = lv_system ).
-    temp72 = boolc( lv_system CS `navBack` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp72 ).
+    temp73 = boolc( lv_system CS `navBack` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp73 ).
 
   ENDMETHOD.
 
@@ -3369,7 +3419,7 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     DATA temp17 TYPE REF TO ltcl_app_anim_caller.
     DATA lo_prev TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lv_system TYPE string.
-    DATA temp73 TYPE xsdboolean.
+    DATA temp74 TYPE xsdboolean.
     CREATE OBJECT temp17 TYPE ltcl_app_anim_caller.
     lo_start = started_with( temp17 ).
     lo_prev = event_on( iv_id    = lo_start->ms_response-s_front-id
@@ -3378,8 +3428,8 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     cl_abap_unit_assert=>assert_char_cp( exp = `*"transitionBack":true*`
                                          act = lv_system ).
     " an app's own step back is no return from another app
-    temp73 = boolc( lv_system CS `navBack` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp73 ).
+    temp74 = boolc( lv_system CS `navBack` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp74 ).
 
   ENDMETHOD.
 ENDCLASS.
@@ -3482,17 +3532,17 @@ CLASS ltcl_05_monitor IMPLEMENTATION.
     DATA ls_call TYPE /z2ui5/if_ui5_monitor=>ty_s_roundtrip.
     FIELD-SYMBOLS <temp18> LIKE LINE OF mo_monitor->mt_calls.
     DATA temp19 LIKE sy-tabix.
-    DATA temp74 TYPE xsdboolean.
     DATA temp75 TYPE xsdboolean.
     DATA temp76 TYPE xsdboolean.
     DATA temp77 TYPE xsdboolean.
+    DATA temp78 TYPE xsdboolean.
     DATA lo_second TYPE REF TO /z2ui5/cl_ui5_handler.
-    FIELD-SYMBOLS <temp60> LIKE LINE OF mo_monitor->mt_calls.
-    DATA temp61 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp62> LIKE LINE OF mo_monitor->mt_calls.
-    DATA temp63 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp64> LIKE LINE OF mo_monitor->mt_calls.
-    DATA temp65 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp59> LIKE LINE OF mo_monitor->mt_calls.
+    DATA temp60 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp61> LIKE LINE OF mo_monitor->mt_calls.
+    DATA temp62 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp63> LIKE LINE OF mo_monitor->mt_calls.
+    DATA temp64 LIKE sy-tabix.
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=Z2UI5_CL_UI5_APP_HI_WORLD"}}}`.
     CREATE OBJECT lo_first TYPE /z2ui5/cl_ui5_handler EXPORTING VAL = lv_payload.
     ls_res = lo_first->main( ).
@@ -3519,8 +3569,8 @@ CLASS ltcl_05_monitor IMPLEMENTATION.
     " its response structure once the roundtrip is answered (sticky
     " handlers outlive the request)
     cl_abap_unit_assert=>assert_not_initial( ls_call-draft_id ).
-    temp74 = boolc( ls_res-body CS ls_call-draft_id ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp74 ).
+    temp75 = boolc( ls_res-body CS ls_call-draft_id ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp75 ).
     cl_abap_unit_assert=>assert_initial( lo_first->ms_response ).
     cl_abap_unit_assert=>assert_initial( lo_first->mv_request_json ).
     " ...and the tree the body was parsed into goes with it
@@ -3540,12 +3590,12 @@ CLASS ltcl_05_monitor IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = ls_res-body
                                         act = ls_call-body_response ).
     " the first render displays a view, so the model travels with it
-    temp75 = boolc( ls_call-bytes_model > 0 ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp75 ).
-    temp76 = boolc( ls_call-ms_total >= 0 ).
+    temp76 = boolc( ls_call-bytes_model > 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp76 ).
-    temp77 = boolc( ls_call-ms_total >= ls_call-ms_load ).
+    temp77 = boolc( ls_call-ms_total >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp77 ).
+    temp78 = boolc( ls_call-ms_total >= ls_call-ms_load ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp78 ).
 
     " roundtrip 2: an event on the draft it wrote
     CREATE OBJECT lo_second TYPE /z2ui5/cl_ui5_handler EXPORTING VAL = `{"value":{"S_FRONT":{"ID":"` && ls_call-draft_id && `","EVENT":"BUTTON_POST","MS_CLIENT_PREV":312,` && `"ORIGIN":"O","PATHNAME":"/","SEARCH":""}}}`.
@@ -3553,22 +3603,22 @@ CLASS ltcl_05_monitor IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( mo_monitor->mt_calls ) ).
-    temp61 = sy-tabix.
-    READ TABLE mo_monitor->mt_calls INDEX 2 ASSIGNING <temp60>.
-    sy-tabix = temp61.
+    temp60 = sy-tabix.
+    READ TABLE mo_monitor->mt_calls INDEX 2 ASSIGNING <temp59>.
+    sy-tabix = temp60.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    ls_call = <temp60>.
+    ls_call = <temp59>.
     cl_abap_unit_assert=>assert_equals( exp = `BUTTON_POST`
                                         act = ls_call-event ).
-    temp63 = sy-tabix.
-    READ TABLE mo_monitor->mt_calls INDEX 1 ASSIGNING <temp62>.
-    sy-tabix = temp63.
+    temp62 = sy-tabix.
+    READ TABLE mo_monitor->mt_calls INDEX 1 ASSIGNING <temp61>.
+    sy-tabix = temp62.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = <temp62>-draft_id
+    cl_abap_unit_assert=>assert_equals( exp = <temp61>-draft_id
                                         act = ls_call-draft_id_prev ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false
                                         act = ls_call-check_start ).
@@ -3577,13 +3627,13 @@ CLASS ltcl_05_monitor IMPLEMENTATION.
     " the browser's duration of roundtrip 1, carried by roundtrip 2
     cl_abap_unit_assert=>assert_equals( exp = 312
                                         act = ls_call-ms_client_prev ).
-    temp65 = sy-tabix.
-    READ TABLE mo_monitor->mt_calls INDEX 1 ASSIGNING <temp64>.
-    sy-tabix = temp65.
+    temp64 = sy-tabix.
+    READ TABLE mo_monitor->mt_calls INDEX 1 ASSIGNING <temp63>.
+    sy-tabix = temp64.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_initial( <temp64>-ms_client_prev ).
+    cl_abap_unit_assert=>assert_initial( <temp63>-ms_client_prev ).
 
   ENDMETHOD.
 
@@ -3620,8 +3670,8 @@ CLASS ltcl_05_monitor IMPLEMENTATION.
     DATA ls_call TYPE /z2ui5/if_ui5_monitor=>ty_s_roundtrip.
     FIELD-SYMBOLS <temp21> LIKE LINE OF mo_monitor->mt_calls.
     DATA temp22 LIKE sy-tabix.
-    DATA temp78 TYPE xsdboolean.
     DATA temp79 TYPE xsdboolean.
+    DATA temp80 TYPE xsdboolean.
     CREATE OBJECT temp20 TYPE ltcl_app_boom.
     lo_first = started_with( temp20 ).
     lv_id = lo_first->mo_action->mo_app->ms_draft-id.
@@ -3648,12 +3698,12 @@ CLASS ltcl_05_monitor IMPLEMENTATION.
                                         act = ls_call-check_error ).
     cl_abap_unit_assert=>assert_equals( exp = `CX_SY_ZERODIVIDE`
                                         act = ls_call-error_class ).
-    temp78 = boolc( ls_call-error_text CS `event BOOM` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp78 ).
+    temp79 = boolc( ls_call-error_text CS `event BOOM` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp79 ).
     " the error id the user sees is the one in the log
     cl_abap_unit_assert=>assert_not_initial( lx->ms_error-uuid ).
-    temp79 = boolc( ls_call-error_text CS lx->ms_error-uuid ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp79 ).
+    temp80 = boolc( ls_call-error_text CS lx->ms_error-uuid ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp80 ).
     cl_abap_unit_assert=>assert_equals(
         exp = /z2ui5/cl_ui5_util_context=>rtti_get_classname_by_ref( lo_second->mo_action->mo_app->mo_app )
         act = ls_call-app ).
@@ -3763,15 +3813,15 @@ ENDCLASS.
 CLASS ltcl_app_count IMPLEMENTATION.
 
   METHOD /z2ui5/if_app~main.
-        DATA temp66 TYPE REF TO ltcl_app_count.
+        DATA temp65 TYPE REF TO ltcl_app_count.
     CASE client->get( )-event.
       WHEN `EV`.
         mv_count = mv_count + 1.
       WHEN `SHARE`.
         client->message_toast_display( client->app_state_get_href( ) ).
       WHEN `CALL`.
-        CREATE OBJECT temp66 TYPE ltcl_app_count.
-        client->nav_app_call( temp66 ).
+        CREATE OBJECT temp65 TYPE ltcl_app_count.
+        client->nav_app_call( temp65 ).
       WHEN `LEAVE`.
         client->nav_app_leave( ).
     ENDCASE.
@@ -3791,15 +3841,15 @@ ENDCLASS.
 CLASS ltcl_app_poll IMPLEMENTATION.
 
   METHOD /z2ui5/if_app~main.
-      DATA temp67 TYPE string_table.
+      DATA temp66 TYPE string_table.
     IF client->check_on_event( `ARM` ) IS NOT INITIAL.
-      CLEAR temp67.
-      INSERT `TICK` INTO TABLE temp67.
-      INSERT `1000` INTO TABLE temp67.
-      INSERT `` INTO TABLE temp67.
-      INSERT `X` INTO TABLE temp67.
+      CLEAR temp66.
+      INSERT `TICK` INTO TABLE temp66.
+      INSERT `1000` INTO TABLE temp66.
+      INSERT `` INTO TABLE temp66.
+      INSERT `X` INTO TABLE temp66.
       client->follow_up_action( val   = client->cs_event-start_timer
-                                t_arg = temp67 ).
+                                t_arg = temp66 ).
     ENDIF.
   ENDMETHOD.
 
@@ -3888,9 +3938,9 @@ CLASS ltcl_06_draft IMPLEMENTATION.
 
   METHOD teardown.
 
-    DATA temp69 TYPE REF TO /z2ui5/if_ui5_exit.
-    CLEAR temp69.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp69 ).
+    DATA temp68 TYPE REF TO /z2ui5/if_ui5_exit.
+    CLEAR temp68.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp68 ).
 
   ENDMETHOD.
 
@@ -3955,10 +4005,10 @@ CLASS ltcl_06_draft IMPLEMENTATION.
     DATA lv_start TYPE /z2ui5/if_ui5_types=>ty_s_response-s_front-id.
     DATA temp24 TYPE REF TO ltcl_app_poll.
     DATA lo_arm TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp80 TYPE xsdboolean.
+    DATA temp81 TYPE xsdboolean.
     DATA lv_first TYPE string.
     DATA lo_second TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp81 TYPE xsdboolean.
+    DATA temp82 TYPE xsdboolean.
     CREATE OBJECT temp24 TYPE ltcl_app_poll.
     lv_start = started_with( temp24 )->ms_response-s_front-id.
 
@@ -3966,9 +4016,9 @@ CLASS ltcl_06_draft IMPLEMENTATION.
     " slot before it kept empty
     lo_arm = event_on( iv_id    = lv_start
                              iv_event = `ARM` ).
-    temp80 = boolc( lo_arm->mv_response CS `["START_TIMER","TICK","1000","","X"]` ).
+    temp81 = boolc( lo_arm->mv_response CS `["START_TIMER","TICK","1000","","X"]` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true
-        act = temp80
+        act = temp81
         msg = `the repeating timer is armed with its flag` ).
 
     " the browser re-arms the tick itself - the app answers a tick with no
@@ -3977,9 +4027,9 @@ CLASS ltcl_06_draft IMPLEMENTATION.
     CREATE OBJECT lo_second TYPE /z2ui5/cl_ui5_handler EXPORTING VAL = `{"value":{"S_FRONT":{"ID":"` && lv_first && `","EVENT":"TICK","TIMER":true}}}`.
     lo_second->main_begin( ).
     lo_second->main_loop( ).
-    temp81 = boolc( lo_second->mv_response CS `START_TIMER` ).
+    temp82 = boolc( lo_second->mv_response CS `START_TIMER` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false
-        act = temp81
+        act = temp82
         msg = `a tick of a repeating timer re-arms nothing` ).
     cl_abap_unit_assert=>assert_equals( exp = lv_first
                                         act = lo_second->ms_response-s_front-id
@@ -4049,19 +4099,19 @@ CLASS ltcl_06_draft IMPLEMENTATION.
 
   METHOD prune_off_keeps_chain.
 
-    DATA temp70 TYPE REF TO ltcl_exit_keep_all.
+    DATA temp69 TYPE REF TO ltcl_exit_keep_all.
     DATA lv_id TYPE /z2ui5/if_ui5_types=>ty_s_response-s_front-id.
     DATA temp28 TYPE REF TO ltcl_app_count.
-    DATA temp71 TYPE string_table.
-    DATA lt_id LIKE temp71.
-    CREATE OBJECT temp70 TYPE ltcl_exit_keep_all.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp70 ).
+    DATA temp70 TYPE string_table.
+    DATA lt_id LIKE temp70.
+    CREATE OBJECT temp69 TYPE ltcl_exit_keep_all.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp69 ).
 
     CREATE OBJECT temp28 TYPE ltcl_app_count.
     lv_id = started_with( temp28 )->ms_response-s_front-id.
-    CLEAR temp71.
-    INSERT lv_id INTO TABLE temp71.
-    lt_id = temp71.
+    CLEAR temp70.
+    INSERT lv_id INTO TABLE temp70.
+    lt_id = temp70.
     DO 4 TIMES.
       lv_id = id_after( iv_id    = lv_id
                         iv_event = `EV` ).
@@ -4077,70 +4127,70 @@ CLASS ltcl_06_draft IMPLEMENTATION.
 
   METHOD prune_keeps_two.
 
-    DATA temp73 TYPE REF TO ltcl_exit_keep.
+    DATA temp72 TYPE REF TO ltcl_exit_keep.
     DATA lv_id TYPE /z2ui5/if_ui5_types=>ty_s_response-s_front-id.
     DATA temp29 TYPE REF TO ltcl_app_count.
-    DATA temp74 TYPE string_table.
-    DATA lt_id LIKE temp74.
-    FIELD-SYMBOLS <temp76> LIKE LINE OF lt_id.
-    DATA temp77 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp78> LIKE LINE OF lt_id.
-    DATA temp79 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp80> LIKE LINE OF lt_id.
-    DATA temp81 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp82> LIKE LINE OF lt_id.
-    DATA temp83 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp84> LIKE LINE OF lt_id.
-    DATA temp85 LIKE sy-tabix.
-    CREATE OBJECT temp73 TYPE ltcl_exit_keep.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp73 ).
+    DATA temp73 TYPE string_table.
+    DATA lt_id LIKE temp73.
+    FIELD-SYMBOLS <temp75> LIKE LINE OF lt_id.
+    DATA temp76 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp77> LIKE LINE OF lt_id.
+    DATA temp78 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp79> LIKE LINE OF lt_id.
+    DATA temp80 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp81> LIKE LINE OF lt_id.
+    DATA temp82 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp83> LIKE LINE OF lt_id.
+    DATA temp84 LIKE sy-tabix.
+    CREATE OBJECT temp72 TYPE ltcl_exit_keep.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp72 ).
 
     CREATE OBJECT temp29 TYPE ltcl_app_count.
     lv_id = started_with( temp29 )->ms_response-s_front-id.
-    CLEAR temp74.
-    INSERT lv_id INTO TABLE temp74.
-    lt_id = temp74.
+    CLEAR temp73.
+    INSERT lv_id INTO TABLE temp73.
+    lt_id = temp73.
     DO 4 TIMES.
       lv_id = id_after( iv_id    = lv_id
                         iv_event = `EV` ).
       INSERT lv_id INTO TABLE lt_id.
     ENDDO.
 
-    temp77 = sy-tabix.
-    READ TABLE lt_id INDEX 1 ASSIGNING <temp76>.
-    sy-tabix = temp77.
+    temp76 = sy-tabix.
+    READ TABLE lt_id INDEX 1 ASSIGNING <temp75>.
+    sy-tabix = temp76.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = exists( <temp76> ) ).
-    temp79 = sy-tabix.
-    READ TABLE lt_id INDEX 2 ASSIGNING <temp78>.
-    sy-tabix = temp79.
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = exists( <temp75> ) ).
+    temp78 = sy-tabix.
+    READ TABLE lt_id INDEX 2 ASSIGNING <temp77>.
+    sy-tabix = temp78.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = exists( <temp78> ) ).
-    temp81 = sy-tabix.
-    READ TABLE lt_id INDEX 3 ASSIGNING <temp80>.
-    sy-tabix = temp81.
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = exists( <temp77> ) ).
+    temp80 = sy-tabix.
+    READ TABLE lt_id INDEX 3 ASSIGNING <temp79>.
+    sy-tabix = temp80.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = exists( <temp80> ) ).
-    temp83 = sy-tabix.
-    READ TABLE lt_id INDEX 4 ASSIGNING <temp82>.
-    sy-tabix = temp83.
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = exists( <temp79> ) ).
+    temp82 = sy-tabix.
+    READ TABLE lt_id INDEX 4 ASSIGNING <temp81>.
+    sy-tabix = temp82.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = exists( <temp82> ) ).
-    temp85 = sy-tabix.
-    READ TABLE lt_id INDEX 5 ASSIGNING <temp84>.
-    sy-tabix = temp85.
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = exists( <temp81> ) ).
+    temp84 = sy-tabix.
+    READ TABLE lt_id INDEX 5 ASSIGNING <temp83>.
+    sy-tabix = temp84.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = exists( <temp84> ) ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = exists( <temp83> ) ).
 
   ENDMETHOD.
 
@@ -4149,61 +4199,61 @@ CLASS ltcl_06_draft IMPLEMENTATION.
     " no exit: the chain is pruned to the minimum by default
     DATA lv_id TYPE /z2ui5/if_ui5_types=>ty_s_response-s_front-id.
     DATA temp30 TYPE REF TO ltcl_app_count.
-    DATA temp86 TYPE string_table.
-    DATA lt_id LIKE temp86.
-    FIELD-SYMBOLS <temp88> LIKE LINE OF lt_id.
-    DATA temp89 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp90> LIKE LINE OF lt_id.
-    DATA temp91 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp92> LIKE LINE OF lt_id.
-    DATA temp93 LIKE sy-tabix.
+    DATA temp85 TYPE string_table.
+    DATA lt_id LIKE temp85.
+    FIELD-SYMBOLS <temp87> LIKE LINE OF lt_id.
+    DATA temp88 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp89> LIKE LINE OF lt_id.
+    DATA temp90 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp91> LIKE LINE OF lt_id.
+    DATA temp92 LIKE sy-tabix.
     CREATE OBJECT temp30 TYPE ltcl_app_count.
     lv_id = started_with( temp30 )->ms_response-s_front-id.
-    CLEAR temp86.
-    INSERT lv_id INTO TABLE temp86.
-    lt_id = temp86.
+    CLEAR temp85.
+    INSERT lv_id INTO TABLE temp85.
+    lt_id = temp85.
     DO 4 TIMES.
       lv_id = id_after( iv_id    = lv_id
                         iv_event = `EV` ).
       INSERT lv_id INTO TABLE lt_id.
     ENDDO.
 
-    temp89 = sy-tabix.
-    READ TABLE lt_id INDEX 3 ASSIGNING <temp88>.
-    sy-tabix = temp89.
+    temp88 = sy-tabix.
+    READ TABLE lt_id INDEX 3 ASSIGNING <temp87>.
+    sy-tabix = temp88.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = exists( <temp88> ) ).
-    temp91 = sy-tabix.
-    READ TABLE lt_id INDEX 4 ASSIGNING <temp90>.
-    sy-tabix = temp91.
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = exists( <temp87> ) ).
+    temp90 = sy-tabix.
+    READ TABLE lt_id INDEX 4 ASSIGNING <temp89>.
+    sy-tabix = temp90.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = exists( <temp90> ) ).
-    temp93 = sy-tabix.
-    READ TABLE lt_id INDEX 5 ASSIGNING <temp92>.
-    sy-tabix = temp93.
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = exists( <temp89> ) ).
+    temp92 = sy-tabix.
+    READ TABLE lt_id INDEX 5 ASSIGNING <temp91>.
+    sy-tabix = temp92.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = exists( <temp92> ) ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = exists( <temp91> ) ).
 
   ENDMETHOD.
 
   METHOD prune_keeps_app_stack.
 
-    DATA temp94 TYPE REF TO ltcl_exit_keep.
+    DATA temp93 TYPE REF TO ltcl_exit_keep.
     DATA lv_id TYPE /z2ui5/if_ui5_types=>ty_s_response-s_front-id.
     DATA temp31 TYPE REF TO ltcl_app_count.
     DATA lo_call TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lv_callee LIKE lo_call->ms_response-s_front-id.
     DATA lv_hop TYPE /z2ui5/if_ui5_draft_store=>ty_s_draft-id_prev_app_stack.
     DATA lo_leave TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp95 TYPE REF TO ltcl_app_count.
-    CREATE OBJECT temp94 TYPE ltcl_exit_keep.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp94 ).
+    DATA temp94 TYPE REF TO ltcl_app_count.
+    CREATE OBJECT temp93 TYPE ltcl_exit_keep.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp93 ).
 
     CREATE OBJECT temp31 TYPE ltcl_app_count.
     lv_id = started_with( temp31 )->ms_response-s_front-id.
@@ -4229,10 +4279,10 @@ CLASS ltcl_06_draft IMPLEMENTATION.
                                iv_event = `LEAVE` ).
     cl_abap_unit_assert=>assert_equals( exp = lv_hop
                                         act = lo_leave->ms_response-s_front-id ).
-    temp95 ?= lo_leave->mo_action->mo_app->mo_app.
+    temp94 ?= lo_leave->mo_action->mo_app->mo_app.
     cl_abap_unit_assert=>assert_equals(
         exp = 1
-        act = temp95->mv_count ).
+        act = temp94->mv_count ).
 
     " the caller goes on after the leave; its draft chain stays whole
     lv_id = id_after( iv_id    = lv_hop
@@ -4245,12 +4295,12 @@ CLASS ltcl_06_draft IMPLEMENTATION.
 
   METHOD prune_keeps_share_link.
 
-    DATA temp96 TYPE REF TO ltcl_exit_keep.
+    DATA temp95 TYPE REF TO ltcl_exit_keep.
     DATA lv_id TYPE /z2ui5/if_ui5_types=>ty_s_response-s_front-id.
     DATA temp32 TYPE REF TO ltcl_app_count.
     DATA lv_shared TYPE string.
-    CREATE OBJECT temp96 TYPE ltcl_exit_keep.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp96 ).
+    CREATE OBJECT temp95 TYPE ltcl_exit_keep.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp95 ).
 
     CREATE OBJECT temp32 TYPE ltcl_app_count.
     lv_id = started_with( temp32 )->ms_response-s_front-id.
@@ -4284,8 +4334,8 @@ ENDCLASS.
 CLASS ltcl_app_timer IMPLEMENTATION.
 
   METHOD /z2ui5/if_app~main.
-        DATA temp97 TYPE string_table.
-        DATA temp99 TYPE REF TO ltcl_app_hop_popup.
+        DATA temp96 TYPE string_table.
+        DATA temp98 TYPE REF TO ltcl_app_hop_popup.
         DATA lo_quiet TYPE REF TO ltcl_app_timer.
     IF client->check_on_init( ) IS NOT INITIAL.
       IF mv_quiet = abap_false.
@@ -4316,14 +4366,14 @@ CLASS ltcl_app_timer IMPLEMENTATION.
         client->timer_set( event    = `REFRESH`
                            delay_ms = 1000 ).
       WHEN `EXPLICIT`.
-        CLEAR temp97.
-        INSERT `ONCE` INTO TABLE temp97.
-        INSERT `200` INTO TABLE temp97.
+        CLEAR temp96.
+        INSERT `ONCE` INTO TABLE temp96.
+        INSERT `200` INTO TABLE temp96.
         client->follow_up_action( val   = client->cs_event-start_timer
-                                  t_arg = temp97 ).
+                                  t_arg = temp96 ).
       WHEN `CALL_POPUP`.
-        CREATE OBJECT temp99 TYPE ltcl_app_hop_popup.
-        client->nav_app_call( temp99 ).
+        CREATE OBJECT temp98 TYPE ltcl_app_hop_popup.
+        client->nav_app_call( temp98 ).
       WHEN `CALL_QUIET`.
         CREATE OBJECT lo_quiet TYPE ltcl_app_timer.
         lo_quiet->mv_quiet = abap_true.
@@ -4483,9 +4533,9 @@ CLASS ltcl_07_timer IMPLEMENTATION.
     DATA lo_start TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp35 TYPE REF TO ltcl_app_timer.
     DATA lo_popup TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp82 TYPE xsdboolean.
-    DATA lo_back TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp83 TYPE xsdboolean.
+    DATA lo_back TYPE REF TO /z2ui5/cl_ui5_handler.
+    DATA temp84 TYPE xsdboolean.
     DATA lo_event TYPE REF TO /z2ui5/cl_ui5_handler.
     CREATE OBJECT temp35 TYPE ltcl_app_timer.
     lo_start = started_with( temp35 ).
@@ -4493,8 +4543,8 @@ CLASS ltcl_07_timer IMPLEMENTATION.
     " the popup app answers: the caller's timer stops with the hop
     lo_popup = event_on( iv_id    = lo_start->ms_response-s_front-id
                                iv_event = `CALL_POPUP` ).
-    temp82 = boolc( lo_popup->ms_response-s_front-app CS `HOP_POPUP` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp82 ).
+    temp83 = boolc( lo_popup->ms_response-s_front-app CS `HOP_POPUP` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp83 ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = count_in( iv_text = lo_popup->mv_response
                                                         iv_sub  = c_stop ) ).
@@ -4506,8 +4556,8 @@ CLASS ltcl_07_timer IMPLEMENTATION.
     " without a line of its own for it
     lo_back = event_on( iv_id    = lo_popup->ms_response-s_front-id
                               iv_event = `CLOSE` ).
-    temp83 = boolc( lo_back->ms_response-s_front-app CS `APP_TIMER` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp83 ).
+    temp84 = boolc( lo_back->ms_response-s_front-app CS `APP_TIMER` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp84 ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = count_in( iv_text = lo_back->mv_response
                                                         iv_sub  = c_armed ) ).
@@ -4572,7 +4622,7 @@ CLASS ltcl_07_timer IMPLEMENTATION.
     DATA temp38 TYPE REF TO ltcl_app_timer.
     DATA lo_event TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_restore TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp84 TYPE xsdboolean.
+    DATA temp85 TYPE xsdboolean.
     CREATE OBJECT temp38 TYPE ltcl_app_timer.
     lo_start = started_with( temp38 ).
     lo_event = event_on( iv_id    = lo_start->ms_response-s_front-id
@@ -4583,8 +4633,8 @@ CLASS ltcl_07_timer IMPLEMENTATION.
     CREATE OBJECT lo_restore TYPE /z2ui5/cl_ui5_handler EXPORTING VAL = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/","SEARCH":"",` && `"ROUTE":{"APP_STATE":"` && lo_event->ms_response-s_front-id && `"}}}}`.
     lo_restore->main_begin( ).
     lo_restore->main_loop( ).
-    temp84 = boolc( lo_restore->ms_response-s_front-app CS `APP_TIMER` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp84 ).
+    temp85 = boolc( lo_restore->ms_response-s_front-app CS `APP_TIMER` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp85 ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = count_in( iv_text = lo_restore->mv_response
                                                         iv_sub  = c_armed ) ).
@@ -4698,16 +4748,16 @@ ENDCLASS.
 CLASS ltcl_app_harness IMPLEMENTATION.
 
   METHOD /z2ui5/if_app~main.
-      DATA temp100 TYPE ltcl_app_harness=>ty_t_row.
-      DATA temp101 LIKE LINE OF temp100.
+      DATA temp99 TYPE ltcl_app_harness=>ty_t_row.
+      DATA temp100 LIKE LINE OF temp99.
       FIELD-SYMBOLS <ref_tab> TYPE data.
     IF client->check_on_init( ) IS NOT INITIAL.
-      CLEAR temp100.
-      temp101-name = `one`.
-      INSERT temp101 INTO TABLE temp100.
-      temp101-name = `two`.
-      INSERT temp101 INTO TABLE temp100.
-      mt_tab = temp100.
+      CLEAR temp99.
+      temp100-name = `one`.
+      INSERT temp100 INTO TABLE temp99.
+      temp100-name = `two`.
+      INSERT temp100 INTO TABLE temp99.
+      mt_tab = temp99.
       CREATE DATA mr_tab TYPE ty_t_row.
       ASSIGN mr_tab->* TO <ref_tab>.
       <ref_tab> = mt_tab.
@@ -4728,25 +4778,25 @@ CLASS ltcl_app_harness IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD on_event.
-        FIELD-SYMBOLS <temp102> LIKE LINE OF mt_tab.
-        DATA temp103 LIKE sy-tabix.
-        DATA temp104 TYPE string_table.
+        FIELD-SYMBOLS <temp101> LIKE LINE OF mt_tab.
+        DATA temp102 LIKE sy-tabix.
+        DATA temp103 TYPE string_table.
     CASE client->get_event( ).
       WHEN `COUNT` OR `TICK`.
         mv_count = mv_count + 1.
-        temp103 = sy-tabix.
-        READ TABLE mt_tab INDEX 2 ASSIGNING <temp102>.
-        sy-tabix = temp103.
+        temp102 = sy-tabix.
+        READ TABLE mt_tab INDEX 2 ASSIGNING <temp101>.
+        sy-tabix = temp102.
         IF sy-subrc <> 0.
           ASSERT 1 = 0.
         ENDIF.
-        client->message_toast_display( |{ mv_count }: { <temp102>-name }| ).
+        client->message_toast_display( |{ mv_count }: { <temp101>-name }| ).
       WHEN `TIMER_ON`.
-        CLEAR temp104.
-        INSERT `TICK` INTO TABLE temp104.
-        INSERT `1000` INTO TABLE temp104.
+        CLEAR temp103.
+        INSERT `TICK` INTO TABLE temp103.
+        INSERT `1000` INTO TABLE temp103.
         client->follow_up_action( val   = client->cs_event-start_timer
-                                  t_arg = temp104 ).
+                                  t_arg = temp103 ).
       WHEN `ARG`.
         client->message_box_display( text  = client->get_event_arg( 1 )
                                      type  = `error`
@@ -4782,13 +4832,13 @@ CLASS ltcl_08_harness IMPLEMENTATION.
 
     DATA lo_test TYPE REF TO /z2ui5/cl_ui5_test.
     DATA temp41 TYPE REF TO ltcl_app_harness.
-    DATA temp106 TYPE REF TO ltcl_app_harness.
-    DATA lo_app LIKE temp106.
+    DATA temp105 TYPE REF TO ltcl_app_harness.
+    DATA lo_app LIKE temp105.
     FIELD-SYMBOLS <tab> TYPE ltcl_app_harness=>ty_t_row.
-    FIELD-SYMBOLS <temp107> LIKE LINE OF <tab>.
-    DATA temp108 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp109> LIKE LINE OF <tab>.
-    DATA temp110 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp106> LIKE LINE OF <tab>.
+    DATA temp107 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp108> LIKE LINE OF <tab>.
+    DATA temp109 LIKE sy-tabix.
     CREATE OBJECT temp41 TYPE ltcl_app_harness.
     lo_test = /z2ui5/cl_ui5_test=>start( temp41 ).
     cl_abap_unit_assert=>assert_equals( exp = `two`
@@ -4796,25 +4846,25 @@ CLASS ltcl_08_harness IMPLEMENTATION.
 
     lo_test->set_model( path = `/MR_TAB/*/1/NAME`
                         val  = `zwei` )->event( `NONE` ).
-    temp106 ?= lo_test->app( ).
-    lo_app = temp106.
+    temp105 ?= lo_test->app( ).
+    lo_app = temp105.
     ASSIGN lo_app->mr_tab->* TO <tab>.
-    temp108 = sy-tabix.
-    READ TABLE <tab> INDEX 2 ASSIGNING <temp107>.
-    sy-tabix = temp108.
+    temp107 = sy-tabix.
+    READ TABLE <tab> INDEX 2 ASSIGNING <temp106>.
+    sy-tabix = temp107.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `zwei`
-                                        act = <temp107>-name ).
-    temp110 = sy-tabix.
-    READ TABLE <tab> INDEX 1 ASSIGNING <temp109>.
-    sy-tabix = temp110.
+                                        act = <temp106>-name ).
+    temp109 = sy-tabix.
+    READ TABLE <tab> INDEX 1 ASSIGNING <temp108>.
+    sy-tabix = temp109.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `one`
-                                        act = <temp109>-name ).
+                                        act = <temp108>-name ).
 
   ENDMETHOD.
 
@@ -4823,70 +4873,70 @@ CLASS ltcl_08_harness IMPLEMENTATION.
     " the first start renders the table, the model carries its rows
     DATA lo_test TYPE REF TO /z2ui5/cl_ui5_test.
     DATA temp42 TYPE REF TO ltcl_app_harness.
-    DATA temp85 TYPE xsdboolean.
     DATA temp86 TYPE xsdboolean.
-    DATA temp111 TYPE REF TO ltcl_app_harness.
-    DATA lo_app LIKE temp111.
-    FIELD-SYMBOLS <temp112> LIKE LINE OF lo_app->mt_tab.
-    DATA temp113 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp114> LIKE LINE OF lo_app->mt_tab.
-    DATA temp115 LIKE sy-tabix.
-    DATA lt_message TYPE /z2ui5/cl_ui5_test=>ty_t_message.
-    FIELD-SYMBOLS <temp116> LIKE LINE OF lt_message.
-    DATA temp117 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp118> LIKE LINE OF lt_message.
-    DATA temp119 LIKE sy-tabix.
     DATA temp87 TYPE xsdboolean.
+    DATA temp110 TYPE REF TO ltcl_app_harness.
+    DATA lo_app LIKE temp110.
+    FIELD-SYMBOLS <temp111> LIKE LINE OF lo_app->mt_tab.
+    DATA temp112 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp113> LIKE LINE OF lo_app->mt_tab.
+    DATA temp114 LIKE sy-tabix.
+    DATA lt_message TYPE /z2ui5/cl_ui5_test=>ty_t_message.
+    FIELD-SYMBOLS <temp115> LIKE LINE OF lt_message.
+    DATA temp116 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp117> LIKE LINE OF lt_message.
+    DATA temp118 LIKE sy-tabix.
+    DATA temp88 TYPE xsdboolean.
     CREATE OBJECT temp42 TYPE ltcl_app_harness.
     lo_test = /z2ui5/cl_ui5_test=>start( temp42 ).
-    temp85 = boolc( lo_test->view_xml( ) CS `/MT_TAB` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp85 ).
+    temp86 = boolc( lo_test->view_xml( ) CS `/MT_TAB` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp86 ).
     cl_abap_unit_assert=>assert_equals( exp = `two`
                                         act = lo_test->model( `/MT_TAB/1/NAME` ) ).
 
     " a cell typed into travels as the row delta and lands in the row
     lo_test->set_model( path = `/MT_TAB/1/NAME`
                         val  = `zwei` )->event( `COUNT` ).
-    temp86 = boolc( lo_test->response( ) NS `"MAIN"` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp86 ).
-    temp111 ?= lo_test->app( ).
-    lo_app = temp111.
-    temp113 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp112>.
-    sy-tabix = temp113.
+    temp87 = boolc( lo_test->response( ) NS `"MAIN"` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp87 ).
+    temp110 ?= lo_test->app( ).
+    lo_app = temp110.
+    temp112 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp111>.
+    sy-tabix = temp112.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `zwei`
-                                        act = <temp112>-name ).
-    temp115 = sy-tabix.
-    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp114>.
-    sy-tabix = temp115.
+                                        act = <temp111>-name ).
+    temp114 = sy-tabix.
+    READ TABLE lo_app->mt_tab INDEX 1 ASSIGNING <temp113>.
+    sy-tabix = temp114.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `one`
-                                        act = <temp114>-name ).
+                                        act = <temp113>-name ).
     lt_message = lo_test->messages( ).
-    temp117 = sy-tabix.
-    READ TABLE lt_message INDEX 1 ASSIGNING <temp116>.
-    sy-tabix = temp117.
+    temp116 = sy-tabix.
+    READ TABLE lt_message INDEX 1 ASSIGNING <temp115>.
+    sy-tabix = temp116.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `toast`
-                                        act = <temp116>-type ).
-    temp119 = sy-tabix.
-    READ TABLE lt_message INDEX 1 ASSIGNING <temp118>.
-    sy-tabix = temp119.
+                                        act = <temp115>-type ).
+    temp118 = sy-tabix.
+    READ TABLE lt_message INDEX 1 ASSIGNING <temp117>.
+    sy-tabix = temp118.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `1: zwei`
-                                        act = <temp118>-text ).
+                                        act = <temp117>-text ).
     " the view stays on screen, and the browser's model keeps the edit
-    temp87 = boolc( lo_test->view_xml( ) CS `COUNT` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp87 ).
+    temp88 = boolc( lo_test->view_xml( ) CS `COUNT` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp88 ).
     cl_abap_unit_assert=>assert_equals( exp = `zwei`
                                         act = lo_test->model( `/MT_TAB/1/NAME` ) ).
 
@@ -4896,64 +4946,64 @@ CLASS ltcl_08_harness IMPLEMENTATION.
 
     DATA lo_test TYPE REF TO /z2ui5/cl_ui5_test.
     DATA temp43 TYPE REF TO ltcl_app_harness.
-    DATA temp120 TYPE string_table.
-    DATA temp122 TYPE REF TO ltcl_app_harness.
+    DATA temp119 TYPE string_table.
+    DATA temp121 TYPE REF TO ltcl_app_harness.
     DATA lt_message TYPE /z2ui5/cl_ui5_test=>ty_t_message.
-    FIELD-SYMBOLS <temp123> LIKE LINE OF lt_message.
-    DATA temp124 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp125> LIKE LINE OF lt_message.
-    DATA temp126 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp127> LIKE LINE OF lt_message.
-    DATA temp128 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp122> LIKE LINE OF lt_message.
+    DATA temp123 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp124> LIKE LINE OF lt_message.
+    DATA temp125 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp126> LIKE LINE OF lt_message.
+    DATA temp127 LIKE sy-tabix.
     DATA lt_action TYPE /z2ui5/cl_ui5_test=>ty_t_action.
-    FIELD-SYMBOLS <temp129> LIKE LINE OF lt_action.
-    DATA temp130 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp128> LIKE LINE OF lt_action.
+    DATA temp129 LIKE sy-tabix.
     CREATE OBJECT temp43 TYPE ltcl_app_harness.
     lo_test = /z2ui5/cl_ui5_test=>start( temp43 ).
-    CLEAR temp120.
-    INSERT `from the view` INTO TABLE temp120.
+    CLEAR temp119.
+    INSERT `from the view` INTO TABLE temp119.
     lo_test->set_model( path = `/MV_FLAG`
                         val  = abap_true
                )->event( val   = `ARG`
-                         t_arg = temp120 ).
+                         t_arg = temp119 ).
 
-    temp122 ?= lo_test->app( ).
+    temp121 ?= lo_test->app( ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true
-                                        act = temp122->mv_flag ).
+                                        act = temp121->mv_flag ).
     lt_message = lo_test->messages( ).
-    temp124 = sy-tabix.
-    READ TABLE lt_message INDEX 1 ASSIGNING <temp123>.
-    sy-tabix = temp124.
+    temp123 = sy-tabix.
+    READ TABLE lt_message INDEX 1 ASSIGNING <temp122>.
+    sy-tabix = temp123.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `error`
-                                        act = <temp123>-type ).
-    temp126 = sy-tabix.
-    READ TABLE lt_message INDEX 1 ASSIGNING <temp125>.
-    sy-tabix = temp126.
+                                        act = <temp122>-type ).
+    temp125 = sy-tabix.
+    READ TABLE lt_message INDEX 1 ASSIGNING <temp124>.
+    sy-tabix = temp125.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `from the view`
-                                        act = <temp125>-text ).
-    temp128 = sy-tabix.
-    READ TABLE lt_message INDEX 1 ASSIGNING <temp127>.
-    sy-tabix = temp128.
+                                        act = <temp124>-text ).
+    temp127 = sy-tabix.
+    READ TABLE lt_message INDEX 1 ASSIGNING <temp126>.
+    sy-tabix = temp127.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `T`
-                                        act = <temp127>-title ).
+                                        act = <temp126>-title ).
     lt_action = lo_test->actions( ).
-    temp130 = sy-tabix.
-    READ TABLE lt_action INDEX 1 ASSIGNING <temp129>.
-    sy-tabix = temp130.
+    temp129 = sy-tabix.
+    READ TABLE lt_action INDEX 1 ASSIGNING <temp128>.
+    sy-tabix = temp129.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `MESSAGE_BOX`
-                                        act = <temp129>-name ).
+                                        act = <temp128>-name ).
 
   ENDMETHOD.
 
@@ -4961,21 +5011,21 @@ CLASS ltcl_08_harness IMPLEMENTATION.
 
     DATA lo_test TYPE REF TO /z2ui5/cl_ui5_test.
     DATA temp44 TYPE REF TO ltcl_app_harness.
-    DATA temp131 TYPE REF TO ltcl_app_harness.
-    DATA lo_app LIKE temp131.
-    DATA temp88 TYPE xsdboolean.
+    DATA temp130 TYPE REF TO ltcl_app_harness.
+    DATA lo_app LIKE temp130.
+    DATA temp89 TYPE xsdboolean.
     CREATE OBJECT temp44 TYPE ltcl_app_harness.
     lo_test = /z2ui5/cl_ui5_test=>start( temp44 )->event( `COUNT` ).
     lo_test->restore( ).
 
     " a reload: the app comes back from its draft, navigated and not new
-    temp131 ?= lo_test->app( ).
-    lo_app = temp131.
+    temp130 ?= lo_test->app( ).
+    lo_app = temp130.
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lo_app->mv_count ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_app->mv_restored ).
-    temp88 = boolc( lo_test->view_xml( ) CS `/MT_TAB` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp88 ).
+    temp89 = boolc( lo_test->view_xml( ) CS `/MT_TAB` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp89 ).
     cl_abap_unit_assert=>assert_equals( exp = `two`
                                         act = lo_test->model( `/MT_TAB/1/NAME` ) ).
 
@@ -4985,16 +5035,16 @@ CLASS ltcl_08_harness IMPLEMENTATION.
 
     DATA lo_test TYPE REF TO /z2ui5/cl_ui5_test.
     DATA temp45 TYPE REF TO ltcl_app_harness.
-    DATA temp132 TYPE REF TO ltcl_app_harness.
+    DATA temp131 TYPE REF TO ltcl_app_harness.
     CREATE OBJECT temp45 TYPE ltcl_app_harness.
     lo_test = /z2ui5/cl_ui5_test=>start( temp45 )->event( `TIMER_ON` ).
     cl_abap_unit_assert=>assert_equals( exp = `TICK`
                                         act = lo_test->timer_event( ) ).
 
     lo_test->timer( ).
-    temp132 ?= lo_test->app( ).
+    temp131 ?= lo_test->app( ).
     cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = temp132->mv_count ).
+                                        act = temp131->mv_count ).
     " a one-shot timer is spent by the roundtrip that did not arm it again
     cl_abap_unit_assert=>assert_initial( lo_test->timer_event( ) ).
     TRY.
@@ -5029,23 +5079,23 @@ CLASS ltcl_08_harness IMPLEMENTATION.
     " the popup app as the target of a call - its leave goes back
     DATA lo_test TYPE REF TO /z2ui5/cl_ui5_test.
     DATA temp47 TYPE REF TO ltcl_app_popup_bound.
+    DATA temp132 TYPE REF TO ltcl_app_popup_bound.
+    DATA temp90 TYPE xsdboolean.
     DATA temp133 TYPE REF TO ltcl_app_popup_bound.
-    DATA temp89 TYPE xsdboolean.
-    DATA temp134 TYPE REF TO ltcl_app_popup_bound.
-    DATA lo_left LIKE temp134.
+    DATA lo_left LIKE temp133.
     CREATE OBJECT temp47 TYPE ltcl_app_popup_bound.
     lo_test = /z2ui5/cl_ui5_test=>start_called( temp47 ).
-    temp133 ?= lo_test->nav_called( ).
-    cl_abap_unit_assert=>assert_bound( temp133 ).
-    temp89 = boolc( lo_test->popup_xml( ) CS `<Dialog>` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp89 ).
+    temp132 ?= lo_test->nav_called( ).
+    cl_abap_unit_assert=>assert_bound( temp132 ).
+    temp90 = boolc( lo_test->popup_xml( ) CS `<Dialog>` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp90 ).
     cl_abap_unit_assert=>assert_equals( exp = `edit me`
                                         act = lo_test->model( `/MS_ROW/NAME` ) ).
 
     lo_test->event( `CLOSE` ).
     cl_abap_unit_assert=>assert_initial( lo_test->popup_xml( ) ).
-    temp134 ?= lo_test->nav_left( ).
-    lo_left = temp134.
+    temp133 ?= lo_test->nav_left( ).
+    lo_left = temp133.
     cl_abap_unit_assert=>assert_equals( exp = `edited`
                                         act = lo_left->ms_row-name ).
 
@@ -5057,22 +5107,22 @@ CLASS ltcl_08_harness IMPLEMENTATION.
     DATA temp48 TYPE REF TO ltcl_app_harness.
     DATA li_first TYPE REF TO /z2ui5/if_app.
     DATA li_sticky TYPE REF TO /z2ui5/if_app.
-    DATA temp90 TYPE xsdboolean.
     DATA temp91 TYPE xsdboolean.
-    DATA temp135 TYPE REF TO ltcl_app_harness.
+    DATA temp92 TYPE xsdboolean.
+    DATA temp134 TYPE REF TO ltcl_app_harness.
     CREATE OBJECT temp48 TYPE ltcl_app_harness.
     lo_test = /z2ui5/cl_ui5_test=>start( temp48 ).
     li_first = lo_test->event( `COUNT` )->app( ).
     " a stateless app is restored from its draft - a new instance
     li_sticky = lo_test->event( `STICKY` )->app( ).
-    temp90 = boolc( li_sticky = li_first ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp90 ).
+    temp91 = boolc( li_sticky = li_first ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp91 ).
     " a stateful one keeps it, as the session keeps the handler
-    temp91 = boolc( lo_test->event( `COUNT` )->app( ) = li_sticky ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp91 ).
-    temp135 ?= lo_test->app( ).
+    temp92 = boolc( lo_test->event( `COUNT` )->app( ) = li_sticky ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp92 ).
+    temp134 ?= lo_test->app( ).
     cl_abap_unit_assert=>assert_equals( exp = 2
-                                        act = temp135->mv_count ).
+                                        act = temp134->mv_count ).
 
   ENDMETHOD.
 

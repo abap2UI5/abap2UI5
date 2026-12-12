@@ -25,46 +25,52 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " the one thing the app does: BUTTON_POST answers with a message box
     " that names what was typed - driven like the browser drives it, through
-    " the public test harness: the first start renders the form, the user
-    " types into the bound input, the press sends the edit with the event
-    DATA lo_test TYPE REF TO /z2ui5/cl_ui5_test.
-    DATA temp1 TYPE REF TO /z2ui5/cl_ui5_app_hi_world.
+    " the released roundtrip z2ui5_cl_ui5_headless (request JSON in, response
+    " JSON out): the first start renders the form, the press sends what the
+    " user typed into the bound input as the model delta of the event
+    DATA lo_tab TYPE REF TO /z2ui5/cl_ui5_headless.
+    DATA lo_json TYPE REF TO /z2ui5/cl_ui5_ajs.
+    DATA temp2 TYPE REF TO /z2ui5/cl_ui5_app_hi_world.
+    DATA lv_view TYPE string.
+    DATA temp3 TYPE xsdboolean.
     DATA temp4 TYPE xsdboolean.
-    DATA lt_message TYPE /z2ui5/cl_ui5_test=>ty_t_message.
-    FIELD-SYMBOLS <temp1> LIKE LINE OF lt_message.
-    DATA temp2 LIKE sy-tabix.
-    DATA temp3 TYPE REF TO /z2ui5/cl_ui5_app_hi_world.
-    DATA temp5 TYPE xsdboolean.
-    CREATE OBJECT temp1 TYPE /z2ui5/cl_ui5_app_hi_world.
-    lo_test = /z2ui5/cl_ui5_test=>start( temp1 ).
+    DATA lv_id TYPE string.
+    DATA lv_response TYPE string.
+    DATA temp1 TYPE REF TO /z2ui5/cl_ui5_app_hi_world.
+    CREATE OBJECT lo_tab TYPE /z2ui5/cl_ui5_headless.
+    CREATE OBJECT temp2 TYPE /z2ui5/cl_ui5_app_hi_world.
+    lo_json = /z2ui5/cl_ui5_ajs=>parse( lo_tab->request(
+        body = `{"value":{"S_FRONT":{"ORIGIN":"https://localhost","PATHNAME":"/sap/bc/z2ui5"}}}`
+        app  = temp2 ) ).
 
-    temp4 = boolc( lo_test->view_xml( ) CS `abap2UI5 - Hello World` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp4
-                                      msg = lo_test->view_xml( ) ).
+    lv_view = lo_json->get_string( `/S_FRONT/VIEWS/MAIN/XML` ).
+    temp3 = boolc( lv_view CS `abap2UI5 - Hello World` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp3
+                                      msg = lv_view ).
+    temp4 = boolc( lv_view CS `BUTTON_POST` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp4 ).
     cl_abap_unit_assert=>assert_equals( exp = ``
-                                        act = lo_test->model( `/NAME` ) ).
+                                        act = lo_json->get_string( `/MODEL/NAME` ) ).
 
-    lo_test->set_model( path = `/NAME`
-                        val  = `Ada` )->event( `BUTTON_POST` ).
+    lv_id = lo_json->get_string( `/S_FRONT/ID` ).
+    lv_response = lo_tab->request(
+        |\{"value":\{"S_FRONT":\{"ID":"{ lv_id }","EVENT":"BUTTON_POST"\},"MODEL":\{"NAME":"Ada"\}\}\}| ).
+    lo_json = /z2ui5/cl_ui5_ajs=>parse( lv_response ).
 
-    lt_message = lo_test->messages( ).
+    " one follow-up action, the message box: [ "MESSAGE_BOX", type, text, ... ]
     cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( lt_message ) ).
-    temp2 = sy-tabix.
-    READ TABLE lt_message INDEX 1 ASSIGNING <temp1>.
-    sy-tabix = temp2.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
+                                        act = lines( lo_json->members( `/S_FRONT/ACTIONS` ) )
+                                        msg = lv_response ).
+    cl_abap_unit_assert=>assert_equals( exp = `MESSAGE_BOX`
+                                        act = lo_json->get_string( `/S_FRONT/ACTIONS/1/1` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `Your name is Ada`
-                                        act = <temp1>-text ).
+                                        act = lo_json->get_string( `/S_FRONT/ACTIONS/1/3` ) ).
     " the edit reached the attribute of the instance the draft restored
-    temp3 ?= lo_test->app( ).
+    temp1 ?= lo_tab->get_app( ).
     cl_abap_unit_assert=>assert_equals( exp = `Ada`
-                                        act = temp3->name ).
+                                        act = temp1->name ).
     " an event does not rebuild the view - the form stays on screen
-    temp5 = boolc( lo_test->view_xml( ) CS `BUTTON_POST` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp5 ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = lo_json->exists( `/S_FRONT/VIEWS/MAIN` ) ).
 
   ENDMETHOD.
 
