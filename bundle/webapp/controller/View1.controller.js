@@ -852,7 +852,7 @@ sap.ui.define(
         // If the user edited model paths, send only the delta to keep the
         // payload small. The edited paths live on the picked model itself
         // (set in Slots.trackChanges), so onBeforeRoundtrip hooks that mark
-        // paths dirty (e.g. the Scrolling control) must have run above first.
+        // paths dirty must have run above first.
         const changedPaths = oModel?._z2ui5ChangedPaths;
         if (oModel && changedPaths?.size > 0) {
           const data = oModel.getData();

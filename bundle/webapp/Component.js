@@ -549,16 +549,16 @@ sap.ui.define(
 
         // The unsaved-changes guard of cc/Dirty is MODULE state (one page
         // prompt, one FLP dirty flag, so the control has to know about every
-        // live instance at once) and no teardown path destroys the POPUP and
-        // POPOVER slots - a Dirty control inside a dialog never runs its own
-        // exit( ), and its entry kept the prompt installed for an app that
-        // is already gone. Only THIS context's instances are dropped.
+        // live instance at once). The backstop for a Dirty control whose
+        // exit( ) did not run (see above): its entry kept the prompt
+        // installed for an app that is already gone. Only THIS context's
+        // instances are dropped.
         // Resolved lazily: an app that uses no Dirty control has not loaded
         // the module, and then there is nothing to reset.
         sap.ui.require("z2ui5/cc/Dirty")?.reset?.(ctx);
 
         // The OData clients the framework created for MAIN (the inventory
-        // AppState.state.odataClients documents): a model is no aggregation,
+        // state.odataClients, documented in core/AppState.js): a model is no aggregation,
         // so neither the view's destroy nor a state reset releases one - a
         // reset only drops the inventory - and an FLP re-launch kept every
         // client that was open alive, $metadata request, caches and queues
@@ -578,9 +578,10 @@ sap.ui.define(
         ScrollFocus.reset(ctx);
       },
 
-      // Restart the app in place - the Restart of the fatal-error overlay of
+      // Restart the app in place - the Restart of the fatal-error overlay
       // (ctx.restart, core/ErrorView.js). A page reload reloaded the host,
-      // and took everything the user had there with it. The app that ran ends as it does on exit( ), MAIN goes with it,
+      // and took everything the user had there with it. The app that ran
+      // ends as it does on exit( ), MAIN goes with it,
       // every field of the app is back at its default (Context.resetApp),
       // and the App controller starts over: new View1 controllers and the
       // first roundtrip, with the component data the component was created

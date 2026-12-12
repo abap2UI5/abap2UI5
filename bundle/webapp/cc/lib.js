@@ -218,7 +218,8 @@ sap.ui.define(["z2ui5/core/Lib", "z2ui5/core/Context"], (Lib, Context) => {
   }
 
   // Render the invisible <span> placeholder shared by every marker custom
-  // control (Focus, Timer, Scrolling, Tree, Info, Geolocation, Storage): the
+  // control (Tree, Geolocation, Storage, Websocket, NativeBridgeScan,
+  // ExcelBridge): the
   // real work happens in onAfterRendering (see the module header), so the
   // renderer only needs a cheap hidden DOM anchor. apiVersion-2 renderer.
   function renderInvisibleSpan(oRm, oControl) {

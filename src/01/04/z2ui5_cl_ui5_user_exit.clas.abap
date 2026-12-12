@@ -320,8 +320,8 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
   METHOD z2ui5_if_ui5_exit~set_config_http_get.
 
     " No title here: the page carries a constant <title> (see
-    " z2ui5_cl_ui5_http_handler), and an app that wants its own tab title sets
-    " it while it runs, with cs_event-set_title.
+    " z2ui5_cl_ui5_http_get=>_http_get_page), and an app that wants its own tab
+    " title sets it while it runs, with cs_event-set_title.
     cs_config-theme = `sap_horizon`.
 
     cs_config-src = `https://sdk.openui5.org/resources/sap-ui-cachebuster/sap-ui-core.js`.
@@ -372,7 +372,7 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
       "
       " NO 'unsafe-inline' for scripts either. The page's one inline script -
       " onInitComponent with the embed control - is fixed per build, and
-      " z2ui5_cl_ui5_http_handler=>_http_get adds its SHA-256 to script-src
+      " z2ui5_cl_ui5_http_get=>_csp_add_script_hash adds its SHA-256 to script-src
       " (z2ui5_cl_ui5f_preload=>script_hash). Everything else inline - an
       " injected <script>, an onerror= attribute, a javascript: URL - is
       " refused by the browser. An installation that needs inline script of

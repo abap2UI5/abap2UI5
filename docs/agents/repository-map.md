@@ -77,7 +77,7 @@ Browser tests in `e2e/`, run via `node/playwright.config.js` against the dev ser
 - `popup-binding.spec.js` bindings inside a popup
 - `subapp-roundtrip.spec.js` a host app with sub-apps
 - `two-components.spec.js` two z2ui5.Component instances side by side on one page, each on its own context
-- `embedded.spec.js` the frontend in a host page of its own through the real control (`app_source/webapp/embed/Container.js`) - what an embedded app may do to a page it does not own, and what the control does for its host: another app, restart, a new height, a refused endpoint, a backend without the bundle
+- `embedded.spec.js` the frontend in a host page of its own through the real control (the pinned copy of abap2UI5-addons/embed-ui5-control under `tools/deps/`) - what an embedded app may do to a page it does not own, and what the control does for its host: another app, restart, a new height, a refused endpoint, a backend without the bundle
 - `page-transition.spec.js` the animated MAIN view change and the plain swap keeping the old page up until the new one is in, against the `zcl_tst_anim_*` apps of `node/srv/`
 - `library-preload.spec.js` the library a view names arriving as its preload bundle and not module by module (`zcl_tst_table`)
 - `devtools-bundle.spec.js` the developer tools loaded on the first Ctrl+F12 through `?z2ui5-bundle=devtools` and never on a plain start

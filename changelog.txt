@@ -11,6 +11,11 @@ Legend
 
 unreleased
 ----------
+* Binding: an initial READ-ONLY data reference is no longer written when the draft is saved - the detach cleared every reference it had resolved, also the unbound ones the READ-ONLY check lets through on purpose
+* Binding: the errors "Two different ... used for the same attribute" and "... used but it is not serializable" no longer start with a stray <p>
+* Frontend: the OData clients of a MAIN view removed with view_destroy( ) are destroyed with the next MAIN display - they were dropped from the inventory undestroyed, their $metadata request, caches and queues with them
+* Developer tools: the Log tab and the bug report keep a blank between the origin of a message box (box.information, box.warning, box.confirm, box.success) and its text
+* @abap2ui5/node-runtime: the type declaration of configureSessions( ) takes and returns secure, as the function does
 + @abap2ui5/node-runtime: registerClass( ), attribute( ), methodName( ), parameters( ), objectRef( ), box and isInitial( ) - a JavaScript class the framework calls as an ABAP class (a draft store, an exit, an app), its signatures and the boxes it takes, without writing @abaplint/transpiler's class format by hand. The package's tests hold them against classes the transpiler emitted, so a change to that format fails here, not in a host
 + @abap2ui5/node-runtime: outside( fn ) runs I/O a request waits for outside the framework - a draft store on a database, a JavaScript app's query - without the turn exclusive( ) gives, and hands fn within( g ) to call the framework in between: other requests run meanwhile, and the request's per-request state (REQUEST_STATE: the exit's context, the draft buffer, the shim's request and response; sy; ABAP memory) is put aside and back. Every non-constant static of the framework is classified as per request or the process's, and a new one fails the tests until it is
 * Real SAP system fixes: assigning a JSON boolean to a numeric model field no longer dumps with CONVT_NO_NUMBER, interface-typed object references are dissolved by dynamic class, and unchanged timer ticks reuse their draft despite varying asXML heap IDs

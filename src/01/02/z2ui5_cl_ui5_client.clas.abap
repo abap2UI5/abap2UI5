@@ -38,8 +38,8 @@ CLASS z2ui5_cl_ui5_client DEFINITION PUBLIC.
     " an attribute TYPE REF TO data. A reference is bound as what it points
     " to, because REF #( val ) of it would hand the model the reference
     " variable, which it refuses (NO DATA REFERENCES FOR BINDING ALLOWED).
-    " One place for the four callers, so the whole family takes both forms
-    " alike. Unwraps ONE level: a reference to a reference is what the
+    " One place for val and tab of _bind( ) - _bind_path( ) delegates to it -
+    " so the whole family takes both forms alike. Unwraps ONE level: a reference to a reference is what the
     " model refuses next, as before
     METHODS val_as_data_ref
       IMPORTING
@@ -547,7 +547,8 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
       " boolean that must send abap_false survives
       li_filter = NEW lcl_initial_paths_filter( omit_initial_paths ).
     ELSEIF omit_initial = abap_true.
-      " NOT the vendored create_empty_filter: that one also drops a table
+      " NOT ajson's create_empty_filter (the vendored copy does not carry
+      " it, see lcl_empty_filter_keep_rows): that one also drops a table
       " ROW whose fields are all initial, which reindexes the client array
       " against the backend table and corrupts the write-back (whole-table
       " and __delta) - see the local class

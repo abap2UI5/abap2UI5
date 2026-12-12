@@ -1,7 +1,6 @@
 // check.mjs - the invariants of an abapGit BSP, checked on the artefact.
 //
-// The same rules as abap2UI5's tools/check-pages.mjs, which checks the
-// delivery trees; every one stands for a failure that reached a real system:
+// Every rule stands for a failure that reached a real system:
 //
 //   page name     CREATE_NEW_PAGE rejects a name outside [A-Za-z0-9_./], and
 //                 abapGit then fails the import of the whole BSP

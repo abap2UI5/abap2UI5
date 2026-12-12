@@ -222,7 +222,7 @@ INTERFACE z2ui5_if_ui5_types
       o_app_call      TYPE REF TO z2ui5_if_app,
       o_app_leave     TYPE REF TO z2ui5_if_app,
       next_event      TYPE string,
-      " the two action queues of this roundtrip, as the response ships them
+      " the action queue of this roundtrip, as the response ships it
       s_action        TYPE ty_s_action,
       r_data          TYPE REF TO data,
       " BACKEND-ONLY, never serialized: the view-lifecycle calls of this
