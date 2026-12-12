@@ -34,7 +34,6 @@ _nothing exists upstream yet — this is the stock_
 | [`dev-optimizations-2026-11`](items/dev-optimizations-2026-11.md) | A review of the JavaScript and ABAP code on DEV found the hot paths already tuned; one finding with a measured effect (the load order of the first page) and a handful of small ones are implemented, and two - dropping stale bindings, skipping the rebuild of an identical MAIN view - are not, because apps can see them; both would need an option on the client API | low | 2026-11-23 | abap2UI5/abap2UI5 |
 | [`embed-as-reuse-component`](items/embed-as-reuse-component.md) | Stage 2 is done - the frontend state is per component (core/Context.js) and several z2ui5.Component instances run side by side on one page - and the control that wraps it exists (z2ui5.embed.Container, abap2UI5-addons/embed-ui5-control, loading the frontend through ?z2ui5-bundle); of stage 1 the embedded flag leaves the page to the host - the URL, the title, the favicon, the global busy indicator and the leave-page prompt - and ownsPage hands it back to a host that is the component and nothing else (the control's ownsPage property too, abap2UI5-addons/embed-ui5-control#29); an embedded component's root is a sap.m.NavContainer instead of the full-screen sap.m.App (2026-10-13), and its messages stay in the page-wide messaging by decision (2026-10-13); the rest of the wire (HASH_BACK, PATHNAME/SEARCH) waits for real demand | low | 2026-09-23 | abap2UI5/abap2UI5 |
 | [`joule-frontend-actions`](items/joule-frontend-actions.md) | 'SAP announced that SAPUI5 registers generic actions with Joule by itself (describeUI, describeUIElement, setFields, executeAction) and plans a unified API for an app''s own actions. An abap2UI5 app is a UI5 app at runtime, so the generic ones may work unchanged; the own ones would fit the frontend''s model - the backend names an event, the frontend fires it. Nothing to build until the API is published.' | low | 2026-11-14 | abap2UI5/abap2UI5 |
-| [`rename-variants-cloud`](items/rename-variants-cloud.md) | build-rename builds rename_<name> and (since 2026-11-26) rename_<name>_702, but no renamed cloud - the service objects of cloud/src/03 (HTTP service, SCO2, SIA1/SIA6/SIA7, SUSH) have no renamer in abaplint or tools/bsp_rename; until they do, docs advanced/renaming.md has to tell a cloud user how to rename by hand | low | 2026-11-26 | abap2UI5/abap2UI5 |
 
 ---
 
@@ -45,6 +44,14 @@ _a decision was made not to do this now, and why_
 | Item | What | Priority | In stock since | Upstream |
 |---|---|---|---|---|
 | [`frontend-action-named-api`](items/frontend-action-named-api.md) | 425 + 99 calls across 130 ports go through a positional argument table — deferred to a future dedicated ACTION OBJECT (maintainer decision 2026-08-11), and this item is the collected requirement for it | medium | 2026-08-11 | abap2UI5/abap2UI5 |
+
+---
+
+## Done upstream
+
+_merged or fixed upstream - it may not be in a release yet_
+
+- 2026-12-12 [`rename-variants-cloud`](items/rename-variants-cloud.md) — abap2UI5/abap2UI5#3203
 
 ---
 

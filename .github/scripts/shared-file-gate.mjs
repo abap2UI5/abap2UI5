@@ -316,7 +316,8 @@ const SHARED = [
   },
   /* The two build scripts every repository with a namespace rename or a
    * monthly dependency update carries - 22 copies of rename.mjs and 22 of
-   * update-deps.mjs on 2026-11-27, in both organisations, "the same file in
+   * update-deps.mjs on 2026-11-27 (26 of rename.mjs from 2026-12-12: four
+   * addons had kept a copy from before the pins, unlisted), in both organisations, "the same file in
    * every repository" by their own headers and owned by none of them. The
    * copies had already split three ways (a comment word here, an older
    * subset in abap2UI5-ext) when a bug showed in all of them at once: from
@@ -343,7 +344,8 @@ const SHARED = [
       'abap2UI5-addons/connector-http', 'abap2UI5-addons/legacy-layout-management',
       'abap2UI5-addons/lock-manager', 'abap2UI5-addons/legacy-popups', 'abap2UI5-addons/legacy-range-filter',
       'abap2UI5-addons/legacy-se16n', 'abap2UI5-addons/legacy-table-content-loader',
-      'abap2UI5-addons/legacy-table-maintenance',
+      'abap2UI5-addons/legacy-table-maintenance', 'abap2UI5-addons/app-basis-tools',
+      'abap2UI5-addons/app-sql-console', 'abap2UI5-addons/embed-teams', 'abap2UI5-addons/ui-toolkit',
     ],
     consumerFile: '.github/scripts/rename.mjs',
     why: 'the namespace rename of every addon and corpus - abaplint --rename with the'

@@ -20,7 +20,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { objectOf, outRefusal, parseJsonc, pinnedRef, prefixOf, renamedSource, runConfig, skipPattern } from "../shared/rename.mjs";
+import { objectOf, outRefusal, parseJsonc, pinnedRef, prefixOf, renameFunctionInterface, renamedSource, runConfig, skipPattern, width } from "../shared/rename.mjs";
 import { formatLike, nextSpec, pinActions, transpilerOf, withoutSecrets } from "../shared/update-deps.mjs";
 
 test("JSONC: comments, trailing commas, // inside a string", () => {
@@ -53,9 +53,46 @@ test("rename: the clones, the skipped paths and the order of the other dependenc
   });
   assert.deepEqual(config.global.files, ["/conformance/apps/abap/**/*.*", "/.github/abaplint/rename-deps/abap2ui5/src/0[0-2]/**/*.*"]);
   assert.deepEqual(config.global.exclude, ["/repo/src/01/"]);
-  assert.deepEqual(config.dependencies, [{ url: "b" }, { url: "a" }]);
-  assert.deepEqual(config.rename.patterns.map((p) => p.newName), ["/ns/$1", "/ns/$1"]);
+  // neither an API repository: by level, the addon's own (0) first
+  assert.deepEqual(config.dependencies, [{ url: "a" }, { url: "b" }]);
+  // the wider API first, whoever lists it: rap-runtime's steampunk-2305-api
+  // before abap2UI5's intersect, abap2UI5's intersect before
+  // connector-http's abaplint/deps
+  const order = (others) => runConfig({ source: "src", others, prefix: "/ns/", output: "out" }).dependencies.map((d) => d.url);
+  assert.deepEqual(order([
+    { url: "https://github.com/abaplint/deps", level: 0 },
+    { url: "https://github.com/abapedia/steampunk-2305-api-intersect-702", level: 1 },
+    { url: "https://github.com/abapedia/steampunk-2305-api.git", level: 2 },
+    { url: "https://github.com/x/other", level: 0 },
+  ]), [
+    "https://github.com/abapedia/steampunk-2305-api.git",
+    "https://github.com/abapedia/steampunk-2305-api-intersect-702",
+    "https://github.com/abaplint/deps",
+    "https://github.com/x/other",
+  ]);
+  assert.equal(width("https://github.com/Open-ABAP/open-abap-core/"), 2);
+  // the Gateway names first, then the catch-all and the repository's own
+  assert.deepEqual(config.rename.patterns.map((p) => [p.type, p.newName]), [
+    ["IWMO|IWSV", "/ns/$1"],
+    [config.rename.patterns[1].type, "/ns/$1"],
+    [config.rename.patterns[1].type, "/ns/$1"],
+  ]);
+  assert.match("Z2UI5_FOO_SRV                      0001", new RegExp(config.rename.patterns[0].oldName, "i"));
+  assert.equal("Z2UI5_FOO_SRV                      0001".replace(new RegExp(config.rename.patterns[0].oldName, "i"), "/ns/$1"), "/ns/FOO_SRV");
+  assert.equal(config.rename.literals, undefined);
+  assert.equal(config.global.skipGeneratedGatewayClasses, undefined);
   assert.equal(config.rules.check_syntax, true);
+  // rename.literals only when the repository asks for it, and the lint's
+  // skipGenerated* settings, nothing else of its global block
+  const segw = runConfig({ source: "src", prefix: "/ns/", output: "out", literals: true,
+    own: { global: { files: "/x/**", skipGeneratedGatewayClasses: true, skipGeneratedFunctionGroups: false, noIssues: ["/src/a.clas.abap"] } } });
+  assert.equal(segw.rename.literals, true);
+  assert.equal(segw.global.skipGeneratedGatewayClasses, true);
+  assert.equal(segw.global.skipGeneratedFunctionGroups, false);
+  assert.deepEqual(segw.global.noIssues, ["/src/a.clas.abap", "rename-deps/.*\\.testclasses\\.abap$"]);
+  assert.ok(new RegExp(segw.global.noIssues[1]).test(".github/abaplint/rename-deps/ui-toolkit/src/01/z2ui5_cl_a.clas.testclasses.abap"));
+  assert.ok(!new RegExp(segw.global.noIssues[1]).test("src/z2ui5_cl_a.clas.testclasses.abap"));
+  assert.deepEqual(segw.global.files, ["/src/**/*.*"]);
 });
 
 test("rename: a skipped path is a root path, not one of this machine", () => {
@@ -111,6 +148,25 @@ test("rename: the names distributions and build-rename take, and no other", () =
   assert.throws(() => prefixOf("/ca2ui5"), /invalid name/);
   assert.throws(() => prefixOf("zabcdefghij"), /11 characters, this repository allows at most 10/);
   assert.throws(() => prefixOf("zabcdefg", 6, "four classes over 25"), /at most 6 \(.*four classes over 25\)/);
+  // a namespace counts one less: /z2ui5/ puts as much in front as zmyui5_
+  assert.equal(prefixOf("/Z2UI5/", 6), "/z2ui5/");
+  assert.throws(() => prefixOf("/CA2UI5/", 6), /8 characters \(7 - a namespace counts one less\), this repository allows at most 6/);
+  assert.equal(prefixOf("/abcdefgh/"), "/abcdefgh/");
+  assert.throws(() => prefixOf("/abcdefghi/"), /a namespace has at most 10, slashes included/);
+});
+
+test("rename: the interface of a function module, where abaplint leaves the old names", () => {
+  const renames = new Map([["Z2UI5_S_REQ", "/Z2UI5/S_REQ"], ["Z2UI5_S_RES", "ZMY_S_RES"]]);
+  // the .fugr.xml: every whole name, never a longer one that starts with it
+  assert.equal(
+    renameFunctionInterface("<TYP>Z2UI5_S_REQ</TYP><TYP>Z2UI5_S_REQUEST</TYP><TYP>/X/Z2UI5_S_REQ</TYP>", renames, true),
+    "<TYP>/Z2UI5/S_REQ</TYP><TYP>Z2UI5_S_REQUEST</TYP><TYP>/X/Z2UI5_S_REQ</TYP>");
+  // a module's source: the comment block abapGit writes, not the code -
+  // that is abaplint's
+  assert.equal(
+    renameFunctionInterface('*"     VALUE(IS_REQ) TYPE  Z2UI5_S_REQ\n*"     VALUE(ES_RES) TYPE  z2ui5_s_res\n  DATA ls TYPE z2ui5_s_req.', renames, false),
+    '*"     VALUE(IS_REQ) TYPE  /Z2UI5/S_REQ\n*"     VALUE(ES_RES) TYPE  zmy_s_res\n  DATA ls TYPE z2ui5_s_req.');
+  assert.equal(renameFunctionInterface("<TYP>Z2UI5_S_REQ</TYP>", new Map(), true), "<TYP>Z2UI5_S_REQ</TYP>");
 });
 
 test("rename: an ICF node's name, padded or exactly 15 characters long", () => {
