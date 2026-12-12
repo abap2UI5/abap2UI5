@@ -3,13 +3,15 @@ target: abaplint
 title: 'UnknownType.toABAP( ) throws - and a table type of an unknown row throws through it, with nothing to check first'
 summary: 'the type API of the syntax check renders a type as ABAP with toABAP( ); VoidType answers its name, UnknownType throws, and a TableType (or a structure) of an unknown component throws through it - a tool that writes declarations from the types of a program has to wrap every call, since there is containsVoid( ) but no containsUnknown( )'
 priority: low
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/5092
 first_seen: 2026-10-24
-checked_upstream: 2026-11-24
+checked_upstream: 2026-12-12
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5-addons/abap-cloud-gui, report2cloud - hoisting an inline declaration of an event block into an attribute types it with `SyntaxLogic(...).run( )` and `getType( ).toABAP( )`; the 780-report web corpus crashed the converter on one report (kseretis/abap-metrics, a table of a type from a dependency): `Error: unknown, generic: RSEUI_SET not found, lookup` at `UnknownType.toABAP` from `TableType.toABAP`. Fixed in the converter with a try/catch'
   - 'measured 2026-10-24 on @abaplint/core 2.120.75 - `DATA gt_set TYPE STANDARD TABLE OF zunknown_set WITH DEFAULT KEY.` and `DATA gv_one TYPE zunknown_set.` in a program without the type: both `toABAP( )` throw `unknown, generic: ZUNKNOWN_SET not found, lookup`; `unknown_type.js` throws by design, `void_type.js` returns `this.voided`'
+  - 'filed 2026-12-12 as abaplint/abaplint#5092: containsUnknown( ) next to containsVoid( ) (default false, overridden in UnknownType, TableType, StructureType, DataReference), toABAP( ) unchanged; the converter is now tools/report2ui5/lib/convert-decl.mjs in abap-cloud-gui; full core suite passes (20043)'
 ---
 
 # UnknownType.toABAP( ) throws

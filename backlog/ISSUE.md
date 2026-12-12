@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 0 | 0 | 20 |
 | abaplint: rename | 0 | 2 | 12 |
-| abaplint: syntax check / parser | 1 | 0 | 34 |
+| abaplint: syntax check / parser | 0 | 1 | 34 |
 | transpiler | 0 | 3 | 11 |
 | transpiler runtime | 2 | 2 | 21 |
 | open-abap (core library, shim) | 8 | 1 | 2 |
-| **total** | **11** | **8** | **100** |
+| **total** | **10** | **9** | **100** |
 
 ### abaplint: downport to 7.02 (0, 20 done)
 
@@ -58,7 +58,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 ### abaplint: syntax check / parser (1, 34 done)
 
-- [ ] ⚪ Parser: COMMIT ENTITIES BEGIN ... END, CONVERT KEY OF and READ ENTITIES OPERATIONS · found 2026-11-27
+- [ ] ⚪ Parser: COMMIT ENTITIES BEGIN ... END, CONVERT KEY OF and READ ENTITIES OPERATIONS – abaplint/abaplint#5091 · found 2026-11-27
 - [x] Report actual parameters incompatible with a function module's formal parameter – abaplint/abaplint#5082 · found 2026-10-11, fixed 2026-12-12
 - [x] check_syntax: a local class DEFINITION DEFERRED that is never defined - "does not have a CLASS ... DEFINITION statement" – abaplint/abaplint#5073 · found 2026-12-11, fixed 2026-12-11
 - [x] check_syntax: INTO @DATA( x ) reported as a write to a parameter named data ("DATA" cannot be modified) – abaplint/abaplint#5078 · found 2026-12-11, fixed 2026-12-11
