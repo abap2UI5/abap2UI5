@@ -616,6 +616,24 @@ Not part of any public contract; removable whenever.
       with them four `ASSIGN COMPONENT` runtime guards that the syntax check
       now covers instead.
 
+- [ ] **The outbound half of `z2ui5_cl_ui5_util_http`** (`client_create`,
+      `client_call`, `client_request` and their helpers, about 560 lines) -
+      deprecated on 2026-12-12 (#3202, at the declaration, `!` line in
+      `changelog.txt`). Not part of `src/02`, but the class comment offered it
+      to app code, so it goes through the deprecation release anyway. The
+      framework calls none of it; its one caller in the ecosystem was the Jira
+      ticket of abap2UI5-addons/app-admin-cockpit, by class name, which has a
+      sender of its own now. Replacement for app code: an own client
+      (`cl_http_client`, `cl_web_http_client_manager`), or the same methods
+      from abap-util (`zabaputil_cl_util_util_http`) or ui-toolkit
+      (`z2ui5_cl_utk_util_http`). Before it can go: count the callers again,
+      including dynamic ones (`CLIENT_REQUEST` / `CLIENT_CALL` /
+      `CLIENT_CREATE` as a literal). Then delete the methods and their tests,
+      set `"trimmed": true` on the copy in `.github/abap-util.json` (the sync
+      check then accepts methods the master has and the copy has not), and
+      extend `check:frozen-only` to this class so a method without a caller
+      in the core cannot come back. The server half stays.
+
 ---
 
 ## 5. What app code still has to reach into internals for
