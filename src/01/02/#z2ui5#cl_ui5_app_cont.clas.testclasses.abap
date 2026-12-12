@@ -116,14 +116,12 @@ CLASS ltcl_cont_app IMPLEMENTATION.
     DATA lv_flag TYPE c LENGTH 1.
 
     DATA temp1 TYPE REF TO cl_abap_structdescr.
-    DATA lo_line LIKE temp1.
     DATA lt_comp TYPE abap_component_tab.
     DATA temp2 TYPE abap_componentdescr.
     DATA temp3 TYPE REF TO cl_abap_datadescr.
     DATA lo_tab TYPE REF TO cl_abap_tabledescr.
     temp1 ?= cl_abap_typedescr=>describe_by_data( ls_row ).
-    lo_line = temp1.
-    lt_comp = lo_line->get_components( ).
+    lt_comp = temp1->get_components( ).
     CLEAR temp2.
     temp2-name = `RUNTIME_ONLY`.
     temp3 ?= cl_abap_datadescr=>describe_by_data( lv_flag ).

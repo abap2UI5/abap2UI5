@@ -258,7 +258,6 @@ CLASS ltcl_app_dref_caller IMPLEMENTATION.
     FIELD-SYMBOLS <row> TYPE any.
     DATA ls_row TYPE ty_s_row.
       DATA temp7 TYPE REF TO cl_abap_structdescr.
-      DATA lo_line LIKE temp7.
       DATA lt_comp TYPE abap_component_tab.
       DATA lo_struc TYPE REF TO cl_abap_structdescr.
       DATA lo_tab TYPE REF TO cl_abap_tabledescr.
@@ -267,8 +266,7 @@ CLASS ltcl_app_dref_caller IMPLEMENTATION.
       " an anonymous line type from the components of a known one - what
       " S-RTTI can rebuild without a type name (see ltcl_app_shapes)
       temp7 ?= cl_abap_typedescr=>describe_by_data( ls_row ).
-      lo_line = temp7.
-      lt_comp = lo_line->get_components( ).
+      lt_comp = temp7->get_components( ).
       lo_struc = cl_abap_structdescr=>create( lt_comp ).
       lo_tab = cl_abap_tabledescr=>create( p_line_type  = lo_struc
                                                  p_table_kind = cl_abap_tabledescr=>tablekind_std ).
@@ -1887,7 +1885,6 @@ CLASS ltcl_02_response IMPLEMENTATION.
     DATA lo_handler TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_app TYPE REF TO ltcl_app_noop.
     DATA temp40 TYPE REF TO /z2ui5/if_client.
-    DATA li_client LIKE temp40.
 
     " an attribute bound by this main( ) has no snapshot - the client holds
     " no value for it, so it counts as changed and the model travels
@@ -1900,8 +1897,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     cl_abap_unit_assert=>assert_initial( lo_handler->mt_model_before ).
 
     CREATE OBJECT temp40 TYPE /z2ui5/cl_ui5_client EXPORTING ACTION = lo_handler->mo_action.
-    li_client = temp40.
-    li_client->_bind( lo_app->check_init ).
+    temp40->_bind( lo_app->check_init ).
 
     lo_handler->main_end( ).
 

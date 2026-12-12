@@ -43,7 +43,6 @@ CLASS ltcl_ser_app IMPLEMENTATION.
     " type-pool type by its absolute name when S-RTTI rebuilds the line
     DATA lv_flag TYPE c LENGTH 1.
     DATA temp1 TYPE REF TO cl_abap_structdescr.
-    DATA lo_line LIKE temp1.
     DATA lt_comp TYPE abap_component_tab.
     DATA temp2 TYPE abap_componentdescr.
     DATA temp3 TYPE REF TO cl_abap_datadescr.
@@ -52,8 +51,7 @@ CLASS ltcl_ser_app IMPLEMENTATION.
     mv_text = `text`.
 
     temp1 ?= cl_abap_typedescr=>describe_by_data( ls_row ).
-    lo_line = temp1.
-    lt_comp = lo_line->get_components( ).
+    lt_comp = temp1->get_components( ).
     CLEAR temp2.
     temp2-name = `RUNTIME_ONLY`.
     temp3 ?= cl_abap_datadescr=>describe_by_data( lv_flag ).
