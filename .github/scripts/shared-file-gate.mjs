@@ -369,6 +369,8 @@ const SHARED = [
       'abap2UI5-addons/legacy-popups', 'abap2UI5-addons/legacy-range-filter', 'abap2UI5-addons/rap-runtime',
       'abap2UI5-addons/connector-rfc', 'abap2UI5-addons/legacy-se16n', 'abap2UI5-addons/app-sql-console',
       'abap2UI5-addons/legacy-table-content-loader', 'abap2UI5-addons/legacy-table-maintenance',
+      // byte-identical copies that were on no list until 2026-12-12
+      'abap2UI5-addons/app-basis-tools', 'abap2UI5-addons/ui-toolkit', 'abap2UI5-addons/embed-teams',
     ],
     consumerFile: '.github/scripts/update-deps.mjs',
     why: 'the monthly dependency update (npm, pinned actions) every bump-deps workflow runs',
