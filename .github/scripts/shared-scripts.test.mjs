@@ -54,8 +54,25 @@ test("rename: the clones, the skipped paths and the order of the other dependenc
   assert.deepEqual(config.global.files, ["/conformance/apps/abap/**/*.*", "/.github/abaplint/rename-deps/abap2ui5/src/0[0-2]/**/*.*"]);
   assert.deepEqual(config.global.exclude, ["/repo/src/01/"]);
   assert.deepEqual(config.dependencies, [{ url: "b" }, { url: "a" }]);
-  assert.deepEqual(config.rename.patterns.map((p) => p.newName), ["/ns/$1", "/ns/$1"]);
+  // the Gateway names first, then the catch-all and the repository's own
+  assert.deepEqual(config.rename.patterns.map((p) => [p.type, p.newName]), [
+    ["IWMO|IWSV", "/ns/$1"],
+    [config.rename.patterns[1].type, "/ns/$1"],
+    [config.rename.patterns[1].type, "/ns/$1"],
+  ]);
+  assert.match("Z2UI5_FOO_SRV                      0001", new RegExp(config.rename.patterns[0].oldName, "i"));
+  assert.equal("Z2UI5_FOO_SRV                      0001".replace(new RegExp(config.rename.patterns[0].oldName, "i"), "/ns/$1"), "/ns/FOO_SRV");
+  assert.equal(config.rename.literals, undefined);
+  assert.equal(config.global.skipGeneratedGatewayClasses, undefined);
   assert.equal(config.rules.check_syntax, true);
+  // rename.literals only when the repository asks for it, and the lint's
+  // skipGenerated* settings, nothing else of its global block
+  const segw = runConfig({ source: "src", prefix: "/ns/", output: "out", literals: true,
+    own: { global: { files: "/x/**", skipGeneratedGatewayClasses: true, skipGeneratedFunctionGroups: false } } });
+  assert.equal(segw.rename.literals, true);
+  assert.equal(segw.global.skipGeneratedGatewayClasses, true);
+  assert.equal(segw.global.skipGeneratedFunctionGroups, false);
+  assert.deepEqual(segw.global.files, ["/src/**/*.*"]);
 });
 
 test("rename: a skipped path is a root path, not one of this machine", () => {
