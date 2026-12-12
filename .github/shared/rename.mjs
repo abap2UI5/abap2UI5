@@ -266,6 +266,20 @@ const GATEWAY = { type: "IWMO|IWSV", oldName: "^z2ui5_(\\S+) +\\d{4}$" };
 
 const CLONE_TESTS = "rename-deps/.*\\.testclasses\\.abap$";
 
+// the API dependencies an addon or abap2UI5 lints with, the widest first;
+// any other comes after them
+const WIDTH = [
+  "abapedia/steampunk-2305-api",
+  "abapedia/steampunk-2305-api-intersect-702",
+  "open-abap/open-abap-core",
+  "abaplint/deps",
+];
+export function width(url) {
+  const key = String(url ?? "").toLowerCase().replace(/\.git$/, "").replace(/\/$/, "").replace(/^.*github\.com[/:]/, "");
+  const at = WIDTH.indexOf(key);
+  return at === -1 ? WIDTH.length : at;
+}
+
 export function runConfig({ source, deps = [], skipped = [], others = [], prefix, renameOwn, own = {}, output, literals = false }) {
   const config = {
     global: {
@@ -281,14 +295,14 @@ export function runConfig({ source, deps = [], skipped = [], others = [], prefix
       // window_bind_tab next to abap2UI5 1.152.0)
       noIssues: [...(own.global?.noIssues ?? []), CLONE_TESTS],
     },
-    // the addon's own dependencies first, then those of the clones, deeper
-    // ones later: abaplint takes the first definition of an object, and the
-    // addon's sources are what this run checks. abap2UI5 lints with less
-    // than an addon needs - steampunk-2305-api-intersect-702 next to an
-    // addon's steampunk-2305-api, open-abap-core on its 702 branch next to
-    // abaplint/deps - and the narrower one first refused a method the
-    // addon's own lint knows (get_ddic_fixed_values, applies_to_class)
-    dependencies: [...others].sort((a, b) => a.level - b.level).map(({ level: _level, ...d }) => d),
+    // abaplint takes the first definition of an object, and the run checks
+    // the sources of every clone along with the addon's: the wider API
+    // first, whoever lists it (WIDTH), then by level. Neither the addon's
+    // nor the clones' list wins as a whole: rap-runtime needs its own
+    // steampunk-2305-api before abap2UI5's steampunk-2305-api-intersect-702
+    // (get_ddic_fixed_values), connector-http abap2UI5's intersect before
+    // its own abaplint/deps (kernel_errid of cx_root)
+    dependencies: [...others].sort((a, b) => width(a.url) - width(b.url) || a.level - b.level).map(({ level: _level, ...d }) => d),
     rename: {
       output,
       ...(literals ? { literals: true } : {}),

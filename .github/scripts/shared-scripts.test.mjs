@@ -20,7 +20,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { objectOf, outRefusal, parseJsonc, pinnedRef, prefixOf, renameFunctionInterface, renamedSource, runConfig, skipPattern } from "../shared/rename.mjs";
+import { objectOf, outRefusal, parseJsonc, pinnedRef, prefixOf, renameFunctionInterface, renamedSource, runConfig, skipPattern, width } from "../shared/rename.mjs";
 import { formatLike, nextSpec, pinActions, transpilerOf, withoutSecrets } from "../shared/update-deps.mjs";
 
 test("JSONC: comments, trailing commas, // inside a string", () => {
@@ -53,8 +53,24 @@ test("rename: the clones, the skipped paths and the order of the other dependenc
   });
   assert.deepEqual(config.global.files, ["/conformance/apps/abap/**/*.*", "/.github/abaplint/rename-deps/abap2ui5/src/0[0-2]/**/*.*"]);
   assert.deepEqual(config.global.exclude, ["/repo/src/01/"]);
-  // the addon's own first (level 0), the clones' after it
+  // neither an API repository: by level, the addon's own (0) first
   assert.deepEqual(config.dependencies, [{ url: "a" }, { url: "b" }]);
+  // the wider API first, whoever lists it: rap-runtime's steampunk-2305-api
+  // before abap2UI5's intersect, abap2UI5's intersect before
+  // connector-http's abaplint/deps
+  const order = (others) => runConfig({ source: "src", others, prefix: "/ns/", output: "out" }).dependencies.map((d) => d.url);
+  assert.deepEqual(order([
+    { url: "https://github.com/abaplint/deps", level: 0 },
+    { url: "https://github.com/abapedia/steampunk-2305-api-intersect-702", level: 1 },
+    { url: "https://github.com/abapedia/steampunk-2305-api.git", level: 2 },
+    { url: "https://github.com/x/other", level: 0 },
+  ]), [
+    "https://github.com/abapedia/steampunk-2305-api.git",
+    "https://github.com/abapedia/steampunk-2305-api-intersect-702",
+    "https://github.com/abaplint/deps",
+    "https://github.com/x/other",
+  ]);
+  assert.equal(width("https://github.com/Open-ABAP/open-abap-core/"), 2);
   // the Gateway names first, then the catch-all and the repository's own
   assert.deepEqual(config.rename.patterns.map((p) => [p.type, p.newName]), [
     ["IWMO|IWSV", "/ns/$1"],
