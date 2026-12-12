@@ -248,7 +248,7 @@ export function objectOf(file) {
 // Z2UI5_S_REQUEST), where a function group file has it
 export function renameFunctionInterface(text, renames, xml) {
   if (renames.size === 0) return text;
-  const names = [...renames.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[/]/g, "\\/"));
+  const names = [...renames.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&"));
   const re = new RegExp(`(?<![A-Za-z0-9_/])(${names.join("|")})(?![A-Za-z0-9_])`, "gi");
   const swap = (part) => part.replace(re, (found) => {
     const to = renames.get(found.toUpperCase());
