@@ -245,8 +245,7 @@ CLASS ltcl_app_dref_caller IMPLEMENTATION.
     IF client->check_on_init( ).
       " an anonymous line type from the components of a known one - what
       " S-RTTI can rebuild without a type name (see ltcl_app_shapes)
-      DATA(lo_line) = CAST cl_abap_structdescr( cl_abap_typedescr=>describe_by_data( ls_row ) ).
-      DATA(lt_comp) = lo_line->get_components( ).
+      DATA(lt_comp) = CAST cl_abap_structdescr( cl_abap_typedescr=>describe_by_data( ls_row ) )->get_components( ).
       DATA(lo_struc) = cl_abap_structdescr=>create( lt_comp ).
       DATA(lo_tab) = cl_abap_tabledescr=>create( p_line_type  = lo_struc
                                                  p_table_kind = cl_abap_tabledescr=>tablekind_std ).
@@ -1672,8 +1671,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     lo_handler->mv_model_before_taken = abap_true.
     cl_abap_unit_assert=>assert_initial( lo_handler->mt_model_before ).
 
-    DATA(li_client) = CAST z2ui5_if_client( NEW z2ui5_cl_ui5_client( lo_handler->mo_action ) ).
-    li_client->_bind( lo_app->check_init ).
+    CAST z2ui5_if_client( NEW z2ui5_cl_ui5_client( lo_handler->mo_action ) )->_bind( lo_app->check_init ).
 
     lo_handler->main_end( ).
 

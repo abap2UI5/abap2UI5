@@ -728,6 +728,25 @@
         "^feld$",
         "^abap_boolean$"
       ]
-    }
+    },
+    // rules of @abaplint/cli 2.120.144 switched on 2026-12-12. The first ten reported
+    // nothing over these files; unnecessary_continue, prefer_insert_into_table,
+    // no_exclamation_escape, prefer_inline_cast and try_cast_empty_catch had
+    // one to eight findings each, fixed in the same change
+    "abapdoc_empty": true,
+    "bdef_check_syntax": true,
+    "bdef_parser_error": true,
+    "cds_check_syntax": true,
+    "definitions_in_module": true,
+    "invalid_date_literal": true,
+    "literal_exceeds_target": true,
+    "modify_key_only_table": true,
+    "no_macros": true,
+    "sy_tabix_after_read": true,
+    "unnecessary_continue": true,
+    "prefer_insert_into_table": true,
+    "no_exclamation_escape": true,
+    "prefer_inline_cast": true,
+    "try_cast_empty_catch": true
   }
 }

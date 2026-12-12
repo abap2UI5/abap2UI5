@@ -76,11 +76,11 @@ CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC.
     " catalog must not carry - see "Utilities" in AGENTS.md.)
     CLASS-METHODS app_get_url
       IMPORTING
-        !classname    TYPE clike
-        !origin       TYPE clike
-        !pathname     TYPE clike
+        classname     TYPE clike
+        origin        TYPE clike
+        pathname      TYPE clike
         !search       TYPE clike
-        !hash         TYPE clike OPTIONAL
+        hash          TYPE clike OPTIONAL
       RETURNING
         VALUE(result) TYPE string.
 

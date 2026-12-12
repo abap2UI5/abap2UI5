@@ -169,7 +169,7 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
     CLASS-METHODS msg_get_t
       IMPORTING
         !val          TYPE any
-        !val2         TYPE any OPTIONAL
+        val2          TYPE any OPTIONAL
       RETURNING
         VALUE(result) TYPE ty_t_msg.
 

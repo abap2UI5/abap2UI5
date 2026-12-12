@@ -588,9 +588,9 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
       ENDIF.
       IF ls_tok-off > lv_pos.
         DATA(lv_chunk_len) = ls_tok-off - lv_pos.
-        APPEND iv_xml+lv_pos(lv_chunk_len) TO lt_out.
+        INSERT iv_xml+lv_pos(lv_chunk_len) INTO TABLE lt_out.
       ENDIF.
-      APPEND lr_map->norm TO lt_out.
+      INSERT lr_map->norm INTO TABLE lt_out.
       lv_pos = ls_tok-off + ls_tok-len.
     ENDLOOP.
 
@@ -598,7 +598,7 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
       RETURN.
     ENDIF.
     IF lv_pos < lv_len.
-      APPEND iv_xml+lv_pos TO lt_out.
+      INSERT iv_xml+lv_pos INTO TABLE lt_out.
     ENDIF.
     result = concat_lines_of( lt_out ).
 
