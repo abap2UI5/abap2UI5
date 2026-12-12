@@ -588,6 +588,23 @@ controls a public contract, so these break hand-written view XML. Regenerate
       handler (`press=".destroyPopup"`) - close a popup from the backend
       (`popup_destroy( )`) or with the frontend action `cs_event-popup_close`.
 
+- [ ] **`z2ui5.cc.ExcelBridge` and `z2ui5.cc.NativeBridgeScan`** -
+      deprecated on 2026-12-12 (#3201, `// OBSOLETE:` header in both
+      files, `!` line in `changelog.txt`). They work only next to one addon
+      each (abap2UI5-addons/embed-excel, abap2UI5-addons/embed-mobile), and
+      the core carries no control that needs a particular addon.
+      Replacement: `z2ui5_cci.cc.ExcelBridge` and
+      `z2ui5_cci.cc.NativeBridgeScan` of abap2UI5-addons/custom-controls,
+      same properties and events - an app changes the namespace and installs
+      custom-controls. Callers on 2026-12-12: one each, the demo app of the
+      addon it belongs to, both switched with the move. Before it can go: custom-controls has released
+      both; the two addons point their README at it; the docs Deprecations
+      page lists them; the callers are counted again. Then delete
+      `bundle/webapp/cc/ExcelBridge.js`, `NativeBridgeScan.js`, their specs
+      `node/tests/excelBridge.spec.js` and `nativeBridgeScan.spec.js`, run
+      `npm run app2abap` and `npm run linter-manifest`, and follow
+      `docs/agents/test-inventory.md` and `docs/concepts/mobile-app.md`.
+
 > **Not obsolete, do not remove:** the app-state hash handling in
 > `core/Router.js` (`appStateOf( )`, the last branch of `sync( )`). This
 > entry used to list it as legacy, to go "if the pre-routing app-state hash
