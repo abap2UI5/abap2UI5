@@ -44,7 +44,8 @@ test-results/
 # abaplint --rename output (npm run rename / build_rename)
 .github/abaplint/output/
 
-# tools/build-branches.mjs output (generated deploy branches)
+# tools/build-cloud.mjs output (the tree of the branch cloud) and its
+# renamed variant (npm run rename:cloud)
 tools/out/
 
 # Written INTO this checkout by abap2UI5/samples-controls' e2e build

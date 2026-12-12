@@ -30,7 +30,7 @@ sap.ui.define([], () => {
 
   // The default headline of the fatal-error overlay. Also the first line of
   // what Copy puts on the clipboard, so it must match what a registered
-  // details provider renders from AppState.state.lastError.
+  // details provider renders from ctx.state.lastError.
   const DEFAULT_TITLE = "Application Error - Please Restart The App";
 
   // The stylesheet that squares off the fatal-error dialog and lays out its
@@ -323,7 +323,7 @@ sap.ui.define([], () => {
 
   // Run the registered details providers. Each is isolated: a provider that
   // throws must not take the error overlay down with it - the fatal error is
-  // still recorded in AppState.state.lastError either way. Deliberately not
+  // still recorded in ctx.state.lastError either way. Deliberately not
   // via Lib.runCallbacks: this module imports nothing from core/Lib.js so it
   // still works when the core failed to load.
   function openErrorDetails(ctx) {
@@ -470,8 +470,8 @@ sap.ui.define([], () => {
           }, 1500);
         },
       });
-      // A failure that may never have reached the server (network blip,
-      // timeout) leaves the app state intact, so the caller hands over a
+      // A failure that may never have reached the server (network blip, a
+      // 502/503 of a gateway) leaves the app state intact, so the caller hands over a
       // retry that re-sends the exact same request. The raw overlay has
       // offered it all along; the friendly dialog is what users actually
       // see, so without this the retry was effectively unreachable and a
@@ -647,8 +647,8 @@ sap.ui.define([], () => {
   // `response` may be a string or an Error object; `title` overrides the
   // default header text; `options.onRetry` adds a Retry action that removes
   // the overlay and re-runs the failed request (offered by Server.readHttp
-  // for network/timeout failures, where the request may never have reached
-  // the server and app state is still intact).
+  // for a network failure or a 502/503, where the request may never have
+  // reached the server and app state is still intact).
   function show(ctx, response, title, options = {}) {
     // V8 stacks start with "Error: <message>", but Firefox/SpiderMonkey
     // stacks are frame lines only - prepend the message when the stack does

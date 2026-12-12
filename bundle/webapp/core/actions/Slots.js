@@ -168,7 +168,7 @@ sap.ui.define(
         // the custom controls it names
         await loadViewResources(ctx, xml);
         // UI5 1.71 to 1.82 process a fragment synchronously - the controls
-        // it needs must be loaded before, or they are eval'd (Lib, there).
+        // it needs must be loaded before, or they are eval'd (Env, there).
         // After the line above on purpose: a custom control is required
         // here by its module id, which only its bundle registers
         await Env.preloadFragmentModules(xml);
@@ -481,12 +481,15 @@ sap.ui.define(
     // (leaveOnceRendered): the destroy takes the old DOM away at once,
     // and the pass that draws the new page is a timer away - the blank
     // would have been the gap between the two. `oOld` is undefined on the
-    // first display and after a view_destroy( ).
+    // first display and after a view_destroy( ) - the clients of a
+    // destroyed MAIN are still in the inventory then, and with no page to
+    // wait for they go at once (leavePage takes a missing page).
     function swapAlone(ctx, oView, oOld, aOldClients) {
       const oApp = ctx.state.oApp;
       oApp.removeAllPages();
       oApp.insertPage(oView);
       if (oOld) leaveOnceRendered(ctx, oView, oOld, aOldClients);
+      else leavePage(ctx, oOld, aOldClients);
       return true;
     }
 
@@ -855,11 +858,11 @@ sap.ui.define(
         } catch (e) {
           // the build failed: the old page must not stay behind, frozen,
           // under the fatal overlay the failure raises
-          if (oOld) leavePage(ctx, oOld, aOldClients);
+          leavePage(ctx, oOld, aOldClients);
           throw e;
         }
         // discarded - the app was torn down while the view was built
-        if (!bPlaced && oOld) leavePage(ctx, oOld, aOldClients);
+        if (!bPlaced) leavePage(ctx, oOld, aOldClients);
         return bPlaced;
       });
     }

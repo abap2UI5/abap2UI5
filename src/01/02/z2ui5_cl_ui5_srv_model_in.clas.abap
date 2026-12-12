@@ -2,7 +2,8 @@
 "! attributes of the app (main_json_to_attri) - whole values and the row
 "! and cell deltas of tables (delta_*). What could not be applied is
 "! recorded on the owning model's mt_skipped. Part of
-"! z2ui5_cl_ui5_srv_model, which creates it and owns the attribute table.
+"! z2ui5_cl_ui5_srv_model, which owns the attribute table; the caller
+"! creates the part it needs.
 CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
 
   PUBLIC SECTION.
@@ -39,11 +40,6 @@ CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
     DATA mt_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
 
 
-    "! iv_row_parent carries the 1-based row index of the IMMEDIATE parent
-    "! into a nested-table recursion, so a skipped inner cell can name the
-    "! record that owns it (ty_s_model_skip-row_parent); 0 at the top level.
-    "! iv_base is the __delta node inside io_delta - the rows are its
-    "! members, addressed by their full path. No sub-tree is sliced off
     "! the row delta of a SORTED or HASHED table: applied to a standard copy
     "! in the table's own order (the order the model wrote the array in) and
     "! written back as a whole - a key the edit makes a duplicate is refused
@@ -58,6 +54,11 @@ CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
       RAISING
         z2ui5_cx_ui5_ajs_error.
 
+    "! iv_row_parent carries the 1-based row index of the IMMEDIATE parent
+    "! into a nested-table recursion, so a skipped inner cell can name the
+    "! record that owns it (ty_s_model_skip-row_parent); 0 at the top level.
+    "! iv_base is the __delta node inside io_delta - the rows are its
+    "! members, addressed by their full path. No sub-tree is sliced off.
     METHODS delta_apply_nodes
       IMPORTING
         io_delta      TYPE REF TO z2ui5_if_ui5_ajs
@@ -272,8 +273,8 @@ CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
         z2ui5_cx_ui5_ajs_error.
 
     "! Every cell of a delta the table shape refuses lands in mt_skipped -
-    "! the counterpart of delta_apply_nodes for a table that cannot be
-    "! addressed by index (see delta_apply_to_table)
+    "! the counterpart of delta_apply_nodes for a __delta on what is no table
+    "! and for a keyed table left with a duplicate key (see delta_apply_keyed)
     METHODS delta_skip_nodes
       IMPORTING
         io_delta      TYPE REF TO z2ui5_if_ui5_ajs
@@ -569,7 +570,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     IF <delta_tab> IS NOT ASSIGNED.
       " unreachable after the RTTI decision above on a system; the transpiler
       " answers a type conflict with the subrc. Either way the rows are
-      " traced like the sorted-table case - a bare RETURN dropped the whole
+      " traced like a __delta on what is no table - a bare RETURN dropped the whole
       " delta with nothing in t_model_skipped
       delta_skip_nodes( io_delta = io_val_front
                         iv_base  = lv_delta
@@ -628,8 +629,8 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
         " an index past the table's end - the client edited a row the
         " backend no longer has (the app shrank the table without the model
         " going out again) - or a row no cell can go into (an unbound row
-        " reference, a line that is no structure). Traced like a sorted-table
-        " row: a bare CONTINUE would drop the edit with nothing in
+        " reference, a line that is no structure). Traced like a row of a
+        " refused table: a bare CONTINUE would drop the edit with nothing in
         " t_model_skipped, while the browser goes on showing what the user
         " typed
         delta_skip_row( io_delta      = io_delta

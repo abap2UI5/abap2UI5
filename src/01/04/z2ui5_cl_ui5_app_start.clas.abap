@@ -37,7 +37,7 @@ CLASS z2ui5_cl_ui5_app_start DEFINITION PUBLIC.
     METHODS reset_button_state.
 
     " home page - one method per section. These are public because they were
-    " shipped that way; new sections go into the private section below. This
+    " shipped that way; new sections go into the protected section below. This
     " class is NOT part of the guarded API (it lives in src/01/04, outside
     " the src/02 snapshot) - but it is a shipped demo app downstream apps
     " copy from, so its public surface is kept small as a courtesy.
@@ -102,13 +102,13 @@ CLASS z2ui5_cl_ui5_app_start DEFINITION PUBLIC.
         tooltip TYPE string
         press   TYPE string.
 
-    " Building blocks of the SimpleForm rows above. Private on purpose: not
+    " Building blocks of the SimpleForm rows above. Protected on purpose: not
     " because a contract guards them (the class sits in src/01/04, outside
     " the API snapshot), but because this is the demo app developers copy
     " from - a page internal published here gets imitated downstream.
 
     " the events of this class that no app has ever been given a name for.
-    " They stay private on purpose: cs_event above is what downstream code
+    " They stay protected on purpose: cs_event above is what downstream code
     " and bookmarks already name (kept stable as a courtesy, not by the API
     " gate), and what a start page does with its own popup is neither
     CONSTANTS c_event_system TYPE string VALUE `OPEN_SYSTEM`.

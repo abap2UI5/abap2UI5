@@ -118,7 +118,7 @@ The framework supports easy installation via abapGit with no extra deployment ne
    ```bash
    # In your local repository directory
    git add .
-   git commit -m "feat: describe your changes"
+   git commit -m "Describe the outcome of your change"
    git push origin feature/your-feature-name
    ```
 
@@ -252,7 +252,7 @@ Look for issues labeled:
 4. **Commit Your Changes:**
    ```bash
    git add .
-   git commit -m "feat: add new feature for XYZ
+   git commit -m "Keep the focus on the input after a roundtrip
 
    - Detailed description of changes
    - Why the change was needed

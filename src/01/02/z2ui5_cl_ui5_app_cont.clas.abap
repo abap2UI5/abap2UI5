@@ -238,7 +238,8 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC.
         VALUE(result) TYPE REF TO z2ui5_cl_ui5_srv_model.
 
     " the draft's document, read and parsed into a new container - the
-    " half of a load that db_load and db_load_by_app share
+    " first half of db_load_by_app (db_load does the same two steps inline:
+    " it keeps the document and its timestamp for the buffer)
     CLASS-METHODS draft_parse
       IMPORTING
         iv_id         TYPE clike

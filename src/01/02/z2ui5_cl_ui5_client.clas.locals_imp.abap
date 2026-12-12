@@ -86,7 +86,7 @@ CLASS lcl_empty_filter_keep_rows IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    " everything below mirrors the vendored lcl_empty_filter
+    " everything below mirrors ajson's own lcl_empty_filter
     IF iv_visit = z2ui5_if_ui5_ajs_filter=>visit_type-value.
       rv_keep = xsdbool( lcl_node_value=>check_initial( is_node ) = abap_false ).
     ELSE.
