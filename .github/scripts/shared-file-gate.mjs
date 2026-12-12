@@ -333,7 +333,12 @@ const SHARED = [
    *
    * The addons pull them in their monthly pull request
    * (abap2UI5-addons/rap-runtime, addon-bump-deps.yaml: `--manifest
-   * $GITHUB_REPOSITORY`), so they are named owner/repo here. */
+   * $GITHUB_REPOSITORY`), so they are named owner/repo here.
+   *
+   * The six legacy-* addons left both lists on 2026-12-12, with their canary
+   * (.github/ecosystem.json): ui-toolkit and app-basis-tools succeed them,
+   * four moved out of abap2UI5-addons that day, and their copies were no
+   * longer pulled. */
   {
     file: '.github/shared/rename.mjs',
     consumers: [
@@ -341,11 +346,9 @@ const SHARED = [
       'abap2UI5-addons/mcp-app-endpoint', 'abap2UI5-addons/abap-cloud-gui',
       'abap2UI5-addons/app-admin-cockpit', 'abap2UI5-addons/custom-controls',
       'abap2UI5-addons/customer-frontend-extension', 'abap2UI5-addons/embed-excel',
-      'abap2UI5-addons/connector-http', 'abap2UI5-addons/legacy-layout-management',
-      'abap2UI5-addons/lock-manager', 'abap2UI5-addons/legacy-popups', 'abap2UI5-addons/legacy-range-filter',
-      'abap2UI5-addons/legacy-se16n', 'abap2UI5-addons/legacy-table-content-loader',
-      'abap2UI5-addons/legacy-table-maintenance', 'abap2UI5-addons/app-basis-tools',
-      'abap2UI5-addons/app-sql-console', 'abap2UI5-addons/embed-teams', 'abap2UI5-addons/ui-toolkit',
+      'abap2UI5-addons/connector-http', 'abap2UI5-addons/lock-manager',
+      'abap2UI5-addons/app-basis-tools', 'abap2UI5-addons/app-sql-console',
+      'abap2UI5-addons/embed-teams', 'abap2UI5-addons/ui-toolkit',
     ],
     consumerFile: '.github/scripts/rename.mjs',
     why: 'the namespace rename of every addon and corpus - abaplint --rename with the'
@@ -367,10 +370,8 @@ const SHARED = [
       'abap2UI5-addons/config-management', 'abap2UI5-addons/custom-controls',
       'abap2UI5-addons/customer-frontend-extension', 'abap2UI5-addons/embed-excel',
       'abap2UI5-addons/connector-http', 'abap2UI5-addons/launchpad-kpi',
-      'abap2UI5-addons/legacy-layout-management', 'abap2UI5-addons/lock-manager',
-      'abap2UI5-addons/legacy-popups', 'abap2UI5-addons/legacy-range-filter', 'abap2UI5-addons/rap-runtime',
-      'abap2UI5-addons/connector-rfc', 'abap2UI5-addons/legacy-se16n', 'abap2UI5-addons/app-sql-console',
-      'abap2UI5-addons/legacy-table-content-loader', 'abap2UI5-addons/legacy-table-maintenance',
+      'abap2UI5-addons/lock-manager', 'abap2UI5-addons/rap-runtime',
+      'abap2UI5-addons/connector-rfc', 'abap2UI5-addons/app-sql-console',
       // byte-identical copies that were on no list until 2026-12-12
       'abap2UI5-addons/app-basis-tools', 'abap2UI5-addons/ui-toolkit', 'abap2UI5-addons/embed-teams',
     ],
@@ -496,7 +497,7 @@ const manifestArg = process.argv.indexOf('--manifest');
 if (manifestArg !== -1) {
   const who = process.argv[manifestArg + 1];
   if (!who) {
-    console.error('--manifest wants a consumer name, e.g. --manifest samples or --manifest abap2UI5-addons/legacy-popups');
+    console.error('--manifest wants a consumer name, e.g. --manifest samples or --manifest abap2UI5-addons/ui-toolkit');
     process.exit(2);
   }
   const rows = SHARED
