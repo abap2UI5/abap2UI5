@@ -39,7 +39,7 @@ CLASS z2ui5_cl_ui5_util_http DEFINITION PUBLIC.
         body          TYPE clike OPTIONAL
         !destination  TYPE clike OPTIONAL
         url           TYPE clike OPTIONAL
-        !query        TYPE clike OPTIONAL
+        query         TYPE clike OPTIONAL
       RETURNING
         VALUE(result) TYPE ty_s_http_res.
 
@@ -210,7 +210,7 @@ CLASS z2ui5_cl_ui5_util_http DEFINITION PUBLIC.
       IMPORTING
         !destination  TYPE clike
         url           TYPE clike
-        !query        TYPE clike
+        query         TYPE clike
       RETURNING
         VALUE(result) TYPE ty_s_client_target.
 

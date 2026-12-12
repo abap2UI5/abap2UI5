@@ -210,10 +210,9 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     " itself, and dump on the first request. Installed as gi_me the
     " subclass's own redefinitions run, and everything else is the default
     DATA lo_shipped TYPE REF TO z2ui5_cl_ui5_user_exit.
-    TRY.
-        lo_shipped ?= io_exit.
-      CATCH cx_sy_move_cast_error ##NO_HANDLER.
-    ENDTRY.
+    IF io_exit IS INSTANCE OF z2ui5_cl_ui5_user_exit.
+      lo_shipped ?= io_exit.
+    ENDIF.
     IF lo_shipped IS BOUND.
       gi_me = io_exit.
       " the shipped class itself and not a subclass of it: the defaults

@@ -64,6 +64,10 @@
       "superclass_final": true,
       "unknown_types": true,
       "xml_bom": true,
-      "xml_consistency": true
+      "xml_consistency": true,
+      // only system fields ABAP Cloud allows are read (on since 2026-12-12, 0
+      // findings; abap_cloud.jsonc reports sy-datum, sy-uzeit and sy-saprl in
+      // z2ui5_cl_ui5_util_context=>sy_get, so it is not on there yet)
+      "sy_read_restriction": true
     }
   }

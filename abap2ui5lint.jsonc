@@ -65,7 +65,17 @@
     // calling its own engine, which is what it is for, and there is no release
     // boundary between them to cross. Leaving it on would train the reader to
     // ignore a rule that is exactly right everywhere else.
-    "non-released-api": false
+    "non-released-api": false,
+    // Three of the opt-in rules, on since 2026-12-12 (linter 0.13.2): a list bound
+    // to a table seeded past the model's 100-entry size limit, a timer tick that
+    // sets state from a value that differs on every call, and a raw view whose
+    // indentation does not follow its tree. None of them reported anything here
+    // but the timer fixtures of node/srv, which count their ticks on purpose -
+    // that is what their tests read. portable-app stays off: a portable app is a
+    // goal an app chooses, and the shipped apps do not
+    "bound-aggregation-over-size-limit": "error",
+    "timer-tick-changes-state": { "severity": "error", "exclude": ["zcl_tst_timer"] },
+    "xml-indentation": { "severity": "warning" }
   },
 
   // No render gate IN THIS CONFIG, because it would be paid for by every job:
