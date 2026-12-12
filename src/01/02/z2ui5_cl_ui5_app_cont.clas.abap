@@ -221,7 +221,7 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC.
         len TYPE i,
         id  TYPE string,
       END OF ty_s_heap_tok.
-    TYPES ty_t_heap_tok TYPE STANDARD TABLE OF ty_s_heap_tok WITH EMPTY KEY.
+    TYPES ty_t_heap_tok TYPE STANDARD TABLE OF ty_s_heap_tok WITH DEFAULT KEY.
     TYPES:
       BEGIN OF ty_s_heap_id,
         id TYPE string,
@@ -291,7 +291,7 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
       result = gi_serializer.
       RETURN.
     ENDIF.
-    result = NEW z2ui5_cl_ui5_serializer( ).
+    CREATE OBJECT result TYPE z2ui5_cl_ui5_serializer.
 
   ENDMETHOD.
 
@@ -315,26 +315,37 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
 
   METHOD db_load.
 
-    DATA(lv_id) = CONV string( id ).
+    DATA temp34 TYPE string.
+    DATA lv_id LIKE temp34.
+    DATA lr_buf TYPE REF TO z2ui5_cl_ui5_app_cont=>ty_s_buffer.
+    DATA ls_db TYPE z2ui5_if_ui5_draft_store=>ty_s_db.
+    DATA ls_draft LIKE result->ms_draft.
+    DATA temp35 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp36 TYPE z2ui5_cl_ui5_app_cont=>ty_s_buffer.
+    temp34 = id.
+    lv_id = temp34.
 
-    READ TABLE mt_buffer REFERENCE INTO DATA(lr_buf) WITH TABLE KEY id = lv_id.
+    READ TABLE mt_buffer REFERENCE INTO lr_buf WITH TABLE KEY id = lv_id.
     IF sy-subrc = 0.
       result = lr_buf->app.
       RETURN.
     ENDIF.
 
-    DATA(ls_db) = z2ui5_cl_ui5_srv_draft=>get_instance( )->read_draft( id ).
+    ls_db = z2ui5_cl_ui5_srv_draft=>get_instance( )->read_draft( id ).
     result = all_xml_parse( ls_db-data ).
     " the ids before anybody changed them - factory_by_frontend mints the
     " next ones right after
-    DATA(ls_draft) = result->ms_draft.
-    NEW z2ui5_cl_ui5_srv_model_db( result->create_model( ) )->main_attri_db_load( ).
+    ls_draft = result->ms_draft.
+    CREATE OBJECT temp35 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = result->create_model( ).
+    temp35->main_attri_db_load( ).
 
-    INSERT VALUE #( id         = lv_id
-                    app        = result
-                    data       = ls_db-data
-                    timestampl = ls_db-timestampl
-                    s_draft    = ls_draft ) INTO TABLE mt_buffer.
+    CLEAR temp36.
+    temp36-id = lv_id.
+    temp36-app = result.
+    temp36-data = ls_db-data.
+    temp36-timestampl = ls_db-timestampl.
+    temp36-s_draft = ls_draft.
+    INSERT temp36 INTO TABLE mt_buffer.
 
   ENDMETHOD.
 
@@ -356,7 +367,10 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     " `app`, because `app` is the instance it deserialized. A buffered
     " container around a DIFFERENT instance of the same id stays unusable
     " here, as before
-    READ TABLE mt_buffer REFERENCE INTO DATA(lr_buf)
+    DATA lr_buf TYPE REF TO z2ui5_cl_ui5_app_cont=>ty_s_buffer.
+    DATA temp37 TYPE REF TO z2ui5_cl_ui5_srv_model_db.
+    DATA temp38 TYPE z2ui5_cl_ui5_app_cont=>ty_s_buffer.
+    READ TABLE mt_buffer REFERENCE INTO lr_buf
          WITH TABLE KEY id = app->id_draft.
     IF sy-subrc = 0 AND lr_buf->app->mo_app = app.
       result = lr_buf->app.
@@ -370,7 +384,8 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     " LIVE app instance the stack is navigating to, not against the one the
     " draft deserialized into.
     result->mo_app = app.
-    NEW z2ui5_cl_ui5_srv_model_db( result->create_model( ) )->main_attri_db_load( ).
+    CREATE OBJECT temp37 TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = result->create_model( ).
+    temp37->main_attri_db_load( ).
 
     " Publish the container in the per-request buffer so a later db_load( ) of
     " the same draft id hands back THIS object instead of parsing the draft a
@@ -387,29 +402,36 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     " parsing the draft again. A plain INSERT would fail on the unique key
     " with sy-subrc 4, silently, and the stale container would stay
     DELETE TABLE mt_buffer WITH TABLE KEY id = app->id_draft.
-    INSERT VALUE #( id  = app->id_draft
-                    app = result ) INTO TABLE mt_buffer.
+    CLEAR temp38.
+    temp38-id = app->id_draft.
+    temp38-app = result.
+    INSERT temp38 INTO TABLE mt_buffer.
 
   ENDMETHOD.
 
   METHOD app_refresh_draft_id.
+    DATA temp39 TYPE REF TO z2ui5_if_app.
 
     IF mo_app IS NOT BOUND.
       RETURN.
     ENDIF.
 
-    CAST z2ui5_if_app( mo_app )->id_draft = ms_draft-id.
+    temp39 ?= mo_app.
+    temp39->id_draft = ms_draft-id.
 
   ENDMETHOD.
 
   METHOD db_save.
+    DATA li_store TYPE REF TO z2ui5_if_ui5_draft_store.
+    DATA temp40 TYPE z2ui5_if_ui5_exit=>ty_s_http_config_post.
+    DATA ls_config LIKE temp40.
 
     IF mo_app IS BOUND.
       mv_check_initialized = abap_true.
       app_refresh_draft_id( ).
     ENDIF.
 
-    DATA(li_store) = z2ui5_cl_ui5_srv_draft=>get_instance( ).
+    li_store = z2ui5_cl_ui5_srv_draft=>get_instance( ).
     li_store->create( draft     = ms_draft
                       model_xml = all_xml_stringify( ) ).
 
@@ -419,7 +441,8 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     " bookmark of any of them must last until the expiry. A failure here
     " costs nothing but the draft's earlier end: the save above is done
     " and committed, and cleanup( ) still takes the draft by age
-    DATA(ls_config) = VALUE z2ui5_if_ui5_exit=>ty_s_http_config_post( ).
+    CLEAR temp40.
+    ls_config = temp40.
     z2ui5_cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config ).
     IF ls_config-draft_keep_per_chain <= 0 OR mv_app_state_active = abap_true.
       RETURN.
@@ -435,7 +458,10 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
 
   METHOD db_load_buffered.
 
-    DATA(lv_id) = CONV string( id ).
+    DATA temp41 TYPE string.
+    DATA lv_id LIKE temp41.
+    temp41 = id.
+    lv_id = temp41.
     READ TABLE mt_buffer INTO result WITH TABLE KEY id = lv_id.
     IF sy-subrc <> 0.
       CLEAR result.
@@ -444,6 +470,9 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD db_check_unchanged.
+    DATA ls_draft LIKE ms_draft.
+    DATA lv_initialized LIKE mv_check_initialized.
+    DATA lv_now TYPE string.
 
     " Only the shipped serializer, whose text IS the state. A host's own
     " need not answer the same text for the same state - the Node host's
@@ -457,13 +486,13 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     " exactly what db_save( ) would write, under the loaded ids: the two
     " fields db_save( ) sets before it serializes, and the ids the draft
     " carried - every other byte is the app's state after main( )
-    DATA(ls_draft) = ms_draft.
-    DATA(lv_initialized) = mv_check_initialized.
+    ls_draft = ms_draft.
+    lv_initialized = mv_check_initialized.
     ms_draft = is_loaded-s_draft.
     mv_check_initialized = abap_true.
     app_refresh_draft_id( ).
 
-    DATA(lv_now) = all_xml_stringify( ).
+    lv_now = all_xml_stringify( ).
     IF lv_now = is_loaded-data
         OR xml_norm_heap_ids( lv_now ) = xml_norm_heap_ids( is_loaded-data ).
       result = abap_true.
@@ -478,8 +507,16 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
 
   METHOD draft_keep.
 
-    DATA(lv_id) = CONV string( id ).
-    IF lv_id IS INITIAL OR line_exists( mt_draft_keep[ table_line = lv_id ] ). "#EC CI_SORTSEQ
+    DATA temp42 TYPE string.
+    DATA lv_id LIKE temp42.
+    DATA temp43 LIKE sy-subrc.
+    temp42 = id.
+    lv_id = temp42.
+    IF NOT ( lv_id IS INITIAL ).
+      READ TABLE mt_draft_keep WITH KEY table_line = lv_id TRANSPORTING NO FIELDS.
+      temp43 = sy-subrc.
+    ENDIF.
+    IF lv_id IS INITIAL OR temp43 = 0. "#EC CI_SORTSEQ
       RETURN.
     ENDIF.
     INSERT lv_id INTO TABLE mt_draft_keep.
@@ -491,8 +528,11 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
 
   METHOD model_json_parse.
 
-    DATA(lo_model) = create_model( ).
-    NEW z2ui5_cl_ui5_srv_model_in( lo_model )->main_json_to_attri( model     = io_model
+    DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
+    DATA temp44 TYPE REF TO z2ui5_cl_ui5_srv_model_in.
+    lo_model = create_model( ).
+    CREATE OBJECT temp44 TYPE z2ui5_cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp44->main_json_to_attri( model     = io_model
                                                                    iv_prefix = iv_path ).
     result = lo_model->mt_skipped.
 
@@ -500,33 +540,39 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
 
   METHOD model_json_stringify.
 
-    result = NEW z2ui5_cl_ui5_srv_mdl_out( create_model( ) )->main_json_stringify( ).
+    DATA temp45 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
+    CREATE OBJECT temp45 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = create_model( ).
+    result = temp45->main_json_stringify( ).
 
   ENDMETHOD.
 
   METHOD model_snapshot.
 
-    result = NEW z2ui5_cl_ui5_srv_mdl_out( create_model( ) )->main_snapshot( ).
+    DATA temp46 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
+    CREATE OBJECT temp46 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = create_model( ).
+    result = temp46->main_snapshot( ).
 
   ENDMETHOD.
 
   METHOD model_snapshot_changed.
 
-    result = NEW z2ui5_cl_ui5_srv_mdl_out( create_model( ) )->main_snapshot_changed( snapshot ).
+    DATA temp47 TYPE REF TO z2ui5_cl_ui5_srv_mdl_out.
+    CREATE OBJECT temp47 TYPE z2ui5_cl_ui5_srv_mdl_out EXPORTING MODEL = create_model( ).
+    result = temp47->main_snapshot_changed( snapshot ).
 
   ENDMETHOD.
 
   METHOD draft_parse.
 
-    DATA(ls_db) = z2ui5_cl_ui5_srv_draft=>get_instance( )->read_draft( iv_id ).
+    DATA ls_db TYPE z2ui5_if_ui5_draft_store=>ty_s_db.
+    ls_db = z2ui5_cl_ui5_srv_draft=>get_instance( )->read_draft( iv_id ).
     result = all_xml_parse( ls_db-data ).
 
   ENDMETHOD.
 
   METHOD create_model.
 
-    result = NEW z2ui5_cl_ui5_srv_model( attri = mt_attri
-                                         app   = mo_app ).
+    CREATE OBJECT result TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = mt_attri app = mo_app.
 
   ENDMETHOD.
 
@@ -549,9 +595,20 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     DATA lt_defs TYPE ty_t_heap_id.
     DATA lt_map  TYPE HASHED TABLE OF ty_s_map WITH UNIQUE KEY orig.
     DATA lt_out  TYPE string_table.
+    DATA lv_len TYPE i.
+    DATA lv_pos TYPE i VALUE 0.
+    DATA lv_seq TYPE i VALUE 0.
+    DATA ls_tok LIKE LINE OF lt_tok.
+      DATA temp48 LIKE sy-subrc.
+      DATA temp49 LIKE sy-subrc.
+      DATA temp4 LIKE sy-subrc.
+      DATA temp5 LIKE sy-subrc.
+      DATA lr_map TYPE REF TO ty_s_map.
+        DATA temp50 TYPE ty_s_map.
+        DATA lv_chunk_len TYPE z2ui5_cl_ui5_app_cont=>ty_s_heap_tok-off.
 
     result = iv_xml.
-    DATA(lv_len) = strlen( iv_xml ).
+    lv_len = strlen( iv_xml ).
     IF lv_len = 0.
       RETURN.
     ENDIF.
@@ -572,22 +629,32 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
 
     SORT lt_tok BY off.
 
-    DATA lv_pos TYPE i VALUE 0.
-    DATA lv_seq TYPE i VALUE 0.
-    LOOP AT lt_tok INTO DATA(ls_tok).
-      IF NOT (     line_exists( lt_refs[ id = ls_tok-id ] )
-               AND line_exists( lt_defs[ id = ls_tok-id ] ) ). "#EC CI_SORTSEQ
+    LOOP AT lt_tok INTO ls_tok.
+      temp49 = sy-subrc.
+      READ TABLE lt_refs WITH KEY id = ls_tok-id TRANSPORTING NO FIELDS.
+      temp48 = sy-subrc.
+      sy-subrc = temp49.
+      IF temp48 = 0.
+        temp5 = sy-subrc.
+        READ TABLE lt_defs WITH KEY id = ls_tok-id TRANSPORTING NO FIELDS.
+        temp4 = sy-subrc.
+        sy-subrc = temp5.
+      ENDIF.
+      IF NOT (     temp48 = 0
+               AND temp4 = 0 ). "#EC CI_SORTSEQ
         CONTINUE.
       ENDIF.
-      READ TABLE lt_map REFERENCE INTO DATA(lr_map) WITH TABLE KEY orig = ls_tok-id.
+      READ TABLE lt_map REFERENCE INTO lr_map WITH TABLE KEY orig = ls_tok-id.
       IF sy-subrc <> 0.
         lv_seq = lv_seq + 1.
-        INSERT VALUE #( orig = ls_tok-id
-                        norm = |{ ls_tok-id(1) }{ lv_seq }| )
+        CLEAR temp50.
+        temp50-orig = ls_tok-id.
+        temp50-norm = |{ ls_tok-id(1) }{ lv_seq }|.
+        INSERT temp50
                INTO TABLE lt_map REFERENCE INTO lr_map.
       ENDIF.
       IF ls_tok-off > lv_pos.
-        DATA(lv_chunk_len) = ls_tok-off - lv_pos.
+        lv_chunk_len = ls_tok-off - lv_pos.
         INSERT iv_xml+lv_pos(lv_chunk_len) INTO TABLE lt_out.
       ENDIF.
       INSERT lr_map->norm INTO TABLE lt_out.
@@ -606,21 +673,31 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
 
   METHOD xml_heap_scan.
 
-    FIND ALL OCCURRENCES OF iv_needle IN iv_xml RESULTS DATA(lt_match).
+    DATA lt_match TYPE match_result_tab.
+    DATA ls_m LIKE LINE OF lt_match.
+      DATA lv_start TYPE i.
+      DATA lv_val TYPE string.
+        DATA temp51 TYPE z2ui5_cl_ui5_app_cont=>ty_s_heap_tok.
+        DATA temp52 TYPE z2ui5_cl_ui5_app_cont=>ty_s_heap_id.
+    FIND ALL OCCURRENCES OF iv_needle IN iv_xml RESULTS lt_match.
     IF sy-subrc <> 0.
       RETURN.
     ENDIF.
 
-    LOOP AT lt_match INTO DATA(ls_m).
-      DATA(lv_start) = ls_m-offset + ls_m-length.
-      DATA(lv_val) = xml_heap_id_at( iv_xml        = iv_xml
+    LOOP AT lt_match INTO ls_m.
+      lv_start = ls_m-offset + ls_m-length.
+      lv_val = xml_heap_id_at( iv_xml        = iv_xml
                                      iv_start      = lv_start
                                      iv_allow_open = iv_allow_open ).
       IF lv_val IS NOT INITIAL.
-        INSERT VALUE #( off = lv_start
-                        len = strlen( lv_val )
-                        id  = lv_val ) INTO TABLE ct_tok.
-        INSERT VALUE #( id = lv_val ) INTO TABLE ct_ids.
+        CLEAR temp51.
+        temp51-off = lv_start.
+        temp51-len = strlen( lv_val ).
+        temp51-id = lv_val.
+        INSERT temp51 INTO TABLE ct_tok.
+        CLEAR temp52.
+        temp52-id = lv_val.
+        INSERT temp52 INTO TABLE ct_ids.
       ENDIF.
     ENDLOOP.
 
@@ -628,18 +705,24 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
 
   METHOD xml_heap_id_at.
 
-    DATA(lv_len) = strlen( iv_xml ).
-    DATA(lv_min_end) = iv_start + 1.
+    DATA lv_len TYPE i.
+    DATA lv_min_end TYPE i.
+    DATA lv_prefix TYPE string.
+    DATA lv_end LIKE lv_min_end.
+    DATA lv_after TYPE i.
+    DATA lv_id_len TYPE i.
+    lv_len = strlen( iv_xml ).
+    lv_min_end = iv_start + 1.
     IF lv_min_end >= lv_len.
       RETURN.
     ENDIF.
 
-    DATA(lv_prefix) = iv_xml+iv_start(1).
+    lv_prefix = iv_xml+iv_start(1).
     IF lv_prefix <> `o` AND lv_prefix <> `d`.
       RETURN.
     ENDIF.
 
-    DATA(lv_end) = lv_min_end.
+    lv_end = lv_min_end.
     WHILE lv_end < lv_len AND iv_xml+lv_end(1) CA `0123456789`.
       lv_end = lv_end + 1.
     ENDWHILE.
@@ -651,21 +734,22 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DATA(lv_after) = lv_end + 1.
+    lv_after = lv_end + 1.
     IF xml_heap_delim_ok( iv_xml        = iv_xml
                           iv_after      = lv_after
                           iv_allow_open = iv_allow_open ) = abap_false.
       RETURN.
     ENDIF.
 
-    DATA(lv_id_len) = lv_end - iv_start.
+    lv_id_len = lv_end - iv_start.
     result = iv_xml+iv_start(lv_id_len).
 
   ENDMETHOD.
 
   METHOD xml_heap_delim_ok.
 
-    DATA(lv_rem) = strlen( iv_xml ) - iv_after.
+    DATA lv_rem TYPE i.
+    lv_rem = strlen( iv_xml ) - iv_after.
     IF lv_rem >= 2 AND iv_xml+iv_after(2) = `/>`.
       result = abap_true.
       RETURN.

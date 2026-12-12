@@ -188,6 +188,10 @@ ENDCLASS.
 
 CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
   METHOD main.
+            DATA temp74 TYPE z2ui5_if_ui5_exit=>ty_s_http_config_post.
+            DATA ls_config_post LIKE temp74.
+              DATA lv_terminate TYPE string.
+        DATA lx_fatal TYPE REF TO cx_root.
 
     " Outer top-level catch. _dispatch( ) carries one of its own and is where a
     " failing app lands, but three things run OUTSIDE it: get_req_info( ),
@@ -202,7 +206,8 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
         " the one place the Layer 0 request type meets the public one - both are
         " structurally identical, and the public signature stays free of
         " z2ui5_cl_ui5_util_http (see ty_s_http_req above)
-        ms_req = CORRESPONDING #( BASE ( ms_req ) mo_server->get_req_info( ) ).
+        ms_req = ms_req.
+MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
 
         " open the request - the exit context, and with it the per-request
         " memo of the exit's POST config - and reset the per-request
@@ -238,13 +243,15 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
             " one call into the exit's POST config: the monitor switch, the
             " draft cleanup and the error response read the same answer
             " (z2ui5_cl_ui5_user_exit=>config_http_post)
-            DATA(ls_config_post) = VALUE z2ui5_if_ui5_exit=>ty_s_http_config_post( ).
+            CLEAR temp74.
+            ls_config_post = temp74.
             z2ui5_cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config_post ).
 
             IF check_csrf_rejected_request( ls_config_post ) = abap_true.
-              ms_res = VALUE #( body          = `CSRF validation failed - cross-origin request rejected`
-                                status_code   = 403
-                                status_reason = `Forbidden` ).
+              CLEAR ms_res.
+              ms_res-body = `CSRF validation failed - cross-origin request rejected`.
+              ms_res-status_code = 403.
+              ms_res-status_reason = `Forbidden`.
             ELSEIF ms_req-method = `HEAD`.
               " Two HEADs reach this node, both sent by the frontend
               " (core/Server.js): the session-terminate ping of endSession,
@@ -274,12 +281,13 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
               " Nothing but the framework's own frontend sends HEAD to this
               " node, so the generic-client reading of HEAD has no consumer
               " to serve.
-              DATA(lv_terminate) = mo_server->get_header_field( `sap-terminate` ).
+              lv_terminate = mo_server->get_header_field( `sap-terminate` ).
               IF to_lower( lv_terminate ) = `session`.
                 mo_server->set_session_stateful( 0 ).
               ENDIF.
-              ms_res = VALUE #( status_code   = 200
-                                status_reason = `OK` ).
+              CLEAR ms_res.
+              ms_res-status_code = 200.
+              ms_res-status_reason = `OK`.
             ELSE.
               ms_res = _dispatch( ms_req ).
             ENDIF.
@@ -287,7 +295,7 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
             ms_res = _dispatch( ms_req ).
         ENDCASE.
 
-      CATCH cx_root INTO DATA(lx_fatal).
+      CATCH cx_root INTO lx_fatal.
         ms_res = _error_response( val    = lx_fatal
                                   method = ms_req-method ).
     ENDTRY.
@@ -301,6 +309,11 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD check_csrf_rejected_request.
+    DATA lv_origin TYPE string.
+    DATA lv_referer TYPE string.
+    DATA temp75 TYPE string.
+    DATA lv_host LIKE temp75.
+      DATA lv_rest_hosts TYPE string.
 
     IF is_config-check_csrf_active = abap_false.
       RETURN.
@@ -308,8 +321,7 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
 
     " prefer Origin, fall back to Referer - the same order as the rule
     " below, so the second header is read only when the first is absent
-    DATA(lv_origin) = mo_server->get_header_field( `origin` ).
-    DATA lv_referer TYPE string.
+    lv_origin = mo_server->get_header_field( `origin` ).
     IF lv_origin IS INITIAL.
       lv_referer = mo_server->get_header_field( `referer` ).
     ENDIF.
@@ -330,13 +342,16 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     " (z2ui5_if_ui5_exit=>ty_s_http_config_post-check_trust_forwarded_host).
     " The header is client-suppliable, so an installation without such a
     " proxy stops trusting it via that switch
-    DATA(lv_host) = COND string(
-        WHEN is_config-check_trust_forwarded_host = abap_true
-        THEN mo_server->get_header_field( `x-forwarded-host` ) ).
+    IF is_config-check_trust_forwarded_host = abap_true.
+      temp75 = mo_server->get_header_field( `x-forwarded-host` ).
+    ELSE.
+      CLEAR temp75.
+    ENDIF.
+    lv_host = temp75.
     IF lv_host IS INITIAL.
       lv_host = mo_server->get_header_field( `host` ).
     ELSE.
-      SPLIT lv_host AT `,` INTO lv_host DATA(lv_rest_hosts) ##NEEDED.
+      SPLIT lv_host AT `,` INTO lv_host lv_rest_hosts ##NEEDED.
     ENDIF.
 
     result = _check_csrf_rejected( active  = abap_true
@@ -347,6 +362,9 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD _check_csrf_rejected.
+    DATA temp76 TYPE string.
+    DATA lv_source LIKE temp76.
+    DATA temp1 TYPE xsdboolean.
 
     IF active = abap_false.
       RETURN.
@@ -354,9 +372,12 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
 
     " prefer Origin (sent on every cross-origin POST and on same-origin
     " fetch), fall back to Referer when Origin is absent
-    DATA(lv_source) = COND string( WHEN origin IS NOT INITIAL
-                                   THEN origin
-                                   ELSE referer ).
+    IF origin IS NOT INITIAL.
+      temp76 = origin.
+    ELSE.
+      temp76 = referer.
+    ENDIF.
+    lv_source = temp76.
 
     " lenient: nothing to compare -> allow (do not lock out proxies/old
     " clients that strip these headers); only an explicit mismatch is blocked
@@ -364,20 +385,21 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    result = xsdbool( z2ui5_cl_ui5_util_context=>url_get_authority( lv_source ) <> z2ui5_cl_ui5_util_context=>url_get_authority( host ) ).
+    temp1 = boolc( z2ui5_cl_ui5_util_context=>url_get_authority( lv_source ) <> z2ui5_cl_ui5_util_context=>url_get_authority( host ) ).
+    result = temp1.
 
   ENDMETHOD.
 
   METHOD factory.
+      FIELD-SYMBOLS <response> TYPE any.
 
     IF server IS BOUND.
-      result = NEW #( ).
+      CREATE OBJECT result.
       result->mo_server = z2ui5_cl_ui5_util_http=>factory( server ).
       " generic field symbol on purpose: a typed one (REF TO object) makes
       " the dynamic ASSIGN cast, and REF TO if_http_response is not
       " IDENTICAL to REF TO object - a real stack raises an uncatchable
       " casting error there, the MOVE below widens legally instead
-      FIELD-SYMBOLS <response> TYPE any.
       " IS ASSIGNED, not sy-subrc (#1937 - see
       " z2ui5_cl_ui5_util_context=>unassign_data): a successful dynamic
       " ASSIGN does not reset sy-subrc on every release, and a stale 4 here
@@ -400,7 +422,7 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
 
   METHOD factory_cloud.
 
-    result = NEW #( ).
+    CREATE OBJECT result.
     result->mo_server = z2ui5_cl_ui5_util_http=>factory_cloud( req = req
                                                                res = res ).
 
@@ -418,7 +440,8 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
 
   METHOD run.
 
-    DATA(lo_handler) = factory( server = server
+    DATA lo_handler TYPE REF TO z2ui5_cl_ui5_http_handler.
+    lo_handler = factory( server = server
                                 req    = req
                                 res    = res ).
 
@@ -446,16 +469,27 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     " The bundles (?z2ui5-bundle, ?z2ui5-bundle=devtools, ?z2ui5-bundle=cc)
     " revalidate the same way, each under its own tag - and so does a file
     " of the community controls (?z2ui5-bundle=cci), under the addon's
-    DATA(lv_bundle) = xsdbool( ms_req-method = `GET`
-                               AND z2ui5_cl_ui5_http_get=>_is_bundle_request( ms_req-t_params ) = abap_true ).
-    DATA(lv_etag_get) = ``.
+    DATA lv_bundle TYPE abap_bool.
+    DATA temp2 TYPE xsdboolean.
+    DATA lv_etag_get TYPE string.
+      DATA temp77 TYPE string.
+    DATA temp78 TYPE string.
+    DATA lv_content_type LIKE temp78.
+    DATA lv_contextid TYPE string.
+    temp2 = boolc( ms_req-method = `GET`
+AND z2ui5_cl_ui5_http_get=>_is_bundle_request( ms_req-t_params ) = abap_true ).
+    lv_bundle = temp2.
+    lv_etag_get = ``.
     IF ms_req-method = `GET` AND ( ms_res-status_code = 200 OR ms_res-status_code = 304 ).
-      lv_etag_get = COND #( WHEN lv_bundle = abap_true AND z2ui5_cl_ui5_http_get=>_is_cci_request( ms_req-t_params ) = abap_true
-                            THEN z2ui5_cl_ui5_http_get=>_cci_etag( ms_req-t_params )
-                            WHEN lv_bundle = abap_true
-                            THEN z2ui5_cl_ui5_http_get=>_bundle_etag( iv_devtools = z2ui5_cl_ui5_http_get=>_is_devtools_request( ms_req-t_params )
-                                               iv_cc                              = z2ui5_cl_ui5_http_get=>_is_cc_request( ms_req-t_params ) )
-                            ELSE z2ui5_cl_ui5_http_get=>sv_get_etag ).
+      IF lv_bundle = abap_true AND z2ui5_cl_ui5_http_get=>_is_cci_request( ms_req-t_params ) = abap_true.
+        temp77 = z2ui5_cl_ui5_http_get=>_cci_etag( ms_req-t_params ).
+      ELSEIF lv_bundle = abap_true.
+        temp77 = z2ui5_cl_ui5_http_get=>_bundle_etag( iv_devtools = z2ui5_cl_ui5_http_get=>_is_devtools_request( ms_req-t_params )
+iv_cc = z2ui5_cl_ui5_http_get=>_is_cc_request( ms_req-t_params ) ).
+      ELSE.
+        temp77 = z2ui5_cl_ui5_http_get=>sv_get_etag.
+      ENDIF.
+      lv_etag_get = temp77.
     ENDIF.
     IF lv_etag_get IS NOT INITIAL AND ms_res-status_code = 200
         AND z2ui5_cl_ui5_util_context=>http_check_etag_match(
@@ -480,13 +514,18 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     " (or one that raises, which costs its headers) dropped it from every
     " response, the 500 bodies with exception text included. It is never
     " wrong for any of these bodies; the exit's headers below still follow.
-    DATA(lv_content_type) = COND string(
-        WHEN ms_res-status_code >= 400 THEN `text/plain; charset=UTF-8`
-        WHEN lv_bundle = abap_true AND z2ui5_cl_ui5_http_get=>_is_css_request( ms_req-t_params ) = abap_true
-                                       THEN `text/css; charset=UTF-8`
-        WHEN lv_bundle = abap_true     THEN `application/javascript; charset=UTF-8`
-        WHEN ms_req-method = `GET`     THEN `text/html; charset=UTF-8`
-        ELSE `application/json; charset=UTF-8` ).
+    IF ms_res-status_code >= 400.
+      temp78 = `text/plain; charset=UTF-8`.
+    ELSEIF lv_bundle = abap_true AND z2ui5_cl_ui5_http_get=>_is_css_request( ms_req-t_params ) = abap_true.
+      temp78 = `text/css; charset=UTF-8`.
+    ELSEIF lv_bundle = abap_true.
+      temp78 = `application/javascript; charset=UTF-8`.
+    ELSEIF ms_req-method = `GET`.
+      temp78 = `text/html; charset=UTF-8`.
+    ELSE.
+      temp78 = `application/json; charset=UTF-8`.
+    ENDIF.
+    lv_content_type = temp78.
     mo_server->set_header_field( n = `content-type`
                                  v = lv_content_type ).
     mo_server->set_header_field( n = `X-Content-Type-Options`
@@ -554,7 +593,6 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
                            reason = ms_res-status_reason ).
 
     " transform cookie into header-based contextid handling
-    DATA lv_contextid TYPE string.
     IF ms_res-s_stateful-switched = abap_true.
       mo_server->set_session_stateful( ms_res-s_stateful-active ).
       IF mo_server->get_header_field( `sap-contextid-accept` ) = `header`.
@@ -578,6 +616,7 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
   METHOD set_response_exit_headers.
 
     DATA lt_header TYPE z2ui5_if_client=>ty_t_name_value.
+    DATA ls_header LIKE LINE OF lt_header.
     TRY.
         IF z2ui5_cl_ui5_http_get=>sv_config_http_get_set = abap_true.
           " the page: the config it was built from is this request's
@@ -589,7 +628,7 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
         " a raising exit costs its headers, not the response
     ENDTRY.
 
-    LOOP AT lt_header INTO DATA(ls_header).
+    LOOP AT lt_header INTO ls_header.
       " a policy the exit sends as a header (the enforcing one or the
       " -Report-Only one) has to allow the shell's inline script by its hash
       " exactly like the meta tag - see _csp_add_script_hash
@@ -603,13 +642,16 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD _http_post.
+      DATA lo_post TYPE REF TO z2ui5_cl_ui5_handler.
+    DATA temp3 TYPE xsdboolean.
+    DATA lo_action_before LIKE lo_post->mo_action.
 
     " the request itself is intentionally not wrapped - exceptions bubble up
     " to the single top-level catch in _dispatch( ), which turns them into a 500.
     " Only the sticky-handler bookkeeping at the end has its own catch, which
     " must never turn an already successful response into a 500
     IF so_sticky_handler IS NOT BOUND.
-      DATA(lo_post) = NEW z2ui5_cl_ui5_handler( is_req-body ).
+      CREATE OBJECT lo_post TYPE z2ui5_cl_ui5_handler EXPORTING VAL = is_req-body.
     ELSE.
       lo_post = so_sticky_handler.
       lo_post->mv_request_json = is_req-body.
@@ -620,7 +662,8 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     " z2ui5_cl_ui5_handler->mv_session_sticky); the app switches the session
     " on again with set_session_stateful( ), which a stale flag would turn
     " into a no-op
-    lo_post->mv_session_sticky = xsdbool( so_sticky_handler IS BOUND ).
+    temp3 = boolc( so_sticky_handler IS BOUND ).
+    lo_post->mv_session_sticky = temp3.
 
     " the only place the core's own response type meets the public one. Both
     " are structurally identical, so CORRESPONDING carries every field
@@ -640,9 +683,10 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     " "CX_STATIC_CHECK not caught or declared" for the extended check (the
     " static type could be one), while CLEANUP runs on the way out to the
     " handler in _dispatch( ) and lets the original exception pass untouched
-    DATA(lo_action_before) = lo_post->mo_action.
+    lo_action_before = lo_post->mo_action.
     TRY.
-        result = CORRESPONDING #( BASE ( result ) lo_post->main( ) ).
+        result = result.
+MOVE-CORRESPONDING lo_post->main( ) TO result.
       CLEANUP.
         IF so_sticky_handler IS BOUND.
           lo_post->mo_action = lo_action_before.
@@ -673,6 +717,7 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD _main.
+        DATA lx TYPE REF TO cx_root.
 
     " A request without a server object - a test, a host that routes
     " itself. Nobody opened it, so it is opened and closed here, exactly
@@ -686,7 +731,7 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
 
         result = _dispatch( is_req ).
 
-      CATCH cx_root INTO DATA(lx).
+      CATCH cx_root INTO lx.
         result = _error_response( val    = lx
                                   method = is_req-method ).
     ENDTRY.
@@ -696,6 +741,7 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD _dispatch.
+        DATA lx TYPE REF TO cx_root.
 
     " Single top-level catch for the whole request. The framework may raise
     " anywhere (e.g. a wrong app name in the URL -> CREATE OBJECT of an unknown
@@ -721,12 +767,13 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
           WHEN OTHERS.
             " OPTIONS/PUT/DELETE/... - without this branch the response
             " would go out with status code 0
-            result = VALUE #( body          = `Method Not Allowed`
-                              status_code   = 405
-                              status_reason = `Method Not Allowed` ).
+            CLEAR result.
+            result-body = `Method Not Allowed`.
+            result-status_code = 405.
+            result-status_reason = `Method Not Allowed`.
         ENDCASE.
 
-      CATCH cx_root INTO DATA(lx).
+      CATCH cx_root INTO lx.
         result = _error_response( val    = lx
                                   method = is_req-method ).
     ENDTRY.
@@ -734,6 +781,9 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD _error_response.
+    DATA temp79 TYPE z2ui5_if_ui5_exit=>ty_s_http_config_post.
+    DATA ls_config_post LIKE temp79.
+    DATA lv_body TYPE string.
 
     " The draft is gone: the routine end of every session left idle past
     " the expiry (draft_exp_time_in_hours), or one whose user changed. Not
@@ -743,10 +793,11 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     " The body is a fixed text, the same with or without hidden error
     " details: it names nothing of the system
     IF _check_draft_gone( val ) = abap_true.
-      result = VALUE #( body          = `NO_DRAFT_ENTRY_OF_PREVIOUS_REQUEST_FOUND - the session expired: ` &&
-                                       `the state of the previous request is no longer on the server. Restart the app`
-                        status_code   = 410
-                        status_reason = `Gone` ).
+      CLEAR result.
+      result-body = `NO_DRAFT_ENTRY_OF_PREVIOUS_REQUEST_FOUND - the session expired: ` &&
+`the state of the previous request is no longer on the server. Restart the app`.
+      result-status_code = 410.
+      result-status_reason = `Gone`.
       RETURN.
     ENDIF.
 
@@ -758,7 +809,8 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     " The request's POST config, which the exit has usually answered
     " already (the CSRF gate) - then this is no call into customer code at
     " all. An exit that raised was not remembered and is asked again here.
-    DATA(ls_config_post) = VALUE z2ui5_if_ui5_exit=>ty_s_http_config_post( ).
+    CLEAR temp79.
+    ls_config_post = temp79.
     TRY.
         z2ui5_cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config_post ).
       CATCH cx_root ##NO_HANDLER.
@@ -773,7 +825,6 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     " source position, kernel id and exception attributes), not just the
     " outermost message: a MOVE_CAST or a failed dynamic call says nothing
     " without the cause below it
-    DATA lv_body TYPE string.
     IF ls_config_post-check_hide_error_details = abap_true.
       lv_body = `Internal Server Error`.
     ELSE.
@@ -792,9 +843,10 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
       ENDTRY.
     ENDIF.
 
-    result = VALUE #( body          = lv_body
-                      status_code   = 500
-                      status_reason = `Internal Server Error` ).
+    CLEAR result.
+    result-body = lv_body.
+    result-status_code = 500.
+    result-status_reason = `Internal Server Error`.
 
   ENDMETHOD.
 
@@ -803,7 +855,8 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     " the whole chain: the store's error arrives wrapped by whoever re-raised
     " it on the way up (the handler's request context among them). Guarded
     " like everything this runs for - it runs inside a CATCH block
-    DATA(lx) = val.
+    DATA lx LIKE val.
+    lx = val.
     DO 20 TIMES.
       IF lx IS NOT BOUND.
         RETURN.
@@ -823,7 +876,8 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
 
   METHOD _error_body.
 
-    DATA(lv_nl) = z2ui5_cl_ui5_util_context=>cv_char_util_newline.
+    DATA lv_nl LIKE z2ui5_cl_ui5_util_context=>cv_char_util_newline.
+    lv_nl = z2ui5_cl_ui5_util_context=>cv_char_util_newline.
 
     result = |abap2UI5 { z2ui5_if_app=>version } - unhandled exception in a { method } request| &&
              lv_nl && lv_nl && z2ui5_cx_ui5_util_error=>get_text_full( val ).
