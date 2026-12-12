@@ -565,14 +565,13 @@ Drop the class from the clause and name it in the ABAP Doc as prose
 (`"! Raises z2ui5_cx_...: ...`) - `@raising` names a declared exception. A
 test method lists nothing, or `RAISING cx_static_check` as here. This
 repository is clean: `z2ui5_cx_ui5_util_error` is a CX_NO_CHECK and appears in
-no RAISING clause. ui-toolkit gates it with
-`.github/scripts/no-check-raising.mjs` (`npm run check:raising`), which
-resolves the CX_NO_CHECK classes of the scanned folders over any number of
-inheritance levels.
+no RAISING clause.
 
 abaplint/abaplint#4985 (merged 2026-12-08) reports it in `check_syntax`
 below 7.55 - measured on ui-toolkit before its fix: the 38 clauses, nothing
-else. A release of abaplint after that turns the gates red on it.
+else. Since @abaplint/cli 2.120.144 is the pin (2026-12-12) every v750 lint
+reports it; it found 60 more clauses in four addons that day, and ui-toolkit
+dropped its stopgap gate (`no-check-raising.mjs`, `npm run check:raising`).
 
 ### An inline declaration after IMPORTING of a functional call (2026-12-09)
 
