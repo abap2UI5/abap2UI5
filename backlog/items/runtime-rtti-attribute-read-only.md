@@ -5,7 +5,7 @@ summary: 'cl_abap_objectdescr=>attributes never fills is_read_only, and a dynami
 priority: medium
 state: open
 first_seen: 2026-11-30
-checked_upstream: 2026-12-11
+checked_upstream: 2026-12-12
 upstream: open-abap/open-abap-core
 evidence:
   - 'read 2026-11-30 in open-abap-core 370c4b5, src/rtti/cl_abap_objectdescr.clas.abap add_attributes: is_interface, is_constant and is_class are set from the kernel metadata, is_read_only is not (it is never written in the class)'
@@ -14,6 +14,7 @@ evidence:
   - 'checked 2026-12-11: the transpiler emits no read-only flag for attributes (buildAttributes), so open-abap-core cannot fill is_read_only; the transpiler change comes first, then a one-line follow-up in add_attributes'
   - 'abaplint/transpiler#2353 (opened 2026-12-11): the transpiler writes is_read_only into the ATTRIBUTES metadata of classes, interfaces and INTF~ATTR entries; 8 tests, all failed before. Open: open-abap-core add_attributes has to read it (one line like is_class), and reads the flags of inherited attributes from the wrong entry'
   - 'abaplint/transpiler#2353: the maintainer asked for an abaplint meta instead of reading the tokens; abaplint/abaplint#5086 (IdentifierMeta.AttributeReadOnly) merged 2026-12-12, not in a release yet (latest 2.120.144) - #2353 switches to it after the next release'
+  - 'abaplint/transpiler#2353 merged 2026-12-12 (is_read_only from IdentifierMeta.AttributeReadOnly, abaplint 2.120.145): the class metadata carries the flag from the next transpiler release on; left is open-abap-core cl_abap_objectdescr add_attributes copying it into abap_attrdescr-is_read_only'
 ---
 
 # runtime: `is_read_only` of an attribute is never filled
