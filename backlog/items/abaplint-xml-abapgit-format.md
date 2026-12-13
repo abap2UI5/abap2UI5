@@ -3,13 +3,15 @@ target: abaplint
 title: 'Report an XML file that abapGit would serialize differently - indentation first'
 summary: '</VSEOCLASS> indented by seven blanks instead of three: content-equal, so xml_consistency is silent, but abapGit compares bytes and shows a diff on every pull; re-serializing the XML the way abapGit does and comparing would find every such format drift'
 priority: medium
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/5107
 first_seen: 2026-12-09
-checked_upstream: 2026-12-09
+checked_upstream: 2026-12-13
 upstream: abaplint/abaplint
 evidence:
   - 'abap-util/abap-pdf#12: a user''s pull (2026-12-09) showed a diff on zabaputil_cl_util_pdf_context.clas.xml, line 13 only: `       </VSEOCLASS>` (seven blanks) in the repository against `   </VSEOCLASS>` (three) on the system. zabaputil_cx_util_pdf_error.clas.xml had the same line and would have shown next. The repository''s abaplint (xml_consistency and xml_bom on) was green'
   - 'probed 2026-12-09 against abaplint 2.120.139, every rule on from `abaplint --default`, a control finding firing in a second class: a .clas.xml with `       </VSEOCLASS>` - no finding'
+  - 'filed 2026-12-13 as abaplint/abaplint#5107: rule xml_indentation, indentation only (one blank per open element in files with the root element abapGit, lines that start with a tag); the other format drifts of the proposal (header, escapes) are not in it. Over 2268 objects of 7 local abapGit repositories one finding, a hand-written test corpus file in abap-cloud-gui; 6 of 13 new tests fail without the rule, full core suite 20116'
 ---
 
 # Report an XML file that abapGit would serialize differently
