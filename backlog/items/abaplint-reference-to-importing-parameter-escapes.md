@@ -3,8 +3,9 @@ target: abaplint
 title: 'Report a reference to an IMPORTING parameter that leaves its method'
 summary: 'a method returns `REF #( <comp> )` where `<comp>` is a component of its IMPORTING parameter: the reference stays write-protected for the caller - MOVE_TO_LIT_NOTALLOWED_NODATA or CX_SY_DYN_CALL_ILLEGAL_TYPE on a system, green in abaplint and in the transpiled runtime'
 priority: medium
-state: filed
+state: done
 filed: https://github.com/abaplint/abaplint/pull/5110
+done: 2026-12-13
 first_seen: 2026-12-10
 upstream: abaplint/abaplint
 evidence:
@@ -13,6 +14,7 @@ evidence:
   - 'probed 2026-12-10 against abaplint 2.120.125 with every default rule on (`abaplint -d`, 245 rules) on an isolated class with the helper and both kinds of write: no finding; control - 13 other rules reported on the same file'
   - 'both helpers still exist after the fixes, for the callers that only read: a rule that reports the helper reports two sites that are correct today (see "Not reported")'
   - 'filed 2026-12-13 as abaplint/abaplint#5110, rule importing_reference_escapes: RETURNING, EXPORTING and CHANGING parameters as the target, not attributes (with attributes 3 more findings in the ajson copies, private attributes read only), sources through ->, => and ->* not followed, IMPORTING by VALUE not reported; over 800 ABAP objects of 9 local repositories with dependencies 3 findings; 6 of 15 new tests fail without the rule, full core suite 20185'
+  - 'abaplint/abaplint#5110 merged 2026-12-13 (4af8be9c4), not yet released (2.120.145 is the latest)'
 ---
 
 # Report a reference to an IMPORTING parameter that leaves its method

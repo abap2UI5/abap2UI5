@@ -2924,7 +2924,10 @@ green. The first of them is also the cause the entry above could not name.
   the protection travels with the reference. The transpiled runtime knows no
   write protection. Assign the component in the method that has the data as
   `CHANGING` or as its own variable; a helper that returns a reference is for
-  reading. Gate: open.
+  reading. Gate: the rule `importing_reference_escapes` from the abaplint
+  release after v2.120.145 on (abaplint/abaplint#5110, merged 2026-12-13)
+  reports the reference when it leaves through a RETURNING, EXPORTING or
+  CHANGING parameter, not when it is kept in an attribute.
 - **A dynamic method call does not convert its actual parameters.**
   `CALL METHOD (class)=>(method) EXPORTING if_algorithm = lv_alg` with
   `lv_alg TYPE c LENGTH 10` for a parameter typed `string` is
@@ -2967,7 +2970,7 @@ green. The first of them is also the cause the entry above could not name.
   for the right reason. Gate: open.
 
 **Backlog:** open-abap · runtime-importing-reference-write-protected, runtime-loop-field-symbol-reassign
-**Backlog:** abaplint · abaplint-reference-to-importing-parameter-escapes, abaplint-dynamic-call-literal-parameter-type
+**Backlog:** abaplint · abaplint-dynamic-call-literal-parameter-type
 
 ### Four a third run found, in a mock catalog and an addon (2026-12-11)
 
