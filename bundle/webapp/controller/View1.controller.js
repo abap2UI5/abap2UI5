@@ -912,12 +912,20 @@ sap.ui.define(
       // EMPTY the event cannot be a click on a screen being replaced, there
       // is none (the first response of a page, a popup being opened); when
       // it still shows the view of an earlier response the event is taken
-      // for a click on that one, and dropped as before.
+      // for a click on that one, and dropped as before. A rebuild of MAIN
+      // empties the slot BEFORE it builds (ViewSlots.detach) while the old
+      // view stays rendered until the swap: a slot emptied that way, whose
+      // old view is still on screen, counts as showing it - otherwise the
+      // second click of a double-click landing in that window was queued
+      // and replayed on the new screen, running the event twice.
       _firedWhileBuilding() {
         const oResponse = this.ctx.state.oResponse;
         if (!oResponse?._processing) return false;
         const key = ViewSlots.keyOfController(this);
-        if (!ViewSlots.getView(this.ctx, key)) return true;
+        if (!ViewSlots.getView(this.ctx, key)) {
+          const leaving = this.ctx.state.slotLeaving?.[key];
+          return !(leaving && Lib.isAlive(leaving) && leaving.getDomRef?.());
+        }
         return ViewSlots.getViewToken(this.ctx, key) === oResponse.TOKEN;
       },
 

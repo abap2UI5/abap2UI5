@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
+* Frontend: a click on the screen being replaced while the next view is built is dropped - a MAIN rebuild emptied its slot first, the click was taken for one on the new view and sent after the swap, so the second click of a double-click ran its event again (a page skipped, a post sent twice)
 * Binding: an initial READ-ONLY data reference is no longer written when the draft is saved - the detach cleared every reference it had resolved, also the unbound ones the READ-ONLY check lets through on purpose
 * Binding: the errors "Two different ... used for the same attribute" and "... used but it is not serializable" no longer start with a stray <p>
 * Frontend: the OData clients of a MAIN view removed with view_destroy( ) are destroyed with the next MAIN display - they were dropped from the inventory undestroyed, their $metadata request, caches and queues with them

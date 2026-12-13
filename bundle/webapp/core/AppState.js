@@ -84,6 +84,11 @@
 //                     The token and not the record: the record holds the
 //                     whole model and the view XML, which a slot must not
 //                     keep alive for as long as its view stands
+//   slotLeaving       the view ViewSlots.detach took out of a slot, per
+//                     slot key, until setView fills it again: still on
+//                     screen while its successor is built, so a click on it
+//                     is one on an earlier response's screen and dropped
+//                     (View1._firedWhileBuilding)
 //   oController, oControllerNest, oControllerNest2, oControllerPopup,
 //   oControllerPopover  controller instance per slot (App.controller)
 //   oLaunchpad        FLP services when running inside the launchpad, else
@@ -280,6 +285,7 @@ sap.ui.define([], () => {
       slotXml: {},
       slotApp: {},
       slotToken: {},
+      slotLeaving: {},
       oLaunchpad: null,
 
       // Page transitions of the MAIN view (see the inventory above)

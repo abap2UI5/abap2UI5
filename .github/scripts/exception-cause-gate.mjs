@@ -44,7 +44,7 @@ import { walk } from "./lib/walk.mjs";
 // The statement splitter shared with the extended-check gate. It keeps
 // trailing comments inside the statement text; nothing here is decided by a
 // pseudo-comment, and a comment cannot look like a RAISE, so that is harmless.
-import { statements } from "./lib/abap-statements.mjs";
+import { statements, stripNoise } from "./lib/abap-statements.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -88,11 +88,17 @@ for (const file of files) {
 
     // `val = ` up to the next parameter name or the end of the statement. A
     // get_text( ) anywhere in there is the caught exception being rendered
-    // into the new message.
-    const val = /\bval\s*=\s*(.*?)(?:\s+\w+\s*=|$)/is.exec(flat);
-    if (!val) continue;
+    // into the new message. Cut on the code with the literal text emptied
+    // out (stripNoise keeps a template's { } embeddings): in the raw text a
+    // `|failed, app = { x->get_text( ) }|` ended the value at "app =" and
+    // the get_text( ) behind it went unseen.
+    const code = stmt.text.split("\n").map(stripNoise).join(" ");
+    const cut = /\bval\s*=\s*(.*?)(?:\s+\w+\s*=|$)/is.exec(code);
+    if (!cut) continue;
     // get_longtext( ) is the same flattening with a longer string
-    if (!/\bget_(?:long)?text\s*\(\s*\)/i.test(val[1])) continue;
+    if (!/\bget_(?:long)?text\s*\(\s*\)/i.test(cut[1])) continue;
+    // the report quotes the source as written
+    const val = /\bval\s*=\s*(.*)$/is.exec(flat) ?? cut;
 
     findings.push({ at: `${file}:${stmt.start}`, val: val[1].trim().replace(/\.$/, "") });
   }
