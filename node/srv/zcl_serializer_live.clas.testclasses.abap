@@ -78,7 +78,7 @@ CLASS ltcl_test IMPLEMENTATION.
     lo_app->mv_value = iv_value.
     result = NEW #( ).
     result->mo_app = lo_app.
-    result->ms_draft-id = `DRAFT-` && iv_value.
+    result->ms_draft-id = |DRAFT-{ iv_value }|.
 
   ENDMETHOD.
 

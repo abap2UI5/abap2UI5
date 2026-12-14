@@ -380,8 +380,8 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
         OR lo_datadescr->type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
       RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
         EXPORTING
-          val = `NO DATA REFERENCES FOR BINDING ALLOWED: DEREFERENCE YOUR DATA FIRST - _bind( ) was handed a reference. ` &&
-                `Bind the data itself: _bind( lr_data->* ) for a data reference, the PUBLIC attributes of an object for an object`.
+          val = |NO DATA REFERENCES FOR BINDING ALLOWED: DEREFERENCE YOUR DATA FIRST - _bind( ) was handed a reference. | &&
+                |Bind the data itself: _bind( lr_data->* ) for a data reference, the PUBLIC attributes of an object for an object|.
     ENDIF.
 
     " first the index: a row this instance resolved before that pointed at
