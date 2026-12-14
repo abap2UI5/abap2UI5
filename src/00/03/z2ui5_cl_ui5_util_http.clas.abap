@@ -777,7 +777,13 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     " passes none), and the query follows that path
     IF lv_destination IS NOT INITIAL AND lv_destination <> `NONE`.
       result-request_uri = url.
-      IF lv_query IS NOT INITIAL.
+      IF lv_query IS INITIAL.
+        RETURN.
+      ELSEIF result-request_uri CS `?`.
+        " a path that holds a query already takes the next one with an
+        " ampersand, as a URL does below
+        result-request_uri = |{ result-request_uri }&{ lv_query }|.
+      ELSE.
         result-request_uri = |{ result-request_uri }?{ lv_query }|.
       ENDIF.
       RETURN.
