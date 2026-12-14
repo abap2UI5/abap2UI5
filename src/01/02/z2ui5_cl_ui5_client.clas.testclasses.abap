@@ -135,7 +135,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
 
     LOOP AT mo_action->ms_next-t_action_front INTO DATA(ls_action).
       IF result IS NOT INITIAL.
-        result = result && `|`.
+        result = |{ result }\||.
       ENDIF.
       result = result && |{ ls_action-slot }\|{ ls_action-method }\|{ ls_action-xml }|.
       IF ls_action-options IS BOUND AND ls_action-options->is_empty( ) = abap_false.
@@ -263,8 +263,8 @@ CLASS ltcl_test_client IMPLEMENTATION.
     " display after destroy: the display replaces it - the frontend tears
     " the slot down implicitly, so ONE display action is the whole sequence
     cl_abap_unit_assert=>assert_equals(
-        exp = `NEST|display|<NestView/>|` &&
-              `{"id":"nest1","methodDestroy":"removeMidColumnPage","methodInsert":"addMidColumnPage"}`
+        exp = |NEST\|display\|<NestView/>\|| &&
+              |\{"id":"nest1","methodDestroy":"removeMidColumnPage","methodInsert":"addMidColumnPage"\}|
         act = system_actions( ) ).
 
   ENDMETHOD.
@@ -294,8 +294,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
                                    method_insert = `addEndColumnPage` ).
 
     cl_abap_unit_assert=>assert_equals(
-        exp = `NEST2|display|<Nest2View/>|` &&
-              `{"id":"nest2","methodInsert":"addEndColumnPage"}`
+        exp = |NEST2\|display\|<Nest2View/>\|\{"id":"nest2","methodInsert":"addEndColumnPage"\}|
         act = system_actions( ) ).
 
   ENDMETHOD.
@@ -358,8 +357,8 @@ CLASS ltcl_test_client IMPLEMENTATION.
     li_client->message_box_display( lt_row ).
 
     cl_abap_unit_assert=>assert_equals(
-        exp = `["MESSAGE_BOX","information","Table with 1 entry",` &&
-              `{"details":"<ol><li><ul><li><strong>CARRID</strong>: LH</li></ul></li></ol>"}]`
+        exp = |["MESSAGE_BOX","information","Table with 1 entry",| &&
+              |\{"details":"<ol><li><ul><li><strong>CARRID</strong>: LH</li></ul></li></ol>"\}]|
         act = mo_action->ms_next-s_action-t_custom[ 1 ]-o_json->stringify( ) ).
 
   ENDMETHOD.
@@ -406,9 +405,9 @@ CLASS ltcl_test_client IMPLEMENTATION.
     li_client->message_box_display( lt_msg ).
 
     cl_abap_unit_assert=>assert_equals(
-        exp = `["MESSAGE_BOX","error","2 Messages found:",` &&
-              `{"details":"<ul><li>Plant &quot;1000&quot; &amp; more</li>` &&
-              `<li>Enter a value for &lt;MATNR&gt;</li></ul>","title":"Error"}]`
+        exp = |["MESSAGE_BOX","error","2 Messages found:",| &&
+              |\{"details":"<ul><li>Plant &quot;1000&quot; &amp; more</li>| &&
+              |<li>Enter a value for &lt;MATNR&gt;</li></ul>","title":"Error"\}]|
         act = mo_action->ms_next-s_action-t_custom[ 1 ]-o_json->stringify( ) ).
 
     " one message is the text itself, and a title the app passes wins
@@ -441,8 +440,8 @@ CLASS ltcl_test_client IMPLEMENTATION.
                          ( `{"dependentOn":"myPage","contentWidth":"20rem"}` ) ) ).
 
     cl_abap_unit_assert=>assert_equals(
-        exp = `["CONTROL_GLOBAL","MESSAGE_BOX","confirm","The quantity exceeds the plan.",` &&
-              `{"contentWidth":"20rem","dependentOn":"myPage"}]`
+        exp = |["CONTROL_GLOBAL","MESSAGE_BOX","confirm","The quantity exceeds the plan.",| &&
+              |\{"contentWidth":"20rem","dependentOn":"myPage"\}]|
         act = mo_action->ms_next-s_action-t_custom[ 1 ]-o_json->stringify( ) ).
 
   ENDMETHOD.
@@ -579,8 +578,10 @@ CLASS ltcl_test_client IMPLEMENTATION.
     DATA li_client TYPE REF TO z2ui5_if_client.
     li_client ?= mo_client.
 
-    " standalone: no shell hash - the app hash carries the state id after
-    " exactly one slash, the format the restore path parses
+    " standalone: no shell hash - the app hash is the KEEP route of this app
+    " and draft, 'app/<CLASS>/<DRAFT>' after exactly one slash, the format
+    " Router.patternFor writes and Router.startRoute restores
+    DATA(lv_class) = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( mo_action->mo_app->mo_app ).
     mo_action->mo_handler->ms_request-s_front-origin   = `https://host:443`.
     mo_action->mo_handler->ms_request-s_front-pathname = `/sap/bc/z2ui5`.
     mo_action->mo_handler->ms_request-s_front-search   = `?sap-client=100`.
@@ -588,7 +589,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
     mo_action->mo_app->ms_draft-id = `DRAFT1`.
 
     cl_abap_unit_assert=>assert_equals(
-        exp = `https://host:443/sap/bc/z2ui5?sap-client=100#/z2ui5-xapp-state=DRAFT1`
+        exp = |https://host:443/sap/bc/z2ui5?sap-client=100#/app/{ lv_class }/DRAFT1|
         act = li_client->app_state_get_href( ) ).
 
   ENDMETHOD.
@@ -598,9 +599,10 @@ CLASS ltcl_test_client IMPLEMENTATION.
     DATA li_client TYPE REF TO z2ui5_if_client.
     li_client ?= mo_client.
 
-    " inside the FLP the shell hash survives and the state id hangs behind
-    " '&/' - exactly the format Router.hrefFor writes, so the recipient
-    " lands in this app instead of on the launchpad home page
+    " inside the FLP the shell hash survives and the route hangs behind
+    " '&/' - the launchpad convention the router writes its routes in, so the
+    " recipient lands in this app instead of on the launchpad home page
+    DATA(lv_class) = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( mo_action->mo_app->mo_app ).
     mo_action->mo_handler->ms_request-s_front-origin   = `https://flp`.
     mo_action->mo_handler->ms_request-s_front-pathname = `/ui2/flp/FioriLaunchpad.html`.
     mo_action->mo_handler->ms_request-s_front-search   = ``.
@@ -608,7 +610,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
     mo_action->mo_app->ms_draft-id = `DRAFT2`.
 
     cl_abap_unit_assert=>assert_equals(
-        exp = `https://flp/ui2/flp/FioriLaunchpad.html#Z2UI5App-display?p=1&/z2ui5-xapp-state=DRAFT2`
+        exp = |https://flp/ui2/flp/FioriLaunchpad.html#Z2UI5App-display?p=1&/app/{ lv_class }/DRAFT2|
         act = li_client->app_state_get_href( ) ).
 
     " a bare intent hash (opened from the tile, no app part yet) is ALL
@@ -618,7 +620,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
     mo_action->mo_app->ms_draft-id = `DRAFT3`.
 
     cl_abap_unit_assert=>assert_equals(
-        exp = `https://flp/ui2/flp/FioriLaunchpad.html#Z2UI5App-display&/z2ui5-xapp-state=DRAFT3`
+        exp = |https://flp/ui2/flp/FioriLaunchpad.html#Z2UI5App-display&/app/{ lv_class }/DRAFT3|
         act = li_client->app_state_get_href( ) ).
 
   ENDMETHOD.
@@ -1629,11 +1631,20 @@ CLASS ltcl_test_client IMPLEMENTATION.
     li_client ?= mo_client.
     li_client->app_state_set_active( abap_true ).
 
+    " the app state is KEEP routing: the mode goes out with this response
+    " and is remembered on the app, which main_end_nav re-sends
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_nav_mode-keep
+                                        act = mo_action->ms_next-s_nav-set_nav_routing ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_nav_mode-keep
+                                        act = mo_action->mo_app->mv_nav_mode ).
+    " and the flag that keeps the chain of an app-state app unpruned
     cl_abap_unit_assert=>assert_equals( exp = abap_true
-                                        act = mo_action->ms_next-s_nav-set_app_state_active ).
+                                        act = mo_action->mo_app->mv_app_state_active ).
 
-    " and remembered on the app, so main_end can re-assert it next roundtrip
-    cl_abap_unit_assert=>assert_equals( exp = abap_true
+    li_client->app_state_set_active( abap_false ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_nav_mode-default
+                                        act = mo_action->ms_next-s_nav-set_nav_routing ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false
                                         act = mo_action->mo_app->mv_app_state_active ).
 
   ENDMETHOD.
@@ -1644,26 +1655,28 @@ CLASS ltcl_test_client IMPLEMENTATION.
 
     li_client ?= mo_client.
     li_client->follow_up_action( z2ui5_if_client=>cs_event-app_state_set_active ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true
-                                        act = mo_action->ms_next-s_nav-set_app_state_active ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_nav_mode-keep
+                                        act = mo_action->ms_next-s_nav-set_nav_routing ).
 
     li_client->follow_up_action( val   = z2ui5_if_client=>cs_event-app_state_set_active
                                  t_arg = VALUE #( ( CONV #( abap_false ) ) ) ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false
-                                        act = mo_action->ms_next-s_nav-set_app_state_active ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_nav_mode-default
+                                        act = mo_action->ms_next-s_nav-set_nav_routing ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false
                                         act = mo_action->mo_app->mv_app_state_active ).
 
     li_client->follow_up_action( val   = z2ui5_if_client=>cs_event-app_state_set_active
                                  t_arg = VALUE #( ( CONV #( abap_true ) ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_nav_mode-keep
+                                        act = mo_action->ms_next-s_nav-set_nav_routing ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true
-                                        act = mo_action->ms_next-s_nav-set_app_state_active ).
+                                        act = mo_action->mo_app->mv_app_state_active ).
 
     " the single space of the former encoding still switches it off
     li_client->follow_up_action( val   = z2ui5_if_client=>cs_event-app_state_set_active
                                  t_arg = VALUE #( ( ` ` ) ) ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false
-                                        act = mo_action->ms_next-s_nav-set_app_state_active ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_nav_mode-default
+                                        act = mo_action->ms_next-s_nav-set_nav_routing ).
 
   ENDMETHOD.
 
@@ -1746,7 +1759,7 @@ CLASS ltcl_app_price_editor IMPLEMENTATION.
   METHOD message_add.
 
     IF mv_message IS NOT INITIAL.
-      mv_message = mv_message && `; `.
+      mv_message = |{ mv_message }; |.
     ENDIF.
     mv_message = mv_message && val.
 

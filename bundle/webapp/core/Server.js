@@ -103,9 +103,8 @@ sap.ui.define(
     //         "HASH": "#...",              // live routing state, every request
     //         "ROUTE": { "APP": "ZCL_X", "DRAFT": "<id>" },
     //                                      // what the hash asks an app start to
-    //                                      // restore, parsed (Router.startRoute);
-    //                                      // or { "APP_STATE": "<id>" }. Only on
-    //                                      // a request without ID
+    //                                      // restore, parsed (Router.startRoute).
+    //                                      // Only on a request without ID
     //         "TIMER": true,               // a START_TIMER tick - only then; an
     //                                      // unchanged tick may be answered
     //                                      // with the ID it continued

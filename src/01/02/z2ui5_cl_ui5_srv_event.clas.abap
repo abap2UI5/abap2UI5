@@ -117,9 +117,9 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
       DATA(lv_opt) = COND string( WHEN s_cnt-check_queue_last = abap_true THEN `queueLast:true` ).
       IF s_cnt-check_no_busy = abap_true.
         IF lv_opt IS NOT INITIAL.
-          lv_opt = lv_opt && `,`.
+          lv_opt = |{ lv_opt },|.
         ENDIF.
-        lv_opt = lv_opt && `noBusy:true`.
+        lv_opt = |{ lv_opt }noBusy:true|.
       ENDIF.
       result = |{ result },\{{ lv_opt }\}|.
     ENDIF.

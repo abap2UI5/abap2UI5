@@ -253,19 +253,11 @@ test.describe("startRoute - what a hash asks an app start to restore", () => {
     expect(Router.startRoute("#/app//NS/CL_X")).toEqual({ APP: "/NS/CL_X" });
   });
 
-  test("an app-state link names its draft and no class", () => {
-    expect(Router.startRoute("#/z2ui5-xapp-state=ABC123")).toEqual({
-      APP_STATE: "ABC123",
-    });
-    expect(Router.startRoute("#Z2UI5-display&/z2ui5-xapp-state=ABC123")).toEqual(
-      { APP_STATE: "ABC123" },
-    );
-    expect(Router.startRoute("#//z2ui5-xapp-state=ABC123")).toEqual({
-      APP_STATE: "ABC123",
-    });
-    expect(Router.startRoute("#/other=1&z2ui5-xapp-state=ABC123")).toEqual({
-      APP_STATE: "ABC123",
-    });
+  test("the former app-state link is read no more", () => {
+    // the app state is KEEP routing since 2026-12-14 - its link is a route
+    expect(Router.startRoute("#/z2ui5-xapp-state=ABC123")).toBeNull();
+    expect(Router.startRoute("#Z2UI5-display&/z2ui5-xapp-state=ABC123")).toBeNull();
+    expect(Router.startRoute("#/other=1&z2ui5-xapp-state=ABC123")).toBeNull();
   });
 
   test("a hash that names neither asks for nothing", () => {
@@ -1223,14 +1215,12 @@ test("navBack leaves a host's history alone, and does nothing under the fatal ov
   expect(ended.errors).toEqual([]);
 });
 
-test("the app-state hash reaches the HashChanger slash-less too", () => {
-  // hasher prepends the one canonical "/" - the live URL becomes
-  // "#/z2ui5-xapp-state=ABC", exactly the format the copy link writes
+test("the former setAppStateActive writes no app-state hash any more", () => {
+  // the app state is KEEP routing since 2026-12-14; without routing and
+  // without a listener the app hash is cleaned up, whatever the option says
   const { Router, writes } = loadRouter({ state: { navRouting: false } });
   Router.sync({ setAppStateActive: true, id: "ABC" });
-  expect(writes).toEqual([
-    { op: "replace", hash: "z2ui5-xapp-state=ABC", guard: "D1" },
-  ]);
+  expect(writes).toEqual([{ op: "replace", hash: "", guard: "D1" }]);
 });
 
 test("navTo strips every leading slash before writing", () => {
@@ -1352,7 +1342,6 @@ test("reads exactly the option names the backend writes", () => {
     "id",
     "navAppCallPrevApp",
     "navAppCallPrevId",
-    "setAppStateActive",
     "setHashEvent",
     "setHashReplace",
     "setNavRouting",

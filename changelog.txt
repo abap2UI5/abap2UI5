@@ -11,6 +11,8 @@ Legend
 
 unreleased
 ----------
+* Messages: a message type in lower case or with blanks around it (`e`, ` w `) shows as its UI5 type - it showed as Information
+! Routing: the app state is KEEP routing - app_state_set_active( ) switches cs_nav_mode-keep on, the URL and the link app_state_get_href( ) hands out are the route #/app/<CLASS>/<DRAFT> instead of #/z2ui5-xapp-state=<DRAFT>; the drafts of such an app are still kept until they expire. A link of the former format starts the app fresh: ROUTE.APP_STATE and NAV.setAppStateActive are gone (protocol)
 * Frontend: a click on the screen being replaced while the next view is built is dropped - a MAIN rebuild emptied its slot first, the click was taken for one on the new view and sent after the swap, so the second click of a double-click ran its event again (a page skipped, a post sent twice)
 * Binding: an initial READ-ONLY data reference is no longer written when the draft is saved - the detach cleared every reference it had resolved, also the unbound ones the READ-ONLY check lets through on purpose
 * Binding: the errors "Two different ... used for the same attribute" and "... used but it is not serializable" no longer start with a stray <p>

@@ -355,9 +355,6 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
         " like the empty value it would otherwise carry
         DATA(li_opt) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>create_empty( ) ).
         set_opt_bool( json = li_opt
-                      name = `setAppStateActive`
-                      val  = ls_nav-set_app_state_active ).
-        set_opt_bool( json = li_opt
                       name = `checkNavAppCall`
                       val  = ls_nav-check_nav_app_call ).
         set_opt_strings(
