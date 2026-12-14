@@ -2068,10 +2068,13 @@ CLASS ltcl_edge IMPLEMENTATION.
 
   METHOD test_msg_type_case.
 
-    " a message type is one upper-case letter; anything else, a lower-case
-    " letter included, is no SAP type and renders as Information
-    cl_abap_unit_assert=>assert_equals( exp = `Information`
+    " a message type is read upper-cased and trimmed, as msg_get_type_rank
+    " reads it: a lower-case `e` is an error. A word is no SAP type and
+    " renders as Information
+    cl_abap_unit_assert=>assert_equals( exp = `Error`
                                         act = z2ui5_cl_ui5_util_context=>ui5_get_msg_type( `e` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Warning`
+                                        act = z2ui5_cl_ui5_util_context=>ui5_get_msg_type( ` w ` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `Information`
                                         act = z2ui5_cl_ui5_util_context=>ui5_get_msg_type( `Error` ) ).
 

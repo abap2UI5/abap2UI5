@@ -1487,14 +1487,24 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
       ENDIF.
     ENDIF.
 
-    CASE lo_type->kind.
-      WHEN cl_abap_typedescr=>kind_struct.
-        lo_struct = CAST #( lo_type ).
-      WHEN cl_abap_typedescr=>kind_table.
-        lo_struct = CAST #( CAST cl_abap_tabledescr( lo_type )->get_table_line_type( ) ).
-      WHEN OTHERS.
-        lo_struct ?= lo_type.
-    ENDCASE.
+    " a scalar, a table of scalars and a reference to one have no
+    " components: the failing cast leaves as the exception of this catalog,
+    " not as CX_SY_MOVE_CAST_ERROR
+    TRY.
+        CASE lo_type->kind.
+          WHEN cl_abap_typedescr=>kind_struct.
+            lo_struct = CAST #( lo_type ).
+          WHEN cl_abap_typedescr=>kind_table.
+            lo_struct = CAST #( CAST cl_abap_tabledescr( lo_type )->get_table_line_type( ) ).
+          WHEN OTHERS.
+            lo_struct ?= lo_type.
+        ENDCASE.
+      CATCH cx_sy_move_cast_error INTO DATA(lx_cast).
+        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+          EXPORTING
+            val      = `RTTI_GET_T_ATTRI_BY_ANY: val is no structure and no table of structures`
+            previous = lx_cast.
+    ENDTRY.
 
     " descriptor instances are singletons per type, so the identity check
     " guards against absolute names reused by other (local/anonymous) types
@@ -1525,8 +1535,15 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
   METHOD time_subtract_seconds.
 
-    result = cl_abap_tstmp=>subtractsecs( tstmp = time
-                                          secs  = seconds ).
+    TRY.
+        result = cl_abap_tstmp=>subtractsecs( tstmp = time
+                                              secs  = seconds ).
+      CATCH cx_root INTO DATA(lx_root).
+        " what the class raises for a time stamp that is none
+        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+          EXPORTING
+            previous = lx_root.
+    ENDTRY.
 
   ENDMETHOD.
 
@@ -1616,8 +1633,11 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     " read as days since 0001-01-01, not as YYYYMMDD
     lv_text = |{ time }|.
     SPLIT lv_text AT `.` INTO lv_text lv_frac.
-    IF strlen( lv_text ) <> 14.
-      RETURN.
+    " anything else is no YYYYMMDDhhmmss - 0 for it counted it from 1970
+    IF strlen( lv_text ) <> 14 OR lv_text CN `0123456789`.
+      RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+        EXPORTING
+          val = |TIME_DIFF_MILLISECONDS: { time } is no time stamp (YYYYMMDDhhmmss)|.
     ENDIF.
 
     lv_date = lv_text.
@@ -1696,26 +1716,50 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     " "fixed type STRING used for generic type CLIKE" in the extended check
     DATA lv_search TYPE string.
     lv_search = val.
-    IF lv_search CS `?`.
+    DATA(lv_has_query) = xsdbool( lv_search CS `?` ).
+    IF lv_has_query = abap_true.
       lv_search = substring_after( val = lv_search
                                    sub = `?` ).
+    ENDIF.
+    " the fragment behind the query is no part of it (RFC 3986) - it stayed
+    " in the value of the last parameter. Cut behind the `?`, not in front:
+    " a launchpad intent (`#Object-action?p=v`) carries its query in the hash
+    IF lv_search CS `#`.
+      lv_search = substring_before( val = lv_search
+                                    sub = `#` ).
+    ENDIF.
+    " without a `?` the text is a bare query - or a URL that has none. A
+    " slash in front of the first `=` or `&` tells the two apart: the name
+    " of a parameter has none. Read as a query, `http://host/path` was one
+    " parameter of that name, and url_param_set answered
+    " `http://host/path=&a=1`
+    IF lv_has_query = abap_false.
+      DATA(lv_name_end) = find_any_of( val = lv_search
+                                       sub = `=&` ).
+      IF lv_name_end < 0.
+        lv_name_end = strlen( lv_search ).
+      ENDIF.
+      IF substring( val = lv_search
+                    len = lv_name_end ) CS `/`.
+        RETURN.
+      ENDIF.
     ENDIF.
 
     " The FLP packs the target's own parameters into ONE value,
     " sap-startup-params, with its `=` and `&` percent-encoded. Prepend &
     " before searching so it is also unwrapped when it is the first/only
     " query parameter (typical FLP target mapping). Only THAT value is
-    " decoded: decoding the whole query first would tear every legitimately
-    " encoded `&` or `=` in any other value apart (`a=x%26y` becomes the
-    " two parameters a=x and y=), and app_get_url would write the damage
-    " back into every generated link
+    " decoded: decoding the whole query first tore every legitimately
+    " encoded `&` or `=` in any other value apart (`a=x%26y` became the
+    " two parameters a=x and y=), and app_get_url wrote the damage back
+    " into every generated link
     DATA(lv_startup) = substring_after( val = |&{ lv_search }|
                                         sub = `&sap-startup-params=` ).
     IF lv_startup IS NOT INITIAL.
       " what stands BEFORE the wrapper is as much a parameter as what follows
-      " it: `?app_start=x&sap-startup-params=...` must keep app_start, and
-      " a `sap-client` in front of the wrapper must survive in every link
-      " app_get_url rebuilds from this table. lv_before keeps the prepended
+      " it: `?app_start=x&sap-startup-params=...` used to lose app_start, and
+      " a `sap-client` in front of the wrapper was gone from every link
+      " app_get_url rebuilt from this table. lv_before keeps the prepended
       " `&`, so the empty first segment it produces below is skipped like a
       " trailing one
       DATA(lv_before) = substring_before( val = |&{ lv_search }|
@@ -1832,6 +1876,15 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     " of what did not fit (see xml_parse)
     TRY.
         CALL TRANSFORMATION id SOURCE XML iv_type RESULT srtti = srtti.
+
+        " a well-formed document without the type description is no error
+        " of the transformation: the reference stays initial, and the call
+        " below left as the runtime's error instead of the one promised
+        IF srtti IS NOT BOUND.
+          RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+            EXPORTING
+              val = `XML_PARSE_ERROR - the type document holds no type description`.
+        ENDIF.
 
         CALL METHOD srtti->(`GET_RTTI`)
           RECEIVING
@@ -2031,8 +2084,10 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
   METHOD ui5_get_msg_type.
 
     " A (abort) and X (exit) are the two SAP message types above E - a
-    " BAPIRET2 or SYMSG row of either is an error, never an information
-    CASE val.
+    " BAPIRET2 or SYMSG row of either is an error, never an information.
+    " Upper-cased and trimmed as msg_get_type_rank does: a lower case `e`
+    " was an information
+    CASE to_upper( c_trim( CONV string( val ) ) ).
       WHEN `E` OR `A` OR `X`.
         result = cs_ui5_msg_type-e.
       WHEN `S`.
@@ -3000,8 +3055,18 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
     result = to_lower( val ).
 
-    " drop the scheme (e.g. `https://`)
-    IF result CS `://`.
+    " drop the two slashes of a protocol-relative value (`//host/path`, as
+    " url_get_origin reads it) - the split at the first slash below left
+    " nothing of it - or the scheme (e.g. `https://`)
+    " A scheme is letters, digits, `+`, `-` and `.` in front of the first
+    " `://`. Anything else in front of it is a host with its path, and the
+    " `://` belongs to a URL inside the query: `host/p?next=https://other`
+    " came back as `other`
+    DATA(lv_scheme) = substring_before( val = result
+                                        sub = `://` ).
+    IF strlen( result ) > 2 AND result(2) = `//`.
+      result = result+2.
+    ELSEIF result CS `://` AND lv_scheme CO `abcdefghijklmnopqrstuvwxyz0123456789+-.`.
       result = substring_after( val = result
                                 sub = `://` ).
     ENDIF.
@@ -3052,6 +3117,13 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     DATA(lv_header) = CONV string( if_none_match ).
     IF lv_header IS INITIAL OR lv_etag IS INITIAL.
       RETURN.
+    ENDIF.
+    " the comparison is weak on both sides: a current tag that is itself
+    " weak (W/"tag") matched nothing but `*`
+    IF strlen( lv_etag ) > 2 AND substring( val = lv_etag
+                                            len = 2 ) = `W/`.
+      lv_etag = substring( val = lv_etag
+                           off = 2 ).
     ENDIF.
     DATA(lv_gzip) = |{ substring( val = lv_etag
                                   len = strlen( lv_etag ) - 1 ) }-gzip"|.
@@ -3389,11 +3461,20 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     ls_clskey-clsname = val.
 
     xco_cp_abap = `XCO_CP_ABAP`.
-    CALL METHOD (xco_cp_abap)=>interface
-      EXPORTING
-        iv_name      = ls_clskey-clsname
-      RECEIVING
-        ro_interface = obj.
+    " what XCO raises leaves as the exception of this catalog - and not as
+    " an empty list, which the caller reads as "nobody implements it"
+    TRY.
+        CALL METHOD (xco_cp_abap)=>interface
+          EXPORTING
+            iv_name      = ls_clskey-clsname
+          RECEIVING
+            ro_interface = obj.
+      CATCH cx_root INTO DATA(lx_error).
+        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+          EXPORTING
+            val      = |RTTI_GET_CLASSES_IMPL_INTF: { val } cannot be read|
+            previous = lx_error.
+    ENDTRY.
 
     " an XCO object without the attribute knows no implementations: the
     " answer is the empty list the on-prem twin gives for an interface
@@ -3418,9 +3499,16 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     ENDIF.
     obj = <any>.
 
-    CALL METHOD obj->(`IF_XCO_INTF_IMPLEMENTATIONS~GET_NAMES`)
-      RECEIVING
-        rt_names = lt_implementation_names.
+    TRY.
+        CALL METHOD obj->(`IF_XCO_INTF_IMPLEMENTATIONS~GET_NAMES`)
+          RECEIVING
+            rt_names = lt_implementation_names.
+      CATCH cx_root INTO lx_error.
+        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+          EXPORTING
+            val      = |RTTI_GET_CLASSES_IMPL_INTF: { val } cannot be read|
+            previous = lx_error.
+    ENDTRY.
 
     LOOP AT lt_implementation_names INTO implementation_name.
 
