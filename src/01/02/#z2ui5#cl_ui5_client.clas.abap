@@ -154,10 +154,7 @@ CLASS /z2ui5/cl_ui5_client IMPLEMENTATION.
         temp1 = boolc( lines( t_arg ) = 0
 OR to_upper( condense( lv_arg ) ) = `X`
 OR to_upper( condense( lv_arg ) ) = `TRUE` ).
-        mo_action->ms_next-s_nav-set_app_state_active = temp1.
-        " and remember it on the app, so main_end can re-assert it on the
-        " next response (see z2ui5_cl_ui5_app_cont->mv_app_state_active)
-        mo_action->mo_app->mv_app_state_active = mo_action->ms_next-s_nav-set_app_state_active.
+        /z2ui5/if_client~app_state_set_active( temp1 ).
         RETURN.
 
       WHEN /z2ui5/if_client=>cs_event-start_timer
@@ -689,13 +686,26 @@ OR to_upper( condense( lv_arg ) ) = `TRUE` ).
 
   METHOD /z2ui5/if_client~app_state_set_active.
 
-    " same field the cs_event-app_state_set_active branch of follow_up_action
-    " writes - that path reads its string argument (`X` on, anything else
-    " off); a typed abap_bool needs no reading
-    mo_action->ms_next-s_nav-set_app_state_active = val.
-    " and remember it on the app, so main_end can re-assert it on the next
-    " response (see z2ui5_cl_ui5_app_cont->mv_app_state_active)
-    mo_action->mo_app->mv_app_state_active = val.
+    " The app state is KEEP routing since 2026-12-14: the URL carries
+    " '#/app/<CLASS>/<DRAFT>', the route the router writes and restores, and
+    " there is no hash format of its own any more (the former
+    " '#/z2ui5-xapp-state=<DRAFT>' was removed the same day). Set
+    " here the way follow_up_action( cs_event-hash_routing ) sets it - the
+    " mode is remembered on the app and re-sent by main_end_nav.
+    " mv_app_state_active stays for what KEEP routing alone does not do: the
+    " chain of an app-state app is not pruned (z2ui5_cl_ui5_app_cont=>db_save),
+    " because every URL it handed out names a draft a bookmark may hold
+    DATA temp156 TYPE string.
+    DATA lv_mode LIKE temp156.
+    IF val = abap_true.
+      temp156 = /z2ui5/if_client=>cs_nav_mode-keep.
+    ELSE.
+      temp156 = /z2ui5/if_client=>cs_nav_mode-default.
+    ENDIF.
+    lv_mode = temp156.
+    mo_action->ms_next-s_nav-set_nav_routing = lv_mode.
+    mo_action->mo_app->mv_nav_mode           = lv_mode.
+    mo_action->mo_app->mv_app_state_active   = val.
 
   ENDMETHOD.
 
@@ -714,9 +724,13 @@ OR to_upper( condense( lv_arg ) ) = `TRUE` ).
     DATA ls_front LIKE mo_action->mo_handler->ms_request-s_front.
     DATA lv_state TYPE string.
     DATA lv_shell TYPE string.
-    DATA temp156 TYPE string.
+    DATA temp157 TYPE string.
     ls_front = mo_action->mo_handler->ms_request-s_front.
-    lv_state = |z2ui5-xapp-state={ mo_action->mo_app->ms_draft-id }|.
+    " the KEEP route of this app and draft - 'app/<CLASS>/<DRAFT>', the
+    " pattern Router.patternFor writes and Router.startRoute restores (a
+    " namespaced class keeps its slashes: 'app//NS/CL_X/<DRAFT>'). Until
+    " 2026-12-14 the link was 'z2ui5-xapp-state=<DRAFT>', a format of its own
+    lv_state = |app/{ /z2ui5/cl_ui5_util_context=>rtti_get_classname_by_ref( mo_action->mo_app->mo_app ) }/{ mo_action->mo_app->ms_draft-id }|.
     " the link outlives this session: pruning the chain (draft_keep_per_chain)
     " must keep the draft it names. On the app, so it is in the draft this
     " roundtrip writes - which also makes the state differ from the draft
@@ -733,11 +747,11 @@ OR to_upper( condense( lv_arg ) ) = `TRUE` ).
                          check_bare_is_shell = abap_true ).
 
     IF lv_shell IS INITIAL.
-      temp156 = |{ ls_front-origin }{ ls_front-pathname }{ ls_front-search }#/{ lv_state }|.
+      temp157 = |{ ls_front-origin }{ ls_front-pathname }{ ls_front-search }#/{ lv_state }|.
     ELSE.
-      temp156 = |{ ls_front-origin }{ ls_front-pathname }{ ls_front-search }#{ lv_shell }&/{ lv_state }|.
+      temp157 = |{ ls_front-origin }{ ls_front-pathname }{ ls_front-search }#{ lv_shell }&/{ lv_state }|.
     ENDIF.
-    result = temp156.
+    result = temp157.
 
   ENDMETHOD.
 
@@ -747,14 +761,14 @@ OR to_upper( condense( lv_arg ) ) = `TRUE` ).
     " no early return on the container's own flag: after a hop the called
     " app runs in a fresh container whose flag is down even in a stateful
     " session, and its switch-off was ignored - the session stayed pinned
-    DATA temp157 TYPE /z2ui5/if_ui5_types=>ty_s_http_res-s_stateful-active.
+    DATA temp158 TYPE /z2ui5/if_ui5_types=>ty_s_http_res-s_stateful-active.
     DATA temp6 TYPE xsdboolean.
     IF val = abap_true.
-      temp157 = 1.
+      temp158 = 1.
     ELSE.
-      temp157 = 0.
+      temp158 = 0.
     ENDIF.
-    mo_action->ms_next-s_stateful-active = temp157.
+    mo_action->ms_next-s_stateful-active = temp158.
     mo_action->mo_app->mv_check_sticky = val.
 
     " switched says "the state at the END of this roundtrip differs from the
@@ -878,9 +892,9 @@ OR mo_action->ms_next-o_app_leave IS NOT INITIAL ).
 
   METHOD get_if_app.
 
-    DATA temp158 TYPE REF TO /z2ui5/if_app.
-    temp158 ?= mo_action->mo_app->mo_app.
-    result = temp158.
+    DATA temp159 TYPE REF TO /z2ui5/if_app.
+    temp159 ?= mo_action->mo_app->mo_app.
+    result = temp159.
 
   ENDMETHOD.
 

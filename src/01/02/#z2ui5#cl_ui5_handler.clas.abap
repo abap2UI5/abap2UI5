@@ -341,7 +341,6 @@ ENDCLASS.
 CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
 
   METHOD request_json_to_abap.
-          DATA temp1 TYPE xsdboolean.
         DATA x TYPE REF TO cx_root.
     TRY.
         result = request_parse_body( val ).
@@ -359,9 +358,10 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
         " only the initial boot value and would otherwise always win over
         " it. The route's draft restores the exact preserved app state; when
         " it is absent or expired the app starts fresh from the class.
-        " Without a route the app comes from the query, and the draft from
-        " an app-state link ('#/z2ui5-xapp-state=<DRAFTID>') if the hash was
-        " one - only that one is the app's opt-in to the app-state hash.
+        " Without a route the app comes from the query. The app state's link
+        " is a route as well (z2ui5_if_client~app_state_get_href); its former
+        " format '#/z2ui5-xapp-state=<DRAFTID>' is read no more since
+        " 2026-12-14 and starts the app the query names, fresh.
         IF result-s_front-s_route-app IS NOT INITIAL.
           result-s_control-app_start       = /z2ui5/cl_ui5_util_context=>c_trim_upper( result-s_front-s_route-app ).
           result-s_control-app_start_draft = /z2ui5/cl_ui5_util_context=>c_trim_upper( result-s_front-s_route-draft ).
@@ -369,10 +369,6 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
           result-s_control-app_start       =
             request_app_start( iv_search    = result-s_front-search
                                io_comp_data = result-s_front-o_comp_data ).
-          result-s_control-app_start_draft =
-            /z2ui5/cl_ui5_util_context=>c_trim_upper( result-s_front-s_route-app_state ).
-          temp1 = boolc( result-s_control-app_start_draft IS NOT INITIAL ).
-          result-s_control-check_app_state = temp1.
         ENDIF.
 
       CATCH cx_root INTO x.
@@ -478,7 +474,6 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
     " - absent on an event roundtrip and whenever the hash names nothing
     result-s_front-s_route-app       = lo_ajson->get_string( lv_front && `/ROUTE/APP` ).
     result-s_front-s_route-draft     = lo_ajson->get_string( lv_front && `/ROUTE/DRAFT` ).
-    result-s_front-s_route-app_state = lo_ajson->get_string( lv_front && `/ROUTE/APP_STATE` ).
     result-s_front-t_event_arg = request_parse_event_args( io_json  = lo_ajson
                                                            iv_front = lv_front ).
 
@@ -966,7 +961,7 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
     DATA temp49 TYPE string.
     DATA temp2 TYPE string.
     DATA temp1 TYPE string.
-    DATA temp93 TYPE string.
+    DATA temp94 TYPE string.
 
     " The request may have died before any of this existed - a bad JSON body
     " leaves the action without an app, an unknown app class leaves the app
@@ -1026,16 +1021,16 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
       CLEAR temp1.
     ENDIF.
     IF lv_url IS NOT INITIAL.
-      temp93 = |, url { lv_url }|.
+      temp94 = |, url { lv_url }|.
     ELSE.
-      CLEAR temp93.
+      CLEAR temp94.
     ENDIF.
     result = |Request failed| &&
              temp143 &&
              temp49 &&
              temp2 &&
              temp1 &&
-             temp93.
+             temp94.
 
   ENDMETHOD.
 
@@ -1137,11 +1132,11 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
 
   METHOD launchpad_derive.
 
-    DATA temp2 TYPE xsdboolean.
-    temp2 = boolc( ms_request-s_front-search CS `scenario=LAUNCHPAD`
+    DATA temp1 TYPE xsdboolean.
+    temp1 = boolc( ms_request-s_front-search CS `scenario=LAUNCHPAD`
 OR ms_request-s_front-pathname CS `/ui2/flp`
 OR ms_request-s_front-pathname CS `test/flpSandbox` ).
-    ms_request-s_control-check_launchpad = temp2.
+    ms_request-s_control-check_launchpad = temp1.
 
   ENDMETHOD.
 
@@ -1270,6 +1265,16 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
 
   METHOD main_end_nav.
 
+    " An app whose app state is active routes in KEEP mode (app_state_set_active
+    " sets both since 2026-12-14). A draft saved before that carries only the
+    " flag - it gets the mode here, and the re-send below writes the route
+    " into the URL
+    IF mo_action->mo_app->mv_app_state_active = abap_true
+        AND mo_action->mo_app->mv_nav_mode <> /z2ui5/if_client=>cs_nav_mode-keep
+        AND mo_action->ms_next-s_nav-set_nav_routing IS INITIAL.
+      mo_action->mo_app->mv_nav_mode = /z2ui5/if_client=>cs_nav_mode-keep.
+    ENDIF.
+
     " Hash routing is configured once and then belongs to the app, not to the
     " session: re-send the app's own mode whenever this roundtrip did not set
     " one itself, so an app that queued cs_event-hash_routing in check_on_init
@@ -1317,18 +1322,9 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
       mo_action->mo_app->ms_session-nav_mode_sent = mo_action->ms_next-s_nav-set_nav_routing.
     ENDIF.
 
-    " The app-state hash is the same kind of intent as the routing mode, and
-    " needs the same treatment: the frontend syncs the URL on EVERY response
-    " (View1 -> Router.sync), and Router reads a missing setAppStateActive as
-    " "clear the hash". So a flag that lives only on ms_next - which is
-    " per-request - holds for exactly one response: opening a bookmarked
-    " z2ui5-xapp-state URL would restore the draft, and the next event drop
-    " the hash again. Re-assert what the app asked for unless this roundtrip
-    " already said something itself.
-    IF mo_action->ms_next-s_nav-set_app_state_active = abap_false
-        AND mo_action->mo_app->mv_app_state_active = abap_true.
-      mo_action->ms_next-s_nav-set_app_state_active = abap_true.
-    ENDIF.
+    " There is no NAV option of the app state's own: it is KEEP routing
+    " (above). Until 2026-12-14 it was setAppStateActive, re-asserted here
+    " with every response.
 
   ENDMETHOD.
 
@@ -1411,7 +1407,7 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
     DATA lv_model TYPE string.
     DATA lv_check_display TYPE abap_bool.
     DATA temp54 LIKE sy-subrc.
-    DATA temp3 TYPE xsdboolean.
+    DATA temp2 TYPE xsdboolean.
     DATA li_nav TYPE REF TO /z2ui5/if_ui5_ajs.
     DATA temp147 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
     DATA ls_config LIKE temp147.
@@ -1436,8 +1432,8 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
     lv_model = `{}`.
     READ TABLE mo_action->ms_next-t_action_front WITH KEY method = /z2ui5/if_ui5_types=>cs_slot_action-display TRANSPORTING NO FIELDS.
     temp54 = sy-subrc.
-    temp3 = boolc( temp54 = 0 ).
-    lv_check_display = temp3. "#EC CI_SORTSEQ
+    temp2 = boolc( temp54 = 0 ).
+    lv_check_display = temp2. "#EC CI_SORTSEQ
     IF lv_check_display = abap_true.
       lv_model = mo_action->mo_app->model_json_stringify( ).
     ELSEIF mv_model_before_taken = abap_true.
@@ -1755,7 +1751,7 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
   ENDMETHOD.
 
   METHOD monitor_request_info.
-      DATA temp4 TYPE xsdboolean.
+      DATA temp3 TYPE xsdboolean.
 
     result-uname = /z2ui5/cl_ui5_util_context=>sy_get( )-uname.
 
@@ -1766,8 +1762,8 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
     IF mv_request_parsed = abap_true.
       result-event          = context_info_cap( ms_request-s_front-event ).
       result-draft_id_prev  = context_info_cap( ms_request-s_front-id ).
-      temp4 = boolc( ms_request-s_front-id IS INITIAL ).
-      result-check_start    = temp4.
+      temp3 = boolc( ms_request-s_front-id IS INITIAL ).
+      result-check_start    = temp3.
       result-ms_client_prev = ms_request-s_front-ms_client_prev.
     ENDIF.
 

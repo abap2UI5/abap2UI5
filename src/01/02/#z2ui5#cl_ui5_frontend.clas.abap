@@ -400,9 +400,6 @@ CLASS /z2ui5/cl_ui5_frontend IMPLEMENTATION.
         temp16 ?= /z2ui5/cl_ui5_ajs=>create_empty( ).
         li_opt = temp16.
         set_opt_bool( json = li_opt
-                      name = `setAppStateActive`
-                      val  = ls_nav-set_app_state_active ).
-        set_opt_bool( json = li_opt
                       name = `checkNavAppCall`
                       val  = ls_nav-check_nav_app_call ).
         CLEAR temp17.
