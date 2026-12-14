@@ -1,16 +1,17 @@
 ---
 target: open-abap
 title: 'core: the transpiled CL_IXML parser is quadratic in document size - 29.8 s of a 31.3 s roundtrip went into parsing a 578 kB asXML draft'
-summary: '`cl_ixml`''s parse re-slices and CONDENSEs the remaining text per node, so the cost grows with the square of the document; a draft of a few thousand rows made one roundtrip take half a minute on the Node backend, and the port was changed to bind less state - a cursor-based scan over the string (offset instead of substring) would make the parse linear'
+summary: '`cl_ixml`''s parse re-slices the remaining text per node, so the cost grows with the square of the document; a draft of a few thousand rows made one roundtrip take half a minute on the Node backend, and the port was changed to bind less state - a cursor-based scan over the string (offset instead of substring) would make the parse linear'
 priority: medium
 state: open
 first_seen: 2026-10-22
 upstream: open-abap/open-abap-core
 evidence:
+  - 'checked 2026-12-14 against open-abap-core df18c48 (code read, not timed): the CONDENSE of the tail is gone since #1341 (whitespace skipped with SHIFT ... DELETING LEADING), but the loop still reassigns the remainder per node (`lv_xml = lv_xml+lv_offset`, `lv_rest = lv_xml`), so each step still copies the rest of the document'
   - 'samples-controls `docs/history.md:4933-4945` (2026-10): profiled roundtrip of a 578 kB draft on the transpiled backend - ''`all_xml_parse` 29.8 s of a 31.3 s round-trip''; the app now binds a slim state as the workaround'
   - 'abap2UI5 `docs/agents/decisions.md:16`: a draft parse of 1,100 ms at 4000 rows against a 1 ms in-memory copy, the reason for the serializer seam and the Node-only `zcl_serializer_live`; `node/srv/zcl_serializer_live.clas.abap:4-8` (''by far the most expensive part of a roundtrip in this runtime'')'
   - 'the shape, read 2026-10-22 in open-abap-core main 239b817 - `src/ixml/` parser methods take the rest of the document as a string, slice the consumed part off and `CONDENSE` / `SHIFT` the remainder per element'
-checked_upstream: 2026-10-22
+checked_upstream: 2026-12-14
 ---
 
 # core: a linear `CL_IXML` parse

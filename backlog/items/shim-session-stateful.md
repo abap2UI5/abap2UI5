@@ -7,9 +7,10 @@ state: open
 first_seen: 2026-10-22
 upstream: open-abap/express-icf-shim
 evidence:
+  - 'checked 2026-12-14 against express-icf-shim e19713e: point 1 is done upstream - new_server( ) creates one lcl_server per request since #45 (ef80118, 2026-12-08); point 2 is open - if_http_server~set_session_stateful is still `* todo` + RETURN'
   - 'abap2UI5 `node/srv/hostcore.mjs:79-97` (2026-10): one request at a time because the shim swaps request and response on a static server; `:99-133`: ''the shim''s set_session_stateful( ) is a no-op: the first app that went stateful answered every later request of every client'' - `withSession( )` keeps the handler per host-issued `sap-contextid`; `node/tests/sessions.spec.js`'
   - 'the item `core-http-entity-cookies-compression` covers the entity half (cookies); this one is the shim''s request lifecycle'
-checked_upstream: 2026-10-22
+checked_upstream: 2026-12-14
 ---
 
 # express-icf-shim: request instances and a session hook

@@ -5,9 +5,10 @@ summary: 'a REF TO data that is a component of a structure - also of a line of a
 priority: medium
 state: open
 first_seen: 2026-10-24
-checked_upstream: 2026-11-24
+checked_upstream: 2026-12-14
 upstream: open-abap/open-abap-core
 evidence:
+  - 'measured 2026-12-14 with open-abap-core df18c48 and @abaplint/runtime 2.15.2: the snippet above still ends in ASSIGN_TYPE_CONFLICT. A top-level REF TO data loses its type too: a ref to a local structure (one component A = 5) is written as `<prg: id="d1"><DATAREF><A>5</A></DATAREF></prg:>` - no type name - and comes back as a character field `5   `; reading into a REF TO data that is already bound ends in ASSERT 1 = ''todo_ref2'' (kernel_ixml_xml_to_data)'
   - 'abap2UI5-addons/abap-cloud-gui - the report kept the copies of the field catalog of each grid (z2ui5_cl_cgui_alv_grid) as a REF TO data in a line of a table attribute; after the roundtrip, set_fieldcat( ) looped over it and died with TypeError: table.getArrayLength is not a function. The copies are direct attributes of the report now (mr_cgui_grid_fieldcat), which come back'
   - 'measured 2026-10-24 with @abap2ui5/node-runtime 1.146.0 in a unit test: a structure with a REF TO data component (CREATE DATA ... LIKE a table, filled) and a table of such lines, CALL TRANSFORMATION id SOURCE root = ls_root RESULT XML lv_xml and back RESULT root = ls_back; ASSIGN ls_back-top->* TO <t> raised ASSIGN_TYPE_CONFLICT'
 ---

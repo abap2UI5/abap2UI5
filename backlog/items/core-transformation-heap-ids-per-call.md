@@ -5,9 +5,10 @@ summary: 'the runtime writes `href="#d1"`/`id="d1"` (and o1, ...) counted per ca
 priority: low
 state: open
 first_seen: 2026-12-08
-checked_upstream: 2026-12-08
+checked_upstream: 2026-12-14
 upstream: open-abap/open-abap-core
 evidence:
+  - 'measured 2026-12-14 with open-abap-core df18c48 and @abaplint/runtime 2.15.2: both documents still carry href="#d1" / id="d1" (the heap counter mv_counter is per lcl_heap instance, one per call)'
   - 'abap2UI5#3179 (2026-12-08): three ABAP Unit tests of z2ui5_cl_ui5_app_cont failed on a real SAP system (A4H25) and passed in `npm run unit` - TICK_REPEAT_REUSES_ID, TICK_UNCHANGED_REUSES_ID, TICK_REUSES_DRAFT. db_check_unchanged compared `all_xml_stringify( )` with the stored draft as strings; after the draft was read back the heap ids differed though nothing had changed. The fix renumbers heap ids in order of first appearance before it compares (xml_norm_heap_ids)'
   - 'measured 2026-12-08 with @abaplint/runtime 2.15.0 and open-abap-core main (5875fae): `CALL TRANSFORMATION id SOURCE dref = lr_d RESULT XML lv_xml`, back with `SOURCE XML lv_xml RESULT dref = lr_d`, out again into lv_xml2 - both documents carry `href="#d1"` and `id="d1"`, `lv_xml = lv_xml2`'
 ---
