@@ -656,7 +656,7 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
     CASE is_node-type.
       WHEN z2ui5_if_ui5_ajs_types=>node_type-array.
         INSERT `[` INTO TABLE ct_buffer.
-        DATA(lv_path) = is_node-path && is_node-name && `/`.
+        DATA(lv_path) = |{ is_node-path }{ is_node-name }/|.
         DATA(lv_first) = abap_true.
         LOOP AT it_tree INTO DATA(ls_item) USING KEY array_index WHERE path = lv_path.
           IF lv_first = abap_false.
@@ -671,7 +671,7 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
       WHEN z2ui5_if_ui5_ajs_types=>node_type-object.
         INSERT `{` INTO TABLE ct_buffer.
         json_ns_object( EXPORTING it_tree   = it_tree
-                                  iv_path   = is_node-path && is_node-name && `/`
+                                  iv_path   = |{ is_node-path }{ is_node-name }/|
                         CHANGING  ct_buffer = ct_buffer ).
         INSERT `}` INTO TABLE ct_buffer.
       WHEN z2ui5_if_ui5_ajs_types=>node_type-string.
@@ -894,8 +894,8 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
     IF lv_expected <> lv_found.
       RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
         EXPORTING
-          val = `MODEL_FAST_PATH_TOKEN_LOST - internal error while serializing a bound table: a cell placeholder is ` &&
-                `missing from the document. This is a framework defect, not an app error - please report it`.
+          val = |MODEL_FAST_PATH_TOKEN_LOST - internal error while serializing a bound table: a cell placeholder is | &&
+                |missing from the document. This is a framework defect, not an app error - please report it|.
     ENDIF.
 
     " what follows the last token - at least the closing brace
@@ -940,8 +940,8 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
       INSERT json_row( is_row    = <row>
                        it_member = lt_member ) INTO TABLE lt_row.
     ENDLOOP.
-    result = `[` && concat_lines_of( table = lt_row
-                                     sep   = `,` ) && `]`.
+    result = |[{ concat_lines_of( table = lt_row
+                                  sep   = `,` ) }]|.
 
   ENDMETHOD.
 
@@ -1161,8 +1161,8 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
       INSERT |"{ lv_group }":\{{ concat_lines_of( table = lt_inner
                                                     sep = `,` ) }\}| INTO TABLE lt_member.
     ENDIF.
-    result = `{` && concat_lines_of( table = lt_member
-                                     sep   = `,` ) && `}`.
+    result = |\{{ concat_lines_of( table = lt_member
+                                   sep   = `,` ) }\}|.
 
   ENDMETHOD.
 

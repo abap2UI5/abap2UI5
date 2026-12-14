@@ -73,9 +73,9 @@ CLASS z2ui5_cl_cci_bundle IMPLEMENTATION.
         " the shape the addon answers with: the URL the script came from,
         " as a module of its own, and the modules - function-valued
         " entries, nothing evaluated from a string
-        result = `(function(){var s=document.currentScript;var u=s&&s.src||"";sap.ui.require.preload({` &&
-                 `"z2ui5_cci/cc/Origin.js":function(){sap.ui.define([],function(){return{url:u}})}` &&
-                 lv_modules && `});})();`.
+        result = |(function()\{var s=document.currentScript;var u=s&&s.src\|\|"";sap.ui.require.preload(\{| &&
+                 |"z2ui5_cci/cc/Origin.js":function()\{sap.ui.define([],function()\{return\{url:u\}\})\}| &&
+                 |{ lv_modules }\});\})();|.
     ENDCASE.
 
   ENDMETHOD.
@@ -93,19 +93,18 @@ CLASS z2ui5_cl_cci_bundle IMPLEMENTATION.
         WHEN `TstMark`.
           lv_helper = abap_true.
           result = result &&
-                   `,"z2ui5_cci/cc/TstMark.js":function(){sap.ui.define(["sap/m/Text","z2ui5_cci/cc/TstHelper"],` &&
-                   `function(Text,Helper){return Text.extend("z2ui5_cci.cc.TstMark",{renderer:{},` &&
-                   `onAfterRendering:function(){var d=this.getDomRef();if(d){d.setAttribute("data-cci",Helper.mark)}}})})}`.
+                   |,"z2ui5_cci/cc/TstMark.js":function()\{sap.ui.define(["sap/m/Text","z2ui5_cci/cc/TstHelper"],| &&
+                   |function(Text,Helper)\{return Text.extend("z2ui5_cci.cc.TstMark",\{renderer:\{\},| &&
+                   |onAfterRendering:function()\{var d=this.getDomRef();if(d)\{d.setAttribute("data-cci",Helper.mark)\}\}\})\})\}|.
         WHEN `TstOther`.
-          result = result &&
-                   `,"z2ui5_cci/cc/TstOther.js":function(){sap.ui.define(["sap/m/Text"],` &&
-                   `function(Text){return Text.extend("z2ui5_cci.cc.TstOther",{renderer:{},` &&
-                   `onAfterRendering:function(){var d=this.getDomRef();if(d){d.setAttribute("data-cci","other")}}})})}`.
+          result = |{ result },"z2ui5_cci/cc/TstOther.js":function()\{sap.ui.define(["sap/m/Text"],| &&
+                   |function(Text)\{return Text.extend("z2ui5_cci.cc.TstOther",\{renderer:\{\},| &&
+                   |onAfterRendering:function()\{var d=this.getDomRef();if(d)\{d.setAttribute("data-cci","other")\}\}\})\})\}|.
       ENDCASE.
     ENDLOOP.
     IF lv_helper = abap_true.
       result = result &&
-               `,"z2ui5_cci/cc/TstHelper.js":function(){sap.ui.define([],function(){return{mark:"helper"}})}`.
+               |,"z2ui5_cci/cc/TstHelper.js":function()\{sap.ui.define([],function()\{return\{mark:"helper"\}\})\}|.
     ENDIF.
 
   ENDMETHOD.

@@ -2855,22 +2855,22 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     DATA(lv_json) = `{"__delta":{`.
     DO 6 TIMES.
       IF sy-index > 1.
-        lv_json = lv_json && `,`.
+        lv_json = |{ lv_json },|.
       ENDIF.
       lv_json = lv_json && |"{ sy-index - 1 }":\{"NAME":"edited-{ sy-index }"|.
       CASE sy-index.
         WHEN 3.
-          lv_json = lv_json && `,"PRICE":"1,250.00"`.
+          lv_json = |{ lv_json },"PRICE":"1,250.00"|.
         WHEN 4.
-          lv_json = lv_json && `,"T_POS":{"__delta":{"0":{"QTY":"9"}}}`.
+          lv_json = |{ lv_json },"T_POS":\{"__delta":\{"0":\{"QTY":"9"\}\}\}|.
         WHEN 5.
-          lv_json = lv_json && `,"T_SORTED":{"__delta":{"0":{"QTY":"5"}}}`.
+          lv_json = |{ lv_json },"T_SORTED":\{"__delta":\{"0":\{"QTY":"5"\}\}\}|.
         WHEN OTHERS.
           lv_json = lv_json && |,"PRICE":"{ sy-index * 10 }.50"|.
       ENDCASE.
-      lv_json = lv_json && `}`.
+      lv_json = |{ lv_json }\}|.
     ENDDO.
-    lv_json = lv_json && `}}`.
+    lv_json = |{ lv_json }\}\}|.
 
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( lv_json )
                                                 iv_name      = `MT_TAB` ).
@@ -3218,11 +3218,9 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     " non-ASCII built at run time - the source stays 7-bit: a-umlaut, the
     " euro sign and an emoji outside the BMP (a surrogate pair in JSON)
     DATA(lv_unicode) = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( `C3A4E282ACF09F9880` ).
-    DATA(lv_text) = `"double" 'single' \\ back\slash / slash { brace } </script>`
-                 && z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab
-                 && z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf
-                 && lv_unicode
-                 && ` trailing backslash \`.
+    DATA(lv_text) = |"double" 'single' \\\\ back\\slash / slash \{ brace \} </script>| &&
+                 z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab &&
+                 |{ z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf }{ lv_unicode } trailing backslash \\|.
 
     DATA(lo_app) = typed_app( ).
     lo_app->mt_tab[ 1 ]-name = lv_text.
@@ -3241,9 +3239,9 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     " a row delta carries the same characters in the JSON escapes a browser
     " writes - \" \\ \/ \t \r\n, and \u00e4 for the a-umlaut
     NEW z2ui5_cl_ui5_srv_model_in( lo_model )->main_json_to_attri( delta( `{"MT_TAB":{"__delta":{"1":{"NAME":"q\"b\\s\/t\tn\r\nu\u00e4"}}}}` ) ).
-    DATA(lv_exp) = `q"b\s/t` && z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab
-                && `n` && z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf
-                && `u` && z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( `C3A4` ).
+    DATA(lv_exp) = |q"b\\s/t{ z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab }| &&
+                |n{ z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf }| &&
+                |u{ z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( `C3A4` ) }|.
     cl_abap_unit_assert=>assert_equals( exp = lv_exp
                                         act = lo_app->mt_tab[ 2 ]-name ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).

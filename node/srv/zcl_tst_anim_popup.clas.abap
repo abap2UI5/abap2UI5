@@ -25,8 +25,8 @@ CLASS zcl_tst_anim_popup IMPLEMENTATION.
           )->ele( `Dialog`
               )->a( n = `title` v = `A popup-as-app` ).
       dialog->tag( `Text`
-          )->a( n = `text`  t = `This app shows a dialog and nothing else. Close it: the page behind it comes back ` &&
-                              `without a transition - it never left.`
+          )->a( n = `text`  t = |This app shows a dialog and nothing else. Close it: the page behind it comes back | &&
+                              |without a transition - it never left.|
           )->a( n = `class` v = `sapUiSmallMargin` ).
       dialog->ele( `buttons`
           )->tag( `Button`

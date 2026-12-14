@@ -203,8 +203,7 @@ CLASS z2ui5_cx_ui5_util_error IMPLEMENTATION.
     DATA(lv_message) = val->get_text( ).
     lv_message = COND #( WHEN lv_message IS INITIAL THEN `UNKNOWN_ERROR` ELSE lv_message ).
 
-    result = `--- error ---` && lv_nl && lv_message &&
-             lv_nl && lv_nl && `--- exception chain ---`.
+    result = |--- error ---{ lv_nl }{ lv_message }{ lv_nl }{ lv_nl }--- exception chain ---|.
 
     DATA(lo_x) = val.
     WHILE lo_x IS BOUND AND lv_count < cv_chain_max.
@@ -275,8 +274,7 @@ CLASS z2ui5_cx_ui5_util_error IMPLEMENTATION.
     " installations), while what a report actually needs is the release and
     " the time - the server-side logs carry the rest
     DATA(ls_sy) = z2ui5_cl_ui5_util_context=>sy_get( ).
-    result = `--- context ---` && lv_nl &&
-             |    system   : { ls_sy-sysid } / release { ls_sy-saprl }| && lv_nl &&
+    result = |--- context ---{ lv_nl }    system   : { ls_sy-sysid } / release { ls_sy-saprl }{ lv_nl }| &&
              |    time     : { ls_sy-datum } { ls_sy-uzeit }|.
 
   ENDMETHOD.

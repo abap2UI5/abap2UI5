@@ -1543,10 +1543,7 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     CONVERT TIME STAMP val TIME ZONE lc_utc
       INTO DATE lv_date TIME lv_time.
 
-    result = lv_date+0(4) && `-` && lv_date+4(2) && `-` && lv_date+6(2) &&
-             `T` &&
-             lv_time+0(2) && `:` && lv_time+2(2) && `:` && lv_time+4(2) &&
-             `Z`.
+    result = |{ lv_date+0(4) }-{ lv_date+4(2) }-{ lv_date+6(2) }T{ lv_time+0(2) }:{ lv_time+2(2) }:{ lv_time+4(2) }Z|.
 
   ENDMETHOD.
 
@@ -1574,11 +1571,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
       lv_frac = `0`.
     ENDIF.
 
-    result = lv_date+0(4) && `-` && lv_date+4(2) && `-` && lv_date+6(2) &&
-             `T` &&
-             lv_time+0(2) && `:` && lv_time+2(2) && `:` && lv_time+4(2) &&
-             `.` && lv_frac &&
-             `Z`.
+    result = |{ lv_date+0(4) }-{ lv_date+4(2) }-{ lv_date+6(2) }T{ lv_time+0(2) }:{ lv_time+2(2) }:{ lv_time+4(2) }| &&
+             |.{ lv_frac }Z|.
 
   ENDMETHOD.
 
@@ -2725,9 +2719,9 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     ENDIF.
 
     IF ordered = abap_true.
-      result = `<ol>` && concat_lines_of( items ) && `</ol>`.
+      result = |<ol>{ concat_lines_of( items ) }</ol>|.
     ELSE.
-      result = `<ul>` && concat_lines_of( items ) && `</ul>`.
+      result = |<ul>{ concat_lines_of( items ) }</ul>|.
     ENDIF.
 
   ENDMETHOD.
@@ -2861,11 +2855,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
           " down every view on the first escape of the process.
           CLEAR gv_xml_escape_controls.
       ENDTRY.
-      gv_xml_escape_specials = `&<>"`
-          && cv_char_util_newline
-          && cv_char_util_cr_lf(1)
-          && cv_char_util_horizontal_tab
-          && gv_xml_escape_controls.
+      gv_xml_escape_specials = |&<>"{ cv_char_util_newline }{ cv_char_util_cr_lf(1) }{ cv_char_util_horizontal_tab }| &&
+          gv_xml_escape_controls.
     ENDIF.
     result = val.
     IF result NA gv_xml_escape_specials.
@@ -2979,7 +2970,7 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     DATA(lv_scheme) = ``.
     IF lv_url CP `http://*` OR lv_url CP `https://*`.
       SPLIT lv_url AT `//` INTO lv_scheme lv_url.
-      lv_scheme = to_lower( lv_scheme ) && `//`.
+      lv_scheme = |{ to_lower( lv_scheme ) }//|.
     ELSEIF lv_url CP `//*`.
       lv_url    = lv_url+2.
       lv_scheme = `//`.
@@ -3062,8 +3053,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     IF lv_header IS INITIAL OR lv_etag IS INITIAL.
       RETURN.
     ENDIF.
-    DATA(lv_gzip) = substring( val = lv_etag
-                               len = strlen( lv_etag ) - 1 ) && `-gzip"`.
+    DATA(lv_gzip) = |{ substring( val = lv_etag
+                                  len = strlen( lv_etag ) - 1 ) }-gzip"|.
     SPLIT lv_header AT `,` INTO TABLE DATA(lt_candidate).
     LOOP AT lt_candidate INTO DATA(lv_candidate).
       lv_candidate = condense( lv_candidate ).
@@ -3144,8 +3135,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     DATA(lv_open) = find( val   = result
                           regex = `<[a-zA-Z/!][^>]*$` ) ##REGEX_POSIX.
     IF lv_open >= 0.
-      result = substring( val = result
-                          len = lv_open ) && ` `.
+      result = |{ substring( val = result
+                             len = lv_open ) } |.
     ENDIF.
 
     " the entities the stripped text would otherwise show as written
@@ -3168,8 +3159,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     result = condense( result ).
 
     IF strlen( result ) > cv_data_max_text.
-      result = substring( val = result
-                          len = cv_data_max_text ) && `...`.
+      result = |{ substring( val = result
+                             len = cv_data_max_text ) }...|.
     ENDIF.
 
   ENDMETHOD.
