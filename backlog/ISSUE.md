@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 3 | 0 | 20 |
 | abaplint: rename | 1 | 2 | 12 |
-| abaplint: syntax check / parser | 1 | 0 | 35 |
+| abaplint: syntax check / parser | 0 | 1 | 35 |
 | transpiler | 0 | 3 | 11 |
 | transpiler runtime | 0 | 3 | 21 |
 | open-abap (core library, shim) | 9 | 1 | 2 |
-| **total** | **14** | **9** | **101** |
+| **total** | **13** | **10** | **101** |
 
 ### abaplint: downport to 7.02 (3, 20 done)
 
@@ -62,7 +62,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 ### abaplint: syntax check / parser (1, 35 done)
 
-- [ ] ⚪ check_syntax does not report a private or protected ALIASES called from outside its class · found 2026-12-14
+- [ ] ⚪ check_syntax does not report a private or protected ALIASES called from outside its class – abaplint/abaplint#5126 · found 2026-12-14
 - [x] Parser: CONVERT KEY OF with a dynamic entity name – abaplint/abaplint#5117 · found 2026-11-27, fixed 2026-12-14
 - [x] Report actual parameters incompatible with a function module's formal parameter – abaplint/abaplint#5082 · found 2026-10-11, fixed 2026-12-12
 - [x] check_syntax: a local class DEFINITION DEFERRED that is never defined - "does not have a CLASS ... DEFINITION statement" – abaplint/abaplint#5073 · found 2026-12-11, fixed 2026-12-11
