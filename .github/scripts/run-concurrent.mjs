@@ -4,7 +4,7 @@
  * reported.
  *
  * abaplint.yaml runs four full parses of the sources on one runner
- * (check:standard, check:cloud, check:format, rename), each ~18 s and each
+ * (check, check:cloud, check:format, rename), each ~18 s and each
  * independent of the others: four sequential steps were a minute of wall
  * time for what two cores finish in half. A matrix would halve it too, but
  * at the price the workflow's own header names - the install paid once per
@@ -20,7 +20,7 @@
  * the other one's findings. The same buffered-pool shape run-gates.mjs and
  * run-verify.mjs use locally.
  *
- *   node .github/scripts/run-concurrent.mjs "npm run check:standard" "npm run check:cloud"
+ *   node .github/scripts/run-concurrent.mjs "npm run check" "npm run check:cloud"
  */
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -28,7 +28,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const commands = process.argv.slice(2);
 if (commands.length === 0) {
-  console.error('run-concurrent: pass the commands to run, e.g. "npm run check:standard" "npm run check:cloud"');
+  console.error('run-concurrent: pass the commands to run, e.g. "npm run check" "npm run check:cloud"');
   process.exit(2);
 }
 

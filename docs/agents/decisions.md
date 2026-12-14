@@ -400,6 +400,28 @@ any more (`glob@10`, `whatwg-encoding`). In `bundle/`, `@ui5/linter` went to
 advisories (`pacote`, `sigstore`), until a release of `@ui5/project` moves
 them.
 
+### `abap_standard.jsonc` is folded into `abaplint.jsonc`
+
+Deleted on 2026-12-14, with `npm run check:standard`. It was the root config
+again - v750, the same dependency, the same 15 compile rules with the same
+values - without `noIssues`, because `noIssues` dropped every finding in the
+two vendored mirrors (`src/00/01`, `src/00/02`) and they still have to
+compile. abaplint 2.120.136 made that one sentence (an entry of
+`global.noIssues` may be `{ "pattern", "except": [rule keys] }`,
+abaplint/abaplint#4955), so the mirrors keep their exemption from the house
+rules and are held to the 15 in `abaplint.jsonc` itself. Measured before the
+fold on 2.120.144: 0 issues over 159 files, and an unknown type planted in
+`z2ui5_cl_ui5_ajs` is reported, which it was not with the plain `noIssues`.
+What the old config also read - the non-ABAP files of `src/03` - is
+`abap_service.jsonc`'s, and `src/03` has no DDIC, CDS or SQL for the four
+rules that config does not carry.
+
+`abaplint.yaml` runs `npm run check` where it ran `check:standard`, so the
+pull-request workflow now has the full rule set, which before only the
+abaplint GitHub App reported. abap2UI5-local lints its branch `standard` with
+a file of the same name that is its own (read on its branch `standard`), not
+this one.
+
 ### `z2ui5_t_02` and the dictionary objects
 
 `z2ui5_t_02` used to be the third: a released `name`/`value` structure added

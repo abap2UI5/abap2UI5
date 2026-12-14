@@ -8,7 +8,7 @@ downport is a build of this repository, not a property of somebody's app.
 
 Every framework file is downported to 7.02 (`npm run auto_downport`) and
 transpiled to JS (`npm run auto_transpile`), and is linted against
-`check:standard` and `check:cloud`. A construct can be valid ABAP and still
+`check` (standard ABAP) and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
 **Backlog:** open-abap · core-seo-interface-implem-get-all, core-deserialize-nested-data-ref, core-transformation-empty-table-keeps-target
@@ -215,7 +215,8 @@ break one of those four.
   this is history on the current pin.
 - **Do not combine an inline declaration with a table-typed `VALUE`
   constructor.** `DATA(lt_in) = VALUE STANDARD TABLE OF …` is a `parser_error`
-  in the `abap_cloud` and `abap_standard` configs. Declare with `DATA`, then
+  in the `abap_cloud` config and in the standard one (then `abap_standard`,
+  now `abaplint.jsonc`). Declare with `DATA`, then
   assign (`78d4731f`, #2128).
 - **`NEW` builds objects, `CREATE DATA` builds data.** The downport lowers
   every `NEW` into `CREATE OBJECT`, also when the target is a data

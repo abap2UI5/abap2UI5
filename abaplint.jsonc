@@ -17,9 +17,34 @@
     // used to be covered by a blanket "/src/00", which left the largest
     // hand-written class in the repository (z2ui5_cl_ui5_util_context, 2.6k
     // lines) as the one framework file no rule reached.
+    //
+    // The mirrors still have to COMPILE, so the rules under `except` are
+    // reported for them as for every other file - the "does it compile" set
+    // that .github/abaplint/abap_standard.jsonc used to run as a config of
+    // its own, a second full parse for the one thing noIssues could not say
+    // (abaplint/abaplint#4955, released in 2.120.136). Keep the two lists
+    // identical; a rule added here is a rule the vendored code must pass.
     "noIssues": [
-      "/src/00/01",
-      "/src/00/02"
+      {
+        "pattern": "/src/00/01",
+        "except": [
+          "begin_end_names", "cds_parser_error", "check_ddic", "strict_sql",
+          "sql_escape_host_variables", "check_include", "check_syntax",
+          "global_class", "implement_methods", "method_implemented_twice",
+          "parser_error", "superclass_final", "unknown_types", "xml_bom",
+          "xml_consistency"
+        ]
+      },
+      {
+        "pattern": "/src/00/02",
+        "except": [
+          "begin_end_names", "cds_parser_error", "check_ddic", "strict_sql",
+          "sql_escape_host_variables", "check_include", "check_syntax",
+          "global_class", "implement_methods", "method_implemented_twice",
+          "parser_error", "superclass_final", "unknown_types", "xml_bom",
+          "xml_consistency"
+        ]
+      }
     ]
   },
   "dependencies": [

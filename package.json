@@ -41,7 +41,6 @@
     "check:version": "node .github/scripts/version-sync-gate.mjs",
     "check:icons": "node .github/scripts/ui5-icon-gate.mjs",
     "check:modules": "node .github/scripts/frontend-module-gate.mjs",
-    "check:standard": "npx abaplint .github/abaplint/abap_standard.jsonc",
     "check:cloud": "npx abaplint .github/abaplint/abap_cloud.jsonc",
     "check:service": "npx abaplint .github/abaplint/abap_service.jsonc && npx abaplint .github/abaplint/abap_service_cloud.jsonc",
     "cloud:build": "node tools/build-cloud.mjs",

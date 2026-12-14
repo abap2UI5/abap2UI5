@@ -1,7 +1,7 @@
 ---
 target: abap2ui5
-title: 'abaplint configs: fold abap_standard.jsonc and auto_abaplint_fix.jsonc into abaplint.jsonc'
-summary: 'two of the eight abaplint configs exist only because abaplint could not say "no issues for these files, except these rules" and "apply the quick fixes of these rules only" - both options are released since 2.120.136 (abaplint#4955, #4954) and the installed 2.120.144 carries them; abap_standard.jsonc and auto_abaplint_fix.jsonc can go now, and two parses with them'
+title: 'abaplint configs: fold auto_abaplint_fix.jsonc into abaplint.jsonc (abap_standard.jsonc is folded)'
+summary: 'auto_abaplint_fix.jsonc exists only because abaplint could not say "apply the quick fixes of these rules only" - --fix-rules (abaplint#4954) is released since 2.120.136 and installed (2.120.144); abap_standard.jsonc, the other config of this kind, was folded into abaplint.jsonc on 2026-12-14 with noIssues/except (#4955)'
 priority: medium
 state: open
 first_seen: 2026-12-06
@@ -12,6 +12,7 @@ evidence:
   - 'read 2026-12-06: auto_abaplint_fix.jsonc has 16 rules on, 10 of them off in abaplint.jsonc (in_statement_indentation, indentation, double_space, align_parameters, align_type_expressions, keyword_case, line_break_multiple_parameters, line_only_punc, space_before_colon, space_before_dot); its files are those of abaplint.jsonc plus src/03/01, the handler abaplint.jsonc cannot resolve'
   - 'npm, 2026-12-06 13:25 UTC: the latest @abaplint/cli is 2.120.135, published before both merges - neither option is in a release'
   - 'measured 2026-12-14: both merges are in v2.120.136 (git tag --contains de3fb89 / 3a6bd99), package.json has ^2.120.144 and 2.120.144 is installed. abaplint.jsonc with noIssues as {"pattern": "/src/00/01" | "/src/00/02", "except": [the 15 rules of abap_standard.jsonc]} reports 0 issues over 159 files; with an unknown type planted in src/00/01/z2ui5_cl_ui5_ajs it reports unknown_types there (1 issue), which the plain abaplint.jsonc does not. --fix-rules exists in the CLI (read), not run against this repository yet'
+  - 'done 2026-12-14: abap_standard.jsonc and npm run check:standard deleted; abaplint.jsonc holds the two mirrors to the 15 compile rules through noIssues/except, abaplint.yaml runs npm run check in their place (0 issues, 159 files); abap2UI5-local''s branch standard carries an abap_standard.jsonc of its own (read), not this one - docs/agents/decisions.md'
   - 'read 2026-12-06 in the other repositories of the organization: abap2UI5/distributions build.mjs stops with "rename.jsonc: src/03 is no longer excluded" when global.exclude of rename.jsonc loses "/src/03/"; abap2UI5/abap2UI5-local lints its branch `standard` with a file named .github/abaplint/abap_standard.jsonc (generate_standard.yaml); abap2UI5/docs lists the configs in docs/technical/tools/abaplint.md; the app guide sentence about auto_abaplint_fix.jsonc is shared text (.github/shared/app-guide-deviations.mjs, the view-chain-layout skill in four repositories)'
 ---
 
@@ -49,7 +50,7 @@ repository (evidence).
 ## Proposal
 
 1. (done: `@abaplint/cli` is ^2.120.144, past 2.120.136.)
-2. **`abap_standard.jsonc` goes.** In `abaplint.jsonc`, `noIssues` becomes two
+2. (done 2026-12-14, `docs/agents/decisions.md`) **`abap_standard.jsonc` goes.** In `abaplint.jsonc`, `noIssues` becomes two
    object entries for `/src/00/01` and `/src/00/02` whose `except` is the 15
    rules of `abap_standard.jsonc`. `check:standard` goes with it, or stays as
    an alias of `check` if another repository calls it.
@@ -76,10 +77,8 @@ gives the same 159 files and 0 issues in `abaplint.jsonc` and
 
 ## To settle first
 
-- **abap2UI5-local** names `.github/abaplint/abap_standard.jsonc` for its
-  branch `standard`. Whether that is its own file or one it takes from this
-  repository could not be read from here; if it is taken from here, the file
-  has to stay or that workflow has to change first.
+- ~~abap2UI5-local~~ settled 2026-12-14: the `abap_standard.jsonc` its branch
+  `standard` lints with is a file of that branch, not this one.
 - **The shared guide text** names `auto_abaplint_fix.jsonc` as the place where
   the shipped apps are excluded from two formatting rules. With the rules in
   `abaplint.jsonc` that sentence changes in `.github/shared/` and in every

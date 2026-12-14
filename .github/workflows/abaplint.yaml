@@ -48,9 +48,15 @@ jobs:
       # reported (both children run to the end before the step fails). Not a
       # matrix: the install this workflow exists to pay once would be paid
       # per leg (see the header).
+      #
+      # Standard ABAP is the root abaplint.jsonc - the full rule set, the two
+      # vendored mirrors held to the "does it compile" rules through
+      # noIssues/except. It replaced abap_standard.jsonc, which ran those rules
+      # alone as a parse of its own, while the full rule set was left to the
+      # abaplint GitHub App.
       - name: Standard ABAP and ABAP Cloud
         if: ${{ !cancelled() }}
-        run: node .github/scripts/run-concurrent.mjs "npm run check:standard" "npm run check:cloud"
+        run: node .github/scripts/run-concurrent.mjs "npm run check" "npm run check:cloud"
 
       # src/03 and cloud/src/03 - the service package of main and the one the
       # branch `cloud` carries in its place. Their handlers implement an ICF
