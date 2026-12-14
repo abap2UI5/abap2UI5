@@ -1,7 +1,7 @@
 ---
 target: abap2ui5
 title: 'Namespace rename: the addons that do not have it yet, and why'
-summary: 'most addons rename green with the shared rename.mjs - abap2UI5-ext, custom-controls, customer-frontend-extension (without its BSP), embed-excel (without its BSP), app-sql-console and the legacy-* among them (2026-12-14); left without a rename are config-management, connector-rfc and launchpad-kpi (only the /Z2UI5/ variant), rap-runtime (its CI template calls a rename.mjs it does not ship), app-pdf-forms, embed-mobile, embed-ui5-control and embed-webcomponent; customer-frontend-extension still skips its BSP for a reason abaplint 2.120.121 removed, and legacy-layout-management still pins abaplint 2.120.121'
+summary: 'on branches claude/busy-maxwell-binlrr (2026-12-14, not merged) config-management, connector-rfc, launchpad-kpi and rap-runtime have the rename (green), each with a limit for a decision - config-management skips its SUSO/AUTH (10 characters), connector-rfc and rap-runtime allow 9 characters, launchpad-kpi shortened a sample class (breaking); app-pdf-forms renames green but this session may not push there (patch); customer-frontend-extension keeps its BSP out for the frontend path z2ui5_ccc; the legacy-* are not pushable from here; the embed-* addons ship no ABAP package. What unblocks more: the shared rename.mjs TYPES'
 priority: low
 state: open
 first_seen: 2026-11-03
@@ -26,66 +26,36 @@ evidence:
   - 'measured 2026-12-14, npm ci && npm run rename on each default branch, all exit 0 and 0 issues: abap2UI5/headless-frontend 14 files, mcp-app-endpoint 88, abap-cloud-gui 226, custom-controls 487 (0 paths not renamed, 2 literals kept - its src/01 is classes now, no BSP), customer-frontend-extension 8 (1 path not renamed: src/01, the BSP), embed-excel 4 (src/02, the BSP, skipped), app-admin-cockpit 93, connector-http 10, lock-manager 15, app-basis-tools 94, ui-toolkit 343, app-sql-console 12 (src/02 skipped, z2ui5_cl_sql_native_console_st has 30 characters), abap2UI5-ext 55c1bce 90, legacy-layout-management 51, legacy-popups 141, legacy-range-filter 25, legacy-se16n 10, legacy-table-content-loader 44, legacy-table-maintenance 13'
   - 'read 2026-12-14: no rename.mjs and no rename script in config-management, connector-rfc, launchpad-kpi (build-namespace.yaml only), rap-runtime (addon-build-rename.yaml, a workflow_call template calling .github/scripts/rename.mjs, which the repository does not have), app-pdf-forms, embed-mobile, embed-ui5-control, embed-webcomponent. The org listing was not available in this session; the list is the addons of .github/ecosystem.json'
   - 'read 2026-12-14: customer-frontend-extension config.renameSkip gives "abaplint 2.120.120 has no WAPA renamer" for src/01, its @abaplint/cli is 2.120.144; legacy-layout-management package-lock @abaplint/cli 2.120.121, legacy-table-maintenance 2.120.125, legacy-popups / -se16n / -table-content-loader 2.120.120; the legacy-* carry an older copy of the shared rename.mjs than abap2UI5 .github/shared/rename.mjs'
+  - 'measured 2026-12-14, branches claude/busy-maxwell-binlrr: config-management 684d2f0 10 files, 0 issues, Z2UI5_CONF (SUSO) and Z2UI5_CTYP (AUTH) in renameSkip - 10 characters, no prefix fits; connector-rfc 7344292 15 files, 0 issues, renameMaxLength 9 (FUGR Z2UI5_FG_RFC_CONNECTOR, 27 characters at 10), SUSH skipped; launchpad-kpi 1217ab6 19 files, 0 issues, nothing skipped, its sample class shortened by 10 characters (32 characters at 10); rap-runtime d1f0367 53 files, 0 issues, renameMaxLength 9 (two floorplan classes of 26 characters), the two demo CDS views and the demo app in renameSkip because rename.mjs TYPES has no DDLS; every npm run check green'
+  - 'measured 2026-12-14: app-pdf-forms npm run rename 7 files, 0 issues and npm run check green with the shared rename.mjs; the push is refused (no Claude GitHub app on the repository) - the change is a patch; legacy-layout-management likewise not pushable; customer-frontend-extension: the abap2UI5 frontend loads its controls from /sap/bc/ui5_ui5/sap/z2ui5_ccc (bundle/webapp/Component.js), renamed or not, so its BSP stays unrenamed - reason corrected on its branch; embed-mobile, embed-ui5-control and embed-webcomponent have ABAP only in examples/demo folders (read)'
 ---
 
-# Namespace rename: the addons that do not have it yet, and why
+# Namespace rename: the addons, where they stand
 
-abap2UI5's namespace rename (`build-rename`, `.github/abaplint/rename.jsonc`)
-reached the addons on 2026-11-03: `.github/scripts/rename.mjs` in each, the
-same file everywhere, clones the abap2UI5 repositories an addon depends on,
-renames them together with its `src/` and keeps only `src/` - so a renamed
-addon runs on an abap2UI5 renamed with the same name. `npm run rename` checks
-it in CI with the longest name the addon allows; `build-rename` pushes
-`rename_<name>`.
+## On branches `claude/busy-maxwell-binlrr` (2026-12-14, not merged)
 
-## Where it stands (2026-12-14)
+| Addon | Rename | Decision open |
+|---|---|---|
+| config-management | green, 10 characters | `Z2UI5_CONF` / `Z2UI5_CTYP` are skipped (10 characters, no prefix fits). The `/Z2UI5/` branch then leaves them out as well, where it delivered them unrenamed before |
+| connector-rfc | green, at most 9 characters | 10 needs a shorter function group (breaking: the module cannot be in two groups) |
+| launchpad-kpi | green, 10 characters, nothing skipped | its sample class was shortened (breaking) |
+| rap-runtime | green, at most 9 characters | two floorplan classes of 26 characters; the demo CDS views wait for `rename.mjs` |
+| customer-frontend-extension | unchanged, reason corrected | the BSP keeps its name: the frontend loads `z2ui5_ccc` |
 
-The shared script renames green in every addon that has it (evidence), and
-it lints the core as `src/0[0-2]` by itself, whatever an addon's config says.
-abap2UI5-ext has the rename since 2026-12, so an app on the legacy API moves
-to a renamed installation with it.
+## Not done from here
 
-Left without a rename, each for a reason that needs a decision or upstream
-work:
+- **app-pdf-forms** - green with the shared script, but this session may not
+  push there; the change is a patch.
+- **legacy-\*** - not pushable from here (abaplint pin, older `rename.mjs`).
+- **embed-mobile, embed-ui5-control, embed-webcomponent** - no ABAP package to
+  rename (examples and demos only).
 
-| Addon | What stops it |
-|---|---|
-| config-management | authorization object `Z2UI5_CONF` and field `Z2UI5_CTYP` - not renameable, and at most 10 characters; only the `/Z2UI5/` variant (`build-namespace`) |
-| connector-rfc | function group and SUSH objects; only the `/Z2UI5/` variant |
-| launchpad-kpi | the Gateway project and service (IWPR, IWSV, IWMO, IWOM, IWSG) - the service name is in the OData URL; only the `/Z2UI5/` variant |
-| rap-runtime | two CDS views (DDLS); its CI template `addon-build-rename.yaml` calls a `rename.mjs` the repository does not ship |
-| app-pdf-forms, embed-mobile, embed-ui5-control, embed-webcomponent | no rename at all - not looked into |
+## What unblocks more
 
-Two leftovers in addons that do rename:
+The shared `.github/shared/rename.mjs` hands abaplint only `CLAS`, `INTF`,
+`TABL`, `DTEL`, `DOMA`, `TTYP`, `PROG`, `MSAG`, `SICF`, `FUGR`, `FUNC`,
+`IWPR`, `IWMO`, `IWSV`. abaplint renames DDLS, BDEF, SRVD, SRVB, G4BA, SAPC,
+SAMC, SMIM (2.120.141) and SUSO/AUTH (2.120.137) as well; adding them to
+`TYPES` is what lets rap-runtime and samples-stack drop skips.
 
-- **customer-frontend-extension** skips its BSP (`src/01`) with the reason
-  "abaplint 2.120.120 has no WAPA renamer". It runs 2.120.144, and WAPA is
-  renamed since 2.120.121: try it without the skip.
-- **legacy-layout-management** still pins `@abaplint/cli` 2.120.121 (the pin
-  for the output-path bug, fixed by abaplint/abaplint#4813). The legacy-*
-  addons carry an older copy of the shared `rename.mjs`; re-sync them.
-
-## Next step
-
-1. customer-frontend-extension: drop the `src/01` skip and run
-   `npm run rename`.
-2. legacy-layout-management: lift the abaplint pin, re-sync `rename.mjs` in
-   the legacy-* addons.
-3. The four addons without any rename: check which are pure CLAS/INTF and can
-   take the shared script as it is.
-
-## What a rollout needs
-
-- Not-renameable object types: a text replacement in the workflow, the way
-  abap2UI5 builds its renamed BSP (`tools/bsp_rename`), or an upstream
-  renamer in abaplint for the type - `abaplint-rename-function-groups`,
-  `abaplint-rename-cds-rap`, `abaplint-rename-authorization-objects`,
-  `abaplint-rename-gateway-objects`; literals
-  `abaplint-rename-string-literals`.
-- Names over 25 characters: shortened, with a README note which old objects to
-  delete after the pull - or a lower `config.renameMaxLength` in package.json.
-- A dependency without a rename: that one first.
-
-**Reproduce.** Copy `.github/shared/rename.mjs` of abap2UI5 into the
-repository as `.github/scripts/rename.mjs`, `npm ci`,
-`node .github/scripts/rename.mjs` - it prints the first failure.
+**Reproduce.** `npm ci && npm run rename` on the branch of each addon.
