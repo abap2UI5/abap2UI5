@@ -1183,6 +1183,17 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
 
   METHOD main_end_nav.
 
+    " An app whose app state is active routes in KEEP mode (app_state_set_active
+    " sets both since 2026-12-14). A draft saved before that, and an app
+    " restored from a former '#/z2ui5-xapp-state=<DRAFT>' link (see
+    " z2ui5_cl_ui5_action, check_app_state), carry only the flag - they get the
+    " mode here, and the re-send below writes the route into the URL
+    IF mo_action->mo_app->mv_app_state_active = abap_true
+        AND mo_action->mo_app->mv_nav_mode <> z2ui5_if_client=>cs_nav_mode-keep
+        AND mo_action->ms_next-s_nav-set_nav_routing IS INITIAL.
+      mo_action->mo_app->mv_nav_mode = z2ui5_if_client=>cs_nav_mode-keep.
+    ENDIF.
+
     " Hash routing is configured once and then belongs to the app, not to the
     " session: re-send the app's own mode whenever this roundtrip did not set
     " one itself, so an app that queued cs_event-hash_routing in check_on_init
@@ -1230,18 +1241,9 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
       mo_action->mo_app->ms_session-nav_mode_sent = mo_action->ms_next-s_nav-set_nav_routing.
     ENDIF.
 
-    " The app-state hash is the same kind of intent as the routing mode, and
-    " needs the same treatment: the frontend syncs the URL on EVERY response
-    " (View1 -> Router.sync), and Router reads a missing setAppStateActive as
-    " "clear the hash". So a flag that lives only on ms_next - which is
-    " per-request - holds for exactly one response: opening a bookmarked
-    " z2ui5-xapp-state URL would restore the draft, and the next event drop
-    " the hash again. Re-assert what the app asked for unless this roundtrip
-    " already said something itself.
-    IF mo_action->ms_next-s_nav-set_app_state_active = abap_false
-        AND mo_action->mo_app->mv_app_state_active = abap_true.
-      mo_action->ms_next-s_nav-set_app_state_active = abap_true.
-    ENDIF.
+    " NAV.SET_APP_STATE_ACTIVE is no longer sent: the app state is KEEP
+    " routing (above). The frontend still reads the field, so a backend of an
+    " older release behind this frontend keeps working.
 
   ENDMETHOD.
 

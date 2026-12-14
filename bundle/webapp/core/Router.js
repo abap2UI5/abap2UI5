@@ -173,10 +173,14 @@ sap.ui.define(
     // launchpad separator, the stacked leading slashes of older URLs and the
     // namespaced class each had to be taught to both.
     //
-    // The app-state link is `#/z2ui5-xapp-state=<id>` (sync below writes it,
-    // z2ui5_cl_ui5_client=>app_state_get_href composes it): the id is a
-    // parameter of the app hash, so it is found among its `&`-separated
-    // parts, behind a `?` when there is one.
+    // The former app-state link, `#/z2ui5-xapp-state=<id>` (deprecated
+    // 2026-12-14): the app state is KEEP routing since, and its link is the
+    // route above (z2ui5_cl_ui5_client=>app_state_get_href). Links of the
+    // former format are still read, and the backend goes on with them in
+    // KEEP routing; sync below still writes the format for a backend that
+    // sends setAppStateActive (abap2UI5 up to 1.152.0). The id is a parameter
+    // of the app hash, so it is found among its `&`-separated parts, behind
+    // a `?` when there is one.
     const APP_STATE_PARAM = "z2ui5-xapp-state=";
 
     function appStateOf(sHash) {
@@ -727,10 +731,11 @@ sap.ui.define(
         // roundtrip. The listener and the app-state hash are mutually
         // exclusive by construction - both claim the whole app hash.
         if (state.hashEvent) return;
-        // The live URL must match the format the share link
-        // (z2ui5_cl_ui5_client=>app_state_get_href, which composes it on the
-        // BACKEND from the same shell/app split) writes and the backend restore
-        // path expects: the app-state id is read as a URL parameter of the
+        // setAppStateActive: the former app-state hash, sent by a backend up
+        // to abap2UI5 1.152.0 (a later one turns the app state on as KEEP
+        // routing, above). The live URL must match the format such a
+        // backend's share link writes and its restore path expects: the
+        // app-state id is read as a URL parameter of the
         // app hash, i.e. after exactly one "/". navTo strips the leading
         // slash and standalone hasher prepends exactly one again; inside the
         // FLP the shell appends the slash-less hash after "&/" - both end up

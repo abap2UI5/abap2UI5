@@ -794,9 +794,12 @@ reasoning:
   the app to own it: register `hash_attach_changed` first (below), or
   nothing is written. `client->app_state_set_active( )`
   keeps the id of the CURRENT app state in the URL on every roundtrip, so a
-  reload/bookmark/shared link restores the exact state;
+  reload/bookmark/shared link restores the exact state - it is
+  `hash_routing` in mode `cs_nav_mode-keep` (the route
+  `#/app/<CLASS>/<DRAFT>`) whose drafts are kept until they expire;
   `client->app_state_get_href( )` returns the absolute, FLP-safe link to
-  that state for the app to copy, show, mail or render as a QR code.
+  that state (that same route) for the app to copy, show, mail or render as
+  a QR code.
   The matching `cs_event` constants for `follow_up_action( )`:
   `hash_set` / `hash_replace` (the same two writes),
   `hash_back` (one history step back with an optional fallback hash),
@@ -806,9 +809,9 @@ reasoning:
   `app_state_set_active`. Only `hash_back` can be WIRED in a view
   (`v = client->follow_up_action( ... )`); the other five are options of
   the backend's response and work only as a statement in a handler - wired,
-  the frontend logs an unknown action and writes nothing. `hash_routing`, `hash_attach_changed` and
-  `app_state_set_active` are mutually exclusive — each claims the whole app
-  hash.
+  the frontend logs an unknown action and writes nothing. `hash_routing`
+  (and with it `app_state_set_active`) and `hash_attach_changed` are
+  mutually exclusive — each claims the whole app hash.
 
 ## 8. Rules that keep apps portable
 

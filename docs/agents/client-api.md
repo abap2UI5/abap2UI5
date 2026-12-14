@@ -48,7 +48,7 @@ app_state_set_active(
     val TYPE abap_bool DEFAULT abap_true )
 ```
 
-The app-state hash: while active, the URL carries the id of the CURRENT app state (`#/z2ui5-xapp-state=<id>`), advanced on every roundtrip - a reload or a bookmark restores the exact state (the draft the framework persists anyway is the state container, nothing extra is stored).
+The app state in the URL: while active, the URL carries the id of the CURRENT app state, advanced on every roundtrip - a reload or a bookmark restores the exact state (the draft the framework persists anyway is the state container, nothing extra is stored).
 
 ### `app_state_get_href`
 
@@ -57,7 +57,7 @@ app_state_get_href( )
     -> string
 ```
 
-The absolute URL of the CURRENT app state - the link that restores exactly this roundtrip's state for the same user while its draft lives (see app_state_set_active - another user starts fresh), FLP-safe: the shell hash of the page survives in the link, so it lands in this app instead of on the launchpad home page.
+The absolute URL of the CURRENT app state - the link that restores exactly this roundtrip's state for the same user while its draft lives (see app_state_set_active - another user starts fresh). It is the KEEP route of this app and draft, `#/app/<CLASS>/<DRAFT>`, and works whether or not the app routes itself.
 
 ### `hash_set`
 

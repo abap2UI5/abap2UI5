@@ -148,12 +148,11 @@ INTERFACE z2ui5_if_ui5_types
     END OF ty_s_action.
 
   " The browser-history intent of one roundtrip. Router computes ONE outcome
-  " from all of it - adopt the hash, push a route entry, replace it, or write
-  " the app-state hash - so it travels as one call with one options object
+  " from all of it - adopt the hash, push a route entry or replace it - so it
+  " travels as one call with one options object
   " rather than as separate fields the frontend would have to recombine.
   TYPES:
     BEGIN OF ty_s_nav,
-      set_app_state_active  TYPE abap_bool,
       set_push_state        TYPE string,
       " HashChanger#replaceHash (client->hash_replace): the same write as
       " set_push_state minus the history entry - the router's replace-navTo.
@@ -182,7 +181,7 @@ INTERFACE z2ui5_if_ui5_types
       " set_push_state pushes its value as the whole app hash through the
       " HashChanger and the router's per-response hash cleanup stands down
       " (see bundle/webapp/core/Router.js applyHashEvent). Empty = no change; a
-      " single space = unregister - the set_app_state_active encoding
+      " single space = unregister
       set_hash_listener     TYPE string,
       " Forward app navigation via a backend nav_app_call: tells the frontend to
       " PUSH a new route history entry ('#/app/<CLASS>' of the called app) so the

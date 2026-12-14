@@ -1,7 +1,7 @@
 ---
 target: abap2ui5
-title: 'Protocol 3: implemented and followed everywhere - one decision about the app-state link is open'
-summary: The wire is protocol 3 - event flags as an object, the response sections VIEWS / NAV / ACTIONS, one owner per teardown rule, the route of an app start parsed by the frontend; abap2UI5/protocol has it on main (pinned by test.yaml), @abap2ui5/node-runtime 1.152.0 carries it, and cap2UI5, the agent client of abap2UI5/mcp-server and the Web Components frontend read it; open is one decision - one URL format for the app-state link and the KEEP route
+title: 'Protocol 3: implemented and followed everywhere; the app state is KEEP routing since 2026-12-14 - left is removing the former app-state format after one release'
+summary: The wire is protocol 3 everywhere; the decision on the app-state link was made 2026-12-14 - the app state is KEEP routing (app_state_set_active sets cs_nav_mode-keep, app_state_get_href hands out the route, NAV.setAppStateActive is no longer sent); left is removing what is kept for the former format (Router appStateOf, ROUTE.APP_STATE, the setAppStateActive branch of sync) one release later, with the protocol
 priority: low
 state: open
 first_seen: 2026-11-22
@@ -16,6 +16,7 @@ evidence:
   - 'abap2UI5/protocol branch DEV against this branch (2026-11-22, runtime packed from 1445078): backend suite 91 of 91, frontend suite with the ui5 adapter 88 passed / 4 skipped, its Adaptive Cards renderer 70 passed / 22 skipped, its terminal renderer 80 passed / 12 skipped'
   - 'read 2026-12-14: test.yaml pins abap2UI5/protocol at e5ecb27 of its main (protocol 3, revision 0.11); the protocol repository has no branch DEV any more and records traffic/cap2ui5 and traffic/node-runtime; npm @abap2ui5/node-runtime 1.152.0 (2026-12-01) is tag 1.152.0, whose z2ui5_if_ui5_types has c_protocol 3 (measured); cap2UI5 6b2fede plugin/package.json pins @abap2ui5/node-runtime 1.152.0; abap2UI5/mcp-server lib/appclient.mjs and abap2UI5-addons/embed-webcomponent (formerly abap2UI5/frontend-webcomponent) src/vendor/agent/appclient.mjs read PROTOCOL 3 (VIEWS / NAV / ACTIONS) and 2'
   - 'the first recording of the protocol''s traffic against DEV showed "O_NAV":null,"O_VIEWS":null in every S_FRONT - fixed in 1445078'
+  - 'measured 2026-12-14 on branch claude/app-state-keep: unit (with the new test_app_state_is_keep and the reworked client tests), check:js 2173, the e2e suite in Chromium 94/94, npm run verify green; abap2UI5/protocol branch claude/app-state-keep (e212c1b): route.app-state accepts setNavRouting KEEP or setAppStateActive - backend suite 90/90 against @abap2ui5/node-runtime 1.152.0 and against a runtime packed from the change, and the former check fails the change; test.yaml pins that commit'
 ---
 
 # Protocol 3: what is implemented, what followed in abap2UI5/protocol, who is still on protocol 2, and what is open
@@ -121,17 +122,16 @@ Nobody (read 2026-12-14):
 | the agent client of abap2UI5/mcp-server (`lib/appclient.mjs`) | reads protocol 3 and 2, by the number the response declares |
 | the Web Components frontend (now abap2UI5-addons/embed-webcomponent) | vendors the same agent client |
 
-## Open - decide first
+## Decided 2026-12-14: the app state is KEEP routing
 
-### One URL format for the app-state link and the KEEP route
-
-Both carry a draft id in the hash - `#/z2ui5-xapp-state=<id>` and
-`#/app/<CLASS>/<id>` - and the app-state hash is the one branch of
-`Router.sync` left beside routing and the app-owned hash.
-`app_state_set_active` has no caller in samples-controls or samples-stack,
-`app_state_get_href` has 11; old links die with their draft within hours.
-Folding the first into the second changes the URL an app hands out, so it is
-the maintainer's decision.
+`app_state_set_active( )` sets `cs_nav_mode-keep`; the URL and the link
+`app_state_get_href( )` hands out are the route `#/app/<CLASS>/<DRAFT>`; the
+flag `mv_app_state_active` stays only to keep the drafts of such an app
+unpruned (`docs/agents/decisions.md`). Kept for the former format, to go one
+release later (`docs/removal-plan.md`): `Router.appStateOf` and
+`ROUTE.APP_STATE` (links handed out up to 1.152.0), the `setAppStateActive`
+branch of `Router.sync` (a backend up to 1.152.0), and in abap2UI5/protocol
+the `setAppStateActive` half of `route.app-state`.
 
 ## Checked and dropped - do not re-propose
 

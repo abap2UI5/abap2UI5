@@ -223,6 +223,8 @@ The following items may look like gaps but are intentional design choices:
   before a release carries it. Do not remove a public symbol in the release that
   first announces it.
 
+- **The app state is KEEP routing (2026-12-14, maintainer decision).** `app_state_set_active( )` sets `cs_nav_mode-keep`, so the URL is the route `#/app/<CLASS>/<DRAFT>`, and `app_state_get_href( )` hands out that route. Until then the app state had a hash of its own, `#/z2ui5-xapp-state=<DRAFT>`, kept on by `NAV.setAppStateActive` with every response, and a branch of its own in `Router.sync`; a route restore and an app-state restore carried the same draft and differed only in whether the app went on writing its state into the URL. Two options were weighed: a marker on the route (one format on paper, two in fact) and folding the meaning into the routing mode - chosen, because the restored draft carries its mode (`mv_nav_mode`) and so continues the way it was saved, with no request flag to tell the two apart. What KEEP routing alone does not do stays on the flag `mv_app_state_active`: the drafts of an app-state app are not pruned (`z2ui5_cl_ui5_app_cont=>db_save`). Links of the former format are still read and the app goes on in KEEP routing (`main_end_nav`); the frontend still writes the former hash for a backend up to 1.152.0. Both go after one release (`docs/removal-plan.md`). abap2UI5/protocol's `route.app-state` accepts either way.
+
 ## History that used to sit in AGENTS.md
 
 Moved here unchanged when AGENTS.md was cut down to what an agent needs

@@ -1127,14 +1127,14 @@ CLASS ltcl_test IMPLEMENTATION.
 
     lo_result = lo_action->factory_first_start( ).
 
-    cl_abap_unit_assert=>assert_false( lo_result->ms_next-s_nav-set_app_state_active ).
     cl_abap_unit_assert=>assert_false( lo_result->mo_app->mv_app_state_active ).
     " a browser Back/Forward under KEEP routing restores like a start: the
     " app is on screen again, but no called app returned to it
     cl_abap_unit_assert=>assert_true( lo_result->ms_actual-check_on_navigated ).
     cl_abap_unit_assert=>assert_false( lo_result->ms_actual-check_nav_back ).
 
-    " an app-state bookmark (#/z2ui5-xapp-state=<id>) is that opt-in
+    " a link in the former app-state format (#/z2ui5-xapp-state=<id>) is
+    " that opt-in: the flag, from which main_end_nav derives KEEP routing
     lo_saved = NEW #( ).
     lo_saved->mo_app = NEW ltcl_test_app( ).
     lo_saved->ms_draft-id = `STATE_RESTORE_DRAFT`.
@@ -1150,7 +1150,6 @@ CLASS ltcl_test IMPLEMENTATION.
 
     lo_result = lo_action->factory_first_start( ).
 
-    cl_abap_unit_assert=>assert_true( lo_result->ms_next-s_nav-set_app_state_active ).
     cl_abap_unit_assert=>assert_true( lo_result->mo_app->mv_app_state_active ).
     " ... and it is a root of THIS session: neither the stack nor the
     " caller of the dead session survive (get_app_prev would otherwise

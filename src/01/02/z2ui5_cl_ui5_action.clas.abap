@@ -169,18 +169,12 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
           ENDIF.
           result->mv_check_sticky_start = result->mo_app->mv_check_sticky.
           result->ms_actual-check_on_navigated = abap_true.
-          " only an app-state bookmark (#/z2ui5-xapp-state=<id>) turns
-          " the app-state hash on; a ROUTE restore (#/app/<CLASS>/<id>,
-          " the router's own Back/Forward and reload) carries a draft as
-          " well but is not that opt-in - flagged as one, every later
-          " response re-asserted setAppStateActive, and an app that
-          " switched routing off got an app-state hash it never asked for
+          " a link in the former app-state format (#/z2ui5-xapp-state=<id>,
+          " deprecated 2026-12-14) is the app state's opt-in: the app goes on
+          " in KEEP routing, which main_end_nav derives from the flag and
+          " which rewrites the URL into the route. A ROUTE restore
+          " (#/app/<CLASS>/<id>) brings the mode the draft was saved with
           IF mo_handler->ms_request-s_control-check_app_state = abap_true.
-            result->ms_next-s_nav-set_app_state_active = abap_true.
-            " on the app as well, not only on this request: ms_next is
-            " cleared per roundtrip, so a flag set only here survived one
-            " response and the next event wiped the app-state hash the
-            " bookmark was made of (see mv_app_state_active)
             result->mo_app->mv_app_state_active = abap_true.
           ENDIF.
           " the restored app is a ROOT of this session: the stack and the

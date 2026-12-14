@@ -1991,6 +1991,7 @@ CLASS ltcl_03_dispatch DEFINITION FINAL INHERITING FROM ltcl_00_base
     METHODS test_sticky_keep_saves_draft FOR TESTING RAISING cx_static_check.
     METHODS test_nav_mode_resent FOR TESTING RAISING cx_static_check.
     METHODS test_nav_mode_hop_default FOR TESTING RAISING cx_static_check.
+    METHODS test_app_state_is_keep FOR TESTING RAISING cx_static_check.
     METHODS test_leave_expired_stack_ends FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
@@ -2161,6 +2162,45 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
     lo_handler->main_end( ).
 
     cl_abap_unit_assert=>assert_false( xsdbool( system_actions_of( lo_handler ) CS `setNavRouting` ) ).
+
+  ENDMETHOD.
+
+  METHOD test_app_state_is_keep.
+
+    DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
+
+    " The app state is KEEP routing since 2026-12-14. An app that carries the
+    " app-state flag without the mode - a draft saved before, or an app
+    " restored from a former '#/z2ui5-xapp-state=<id>' link - gets the mode in
+    " main_end_nav, and the route goes out; the former NAV option
+    " setAppStateActive goes out no more
+    lo_handler = NEW #( `` ).
+    lo_handler->mo_action->mo_app->mo_app      = NEW ltcl_app_nav_loop( ).
+    lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
+    lo_handler->mo_action->mo_app->mv_app_state_active = abap_true.
+
+    lo_handler->main_end( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_nav_mode-keep
+                                        act = lo_handler->mo_action->mo_app->mv_nav_mode ).
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `*"setNavRouting":"KEEP"*`
+        act = system_actions_of( lo_handler ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( system_actions_of( lo_handler ) CS `setAppStateActive` ) ).
+
+    " a mode the roundtrip set itself wins: app_state_set_active( abap_false )
+    " clears the flag, hash_routing with FRESH sets its own mode
+    lo_handler = NEW #( `` ).
+    lo_handler->mo_action->mo_app->mo_app      = NEW ltcl_app_nav_loop( ).
+    lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
+    lo_handler->mo_action->mo_app->mv_app_state_active = abap_true.
+    lo_handler->mo_action->mo_app->mv_nav_mode         = z2ui5_if_client=>cs_nav_mode-fresh.
+    lo_handler->mo_action->ms_next-s_nav-set_nav_routing = z2ui5_if_client=>cs_nav_mode-fresh.
+
+    lo_handler->main_end( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_nav_mode-fresh
+                                        act = lo_handler->mo_action->mo_app->mv_nav_mode ).
 
   ENDMETHOD.
 
