@@ -357,9 +357,10 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
         " only the initial boot value and would otherwise always win over
         " it. The route's draft restores the exact preserved app state; when
         " it is absent or expired the app starts fresh from the class.
-        " Without a route the app comes from the query, and the draft from
-        " an app-state link ('#/z2ui5-xapp-state=<DRAFTID>') if the hash was
-        " one - only that one is the app's opt-in to the app-state hash.
+        " Without a route the app comes from the query. The app state's link
+        " is a route as well (z2ui5_if_client~app_state_get_href); its former
+        " format '#/z2ui5-xapp-state=<DRAFTID>' is read no more since
+        " 2026-12-14 and starts the app the query names, fresh.
         IF result-s_front-s_route-app IS NOT INITIAL.
           result-s_control-app_start       = z2ui5_cl_ui5_util_context=>c_trim_upper( result-s_front-s_route-app ).
           result-s_control-app_start_draft = z2ui5_cl_ui5_util_context=>c_trim_upper( result-s_front-s_route-draft ).
@@ -367,9 +368,6 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
           result-s_control-app_start       =
             request_app_start( iv_search    = result-s_front-search
                                io_comp_data = result-s_front-o_comp_data ).
-          result-s_control-app_start_draft =
-            z2ui5_cl_ui5_util_context=>c_trim_upper( result-s_front-s_route-app_state ).
-          result-s_control-check_app_state = xsdbool( result-s_control-app_start_draft IS NOT INITIAL ).
         ENDIF.
 
       CATCH cx_root INTO DATA(x).
@@ -463,7 +461,6 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " - absent on an event roundtrip and whenever the hash names nothing
     result-s_front-s_route-app       = lo_ajson->get_string( lv_front && `/ROUTE/APP` ).
     result-s_front-s_route-draft     = lo_ajson->get_string( lv_front && `/ROUTE/DRAFT` ).
-    result-s_front-s_route-app_state = lo_ajson->get_string( lv_front && `/ROUTE/APP_STATE` ).
     result-s_front-t_event_arg = request_parse_event_args( io_json  = lo_ajson
                                                            iv_front = lv_front ).
 
@@ -1183,6 +1180,16 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
 
   METHOD main_end_nav.
 
+    " An app whose app state is active routes in KEEP mode (app_state_set_active
+    " sets both since 2026-12-14). A draft saved before that carries only the
+    " flag - it gets the mode here, and the re-send below writes the route
+    " into the URL
+    IF mo_action->mo_app->mv_app_state_active = abap_true
+        AND mo_action->mo_app->mv_nav_mode <> z2ui5_if_client=>cs_nav_mode-keep
+        AND mo_action->ms_next-s_nav-set_nav_routing IS INITIAL.
+      mo_action->mo_app->mv_nav_mode = z2ui5_if_client=>cs_nav_mode-keep.
+    ENDIF.
+
     " Hash routing is configured once and then belongs to the app, not to the
     " session: re-send the app's own mode whenever this roundtrip did not set
     " one itself, so an app that queued cs_event-hash_routing in check_on_init
@@ -1230,18 +1237,9 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
       mo_action->mo_app->ms_session-nav_mode_sent = mo_action->ms_next-s_nav-set_nav_routing.
     ENDIF.
 
-    " The app-state hash is the same kind of intent as the routing mode, and
-    " needs the same treatment: the frontend syncs the URL on EVERY response
-    " (View1 -> Router.sync), and Router reads a missing setAppStateActive as
-    " "clear the hash". So a flag that lives only on ms_next - which is
-    " per-request - holds for exactly one response: opening a bookmarked
-    " z2ui5-xapp-state URL would restore the draft, and the next event drop
-    " the hash again. Re-assert what the app asked for unless this roundtrip
-    " already said something itself.
-    IF mo_action->ms_next-s_nav-set_app_state_active = abap_false
-        AND mo_action->mo_app->mv_app_state_active = abap_true.
-      mo_action->ms_next-s_nav-set_app_state_active = abap_true.
-    ENDIF.
+    " There is no NAV option of the app state's own: it is KEEP routing
+    " (above). Until 2026-12-14 it was setAppStateActive, re-asserted here
+    " with every response.
 
   ENDMETHOD.
 

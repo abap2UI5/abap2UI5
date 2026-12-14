@@ -148,12 +148,11 @@ INTERFACE z2ui5_if_ui5_types
     END OF ty_s_action.
 
   " The browser-history intent of one roundtrip. Router computes ONE outcome
-  " from all of it - adopt the hash, push a route entry, replace it, or write
-  " the app-state hash - so it travels as one call with one options object
+  " from all of it - adopt the hash, push a route entry or replace it - so it
+  " travels as one call with one options object
   " rather than as separate fields the frontend would have to recombine.
   TYPES:
     BEGIN OF ty_s_nav,
-      set_app_state_active  TYPE abap_bool,
       set_push_state        TYPE string,
       " HashChanger#replaceHash (client->hash_replace): the same write as
       " set_push_state minus the history entry - the router's replace-navTo.
@@ -182,7 +181,7 @@ INTERFACE z2ui5_if_ui5_types
       " set_push_state pushes its value as the whole app hash through the
       " HashChanger and the router's per-response hash cleanup stands down
       " (see bundle/webapp/core/Router.js applyHashEvent). Empty = no change; a
-      " single space = unregister - the set_app_state_active encoding
+      " single space = unregister
       set_hash_listener     TYPE string,
       " Forward app navigation via a backend nav_app_call: tells the frontend to
       " PUSH a new route history entry ('#/app/<CLASS>' of the called app) so the
@@ -347,13 +346,12 @@ INTERFACE z2ui5_if_ui5_types
         hash           TYPE string,
         " what the hash asks an app START to restore, as the frontend parsed
         " it (core/Router.js startRoute): the class and draft of a route
-        " '#/app/<CLASS>/<DRAFT>', or the draft of an app-state link
-        " '#/z2ui5-xapp-state=<DRAFT>'. Filled on a request without a draft
-        " id only, and not at all when the hash names neither
+        " '#/app/<CLASS>/<DRAFT>' - the app state's link is such a route too.
+        " Filled on a request without a draft id only, and not at all when
+        " the hash names none
         BEGIN OF s_route,
-          app       TYPE string,
-          draft     TYPE string,
-          app_state TYPE string,
+          app   TYPE string,
+          draft TYPE string,
         END OF s_route,
         " the previous roundtrip's duration as the browser measured it, in
         " ms (core/Server.js, MS_CLIENT_PREV) - for the roundtrip monitor
@@ -409,11 +407,6 @@ INTERFACE z2ui5_if_ui5_types
         check_launchpad TYPE abap_bool,
         app_start       TYPE string,
         app_start_draft TYPE string,
-        " abap_true when app_start_draft came from the app-state bookmark
-        " hash (#/z2ui5-xapp-state=<id>), abap_false when it came from a
-        " route (#/app/<CLASS>/<id>) - only the former is the app's opt-in
-        " to the app-state hash (z2ui5_cl_ui5_action=>factory_first_start)
-        check_app_state TYPE abap_bool,
       END OF s_control,
     END OF ty_s_request.
 

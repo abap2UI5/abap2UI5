@@ -329,7 +329,6 @@ CLASS ltcl_test IMPLEMENTATION.
     " page, with the toast - not an APP_START_ERROR for an empty name
     lo_http = NEW #( `` ).
     lo_http->ms_request-s_control-app_start_draft = `THIS_DRAFT_DOES_NOT_EXIST`.
-    lo_http->ms_request-s_control-check_app_state = abap_true.
     lo_action = NEW #( lo_http ).
 
     lo_result = lo_action->factory_first_start( ).
@@ -1127,17 +1126,19 @@ CLASS ltcl_test IMPLEMENTATION.
 
     lo_result = lo_action->factory_first_start( ).
 
-    cl_abap_unit_assert=>assert_false( lo_result->ms_next-s_nav-set_app_state_active ).
     cl_abap_unit_assert=>assert_false( lo_result->mo_app->mv_app_state_active ).
     " a browser Back/Forward under KEEP routing restores like a start: the
     " app is on screen again, but no called app returned to it
     cl_abap_unit_assert=>assert_true( lo_result->ms_actual-check_on_navigated ).
     cl_abap_unit_assert=>assert_false( lo_result->ms_actual-check_nav_back ).
 
-    " an app-state bookmark (#/z2ui5-xapp-state=<id>) is that opt-in
+    " an app-state link is a route as well: the draft of an app whose app
+    " state was active brings the flag and the KEEP mode with it
     lo_saved = NEW #( ).
     lo_saved->mo_app = NEW ltcl_test_app( ).
     lo_saved->ms_draft-id = `STATE_RESTORE_DRAFT`.
+    lo_saved->mv_app_state_active = abap_true.
+    lo_saved->mv_nav_mode         = z2ui5_if_client=>cs_nav_mode-keep.
     " the stack and caller of the session the bookmark was made in
     lo_saved->ms_draft-id_prev_app       = `DEAD_SESSION_CALLER`.
     lo_saved->ms_draft-id_prev_app_stack = `DEAD_SESSION_STACK`.
@@ -1145,13 +1146,13 @@ CLASS ltcl_test IMPLEMENTATION.
 
     lo_http = NEW #( `` ).
     lo_http->ms_request-s_control-app_start_draft = `STATE_RESTORE_DRAFT`.
-    lo_http->ms_request-s_control-check_app_state = abap_true.
     lo_action = NEW #( lo_http ).
 
     lo_result = lo_action->factory_first_start( ).
 
-    cl_abap_unit_assert=>assert_true( lo_result->ms_next-s_nav-set_app_state_active ).
     cl_abap_unit_assert=>assert_true( lo_result->mo_app->mv_app_state_active ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_nav_mode-keep
+                                        act = lo_result->mo_app->mv_nav_mode ).
     " ... and it is a root of THIS session: neither the stack nor the
     " caller of the dead session survive (get_app_prev would otherwise
     " follow an expired draft into a 500)
