@@ -163,9 +163,11 @@ sap.ui.define(
 
     // What a hash asks an app START to restore - what the frontend sends as
     // S_FRONT.ROUTE with every request that names no draft (the page load,
-    // a Back/Forward restore): the route's class and draft, or the draft of
-    // an app-state link, or null when the hash names neither (a normal boot,
-    // an app-owned hash, a bare launchpad intent).
+    // a Back/Forward restore, an app-state link - which is a route as well,
+    // z2ui5_cl_ui5_client=>app_state_get_href): the route's class and draft,
+    // or null when the hash names none (a normal boot, an app-owned hash, a
+    // bare launchpad intent). The former app-state link
+    // `#/z2ui5-xapp-state=<id>` is read no more since 2026-12-14.
     //
     // Until protocol 3 the backend read the same three values out of the raw
     // hash itself (z2ui5_cl_ui5_handler: hash_get_app_part, route_split and
@@ -173,36 +175,12 @@ sap.ui.define(
     // launchpad separator, the stacked leading slashes of older URLs and the
     // namespaced class each had to be taught to both.
     //
-    // The former app-state link, `#/z2ui5-xapp-state=<id>` (deprecated
-    // 2026-12-14): the app state is KEEP routing since, and its link is the
-    // route above (z2ui5_cl_ui5_client=>app_state_get_href). Links of the
-    // former format are still read, and the backend goes on with them in
-    // KEEP routing; sync below still writes the format for a backend that
-    // sends setAppStateActive (abap2UI5 up to 1.152.0). The id is a parameter
-    // of the app hash, so it is found among its `&`-separated parts, behind
-    // a `?` when there is one.
-    const APP_STATE_PARAM = "z2ui5-xapp-state=";
-
-    function appStateOf(sHash) {
-      const app = appHashOf(sHash).replace(/^\/+/, "");
-      const query = app.includes("?") ? app.slice(app.indexOf("?") + 1) : app;
-      for (const part of query.split("&")) {
-        if (part.toLowerCase().startsWith(APP_STATE_PARAM)) {
-          return part.slice(APP_STATE_PARAM.length);
-        }
-      }
-      return "";
-    }
-
     function startRoute(sHash) {
       const route = parse(sHash);
-      if (route) {
-        return route.draft
-          ? { APP: route.app, DRAFT: route.draft }
-          : { APP: route.app };
-      }
-      const appState = appStateOf(sHash);
-      return appState ? { APP_STATE: appState } : null;
+      if (!route) return null;
+      return route.draft
+        ? { APP: route.app, DRAFT: route.draft }
+        : { APP: route.app };
     }
 
     // ------------------------------------------------------------------
@@ -714,7 +692,7 @@ sap.ui.define(
         if (state.navRouting) {
           const app = state.oResponse?.APP;
           if (app) updateAppRoute(ctx, mOptions, ID, app);
-          // Routing owns the hash; the app-state handling below is not its
+          // Routing owns the hash; the cleanup below is not its
           return;
         }
 
@@ -728,22 +706,13 @@ sap.ui.define(
         // While a listener owns the hash, the cleanup below must not touch
         // it: with the app's value in hasher's cache a replaceHash("")
         // counts as a change and would wipe the hash on the NEXT unrelated
-        // roundtrip. The listener and the app-state hash are mutually
-        // exclusive by construction - both claim the whole app hash.
+        // roundtrip.
         if (state.hashEvent) return;
-        // setAppStateActive: the former app-state hash, sent by a backend up
-        // to abap2UI5 1.152.0 (a later one turns the app state on as KEEP
-        // routing, above). The live URL must match the format such a
-        // backend's share link writes and its restore path expects: the
-        // app-state id is read as a URL parameter of the
-        // app hash, i.e. after exactly one "/". navTo strips the leading
-        // slash and standalone hasher prepends exactly one again; inside the
-        // FLP the shell appends the slash-less hash after "&/" - both end up
-        // in the canonical single-slash form.
-        const newHash = mOptions.setAppStateActive
-          ? `/z2ui5-xapp-state=${ID || ""}`
-          : "";
-        write(ctx, newHash, true);
+        // Neither routing nor an app-owned hash: the app hash stays empty.
+        // (Until 2026-12-14 the app state wrote `/z2ui5-xapp-state=<id>`
+        // here, asked for by NAV.setAppStateActive - it is KEEP routing now,
+        // above.)
+        write(ctx, "", true);
       } catch (e) {
         Lib.logError("Router.sync: history update failed", e);
       }

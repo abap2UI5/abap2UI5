@@ -169,14 +169,10 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
           ENDIF.
           result->mv_check_sticky_start = result->mo_app->mv_check_sticky.
           result->ms_actual-check_on_navigated = abap_true.
-          " a link in the former app-state format (#/z2ui5-xapp-state=<id>,
-          " deprecated 2026-12-14) is the app state's opt-in: the app goes on
-          " in KEEP routing, which main_end_nav derives from the flag and
-          " which rewrites the URL into the route. A ROUTE restore
-          " (#/app/<CLASS>/<id>) brings the mode the draft was saved with
-          IF mo_handler->ms_request-s_control-check_app_state = abap_true.
-            result->mo_app->mv_app_state_active = abap_true.
-          ENDIF.
+          " the restored draft brings the routing mode it was saved with -
+          " and with it whether its app state is active (mv_nav_mode,
+          " mv_app_state_active): a route restore and an app-state link are
+          " the same request since 2026-12-14
           " the restored app is a ROOT of this session: the stack and the
           " caller it had in the session the bookmark was made in are gone
           " with that session. Clearing only the stack left get_app_prev( )

@@ -357,9 +357,10 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
         " only the initial boot value and would otherwise always win over
         " it. The route's draft restores the exact preserved app state; when
         " it is absent or expired the app starts fresh from the class.
-        " Without a route the app comes from the query, and the draft from
-        " an app-state link ('#/z2ui5-xapp-state=<DRAFTID>') if the hash was
-        " one - only that one is the app's opt-in to the app-state hash.
+        " Without a route the app comes from the query. The app state's link
+        " is a route as well (z2ui5_if_client~app_state_get_href); its former
+        " format '#/z2ui5-xapp-state=<DRAFTID>' is read no more since
+        " 2026-12-14 and starts the app the query names, fresh.
         IF result-s_front-s_route-app IS NOT INITIAL.
           result-s_control-app_start       = z2ui5_cl_ui5_util_context=>c_trim_upper( result-s_front-s_route-app ).
           result-s_control-app_start_draft = z2ui5_cl_ui5_util_context=>c_trim_upper( result-s_front-s_route-draft ).
@@ -367,9 +368,6 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
           result-s_control-app_start       =
             request_app_start( iv_search    = result-s_front-search
                                io_comp_data = result-s_front-o_comp_data ).
-          result-s_control-app_start_draft =
-            z2ui5_cl_ui5_util_context=>c_trim_upper( result-s_front-s_route-app_state ).
-          result-s_control-check_app_state = xsdbool( result-s_control-app_start_draft IS NOT INITIAL ).
         ENDIF.
 
       CATCH cx_root INTO DATA(x).
@@ -463,7 +461,6 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " - absent on an event roundtrip and whenever the hash names nothing
     result-s_front-s_route-app       = lo_ajson->get_string( lv_front && `/ROUTE/APP` ).
     result-s_front-s_route-draft     = lo_ajson->get_string( lv_front && `/ROUTE/DRAFT` ).
-    result-s_front-s_route-app_state = lo_ajson->get_string( lv_front && `/ROUTE/APP_STATE` ).
     result-s_front-t_event_arg = request_parse_event_args( io_json  = lo_ajson
                                                            iv_front = lv_front ).
 
@@ -1184,10 +1181,9 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
   METHOD main_end_nav.
 
     " An app whose app state is active routes in KEEP mode (app_state_set_active
-    " sets both since 2026-12-14). A draft saved before that, and an app
-    " restored from a former '#/z2ui5-xapp-state=<DRAFT>' link (see
-    " z2ui5_cl_ui5_action, check_app_state), carry only the flag - they get the
-    " mode here, and the re-send below writes the route into the URL
+    " sets both since 2026-12-14). A draft saved before that carries only the
+    " flag - it gets the mode here, and the re-send below writes the route
+    " into the URL
     IF mo_action->mo_app->mv_app_state_active = abap_true
         AND mo_action->mo_app->mv_nav_mode <> z2ui5_if_client=>cs_nav_mode-keep
         AND mo_action->ms_next-s_nav-set_nav_routing IS INITIAL.
@@ -1241,9 +1237,9 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
       mo_action->mo_app->ms_session-nav_mode_sent = mo_action->ms_next-s_nav-set_nav_routing.
     ENDIF.
 
-    " NAV.SET_APP_STATE_ACTIVE is no longer sent: the app state is KEEP
-    " routing (above). The frontend still reads the field, so a backend of an
-    " older release behind this frontend keeps working.
+    " There is no NAV option of the app state's own: it is KEEP routing
+    " (above). Until 2026-12-14 it was setAppStateActive, re-asserted here
+    " with every response.
 
   ENDMETHOD.
 

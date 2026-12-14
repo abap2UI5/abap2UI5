@@ -625,14 +625,10 @@ controls a public contract, so these break hand-written view XML. Regenerate
 > **2026-12-14: the app state is KEEP routing.** `app_state_set_active( )`
 > sets `cs_nav_mode-keep`, `app_state_get_href( )` hands out the route
 > `#/app/<CLASS>/<DRAFT>`, and the backend sends `NAV.setAppStateActive` no
-> more. What `core/Router.js` keeps of the former format is now legacy:
-> `appStateOf( )` / `ROUTE.APP_STATE` (links handed out up to 1.152.0, which
-> the backend restores into KEEP routing - `check_app_state` in
-> `z2ui5_cl_ui5_handler` / `z2ui5_cl_ui5_action`) and the `setAppStateActive`
-> branch of `sync( )` (a backend up to 1.152.0). Both go once no link of the
-> former format can still name a live draft - drafts live hours, so one
-> release after the change is enough - together with the protocol's
-> `ROUTE.APP_STATE` and `NAV.setAppStateActive`.
+> more. The former format was removed the same day (maintainer decision):
+> `appStateOf( )` / `ROUTE.APP_STATE` and the `setAppStateActive` branch of
+> `Router.sync( )` are gone, a `#/z2ui5-xapp-state=` link starts the app
+> fresh, and the protocol dropped both fields.
 
 
 ---

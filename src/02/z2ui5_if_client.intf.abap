@@ -420,8 +420,8 @@ INTERFACE z2ui5_if_client
   "! created it and lives a few hours: opened by another user, or once it
   "! expired, the link starts fresh with a toast saying so. abap_false
   "! switches routing off again (cs_nav_mode-default). Links of the former
-  "! format `#/z2ui5-xapp-state=&lt;id&gt;` are still restored, and the app goes
-  "! on in KEEP routing. Mutually exclusive with hash_attach_changed - both
+  "! format `#/z2ui5-xapp-state=&lt;id&gt;` (up to 1.152.0) start the app fresh.
+  "! Mutually exclusive with hash_attach_changed - both
   "! claim the whole app hash.
   "!
   "! @parameter val | abap_true (the default) switches it on,
