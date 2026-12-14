@@ -371,7 +371,7 @@ CLASS ltcl_00_base IMPLEMENTATION.
     IF val->ms_response-s_front-o_views IS BOUND.
       result = val->ms_response-s_front-o_views->stringify( ).
     ENDIF.
-    result = result && `|`.
+    result = |{ result }\||.
     IF val->ms_response-s_front-o_nav IS BOUND.
       result = result && val->ms_response-s_front-o_nav->stringify( ).
     ENDIF.
@@ -402,12 +402,12 @@ CLASS ltcl_00_base IMPLEMENTATION.
 
   METHOD event_body.
 
-    result = `{"value":{"S_FRONT":{"ID":"` && iv_id && `","EVENT":"` && iv_event &&
-             `","ORIGIN":"O","PATHNAME":"/","SEARCH":""}`.
+    result = |\{"value":\{"S_FRONT":\{"ID":"{ iv_id }","EVENT":"{ iv_event }| &&
+             |","ORIGIN":"O","PATHNAME":"/","SEARCH":""\}|.
     IF iv_model IS NOT INITIAL.
-      result = result && `,"MODEL":` && iv_model.
+      result = |{ result },"MODEL":{ iv_model }|.
     ENDIF.
-    result = result && `}}`.
+    result = |{ result }\}\}|.
 
   ENDMETHOD.
 
@@ -638,12 +638,11 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA lv_payload TYPE string.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
-    lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
-                 `"CONFIG":{"ComponentData":{"startupParameters":{}},` &&
-                 `"S_DEVICE":{"SYSTEM":"desktop"},` &&
-                 `"S_FOCUS":{"ID":"my-input","SELECTION_START":2,"SELECTION_END":5},` &&
-                 `"S_SCROLL":{"MAIN":{"ID":"page","X":0,"Y":150}},` &&
-                 `"S_UI5":{"VERSION":"1.120.0","BUILDTIMESTAMP":"20240101","GAV":"com.sap.ui:sdk:1.120.0","THEME":"sap_horizon"}}}}}`.
+    lv_payload = |\{"value":\{"S_FRONT":\{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",| &&
+                 |"CONFIG":\{"ComponentData":\{"startupParameters":\{\}\},"S_DEVICE":\{"SYSTEM":"desktop"\},| &&
+                 |"S_FOCUS":\{"ID":"my-input","SELECTION_START":2,"SELECTION_END":5\},| &&
+                 |"S_SCROLL":\{"MAIN":\{"ID":"page","X":0,"Y":150\}\},| &&
+                 |"S_UI5":\{"VERSION":"1.120.0","BUILDTIMESTAMP":"20240101","GAV":"com.sap.ui:sdk:1.120.0","THEME":"sap_horizon"\}\}\}\}\}|.
 
     lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
@@ -677,10 +676,10 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
 
-    lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
-                 `"CONFIG":{"S_DEVICE":{"RESIZE":{"WIDTH":1e10,"HEIGHT":800}},` &&
-                 `"S_FOCUS":{"ID":"in","SELECTION_START":1e-7,"SELECTION_END":3},` &&
-                 `"S_SCROLL":{"MAIN":{"ID":"page","X":1e-7,"Y":1e10}}}}}}`.
+    lv_payload = |\{"value":\{"S_FRONT":\{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",| &&
+                 |"CONFIG":\{"S_DEVICE":\{"RESIZE":\{"WIDTH":1e10,"HEIGHT":800\}\},| &&
+                 |"S_FOCUS":\{"ID":"in","SELECTION_START":1e-7,"SELECTION_END":3\},| &&
+                 |"S_SCROLL":\{"MAIN":\{"ID":"page","X":1e-7,"Y":1e10\}\}\}\}\}\}|.
     lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
@@ -707,27 +706,27 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
 
-    lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
-                 `"CONFIG":{"S_DEVICE":{"OS":{"NAME":"iOS","VERSION":"17"}}}}}}`.
+    lv_payload = |\{"value":\{"S_FRONT":\{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",| &&
+                 |"CONFIG":\{"S_DEVICE":\{"OS":\{"NAME":"iOS","VERSION":"17"\}\}\}\}\}\}|.
     lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_device-os-ios
                                         act = ls_request-s_front-s_device-os-name ).
 
-    lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
-                 `"CONFIG":{"S_DEVICE":{"OS":{"NAME":"Android","VERSION":"14"}}}}}}`.
+    lv_payload = |\{"value":\{"S_FRONT":\{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",| &&
+                 |"CONFIG":\{"S_DEVICE":\{"OS":\{"NAME":"Android","VERSION":"14"\}\}\}\}\}\}|.
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_device-os-android
                                         act = ls_request-s_front-s_device-os-name ).
 
-    lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
-                 `"CONFIG":{"S_DEVICE":{"OS":{"NAME":"win","VERSION":"10"}}}}}}`.
+    lv_payload = |\{"value":\{"S_FRONT":\{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",| &&
+                 |"CONFIG":\{"S_DEVICE":\{"OS":\{"NAME":"win","VERSION":"10"\}\}\}\}\}\}|.
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_device-os-windows
                                         act = ls_request-s_front-s_device-os-name ).
 
-    lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
-                 `"CONFIG":{"S_DEVICE":{"OS":{"NAME":"bb","VERSION":"10"}}}}}}`.
+    lv_payload = |\{"value":\{"S_FRONT":\{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",| &&
+                 |"CONFIG":\{"S_DEVICE":\{"OS":\{"NAME":"bb","VERSION":"10"\}\}\}\}\}\}|.
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
     cl_abap_unit_assert=>assert_equals( exp = `bb`
                                         act = ls_request-s_front-s_device-os-name ).
@@ -756,8 +755,8 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA lv_payload TYPE string.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
-    lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
-                 `"EVENT":"MY_EVENT","T_EVENT_ARG":["first","second"]}}}`.
+    lv_payload = |\{"value":\{"S_FRONT":\{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",| &&
+                 |"EVENT":"MY_EVENT","T_EVENT_ARG":["first","second"]\}\}\}|.
 
     lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
@@ -777,8 +776,8 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA lv_payload TYPE string.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
-    lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
-                 `"EVENT":"MY_EVENT","T_EVENT_ARG":["plain",5,true,{"KEY":"val"},[1,2],false,"true"]}}}`.
+    lv_payload = |\{"value":\{"S_FRONT":\{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",| &&
+                 |"EVENT":"MY_EVENT","T_EVENT_ARG":["plain",5,true,\{"KEY":"val"\},[1,2],false,"true"]\}\}\}|.
 
     lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
@@ -819,16 +818,16 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
 
-    lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
-                 `"EVENT":"MY_EVENT","T_EVENT_ARG":[]}}}`.
+    lv_payload = |\{"value":\{"S_FRONT":\{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",| &&
+                 |"EVENT":"MY_EVENT","T_EVENT_ARG":[]\}\}\}|.
     lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
     cl_abap_unit_assert=>assert_initial( ls_request-s_front-t_event_arg ).
     cl_abap_unit_assert=>assert_equals( exp = `MY_EVENT`
                                         act = ls_request-s_front-event ).
 
-    lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
-                 `"EVENT":"MY_EVENT","T_EVENT_ARG":[null,"",{},{"K":"a\"b\\c\nd\u0041"},"last"]}}}`.
+    lv_payload = |\{"value":\{"S_FRONT":\{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",| &&
+                 |"EVENT":"MY_EVENT","T_EVENT_ARG":[null,"",\{\},\{"K":"a\\"b\\\\c\\nd\\u0041"\},"last"]\}\}\}|.
     lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
@@ -841,7 +840,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `last`
                                         act = ls_request-s_front-t_event_arg[ 5 ] ).
     DATA(lo_arg) = z2ui5_cl_ui5_ajs=>parse( ls_request-s_front-t_event_arg[ 4 ] ).
-    cl_abap_unit_assert=>assert_equals( exp = `a"b\c` && z2ui5_cl_ui5_util_context=>cv_char_util_newline && `dA`
+    cl_abap_unit_assert=>assert_equals( exp = |a"b\\c{ z2ui5_cl_ui5_util_context=>cv_char_util_newline }dA|
                                         act = lo_arg->get_string( `/K` ) ).
   ENDMETHOD.
 
@@ -854,11 +853,11 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
 
     DO 99 TIMES.
-      lv_args = lv_args && `[],`.
+      lv_args = |{ lv_args }[],|.
     ENDDO.
     " 101 arguments: the 99 arrays, one more array and a string
-    lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
-                 `"EVENT":"MY_EVENT","T_EVENT_ARG":[` && lv_args && `[],"last"]}}}`.
+    lv_payload = |\{"value":\{"S_FRONT":\{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",| &&
+                 |"EVENT":"MY_EVENT","T_EVENT_ARG":[{ lv_args }[],"last"]\}\}\}|.
     lo_handler = NEW #( lv_payload ).
     TRY.
         ls_request = lo_handler->request_json_to_abap( lv_payload ).
@@ -870,8 +869,8 @@ CLASS ltcl_01_request IMPLEMENTATION.
 
     " exactly 100 arguments - the bound itself - still parse, the object
     " among them included
-    lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
-                 `"EVENT":"MY_EVENT","T_EVENT_ARG":[` && lv_args && `{"KEY":"val"}]}}}`.
+    lv_payload = |\{"value":\{"S_FRONT":\{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",| &&
+                 |"EVENT":"MY_EVENT","T_EVENT_ARG":[{ lv_args }\{"KEY":"val"\}]\}\}\}|.
     lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
     cl_abap_unit_assert=>assert_equals( exp = 100
@@ -887,15 +886,15 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA lv_payload TYPE string.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
-    lv_payload = `{"value":{"MODEL":{"MT_TAB":{"__delta":{"0":{"COL1":"a"},"1":{"COL1":"b"}}},"MV_STRING":"x"},` &&
-                 `"S_FRONT":{"ID":"ABC123","EVENT":"SAVE","HASH":"#/app/X","ORIGIN":"O","PATHNAME":"/p","SEARCH":"?a=1",` &&
-                 `"CONFIG":{"ComponentData":{"startupParameters":{"p":["v"]}},` &&
-                 `"S_DEVICE":{"SYSTEM":"phone","ORIENTATION":"portrait","BROWSER":{"NAME":"cr","VERSION":"120"},` &&
-                 `"OS":{"NAME":"mac","VERSION":"14"},"RESIZE":{"WIDTH":900,"HEIGHT":600},` &&
-                 `"SUPPORT":{"TOUCH":true,"POINTER":false,"RETINA":true}},` &&
-                 `"S_FOCUS":{"ID":"inp","SELECTION_START":2,"SELECTION_END":5},` &&
-                 `"S_SCROLL":{"MAIN":{"ID":"page","X":0,"Y":150},"POPUP":{"ID":"dlg","X":3,"Y":40}},` &&
-                 `"S_UI5":{"VERSION":"1.120.0","BUILDTIMESTAMP":"20240101","GAV":"g","THEME":"sap_horizon"}}}}}`.
+    lv_payload = |\{"value":\{"MODEL":\{"MT_TAB":\{"__delta":\{"0":\{"COL1":"a"\},"1":\{"COL1":"b"\}\}\},"MV_STRING":"x"\},| &&
+                 |"S_FRONT":\{"ID":"ABC123","EVENT":"SAVE","HASH":"#/app/X","ORIGIN":"O","PATHNAME":"/p","SEARCH":"?a=1",| &&
+                 |"CONFIG":\{"ComponentData":\{"startupParameters":\{"p":["v"]\}\},| &&
+                 |"S_DEVICE":\{"SYSTEM":"phone","ORIENTATION":"portrait","BROWSER":\{"NAME":"cr","VERSION":"120"\},| &&
+                 |"OS":\{"NAME":"mac","VERSION":"14"\},"RESIZE":\{"WIDTH":900,"HEIGHT":600\},| &&
+                 |"SUPPORT":\{"TOUCH":true,"POINTER":false,"RETINA":true\}\},| &&
+                 |"S_FOCUS":\{"ID":"inp","SELECTION_START":2,"SELECTION_END":5\},| &&
+                 |"S_SCROLL":\{"MAIN":\{"ID":"page","X":0,"Y":150\},"POPUP":\{"ID":"dlg","X":3,"Y":40\}\},| &&
+                 |"S_UI5":\{"VERSION":"1.120.0","BUILDTIMESTAMP":"20240101","GAV":"g","THEME":"sap_horizon"\}\}\}\}\}|.
 
     lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
@@ -1057,8 +1056,8 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA lv_payload TYPE string.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
-    lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
-                 `"CONFIG":{"ComponentData":{"startupParameters":{"app_start":["-ns-zcl_my_app"]}}}}}}`.
+    lv_payload = |\{"value":\{"S_FRONT":\{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"",| &&
+                 |"CONFIG":\{"ComponentData":\{"startupParameters":\{"app_start":["-ns-zcl_my_app"]\}\}\}\}\}\}|.
 
     lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
@@ -1139,7 +1138,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     " the event name and the draft id come off the request like the url,
     " and are capped like it - a crafted body cannot pad the error page
     DO 400 TIMES.
-      lv_long = lv_long && `E`.
+      lv_long = |{ lv_long }E|.
     ENDDO.
     lo_handler = NEW #( `` ).
     lo_handler->mo_action = NEW z2ui5_cl_ui5_action( lo_handler ).
@@ -1295,8 +1294,6 @@ CLASS ltcl_01_request IMPLEMENTATION.
                                         act = ls_request-s_control-app_start ).
     cl_abap_unit_assert=>assert_equals( exp = `ABC123`
                                         act = ls_request-s_control-app_start_draft ).
-    " a route restore is not the app's opt-in to the app-state hash
-    cl_abap_unit_assert=>assert_false( ls_request-s_control-check_app_state ).
 
     " a namespaced class travels with its slashes
     ls_request = lo_handler->request_json_to_abap(
@@ -1305,15 +1302,13 @@ CLASS ltcl_01_request IMPLEMENTATION.
                                         act = ls_request-s_control-app_start ).
     cl_abap_unit_assert=>assert_initial( ls_request-s_control-app_start_draft ).
 
-    " an app-state link names the draft only: the app comes from the query
-    " (or from nowhere), and the hash stays the app's opt-in
+    " the former app-state link (ROUTE.APP_STATE) is read no more: the app
+    " comes from the query, started fresh
     ls_request = lo_handler->request_json_to_abap(
         `{"value":{"S_FRONT":{"SEARCH":"?app_start=zcl_other","ROUTE":{"APP_STATE":"abc123"}}}}` ).
     cl_abap_unit_assert=>assert_equals( exp = `ZCL_OTHER`
                                         act = ls_request-s_control-app_start ).
-    cl_abap_unit_assert=>assert_equals( exp = `ABC123`
-                                        act = ls_request-s_control-app_start_draft ).
-    cl_abap_unit_assert=>assert_true( ls_request-s_control-check_app_state ).
+    cl_abap_unit_assert=>assert_initial( ls_request-s_control-app_start_draft ).
 
     " the raw hash alone starts nothing - the backend parses none
     ls_request = lo_handler->request_json_to_abap(
@@ -1991,6 +1986,7 @@ CLASS ltcl_03_dispatch DEFINITION FINAL INHERITING FROM ltcl_00_base
     METHODS test_sticky_keep_saves_draft FOR TESTING RAISING cx_static_check.
     METHODS test_nav_mode_resent FOR TESTING RAISING cx_static_check.
     METHODS test_nav_mode_hop_default FOR TESTING RAISING cx_static_check.
+    METHODS test_app_state_is_keep FOR TESTING RAISING cx_static_check.
     METHODS test_leave_expired_stack_ends FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
@@ -2161,6 +2157,45 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
     lo_handler->main_end( ).
 
     cl_abap_unit_assert=>assert_false( xsdbool( system_actions_of( lo_handler ) CS `setNavRouting` ) ).
+
+  ENDMETHOD.
+
+  METHOD test_app_state_is_keep.
+
+    DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
+
+    " The app state is KEEP routing since 2026-12-14. An app that carries the
+    " app-state flag without the mode - a draft saved before, or an app
+    " restored from a former '#/z2ui5-xapp-state=<id>' link - gets the mode in
+    " main_end_nav, and the route goes out; the former NAV option
+    " setAppStateActive goes out no more
+    lo_handler = NEW #( `` ).
+    lo_handler->mo_action->mo_app->mo_app      = NEW ltcl_app_nav_loop( ).
+    lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
+    lo_handler->mo_action->mo_app->mv_app_state_active = abap_true.
+
+    lo_handler->main_end( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_nav_mode-keep
+                                        act = lo_handler->mo_action->mo_app->mv_nav_mode ).
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `*"setNavRouting":"KEEP"*`
+        act = system_actions_of( lo_handler ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( system_actions_of( lo_handler ) CS `setAppStateActive` ) ).
+
+    " a mode the roundtrip set itself wins: app_state_set_active( abap_false )
+    " clears the flag, hash_routing with FRESH sets its own mode
+    lo_handler = NEW #( `` ).
+    lo_handler->mo_action->mo_app->mo_app      = NEW ltcl_app_nav_loop( ).
+    lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
+    lo_handler->mo_action->mo_app->mv_app_state_active = abap_true.
+    lo_handler->mo_action->mo_app->mv_nav_mode         = z2ui5_if_client=>cs_nav_mode-fresh.
+    lo_handler->mo_action->ms_next-s_nav-set_nav_routing = z2ui5_if_client=>cs_nav_mode-fresh.
+
+    lo_handler->main_end( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_nav_mode-fresh
+                                        act = lo_handler->mo_action->mo_app->mv_nav_mode ).
 
   ENDMETHOD.
 
@@ -2387,8 +2422,8 @@ CLASS ltcl_app_hop_caller IMPLEMENTATION.
   METHOD z2ui5_if_app~main.
     IF client->check_on_init( ).
       mv_val = `old`.
-      client->view_display( `<mvc:View><Input value="` && client->_bind( mv_val ) &&
-                            `"/><Input value="` && client->_bind( mv_other ) && `"/></mvc:View>` ).
+      client->view_display( |<mvc:View><Input value="{ client->_bind( mv_val ) }| &&
+                            |"/><Input value="{ client->_bind( mv_other ) }"/></mvc:View>| ).
     ELSEIF client->check_on_event( `GO` ).
       mv_val = `changed`.
       client->nav_app_call( NEW ltcl_app_hop_popup( ) ).
@@ -2417,7 +2452,7 @@ CLASS ltcl_app_call_self IMPLEMENTATION.
       mv_inits = mv_inits + 1.
     ENDIF.
     IF client->check_on_navigated( ).
-      client->view_display( `<mvc:View><Text text="` && client->_bind( mv_text ) && `"/></mvc:View>` ).
+      client->view_display( |<mvc:View><Text text="{ client->_bind( mv_text ) }"/></mvc:View>| ).
     ELSEIF client->check_on_event( `SELF` ).
       client->nav_app_call( me ).
     ELSEIF client->check_on_event( `BACK` ).
@@ -3909,10 +3944,11 @@ CLASS ltcl_07_timer IMPLEMENTATION.
                                iv_event = `NOTHING` ).
 
     " the page of a Back/Forward restore or of an app-state link holds no
-    " timer: the request names no draft id, only the draft to restore
+    " timer: the request names no draft id, only the route to restore
+    DATA(lv_route) = |"ROUTE":\{"APP":"{ lo_event->ms_response-s_front-app }",| &&
+                     |"DRAFT":"{ lo_event->ms_response-s_front-id }"\}|.
     DATA(lo_restore) = NEW z2ui5_cl_ui5_handler(
-        `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/","SEARCH":"",` &&
-        `"ROUTE":{"APP_STATE":"` && lo_event->ms_response-s_front-id && `"}}}}` ).
+        `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/","SEARCH":"",` && lv_route && `}}}` ).
     lo_restore->main_begin( ).
     lo_restore->main_loop( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lo_restore->ms_response-s_front-app CS `APP_TIMER` ) ).

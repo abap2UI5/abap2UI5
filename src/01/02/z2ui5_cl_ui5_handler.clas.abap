@@ -357,9 +357,10 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
         " only the initial boot value and would otherwise always win over
         " it. The route's draft restores the exact preserved app state; when
         " it is absent or expired the app starts fresh from the class.
-        " Without a route the app comes from the query, and the draft from
-        " an app-state link ('#/z2ui5-xapp-state=<DRAFTID>') if the hash was
-        " one - only that one is the app's opt-in to the app-state hash.
+        " Without a route the app comes from the query. The app state's link
+        " is a route as well (z2ui5_if_client~app_state_get_href); its former
+        " format '#/z2ui5-xapp-state=<DRAFTID>' is read no more since
+        " 2026-12-14 and starts the app the query names, fresh.
         IF result-s_front-s_route-app IS NOT INITIAL.
           result-s_control-app_start       = z2ui5_cl_ui5_util_context=>c_trim_upper( result-s_front-s_route-app ).
           result-s_control-app_start_draft = z2ui5_cl_ui5_util_context=>c_trim_upper( result-s_front-s_route-draft ).
@@ -367,9 +368,6 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
           result-s_control-app_start       =
             request_app_start( iv_search    = result-s_front-search
                                io_comp_data = result-s_front-o_comp_data ).
-          result-s_control-app_start_draft =
-            z2ui5_cl_ui5_util_context=>c_trim_upper( result-s_front-s_route-app_state ).
-          result-s_control-check_app_state = xsdbool( result-s_control-app_start_draft IS NOT INITIAL ).
         ENDIF.
 
       CATCH cx_root INTO DATA(x).
@@ -427,7 +425,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " reads the attributes below that path (z2ui5_if_ui5_types names the
     " contract). The one slice left is the launchpad ComponentData, taken
     " only when a request carries it (request_parse_config)
-    DATA(lv_model_path) = lv_root && `/MODEL`.
+    DATA(lv_model_path) = |{ lv_root }/MODEL|.
     IF lo_ajson->exists( lv_model_path ) = abap_true.
       result-o_model    = lo_ajson.
       result-model_path = lv_model_path.
@@ -444,7 +442,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " keyed read (a binary search on the sorted node table), whatever the
     " model carries next to it; a missing node leaves its field initial, as
     " to_abap( ) with iv_corresponding would
-    DATA(lv_front) = lv_root && `/S_FRONT`.
+    DATA(lv_front) = |{ lv_root }/S_FRONT|.
 
     " valid JSON without an S_FRONT container (health-check POST, rewrapping
     " proxy) - return the empty result so main_begin takes its system-startup
@@ -463,7 +461,6 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " - absent on an event roundtrip and whenever the hash names nothing
     result-s_front-s_route-app       = lo_ajson->get_string( lv_front && `/ROUTE/APP` ).
     result-s_front-s_route-draft     = lo_ajson->get_string( lv_front && `/ROUTE/DRAFT` ).
-    result-s_front-s_route-app_state = lo_ajson->get_string( lv_front && `/ROUTE/APP_STATE` ).
     result-s_front-t_event_arg = request_parse_event_args( io_json  = lo_ajson
                                                            iv_front = lv_front ).
 
@@ -477,7 +474,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " a flag, nothing else: whatever is not the JSON true reads as false
     result-s_front-check_timer = lo_ajson->get_boolean( lv_front && `/TIMER` ).
 
-    DATA(lv_config) = lv_front && `/CONFIG`.
+    DATA(lv_config) = |{ lv_front }/CONFIG|.
     IF lo_ajson->exists( lv_config ) = abap_true.
       request_parse_config( EXPORTING io_json   = lo_ajson
                                       iv_config = lv_config
@@ -501,7 +498,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " the typed reads answer initial for a missing node and for a node of
     " another type, which is what the frontend never sends: the numbers are
     " numbers (Device.resize, the caret, scrollTop) and the flags booleans
-    DATA(lv_device) = iv_config && `/S_DEVICE`.
+    DATA(lv_device) = |{ iv_config }/S_DEVICE|.
     cs_front-s_device-system          = io_json->get_string( lv_device && `/SYSTEM` ).
     cs_front-s_device-orientation     = io_json->get_string( lv_device && `/ORIENTATION` ).
     cs_front-s_device-browser-name    = io_json->get_string( lv_device && `/BROWSER/NAME` ).
@@ -516,14 +513,14 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     cs_front-s_device-support-pointer = io_json->get_boolean( lv_device && `/SUPPORT/POINTER` ).
     cs_front-s_device-support-retina  = io_json->get_boolean( lv_device && `/SUPPORT/RETINA` ).
 
-    DATA(lv_focus) = iv_config && `/S_FOCUS`.
+    DATA(lv_focus) = |{ iv_config }/S_FOCUS|.
     cs_front-s_focus-id              = io_json->get_string( lv_focus && `/ID` ).
     cs_front-s_focus-selection_start = request_get_int( io_json = io_json
                                                         iv_path = lv_focus && `/SELECTION_START` ).
     cs_front-s_focus-selection_end   = request_get_int( io_json = io_json
                                                         iv_path = lv_focus && `/SELECTION_END` ).
 
-    DATA(lv_scroll) = iv_config && `/S_SCROLL`.
+    DATA(lv_scroll) = |{ iv_config }/S_SCROLL|.
     cs_front-s_scroll-main    = scroll_pos_read( io_json = io_json
                                                  iv_path = lv_scroll && `/MAIN` ).
     cs_front-s_scroll-nest    = scroll_pos_read( io_json = io_json
@@ -535,7 +532,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     cs_front-s_scroll-popover = scroll_pos_read( io_json = io_json
                                                  iv_path = lv_scroll && `/POPOVER` ).
 
-    DATA(lv_ui5) = iv_config && `/S_UI5`.
+    DATA(lv_ui5) = |{ iv_config }/S_UI5|.
     cs_front-s_ui5-version         = io_json->get_string( lv_ui5 && `/VERSION` ).
     cs_front-s_ui5-build_timestamp = io_json->get_string( lv_ui5 && `/BUILDTIMESTAMP` ).
     cs_front-s_ui5-gav             = io_json->get_string( lv_ui5 && `/GAV` ).
@@ -1183,6 +1180,16 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
 
   METHOD main_end_nav.
 
+    " An app whose app state is active routes in KEEP mode (app_state_set_active
+    " sets both since 2026-12-14). A draft saved before that carries only the
+    " flag - it gets the mode here, and the re-send below writes the route
+    " into the URL
+    IF mo_action->mo_app->mv_app_state_active = abap_true
+        AND mo_action->mo_app->mv_nav_mode <> z2ui5_if_client=>cs_nav_mode-keep
+        AND mo_action->ms_next-s_nav-set_nav_routing IS INITIAL.
+      mo_action->mo_app->mv_nav_mode = z2ui5_if_client=>cs_nav_mode-keep.
+    ENDIF.
+
     " Hash routing is configured once and then belongs to the app, not to the
     " session: re-send the app's own mode whenever this roundtrip did not set
     " one itself, so an app that queued cs_event-hash_routing in check_on_init
@@ -1230,18 +1237,9 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
       mo_action->mo_app->ms_session-nav_mode_sent = mo_action->ms_next-s_nav-set_nav_routing.
     ENDIF.
 
-    " The app-state hash is the same kind of intent as the routing mode, and
-    " needs the same treatment: the frontend syncs the URL on EVERY response
-    " (View1 -> Router.sync), and Router reads a missing setAppStateActive as
-    " "clear the hash". So a flag that lives only on ms_next - which is
-    " per-request - holds for exactly one response: opening a bookmarked
-    " z2ui5-xapp-state URL would restore the draft, and the next event drop
-    " the hash again. Re-assert what the app asked for unless this roundtrip
-    " already said something itself.
-    IF mo_action->ms_next-s_nav-set_app_state_active = abap_false
-        AND mo_action->mo_app->mv_app_state_active = abap_true.
-      mo_action->ms_next-s_nav-set_app_state_active = abap_true.
-    ENDIF.
+    " There is no NAV option of the app state's own: it is KEEP routing
+    " (above). Until 2026-12-14 it was setAppStateActive, re-asserted here
+    " with every response.
 
   ENDMETHOD.
 

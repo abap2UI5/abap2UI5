@@ -427,41 +427,39 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `turn"";return app&&!app.startsWith("/")?``/${app}``:app}function getRawHash(){return String(window.location.hash||"").replace(/^#/,"")}function patternFor(sClass,sDraftId){const base=``${APP_ROUTE_PRE` &&
              `FIX}${sClass}``;return sDraftId?``${base}/${sDraftId}``:base}function segmentsOf(sHash){const app=appHashOf(sHash).replace(/^\/+/,"");const marker="app/";if(!app.startsWith(marker))return null;return ` &&
              `app.slice(marker.length).split(/[&?]/)[0].split("/")}function parse(sHash){const parts=segmentsOf(sHash);if(!parts)return null;if(parts[0]===""){if(parts.length<3||!parts[1]||!parts[2])return null;ret` &&
-             `urn{app:``/${parts[1]}/${parts[2]}``,draft:parts.length>3?parts[3]:""}}if(!parts[0])return null;return{app:parts[0],draft:parts.length>1?parts[1]:""}}const APP_STATE_PARAM="z2ui5-xapp-state=";function` &&
-             ` appStateOf(sHash){const app=appHashOf(sHash).replace(/^\/+/,"");const query=app.includes("?")?app.slice(app.indexOf("?")+1):app;for(const part of query.split("&")){if(part.toLowerCase().startsWith(AP` &&
-             `P_STATE_PARAM)){return part.slice(APP_STATE_PARAM.length)}}return""}function startRoute(sHash){const route=parse(sHash);if(route){return route.draft?{APP:route.app,DRAFT:route.draft}:{APP:route.app}}c` &&
-             `onst appState=appStateOf(sHash);return appState?{APP_STATE:appState}:null}function navTo(sRoute,bReplace){const sHash=String(sRoute||"").replace(/^\/+/,"");if(bReplace){hashChanger().replaceHash(sHash` &&
-             `)}else{hashChanger().setHash(sHash)}}function trailWrite(ctx,sHash,bReplace){const r=ctx.router;const h=appHashNormalized(sHash);if(bReplace&&r.trailPos>=0){r.trail[r.trailPos]=h;return}r.trail=r.trai` &&
-             `l.slice(0,r.trailPos+1);r.trail.push(h);r.trailPos=r.trail.length-1}function write(ctx,sHash,bReplace){trailWrite(ctx,sHash,bReplace);navTo(sHash,bReplace)}function trailMove(ctx,sHash){const r=ctx.ro` &&
-             `uter;const h=appHashNormalized(sHash);const pos=r.trailPos;const none={direction:"",steps:0};if(r.trail[pos]===h)return none;const prev=pos>0&&r.trail[pos-1]===h;const next=r.trail[pos+1]===h;if(prev)` &&
-             `{r.trailPos=pos-1;return next?none:{direction:"back",steps:1}}if(next){r.trailPos=pos+1;return{direction:"forward",steps:1}}const before=pos>0?r.trail.lastIndexOf(h,pos-1):-1;if(before>=0){r.trailPos=` &&
-             `before;return{direction:"back",steps:pos-before}}const after=r.trail.indexOf(h,pos+1);if(after>=0){r.trailPos=after;return{direction:"forward",steps:after-pos}}trailWrite(ctx,h,false);return none}func` &&
-             `tion writeHash(ctx,sHash,bPush){if(bPush&&appHashNormalized(sHash)===getHash())return;if(bPush)ctx.state.hashPushCount+=1;write(ctx,sHash,!bPush)}function navBack(ctx,sFallback){if(!ctx?.state?.ownsPa` &&
-             `ge){Lib.logError("Router: hash_back needs the page - the component does not own it (embedded, ownsPage); the history is its host's");return}if(ctx.state.terminated)return;if(!sFallback||ctx.state.hash` &&
-             `PushCount>0){window.history.back();return}write(ctx,sFallback,true)}function onHashChanged(ctx,sNewHash){const state=ctx.state;const{direction,steps}=trailMove(ctx,sNewHash);if(direction==="back"){sta` &&
-             `te.hashPushCount=Math.max(0,state.hashPushCount-steps)}else if(direction==="forward"){state.hashPushCount+=steps}if(!state.navRouting){dispatchAppHashChange(ctx,sNewHash);return}const route=parse(sNew` &&
-             `Hash);if(!route)return;if(route.draft){if(route.draft===state.currentDraftId)return}else if(route.app.toUpperCase()===String(state.currentApp).toUpperCase()){return}if(state.terminated)return;state.na` &&
-             `vFromHash=true;state.navDirection=direction;if(ctx.router.navigate)ctx.router.navigate()}function applyHashEvent(ctx,mOptions){if(!mOptions.setHashEvent)return;const state=ctx.state;const sEvent=Strin` &&
-             `g(mOptions.setHashEvent).trim()||null;const bChanged=state.hashEvent!==sEvent;state.hashEvent=sEvent;if(!bChanged||state.pendingAppHash!=null)return;state.appHash=appHashNormalized(getRawHash())}funct` &&
-             `ion dispatchAppHashChange(ctx,sNewHash){const state=ctx.state;if(!state.hashEvent)return;if(state.terminated)return;const appHash=appHashNormalized(sNewHash);if(appHash===state.appHash){state.pendingA` &&
-             `ppHash=null;return}const controller=state.oController;if(!Lib.isControllerAlive(controller))return;if(state.isBusy||ViewSlots.foreignApp(ctx,"MAIN")){state.pendingAppHash=sNewHash;return}state.pending` &&
-             `AppHash=null;state.appHash=appHash;controller.eB([state.hashEvent])}function dispatchPendingAppHash(ctx){const state=ctx.state;if(state.pendingAppHash==null)return;state.pendingAppHash=null;dispatchAp` &&
-             `pHashChange(ctx,getRawHash())}function repointCallerEntry(ctx,mOptions,draftForRoute){const state=ctx.state;const prevApp=mOptions.navAppCallPrevApp;const prevDraft=mOptions.navAppCallPrevId;if(!draft` &&
-             `ForRoute||!prevApp||!prevDraft)return;const prevRoute=patternFor(prevApp,prevDraft);if(getHash()===prevRoute)return;state.currentDraftId=prevDraft;write(ctx,prevRoute,true)}function applyMode(ctx,mOpt` &&
-             `ions){if(!mOptions.setNavRouting)return;const mode=String(mOptions.setNavRouting).toUpperCase();const on=mode==="KEEP"||mode==="FRESH";ctx.state.navRouting=on;ctx.state.navMode=on?mode:null}function u` &&
-             `pdateAppRoute(ctx,mOptions,ID,app){const state=ctx.state;const prevApp=state.currentApp;const draftForRoute=state.navMode==="FRESH"?null:ID;state.currentApp=app;state.currentDraftId=draftForRoute;if(s` &&
-             `tate.navFromHash){state.navFromHash=false;state.navDirection="";return}const route=patternFor(app,draftForRoute);if(mOptions.checkNavAppCall){repointCallerEntry(ctx,mOptions,draftForRoute);state.curre` &&
-             `ntApp=app;state.currentDraftId=draftForRoute;writeHash(ctx,route,true)}else if(getHash()!==route){if(returnsToCaller(ctx,prevApp,app)){state.hashPushCount=Math.max(0,state.hashPushCount-1)}write(ctx,r` &&
-             `oute,true)}}function returnsToCaller(ctx,prevApp,app){const r=ctx.router;if(ctx.state.hashPushCount<=0||r.trailPos<=0)return false;const upper=s=>String(s).toUpperCase();if(upper(prevApp)===upper(app)` &&
-             `)return false;const behind=parse(r.trail[r.trailPos-1]);return Boolean(behind)&&upper(behind.app)===upper(app)}function sync(ctx,mOptions){if(!ctx.state.ownsPage)return;const ID=mOptions.id;try{applyM` &&
-             `ode(ctx,mOptions);applyHashEvent(ctx,mOptions);const state=ctx.state;const sAsked=mOptions.setPushState||mOptions.setHashReplace;const bPush=Boolean(mOptions.setPushState);const bOwner=!state.navRouti` &&
-             `ng&&Boolean(state.hashEvent);if(sAsked&&!bOwner){Lib.logError(``Router: hash_set / hash_replace need the app to own the hash - '${sAsked}' is not written. Register a listener first (cs_event-hash_atta` &&
-             `ch_changed); ${state.navRouting?"under hash_routing the hash is the router's":"none is registered"}``)}if(state.navRouting){const app=state.oResponse?.APP;if(app)updateAppRoute(ctx,mOptions,ID,app);re` &&
-             `turn}if(sAsked&&bOwner){state.appHash=appHashNormalized(sAsked);writeHash(ctx,sAsked,bPush);return}if(state.hashEvent)return;const newHash=mOptions.setAppStateActive?``/z2ui5-xapp-state=${ID||""}``:""` &&
-             `;write(ctx,newHash,true)}catch(e){Lib.logError("Router.sync: history update failed",e)}}function init(ctx,fnNavigate){ctx.router.navigate=fnNavigate;ctx.router.startRoute=ctx.state.ownsPage?()=>startR` &&
-             `oute(window.location.hash):null;if(!ctx.state.ownsPage)return;const listener=oEvent=>onHashChanged(ctx,oEvent.getParameter("newHash"));ctx.router.hashListener=listener;hashChanger().attachEvent("hashC` &&
-             `hanged",listener);hashChanger().init()}function exit(ctx){const listener=ctx.router.hashListener;if(listener){hashChanger().detachEvent("hashChanged",listener);ctx.router.hashListener=null}ctx.router.` &&
-             `navigate=null;ctx.router.startRoute=null}return{init,exit,splitHash,patternFor,parse,startRoute,navTo,navBack,onHashChanged,dispatchPendingAppHash,sync}});` && |\n| &&
+             `urn{app:``/${parts[1]}/${parts[2]}``,draft:parts.length>3?parts[3]:""}}if(!parts[0])return null;return{app:parts[0],draft:parts.length>1?parts[1]:""}}function startRoute(sHash){const route=parse(sHash` &&
+             `);if(!route)return null;return route.draft?{APP:route.app,DRAFT:route.draft}:{APP:route.app}}function navTo(sRoute,bReplace){const sHash=String(sRoute||"").replace(/^\/+/,"");if(bReplace){hashChanger(` &&
+             `).replaceHash(sHash)}else{hashChanger().setHash(sHash)}}function trailWrite(ctx,sHash,bReplace){const r=ctx.router;const h=appHashNormalized(sHash);if(bReplace&&r.trailPos>=0){r.trail[r.trailPos]=h;re` &&
+             `turn}r.trail=r.trail.slice(0,r.trailPos+1);r.trail.push(h);r.trailPos=r.trail.length-1}function write(ctx,sHash,bReplace){trailWrite(ctx,sHash,bReplace);navTo(sHash,bReplace)}function trailMove(ctx,sH` &&
+             `ash){const r=ctx.router;const h=appHashNormalized(sHash);const pos=r.trailPos;const none={direction:"",steps:0};if(r.trail[pos]===h)return none;const prev=pos>0&&r.trail[pos-1]===h;const next=r.trail[` &&
+             `pos+1]===h;if(prev){r.trailPos=pos-1;return next?none:{direction:"back",steps:1}}if(next){r.trailPos=pos+1;return{direction:"forward",steps:1}}const before=pos>0?r.trail.lastIndexOf(h,pos-1):-1;if(bef` &&
+             `ore>=0){r.trailPos=before;return{direction:"back",steps:pos-before}}const after=r.trail.indexOf(h,pos+1);if(after>=0){r.trailPos=after;return{direction:"forward",steps:after-pos}}trailWrite(ctx,h,fals` &&
+             `e);return none}function writeHash(ctx,sHash,bPush){if(bPush&&appHashNormalized(sHash)===getHash())return;if(bPush)ctx.state.hashPushCount+=1;write(ctx,sHash,!bPush)}function navBack(ctx,sFallback){if(` &&
+             `!ctx?.state?.ownsPage){Lib.logError("Router: hash_back needs the page - the component does not own it (embedded, ownsPage); the history is its host's");return}if(ctx.state.terminated)return;if(!sFallb` &&
+             `ack||ctx.state.hashPushCount>0){window.history.back();return}write(ctx,sFallback,true)}function onHashChanged(ctx,sNewHash){const state=ctx.state;const{direction,steps}=trailMove(ctx,sNewHash);if(dire` &&
+             `ction==="back"){state.hashPushCount=Math.max(0,state.hashPushCount-steps)}else if(direction==="forward"){state.hashPushCount+=steps}if(!state.navRouting){dispatchAppHashChange(ctx,sNewHash);return}con` &&
+             `st route=parse(sNewHash);if(!route)return;if(route.draft){if(route.draft===state.currentDraftId)return}else if(route.app.toUpperCase()===String(state.currentApp).toUpperCase()){return}if(state.termina` &&
+             `ted)return;state.navFromHash=true;state.navDirection=direction;if(ctx.router.navigate)ctx.router.navigate()}function applyHashEvent(ctx,mOptions){if(!mOptions.setHashEvent)return;const state=ctx.state` &&
+             `;const sEvent=String(mOptions.setHashEvent).trim()||null;const bChanged=state.hashEvent!==sEvent;state.hashEvent=sEvent;if(!bChanged||state.pendingAppHash!=null)return;state.appHash=appHashNormalized(` &&
+             `getRawHash())}function dispatchAppHashChange(ctx,sNewHash){const state=ctx.state;if(!state.hashEvent)return;if(state.terminated)return;const appHash=appHashNormalized(sNewHash);if(appHash===state.appH` &&
+             `ash){state.pendingAppHash=null;return}const controller=state.oController;if(!Lib.isControllerAlive(controller))return;if(state.isBusy||ViewSlots.foreignApp(ctx,"MAIN")){state.pendingAppHash=sNewHash;r` &&
+             `eturn}state.pendingAppHash=null;state.appHash=appHash;controller.eB([state.hashEvent])}function dispatchPendingAppHash(ctx){const state=ctx.state;if(state.pendingAppHash==null)return;state.pendingAppH` &&
+             `ash=null;dispatchAppHashChange(ctx,getRawHash())}function repointCallerEntry(ctx,mOptions,draftForRoute){const state=ctx.state;const prevApp=mOptions.navAppCallPrevApp;const prevDraft=mOptions.navAppC` &&
+             `allPrevId;if(!draftForRoute||!prevApp||!prevDraft)return;const prevRoute=patternFor(prevApp,prevDraft);if(getHash()===prevRoute)return;state.currentDraftId=prevDraft;write(ctx,prevRoute,true)}function` &&
+             ` applyMode(ctx,mOptions){if(!mOptions.setNavRouting)return;const mode=String(mOptions.setNavRouting).toUpperCase();const on=mode==="KEEP"||mode==="FRESH";ctx.state.navRouting=on;ctx.state.navMode=on?m` &&
+             `ode:null}function updateAppRoute(ctx,mOptions,ID,app){const state=ctx.state;const prevApp=state.currentApp;const draftForRoute=state.navMode==="FRESH"?null:ID;state.currentApp=app;state.currentDraftId` &&
+             `=draftForRoute;if(state.navFromHash){state.navFromHash=false;state.navDirection="";return}const route=patternFor(app,draftForRoute);if(mOptions.checkNavAppCall){repointCallerEntry(ctx,mOptions,draftFo` &&
+             `rRoute);state.currentApp=app;state.currentDraftId=draftForRoute;writeHash(ctx,route,true)}else if(getHash()!==route){if(returnsToCaller(ctx,prevApp,app)){state.hashPushCount=Math.max(0,state.hashPushC` &&
+             `ount-1)}write(ctx,route,true)}}function returnsToCaller(ctx,prevApp,app){const r=ctx.router;if(ctx.state.hashPushCount<=0||r.trailPos<=0)return false;const upper=s=>String(s).toUpperCase();if(upper(pr` &&
+             `evApp)===upper(app))return false;const behind=parse(r.trail[r.trailPos-1]);return Boolean(behind)&&upper(behind.app)===upper(app)}function sync(ctx,mOptions){if(!ctx.state.ownsPage)return;const ID=mOp` &&
+             `tions.id;try{applyMode(ctx,mOptions);applyHashEvent(ctx,mOptions);const state=ctx.state;const sAsked=mOptions.setPushState||mOptions.setHashReplace;const bPush=Boolean(mOptions.setPushState);const bOw` &&
+             `ner=!state.navRouting&&Boolean(state.hashEvent);if(sAsked&&!bOwner){Lib.logError(``Router: hash_set / hash_replace need the app to own the hash - '${sAsked}' is not written. Register a listener first ` &&
+             `(cs_event-hash_attach_changed); ${state.navRouting?"under hash_routing the hash is the router's":"none is registered"}``)}if(state.navRouting){const app=state.oResponse?.APP;if(app)updateAppRoute(ctx,` &&
+             `mOptions,ID,app);return}if(sAsked&&bOwner){state.appHash=appHashNormalized(sAsked);writeHash(ctx,sAsked,bPush);return}if(state.hashEvent)return;write(ctx,"",true)}catch(e){Lib.logError("Router.sync: h` &&
+             `istory update failed",e)}}function init(ctx,fnNavigate){ctx.router.navigate=fnNavigate;ctx.router.startRoute=ctx.state.ownsPage?()=>startRoute(window.location.hash):null;if(!ctx.state.ownsPage)return;` &&
+             `const listener=oEvent=>onHashChanged(ctx,oEvent.getParameter("newHash"));ctx.router.hashListener=listener;hashChanger().attachEvent("hashChanged",listener);hashChanger().init()}function exit(ctx){cons` &&
+             `t listener=ctx.router.hashListener;if(listener){hashChanger().detachEvent("hashChanged",listener);ctx.router.hashListener=null}ctx.router.navigate=null;ctx.router.startRoute=null}return{init,exit,spli` &&
+             `tHash,patternFor,parse,startRoute,navTo,navBack,onHashChanged,dispatchPendingAppHash,sync}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/core/ScrollFocus.js": function(){sap.ui.define(["sap/ui/core/Element","z2ui5/core/Lib","z2ui5/core/Env","z2ui5/core/ViewSlots","z2ui5/core/Context"],(Element,Lib,Env,ViewSlots,Context)=>{` &&
@@ -490,10 +488,10 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `Lib,Session,ScrollFocus,ViewSlots,ErrorView)=>{"use strict";const REQUEST_TIMEOUT_MS=6e5;const RESET_BUILD_WAIT_MS=1e4;function keepBuildChain(chain){if(!chain)return chain;let timer;const giveUp=new ` &&
              `Promise(resolve=>{timer=setTimeout(()=>{Lib.logError("Server: a view build of the previous app did not finish within "+RESET_BUILD_WAIT_MS/1e3+" seconds - the next build no longer waits for it");resol` &&
              `ve()},RESET_BUILD_WAIT_MS)});const settled=Promise.resolve(chain).catch(()=>{}).then(()=>clearTimeout(timer));return Promise.race([settled,giveUp])}const MAY_HAVE_RUN="The backend may still have proce` &&
-             `ssed the action. Restart the app and "+"check its result before you do it again.";const SESSION_EXPIRED="Session expired - restart the app. The state of the previous step is "+"no longer on the server`.
-    result = result &&
+             `ssed the action. Restart the app and "+"check its result before you do it again.";const SESSION_EXPIRED="Session expired - restart the app. The state of the previous step is "+"no longer on the server` &&
              `: it expired, was cleaned up, or belongs to "+"another logon. What was entered in the last step is lost.";const showBusy=(ctx,delay)=>Lib.showBusy(ctx,delay);const hideBusy=ctx=>Lib.hideBusy(ctx);retu` &&
-             `rn{PROTOCOL:3,endSession(ctx){if(!Lib.isValidContextId(ctx.state.contextId))return;fetch(ctx.state.url,{method:"HEAD",keepalive:true,headers:{"sap-terminate":"session","sap-contextid":ctx.state.contex` &&
+             `rn{PROTOCOL:3,endSession(ctx){if(!Lib.isValidContextId(ctx.state.contextId))return;fetch(ctx.state.url,{method:"HEAD",keepalive:true,headers:{"sap-terminate":"session","sap-contextid":ctx.state.contex`.
+    result = result &&
              `tId,"sap-contextid-accept":"header"}}).catch(()=>{});ctx.state.contextId=null},reset(ctx){ctx.server.requestSeq+=1;this._abortInflight(ctx);ctx.server.viewBuild=keepBuildChain(ctx.server.viewBuild);Li` &&
              `b.dropQueuedEvents(ctx.state);ctx.state.timerRepeat=null;ErrorView.reset(ctx)},restoreFromRoute(ctx){if(ctx.state.terminated)return;ctx.state.isBusy=true;ctx.state.tickInFlight=false;showBusy(ctx,0);L` &&
              `ib.cancelPendingTimers(ctx);ctx.state.timerRepeat=null;Lib.dropQueuedEvents(ctx.state);this.roundtrip(ctx,{});ctx.server.restoreSeq=ctx.server.requestSeq},roundtrip(ctx,oBody={}){const state=ctx.state` &&
@@ -564,10 +562,10 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `[key]=xml;slotAppStore(ctx)[key]=ctx.state.oResponse?.APP;ctx.state.slotToken[key]=ctx.state.oResponse?.TOKEN;delete ctx.state.slotLeaving[key];attachSharedModels(ctx,view)}function getViewXml(ctx,key` &&
              `){return slotXmlStore(ctx)[key]}function slotXmlStore(ctx){return ctx.state.slotXml}function getViewApp(ctx,key){return slotAppStore(ctx)[key]}function slotAppStore(ctx){return ctx.state.slotApp}funct` &&
              `ion foreignApp(ctx,key,app=getViewApp(ctx,key)){const answering=ctx?.state?.oResponse?.APP;if(!app||!answering||app===answering)return undefined;const owners=Object.values(slotAppStore(ctx)||{});retur` &&
-             `n owners.includes(answering)?app:undefined}function getViewToken(ctx,key){return ctx.state.slotToken[key]}function attachSharedModels(ctx,view){if(!view)return;if(ctx.state.oDeviceModel){view.setModel`.
-    result = result &&
+             `n owners.includes(answering)?app:undefined}function getViewToken(ctx,key){return ctx.state.slotToken[key]}function attachSharedModels(ctx,view){if(!view)return;if(ctx.state.oDeviceModel){view.setModel` &&
              `(ctx.state.oDeviceModel,"device")}const messaging=Env.getMessaging?.();if(messaging){view.setModel(messaging.getMessageModel(),"message");messaging.registerObject(view,true)}}function getController(ct` &&
-             `x,key){const slot=byKey(key);return slot?ctx?.state[slot.controllerProp]:undefined}function keyOfController(controller){const state=controller?.ctx?.state;if(!state)return undefined;const slot=slots.f` &&
+             `x,key){const slot=byKey(key);return slot?ctx?.state[slot.controllerProp]:undefined}function keyOfController(controller){const state=controller?.ctx?.state;if(!state)return undefined;const slot=slots.f`.
+    result = result &&
              `ind(s=>state[s.controllerProp]===controller);return slot?slot.key:undefined}function byId(ctx,key,id){const slot=byKey(key);if(!slot)return undefined;const view=ctx?.state[slot.prop];if(!view)return u` &&
              `ndefined;if(slot.fragmentId)return Fragment.byId(fragmentIdOf(ctx,slot),id);return view.byId(id)}function resolveById(ctx,id){if(!id)return null;for(const slot of slots){const found=byId(ctx,slot.key,` &&
              `id);if(found)return found}return Env.getElementById(id)}function trackedModel(owner){const isOurs=m=>m?._z2ui5Tracked?m:undefined;if(!owner?.getModel)return undefined;return isOurs(owner.getModel())??` &&
@@ -637,9 +635,9 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `ass failed",e)}}function evPlayAudio(oController,args){if(!Lib.isSafeDownloadURL(args[1])){Lib.logError("PLAY_AUDIO: blocked unsafe audio URL");return}try{const playing=new Audio(args[1]).play();if(pl` &&
              `aying?.catch){playing.catch(e=>Lib.logError(``PLAY_AUDIO: failed for '${args[1]}'``,e))}}catch(e){Lib.logError(``PLAY_AUDIO: failed for '${args[1]}'``,e)}}const handlers={CLIPBOARD_COPY:evClipboardCop` &&
              `y,DOWNLOAD_B64_FILE:evDownloadB64File,STORE_DATA:evStoreData,HASH_BACK:evHashBack,LOCATION_RELOAD:evLocationReload,SYSTEM_LOGOUT:evSystemLogout,OPEN_NEW_TAB:evOpenNewTab,URLHELPER:evUrlHelper,SET_TITL` &&
-             `E:evSetTitle,SET_FAVICON:evSetFavicon,SET_CONTENT_DENSITY:evSetContentDensity,PLAY_AUDIO:evPlayAudio};return{handlers}});` && |\n|.
+             `E:evSetTitle,SET_FAVICON:evSetFavicon,SET_CONTENT_DENSITY:evSetContentDensity,PLAY_AUDIO:evPlayAudio};return{handlers}});` && |\n| &&
+             `` && |\n|.
     result = result &&
-             `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/core/actions/ControlCall.js": function(){sap.ui.define(["sap/m/MessageBox","sap/ui/core/BusyIndicator","sap/ui/core/Popup","z2ui5/core/Lib","z2ui5/core/Env","z2ui5/core/ViewSlots","z2ui5/` &&
              `core/ScrollFocus"],(MessageBox,BusyIndicator,CorePopup,Lib,Env,ViewSlots,ScrollFocus)=>{"use strict";let MessageToast;sap.ui.require(["sap/m/MessageToast"],MT=>{MessageToast=MT});function applyToastCl` &&
@@ -715,10 +713,10 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `olCall(oController,args){const[,name,method]=args;const target=GLOBAL_TARGETS[name];const kinds=target&&Object.prototype.hasOwnProperty.call(target.methods,method)?target.methods[method]:undefined;if(` &&
              `!kinds){Lib.logError(``CONTROL_GLOBAL: '${name}.${method}' not allowed``);return}const obj=target.get();if(!obj){Lib.logError(``CONTROL_GLOBAL: '${name}.${method}' not available``);return}let raw=args` &&
              `.slice(3);let mOptions;if(target.display){const last=raw[raw.length-1];if(last&&typeof last==="object"){mOptions=last;raw=raw.slice(0,-1)}}if(kinds.length===1&&kinds[0]==="string"&&raw.length>1){raw=[` &&
-             `formatTemplate(String(raw[0]),raw.slice(1))]}if(target.display){return target.display(oController,method,raw,mOptions||{},obj)}if(typeof obj[method]!=="function"){Lib.logError(``CONTROL_GLOBAL: '${nam`.
-    result = result &&
+             `formatTemplate(String(raw[0]),raw.slice(1))]}if(target.display){return target.display(oController,method,raw,mOptions||{},obj)}if(typeof obj[method]!=="function"){Lib.logError(``CONTROL_GLOBAL: '${nam` &&
              `e}.${method}' not available``);return}obj[method](...castArgs(kinds,raw,undefined,undefined,oController?.ctx))}function formatTemplate(tpl,values){return tpl.replace(/\{(\d+)(?:\?([^:}]*):([^}]*))?\}/` &&
-             `g,(m,i,tText,fText)=>{const n=Number(i);if(n>=values.length)return m;const v=String(values[n]);if(tText===undefined)return v;const truthy=v!==""&&!/^(false|0|undefined|null)$/i.test(v);return truthy?t` &&
+             `g,(m,i,tText,fText)=>{const n=Number(i);if(n>=values.length)return m;const v=String(values[n]);if(tText===undefined)return v;const truthy=v!==""&&!/^(false|0|undefined|null)$/i.test(v);return truthy?t`.
+    result = result &&
              `Text:fText})}const handlers={CONTROL_BY_ID:evControlCallById,CONTROL_GLOBAL:evControlCall};for(const name of Object.keys(GLOBAL_TARGETS)){handlers[name]=(oController,args)=>evControlCall(oController,[` &&
              `"CONTROL_GLOBAL",...args])}return{handlers,castArg}});` && |\n| &&
              `` && |\n| &&
@@ -786,10 +784,10 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `.oResponse.TOKEN}return oModel}function isSuperseded(ctx,seq){return seq!==undefined&&seq!==ctx.server.requestSeq}function loadViewResources(ctx,xml){return Promise.all([Env.loadViewLibraries(xml),Cus` &&
              `tomControls.ensure(ctx,xml)])}async function loadSlotFragment(ctx,slotKey,fragmentId,xml,seq){const oModel=createViewModel(ctx,slotKey);applyStoredSizeLimit(ctx,slotKey,oModel);let oFragment;try{await` &&
              ` loadViewResources(ctx,xml);await Env.preloadFragmentModules(xml);oFragment=await Context.runAsOwner(ctx,()=>Fragment.load({definition:xml,controller:ViewSlots.getController(ctx,slotKey),id:ViewSlots.` &&
-             `ownId(ctx,fragmentId)}))}catch(e){oModel.destroy();throw e}if(!Lib.isAlive(ctx.state.oApp)||isSuperseded(ctx,seq)){oFragment.destroy();oModel.destroy();return null}oFragment.setModel(oModel);return oF`.
-    result = result &&
+             `ownId(ctx,fragmentId)}))}catch(e){oModel.destroy();throw e}if(!Lib.isAlive(ctx.state.oApp)||isSuperseded(ctx,seq)){oFragment.destroy();oModel.destroy();return null}oFragment.setModel(oModel);return oF` &&
              `ragment}async function displayFragment(ctx,xml,seq){const oFragment=await loadSlotFragment(ctx,"POPUP","popupId",xml,seq);if(!oFragment)return;ViewSlots.setView(ctx,"POPUP",oFragment,xml);oFragment.op` &&
-             `en()}async function displayPopover(ctx,xml,openById,seq){const oFragment=await loadSlotFragment(ctx,"POPOVER","popoverId",xml,seq);if(!oFragment)return;const oControl=ViewSlots.resolveById(ctx,openByI` &&
+             `en()}async function displayPopover(ctx,xml,openById,seq){const oFragment=await loadSlotFragment(ctx,"POPOVER","popoverId",xml,seq);if(!oFragment)return;const oControl=ViewSlots.resolveById(ctx,openByI`.
+    result = result &&
              `d);if(!oControl){Lib.logError(``displayPopover: openBy control '${openById}' not found``);oFragment.destroy();return}ViewSlots.setView(ctx,"POPOVER",oFragment,xml);Lib.whenRendered(oControl,oFragment,` &&
              `()=>oFragment.openBy(oControl))}function templatePreprocessors(xml,oTemplateModel){if(!Lib.usesXmlTemplating(xml))return undefined;return{xml:{models:{template:oTemplateModel}}}}async function display` &&
              `NestedView(ctx,xml,slotKey,mOptions,seq){const oMainView=ViewSlots.getView(ctx,"MAIN");const oTemplateModel=oMainView?.getModel("http")??oMainView?.getModel();await loadViewResources(ctx,xml);const oV` &&
@@ -863,10 +861,10 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `Name(entry.fieldName,entry.groupName);if(control&&typeof control.setValue==="function"){control.setValue(entry.fieldData)}})});oFilterBar.registerGetFiltersWithValues(()=>oFilterBar.getAllFilterItems(` &&
              `).filter(item=>String(filterItemValue(item)).length>0))}function attachFilterBarChange(oSVM,oFilterBar){oFilterBar.getAllFilterItems().forEach(item=>{const control=filterItemControl(item);if(!control|` &&
              `|typeof control.attachChange!=="function")return;control.attachChange(oEvent=>{if(typeof oSVM.currentVariantSetModified==="function"){oSVM.currentVariantSetModified(true)}if(typeof oFilterBar.fireFilt` &&
-             `erChange==="function"){oFilterBar.fireFilterChange(oEvent)}})})}function withPersonalizableInfo(callback){const name="sap/ui/comp/smartvariants/PersonalizableInfo";if(typeof sap==="undefined"||!sap.ui`.
-    result = result &&
+             `erChange==="function"){oFilterBar.fireFilterChange(oEvent)}})})}function withPersonalizableInfo(callback){const name="sap/ui/comp/smartvariants/PersonalizableInfo";if(typeof sap==="undefined"||!sap.ui` &&
              `||typeof sap.ui.require!=="function"){Lib.logError("FILTER_BAR_VARIANT_INIT: sap.ui.require not available");return}const loaded=sap.ui.require(name);if(loaded){callback(loaded);return}sap.ui.require([` &&
-             `name],callback,()=>Lib.logError("FILTER_BAR_VARIANT_INIT: sap.ui.comp.smartvariants not available"))}function evFilterBarVariantInit(oController,args){const[,svmId,filterBarId]=args;const activeInits=` &&
+             `name],callback,()=>Lib.logError("FILTER_BAR_VARIANT_INIT: sap.ui.comp.smartvariants not available"))}function evFilterBarVariantInit(oController,args){const[,svmId,filterBarId]=args;const activeInits=`.
+    result = result &&
              `activeInitsOf(oController,"FILTER_BAR_VARIANT_INIT");if(!activeInits)return;const key=``${svmId}|${filterBarId||""}``;if(activeInits.has(key))return;activeInits.add(key);const finish=()=>activeInits.d` &&
              `elete(key);let tries=0;const run=()=>{if(!Lib.isControllerAlive(oController)){finish();return}const oSVM=ViewSlots.resolveById(oController?.ctx,svmId);const oFilterBar=ViewSlots.resolveById(oControlle` &&
              `r?.ctx,filterBarId);if(!oSVM||!oFilterBar){if(tries++<SMART_VARIANT_INIT_TRIES){setTimeout(run,SMART_VARIANT_INIT_DELAY);return}Lib.logError(``FILTER_BAR_VARIANT_INIT: '${svmId}' / '${filterBarId}' no` &&
@@ -936,10 +934,10 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `push(level,"console",text)}catch{}finally{capturing=false}}const UI5_LEVELS={0:"error",1:"error",2:"warn",3:"info",4:"debug",5:"debug"};function captureUi5(logEntry){try{const level=UI5_LEVELS[logEntr` &&
              `y?.level]||"info";const component=logEntry?.component?``[${logEntry.component}] ``:"";const details=logEntry?.details?`` - ${logEntry.details}``:"";if(logEntry?.component!=="z2ui5"){push(level,"ui5",` &&
              ```${component}${logEntry?.message||""}${details}``)}pendingUi5Echo=``${logEntry?.date||""} ${logEntry?.time||""} ``+``${logEntry?.message||""} - ${logEntry?.details||""} ``+``${logEntry?.component||""` &&
-             `}``}catch{}}function installConsole(){for(const name of METHODS){const original=window.console?.[name];if(typeof original!=="function")continue;originals[name]=original;window.console[name]=function(.`.
-    result = result &&
+             `}``}catch{}}function installConsole(){for(const name of METHODS){const original=window.console?.[name];if(typeof original!=="function")continue;originals[name]=original;window.console[name]=function(.` &&
              `..args){try{original.apply(window.console,args)}finally{captureConsole(name,args)}}}}function uninstallConsole(){for(const[name,original]of Object.entries(originals)){window.console[name]=original;del` &&
-             `ete originals[name]}}function installUi5Log(){const Log=sap.ui.require("sap/base/Log");if(!Log?.addLogListener)return;ui5Listener={onLogEntry:captureUi5};try{Log.addLogListener(ui5Listener)}catch{ui5L` &&
+             `ete originals[name]}}function installUi5Log(){const Log=sap.ui.require("sap/base/Log");if(!Log?.addLogListener)return;ui5Listener={onLogEntry:captureUi5};try{Log.addLogListener(ui5Listener)}catch{ui5L`.
+    result = result &&
              `istener=null}}function uninstallUi5Log(){if(!ui5Listener)return;const Log=sap.ui.require("sap/base/Log");try{Log?.removeLogListener?.(ui5Listener)}catch{}ui5Listener=null}function install(){users+=1;i` &&
              `f(users>1)return;restore();onWindowError=event=>{const stack=event?.error?.stack;if(stack){push("error","uncaught",stack);return}const where=event?.filename?`` (${event.filename}:${event.lineno||0}:${` &&
              `event.colno||0})``:"";push("error","uncaught",``${event?.message||"unknown error"}${where}``)};onRejection=event=>{const reason=event?.reason;push("error","rejection",reason?.stack||renderArg(reason)|` &&
@@ -1007,10 +1005,10 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `{if(!sourceXml)return"";try{const xmlDoc=getDomParser().parseFromString(sourceXml,"application/xml");if(!xmlDoc||!xmlDoc.documentElement)return sourceXml;if(xmlDoc.documentElement.nodeName==="parserer` &&
              `ror"||xmlDoc.getElementsByTagName("parsererror").length>0){return sourceXml}return Array.prototype.slice.call(xmlDoc.childNodes).filter(node=>!isBlank(node)).map(node=>serializeNode(node,0,true)).join` &&
              `("\n")}catch{return sourceXml}}function truncate(text,max){const str=String(text);if(str.length<=max)return str;return``${str.slice(0,max)}... (${str.length} chars)``}function formatBytes(bytes){if(by` &&
-             `tes===null||bytes===undefined)return"-";if(bytes<1024)return``${bytes} B``;if(bytes<1024*1024)return``${Math.round(bytes/1024)} KB``;return``${(bytes/(1024*1024)).toFixed(1)} MB``}function section(tit`.
-    result = result &&
+             `tes===null||bytes===undefined)return"-";if(bytes<1024)return``${bytes} B``;if(bytes<1024*1024)return``${Math.round(bytes/1024)} KB``;return``${(bytes/(1024*1024)).toFixed(1)} MB``}function section(tit` &&
              `le){return``\n${title}\n${"-".repeat(title.length)}``}function renderValue(value,max){if(value===undefined)return"(absent)";if(value===null)return"null";let text;if(typeof value==="object"){try{text=J` &&
-             `SON.stringify(value)}catch{text=String(value)}}else{text=String(value)}return truncate(text,max)}function describeValue(value,{max=60,typed=false,absent="(absent)",empty="(empty)"}={}){if(value===null` &&
+             `SON.stringify(value)}catch{text=String(value)}}else{text=String(value)}return truncate(text,max)}function describeValue(value,{max=60,typed=false,absent="(absent)",empty="(empty)"}={}){if(value===null`.
+    result = result &&
              `)return"null";if(value===undefined)return absent;if(Array.isArray(value))return``table, ${value.length} row(s)``;if(typeof value==="object"){return``structure, ${Object.keys(value).length} field(s)``}` &&
              `if(value==="")return typed?``${typeof value} ${empty}``:empty;const preview=truncate(value,max);return typed?``${typeof value}  ${preview}``:preview}const SECRET_NAME=/(PASSW|PWD|SECRET|CREDENTIAL|API` &&
              `_?KEY|BEARER|(?:ACCESS|AUTH|SESSION|REFRESH|CSRF|XSRF)[_-]?TOKEN)/i;const WEAK_SECRET_NAME=/_TOKEN$/i;const MASK="***";const UNKNOWN={};function isSecretName(name,value=UNKNOWN){if(typeof name!=="stri` &&
@@ -1081,10 +1079,10 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `){const biggest=sized.reduce((a,b)=>b.respBytes>a.respBytes?b:a);const total=sized.reduce((sum,r)=>sum+r.respBytes,0);out.push(``  Response: ${formatBytes(total)} total,``+`` largest #${biggest.seq} $` &&
              `{biggest.event||"(start)"}``+`` at ${formatBytes(biggest.respBytes)}``)}const failed=list.filter(r=>!r.rendered).length;if(failed){out.push(``  ${failed} roundtrip(s) never reached the render phase.``` &&
              `)}return out}function formatHistory(ctx){const list=getRecords(ctx);const lines=[];lines.push(``Roundtrip history - ${list.length} of max ${MAX_RECORDS} records``);const recording=isRecordingPayloads(` &&
-             `);lines.push(``Payload recording: ${recording?"ON":"OFF"}``+`` (retained ${formatBytes(recorderOf(ctx)?.payloadBytes||0)} of ``+``${formatBytes(PAYLOAD_BUDGET_BYTES)} budget)``);if(!recording){lines.p`.
-    result = result &&
+             `);lines.push(``Payload recording: ${recording?"ON":"OFF"}``+`` (retained ${formatBytes(recorderOf(ctx)?.payloadBytes||0)} of ``+``${formatBytes(PAYLOAD_BUDGET_BYTES)} budget)``);if(!recording){lines.p` &&
              `ush(``Switch "Record Payloads" on to keep request/response bodies and``+`` enable the Model Diff and View Diff tabs.``)}lines.push("");if(!list.length){lines.push("(no roundtrip recorded yet)");return` &&
-             ` lines.join("\n")}lines.push(pad("#",5)+pad("TIME",14)+pad("EVENT",22)+pad("TOTAL",10,true)+pad("BACKEND",10,true)+pad("RENDER",10,true)+pad("REQ",10,true)+pad("RESP",10,true)+"  "+pad("DRAFT",10)+pad` &&
+             ` lines.join("\n")}lines.push(pad("#",5)+pad("TIME",14)+pad("EVENT",22)+pad("TOTAL",10,true)+pad("BACKEND",10,true)+pad("RENDER",10,true)+pad("REQ",10,true)+pad("RESP",10,true)+"  "+pad("DRAFT",10)+pad`.
+    result = result &&
              `("ACT",8)+"PAYLOAD");lines.push("-".repeat(118));for(const record of list){const time=record.ts.slice(11,23);const actions=``${record.viewCount}/${record.actionCount}``;let payload="-";if(record.reque` &&
              `st||record.response)payload="kept";else if(record.payloadEvicted)payload="evicted";lines.push(pad(record.previousLoad?``${record.seq}*``:record.seq,5)+pad(time,14)+pad(record.rendered?record.event||"(` &&
              `start)":"(no render)",22)+pad(formatMs(record.totalMs),10,true)+pad(formatMs(record.backendMs),10,true)+pad(formatMs(record.renderMs),10,true)+pad(formatBytes(record.reqBytes),10,true)+pad(formatBytes` &&
@@ -1147,9 +1145,9 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/view/App.view.xml": '\x3cmvc:View controllerName="z2ui5.controller.App"    xmlns:mvc="sap.ui.core.mvc" xmlns:z2ui5core="z2ui5.core"    displayBlock="true" height="100%">    \x3c!-- The ro` &&
-             `ot control, id "app", is created by the controller: a         sap.m.App on a page of the app\'s own, a sap.m.NavContainer for an         embedded component (App.controller.js, createRoot). -->    \x3c`.
+             `ot control, id "app", is created by the controller: a         sap.m.App on a page of the app\'s own, a sap.m.NavContainer for an         embedded component (App.controller.js, createRoot). -->    \x3c` &&
+             `z2ui5core:RootSlot id="rootSlot"/>\x3c/mvc:View>',` && |\n|.
     result = result &&
-             `z2ui5core:RootSlot id="rootSlot"/>\x3c/mvc:View>',` && |\n| &&
              `  };` && |\n| &&
              `  sap.ui.require.preload(entries);` && |\n| &&
              `  sap.ui.require.preload({` && |\n| &&

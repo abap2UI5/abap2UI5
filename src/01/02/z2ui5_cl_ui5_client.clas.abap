@@ -138,12 +138,9 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
         " in a string_table is the EMPTY string, which the former test
         " `lv_arg <> ` `` read as ON. The single space an app wrote for
         " `false` before still means off
-        mo_action->ms_next-s_nav-set_app_state_active = xsdbool( lines( t_arg ) = 0
-                                                                 OR to_upper( condense( lv_arg ) ) = `X`
-                                                                 OR to_upper( condense( lv_arg ) ) = `TRUE` ).
-        " and remember it on the app, so main_end can re-assert it on the
-        " next response (see z2ui5_cl_ui5_app_cont->mv_app_state_active)
-        mo_action->mo_app->mv_app_state_active = mo_action->ms_next-s_nav-set_app_state_active.
+        z2ui5_if_client~app_state_set_active( xsdbool( lines( t_arg ) = 0
+                                                       OR to_upper( condense( lv_arg ) ) = `X`
+                                                       OR to_upper( condense( lv_arg ) ) = `TRUE` ) ).
         RETURN.
 
       WHEN z2ui5_if_client=>cs_event-start_timer
@@ -638,13 +635,21 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
 
   METHOD z2ui5_if_client~app_state_set_active.
 
-    " same field the cs_event-app_state_set_active branch of follow_up_action
-    " writes - that path reads its string argument (`X` on, anything else
-    " off); a typed abap_bool needs no reading
-    mo_action->ms_next-s_nav-set_app_state_active = val.
-    " and remember it on the app, so main_end can re-assert it on the next
-    " response (see z2ui5_cl_ui5_app_cont->mv_app_state_active)
-    mo_action->mo_app->mv_app_state_active = val.
+    " The app state is KEEP routing since 2026-12-14: the URL carries
+    " '#/app/<CLASS>/<DRAFT>', the route the router writes and restores, and
+    " there is no hash format of its own any more (the former
+    " '#/z2ui5-xapp-state=<DRAFT>' was removed the same day). Set
+    " here the way follow_up_action( cs_event-hash_routing ) sets it - the
+    " mode is remembered on the app and re-sent by main_end_nav.
+    " mv_app_state_active stays for what KEEP routing alone does not do: the
+    " chain of an app-state app is not pruned (z2ui5_cl_ui5_app_cont=>db_save),
+    " because every URL it handed out names a draft a bookmark may hold
+    DATA(lv_mode) = COND string( WHEN val = abap_true
+                                 THEN z2ui5_if_client=>cs_nav_mode-keep
+                                 ELSE z2ui5_if_client=>cs_nav_mode-default ).
+    mo_action->ms_next-s_nav-set_nav_routing = lv_mode.
+    mo_action->mo_app->mv_nav_mode           = lv_mode.
+    mo_action->mo_app->mv_app_state_active   = val.
 
   ENDMETHOD.
 
@@ -661,7 +666,11 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     " z2ui5_cl_ui5_handler=>hash_get_shell_part, which mirrors
     " Router.splitHash) - never re-implement it here.
     DATA(ls_front) = mo_action->mo_handler->ms_request-s_front.
-    DATA(lv_state) = |z2ui5-xapp-state={ mo_action->mo_app->ms_draft-id }|.
+    " the KEEP route of this app and draft - 'app/<CLASS>/<DRAFT>', the
+    " pattern Router.patternFor writes and Router.startRoute restores (a
+    " namespaced class keeps its slashes: 'app//NS/CL_X/<DRAFT>'). Until
+    " 2026-12-14 the link was 'z2ui5-xapp-state=<DRAFT>', a format of its own
+    DATA(lv_state) = |app/{ z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( mo_action->mo_app->mo_app ) }/{ mo_action->mo_app->ms_draft-id }|.
     " the link outlives this session: pruning the chain (draft_keep_per_chain)
     " must keep the draft it names. On the app, so it is in the draft this
     " roundtrip writes - which also makes the state differ from the draft

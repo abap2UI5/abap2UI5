@@ -78,9 +78,9 @@ CLASS zcl_tst_anim_hub IMPLEMENTATION.
         )->a( n = `text`  t = `view_display( transition = ... )`
         )->a( n = `level` v = `H2` ).
     content->tag( `Text`
-        )->a( n = `text` t = `Each button opens a page with one transition. Leave the page with its Back button or the ` &&
-                             `nav button in its header: the transition plays reversed - the page being left runs ` &&
-                             `the way it arrived backwards, as in sap.m.NavContainer.` ).
+        )->a( n = `text` t = |Each button opens a page with one transition. Leave the page with its Back button or the | &&
+                             |nav button in its header: the transition plays reversed - the page being left runs | &&
+                             |the way it arrived backwards, as in sap.m.NavContainer.| ).
 
     DATA(buttons) = content->ele( `HBox`
         )->a( n = `wrap`  v = `Wrap`
