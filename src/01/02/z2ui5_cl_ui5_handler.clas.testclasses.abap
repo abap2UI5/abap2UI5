@@ -1295,8 +1295,6 @@ CLASS ltcl_01_request IMPLEMENTATION.
                                         act = ls_request-s_control-app_start ).
     cl_abap_unit_assert=>assert_equals( exp = `ABC123`
                                         act = ls_request-s_control-app_start_draft ).
-    " a route restore is not the app's opt-in to the app-state hash
-    cl_abap_unit_assert=>assert_false( ls_request-s_control-check_app_state ).
 
     " a namespaced class travels with its slashes
     ls_request = lo_handler->request_json_to_abap(
@@ -1305,15 +1303,13 @@ CLASS ltcl_01_request IMPLEMENTATION.
                                         act = ls_request-s_control-app_start ).
     cl_abap_unit_assert=>assert_initial( ls_request-s_control-app_start_draft ).
 
-    " an app-state link names the draft only: the app comes from the query
-    " (or from nowhere), and the hash stays the app's opt-in
+    " the former app-state link (ROUTE.APP_STATE) is read no more: the app
+    " comes from the query, started fresh
     ls_request = lo_handler->request_json_to_abap(
         `{"value":{"S_FRONT":{"SEARCH":"?app_start=zcl_other","ROUTE":{"APP_STATE":"abc123"}}}}` ).
     cl_abap_unit_assert=>assert_equals( exp = `ZCL_OTHER`
                                         act = ls_request-s_control-app_start ).
-    cl_abap_unit_assert=>assert_equals( exp = `ABC123`
-                                        act = ls_request-s_control-app_start_draft ).
-    cl_abap_unit_assert=>assert_true( ls_request-s_control-check_app_state ).
+    cl_abap_unit_assert=>assert_initial( ls_request-s_control-app_start_draft ).
 
     " the raw hash alone starts nothing - the backend parses none
     ls_request = lo_handler->request_json_to_abap(
@@ -1991,6 +1987,7 @@ CLASS ltcl_03_dispatch DEFINITION FINAL INHERITING FROM ltcl_00_base
     METHODS test_sticky_keep_saves_draft FOR TESTING RAISING cx_static_check.
     METHODS test_nav_mode_resent FOR TESTING RAISING cx_static_check.
     METHODS test_nav_mode_hop_default FOR TESTING RAISING cx_static_check.
+    METHODS test_app_state_is_keep FOR TESTING RAISING cx_static_check.
     METHODS test_leave_expired_stack_ends FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
@@ -2161,6 +2158,45 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
     lo_handler->main_end( ).
 
     cl_abap_unit_assert=>assert_false( xsdbool( system_actions_of( lo_handler ) CS `setNavRouting` ) ).
+
+  ENDMETHOD.
+
+  METHOD test_app_state_is_keep.
+
+    DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
+
+    " The app state is KEEP routing since 2026-12-14. An app that carries the
+    " app-state flag without the mode - a draft saved before, or an app
+    " restored from a former '#/z2ui5-xapp-state=<id>' link - gets the mode in
+    " main_end_nav, and the route goes out; the former NAV option
+    " setAppStateActive goes out no more
+    lo_handler = NEW #( `` ).
+    lo_handler->mo_action->mo_app->mo_app      = NEW ltcl_app_nav_loop( ).
+    lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
+    lo_handler->mo_action->mo_app->mv_app_state_active = abap_true.
+
+    lo_handler->main_end( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_nav_mode-keep
+                                        act = lo_handler->mo_action->mo_app->mv_nav_mode ).
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `*"setNavRouting":"KEEP"*`
+        act = system_actions_of( lo_handler ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( system_actions_of( lo_handler ) CS `setAppStateActive` ) ).
+
+    " a mode the roundtrip set itself wins: app_state_set_active( abap_false )
+    " clears the flag, hash_routing with FRESH sets its own mode
+    lo_handler = NEW #( `` ).
+    lo_handler->mo_action->mo_app->mo_app      = NEW ltcl_app_nav_loop( ).
+    lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
+    lo_handler->mo_action->mo_app->mv_app_state_active = abap_true.
+    lo_handler->mo_action->mo_app->mv_nav_mode         = z2ui5_if_client=>cs_nav_mode-fresh.
+    lo_handler->mo_action->ms_next-s_nav-set_nav_routing = z2ui5_if_client=>cs_nav_mode-fresh.
+
+    lo_handler->main_end( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_nav_mode-fresh
+                                        act = lo_handler->mo_action->mo_app->mv_nav_mode ).
 
   ENDMETHOD.
 
@@ -3909,10 +3945,11 @@ CLASS ltcl_07_timer IMPLEMENTATION.
                                iv_event = `NOTHING` ).
 
     " the page of a Back/Forward restore or of an app-state link holds no
-    " timer: the request names no draft id, only the draft to restore
+    " timer: the request names no draft id, only the route to restore
+    DATA(lv_route) = |"ROUTE":\{"APP":"{ lo_event->ms_response-s_front-app }",| &&
+                     |"DRAFT":"{ lo_event->ms_response-s_front-id }"\}|.
     DATA(lo_restore) = NEW z2ui5_cl_ui5_handler(
-        `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/","SEARCH":"",` &&
-        `"ROUTE":{"APP_STATE":"` && lo_event->ms_response-s_front-id && `"}}}}` ).
+        `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/","SEARCH":"",` && lv_route && `}}}` ).
     lo_restore->main_begin( ).
     lo_restore->main_loop( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lo_restore->ms_response-s_front-app CS `APP_TIMER` ) ).

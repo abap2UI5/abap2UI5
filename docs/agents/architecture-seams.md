@@ -97,7 +97,7 @@ protected and ends the walk:
 | the caller on the app stack (`id_prev_app_stack`) and the app a hop came from (`id_prev_app`) of the draft being saved | in the store's stop list; the first draft after a hop has the caller's hop draft as `id_prev` too, so the walk never crosses into another app |
 | any draft another draft of the user names as `id_prev_app` / `id_prev_app_stack` | checked before the delete (one SELECT on the two unindexed columns - the cost of having no new column; the table it reads is the one pruning keeps small) |
 | the draft an app state link names (`app_state_get_href( )`) and the draft a route or app state restore started from | `z2ui5_cl_ui5_app_cont=>mt_draft_keep`, serialized with the app (last 50) and passed as `t_protect` |
-| every draft of an app whose app state hash is active (`app_state_set_active`) | not pruned at all: its URL names every draft, and any of them can be bookmarked |
+| every draft of an app whose app state is active (`app_state_set_active` - KEEP routing plus this flag, `mv_app_state_active`) | not pruned at all: its URL names every draft, and any of them can be bookmarked |
 
 KEEP routing needs no rule of its own: within an app the router replaces its
 history entry with the newest draft (depth 1), the caller's entry is repointed

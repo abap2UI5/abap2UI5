@@ -621,6 +621,14 @@ controls a public contract, so these break hand-written view XML. Regenerate
 > entry said to check first were settled before:
 > `cs_event-clipboard_app_state` is gone and `set_app_state_active( )` is
 > only `app_state_set_active( )`.
+>
+> **2026-12-14: the app state is KEEP routing.** `app_state_set_active( )`
+> sets `cs_nav_mode-keep`, `app_state_get_href( )` hands out the route
+> `#/app/<CLASS>/<DRAFT>`, and the backend sends `NAV.setAppStateActive` no
+> more. The former format was removed the same day (maintainer decision):
+> `appStateOf( )` / `ROUTE.APP_STATE` and the `setAppStateActive` branch of
+> `Router.sync( )` are gone, a `#/z2ui5-xapp-state=` link starts the app
+> fresh, and the protocol dropped both fields.
 
 
 ---
