@@ -451,9 +451,9 @@ CLASS ltcl_fast_json IMPLEMENTATION.
     ls_row-v_dec34  = '-1234.5678'.
     ls_row-v_c      = 'ab c'.
     ls_row-v_n      = '42'.
-    ls_row-v_string = `say "hi" \ tab` && z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab
-                      && `nl` && z2ui5_cl_ui5_util_context=>cv_char_util_newline && `cr` && z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf
-                      && ` { } [ ] / $& $1 <b>&amp;</b> ` && `\u00e9`.
+    ls_row-v_string = |say "hi" \\ tab{ z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab }| &&
+                      |nl{ z2ui5_cl_ui5_util_context=>cv_char_util_newline }cr{ z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf }| &&
+                      | \{ \} [ ] / $& $1 <b>&amp;</b> \\u00e9|.
     ls_row-v_x      = 'A0FF'.
     ls_row-v_xstr   = '0102'.
     ls_row-v_d      = '20240229'.
@@ -567,8 +567,8 @@ CLASS ltcl_fast_json IMPLEMENTATION.
 
     " the string escaper against ajson's, character by character, for the
     " characters it handles and the ones it leaves alone
-    DATA(lv_raw) = `a"b\c` && z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab && z2ui5_cl_ui5_util_context=>cv_char_util_newline
-                   && z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf && `/ $& \u0041 ` && `{}`.
+    DATA(lv_raw) = |a"b\\c{ z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab }{ z2ui5_cl_ui5_util_context=>cv_char_util_newline }| &&
+                   |{ z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf }/ $& \\u0041 \{\}|.
     DATA(lv_exp) = z2ui5_cl_ui5_ajs=>create_empty( )->set( iv_path = `/V`
                                                         iv_val     = lv_raw )->stringify( ).
     cl_abap_unit_assert=>assert_equals( exp = lv_exp
@@ -790,7 +790,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
     " the tree writes before the table
     DATA(lo_app) = CAST ltcl_app_fast( mo_model->mo_app ).
     lo_app->mt_rows  = VALUE #( ( id = 1 name = `$& $1 $$ z2ui5-fast-x-1` ) ).
-    lo_app->mv_title = `"z2ui5-fast-` && `00000000000000000000000000000000-1"`.
+    lo_app->mv_title = |"z2ui5-fast-00000000000000000000000000000000-1"|.
     mo_model->main_attri_refresh( ).
     LOOP AT mo_model->mt_attri->* REFERENCE INTO DATA(lr_attri) "#EC CI_SORTSEQ
          WHERE name = `MT_ROWS` OR name = `MV_TITLE`.
@@ -1082,8 +1082,8 @@ CLASS ltcl_fast_json IMPLEMENTATION.
     DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = lo_cont->mt_attri
                                                  app   = lo_app ).
 
-    DATA(lv_exp) = `[{"AA_FIRST":"A1","CWM":{"VALUM":10,"XCWMAT":"X1"},"MATNR":"M1","VSO":{"R_TILT":"T1"}},` &&
-                   `{"AA_FIRST":"A2","CWM":{"VALUM":20,"XCWMAT":"X2"},"MATNR":"M2","VSO":{"R_TILT":"T2"}}]`.
+    DATA(lv_exp) = |[\{"AA_FIRST":"A1","CWM":\{"VALUM":10,"XCWMAT":"X1"\},"MATNR":"M1","VSO":\{"R_TILT":"T1"\}\},| &&
+                   |\{"AA_FIRST":"A2","CWM":\{"VALUM":20,"XCWMAT":"X2"\},"MATNR":"M2","VSO":\{"R_TILT":"T2"\}\}]|.
     cl_abap_unit_assert=>assert_equals( exp = lv_exp
                                         act = NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->attri_json_fast( lo_app->mr_tab ) ).
 

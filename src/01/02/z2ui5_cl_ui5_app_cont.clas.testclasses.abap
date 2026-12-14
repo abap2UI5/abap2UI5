@@ -915,7 +915,7 @@ CLASS ltcl_03_errors IMPLEMENTATION.
 
     z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
     TRY.
-        z2ui5_cl_ui5_app_cont=>db_load( `NO_SUCH_DRAFT_` && z2ui5_cl_ui5_util_context=>uuid_get_c32( ) ).
+        z2ui5_cl_ui5_app_cont=>db_load( |NO_SUCH_DRAFT_{ z2ui5_cl_ui5_util_context=>uuid_get_c32( ) }| ).
         cl_abap_unit_assert=>fail( `a draft that does not exist must not load` ).
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.

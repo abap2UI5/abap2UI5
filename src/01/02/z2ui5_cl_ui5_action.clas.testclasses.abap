@@ -406,8 +406,8 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_http TYPE REF TO z2ui5_cl_ui5_handler.
     DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
     DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
-    lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
-                 `"ROUTE":{"APP":"\\CLASS=Z2UI5_CL_UI5_APP_HI_WORLD"}}}}`.
+    lv_payload = |\{"value":\{"S_FRONT":\{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"",| &&
+                 |"ROUTE":\{"APP":"\\\\CLASS=Z2UI5_CL_UI5_APP_HI_WORLD"\}\}\}\}|.
 
     lo_http = NEW #( lv_payload ).
     lo_http->ms_request = lo_http->request_json_to_abap( lv_payload ).
