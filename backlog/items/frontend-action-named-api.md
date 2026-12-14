@@ -2,7 +2,7 @@
 target: abap2ui5
 title: 'A named API over the positional `t_arg` frontend-action wire'
 summary: 425 + 99 calls across 130 ports go through a positional argument table — deferred to a future dedicated ACTION OBJECT (maintainer decision 2026-08-11), and this item is the collected requirement for it
-priority: medium
+priority: low
 state: deferred
 first_seen: 2026-08-11
 upstream: abap2UI5/abap2UI5
@@ -10,6 +10,7 @@ evidence:
   - the corpus' most error-prone API — four arg-shape incidents to date (probe apps 609/624/625, app 012, app 263, app 285)
   - usage order 295 `control_global` / 137 `control_by_id` / 25 `binding_call` / 3 `keyboard_shortcut`
   - a per-method variant was implemented and reverted the same day (`f1a1813`, reverted by `208b7ec`) — the wire-fidelity test approach is preserved there
+  - 'read 2026-12-14: z2ui5_if_client has no action object and no per-method wrapper; the decision is in docs/agents/decisions.md ("Named frontend-action wrappers belong in a future ACTION OBJECT"); priority lowered to low because the item is deferred'
 ---
 
 # A named API over the positional `t_arg` frontend-action wire
@@ -21,7 +22,7 @@ reverted the same day: 7 `z2ui5_if_client` methods (`toast_client`,
 `_client` twins), thin delegations unit-tested **byte-identical** to the
 generic positional form — preserved in abap2UI5 git history on branch
 `claude/ai-demokit-samples-simplify-kneyyl` (`f1a1813`, reverted by
-`208b7ec`) and recorded in the framework's AGENTS.md Design Decisions.
+`208b7ec`) and recorded in `docs/agents/decisions.md`.
 Direction instead: collect these actions in **one dedicated action object**
 with a designed surface rather than growing the client interface method by
 method; observe real usage first, design later. This folder stays open as
@@ -30,8 +31,11 @@ the collected requirements for that object — the corpus usage numbers below
 keyboard_shortcut) are the priority order, and the reverted commit is the
 reference for wire fidelity and the byte-identity test approach. Until the
 object exists, ports keep using the generic
-`follow_up_action`/`_event_client`; do not re-add per-method wrappers to
+`follow_up_action`; do not re-add per-method wrappers to
 `z2ui5_if_client`. Original proposal below.
+
+`z2ui5_if_client` has no `_event_client` any more (read 2026-12-14): where
+the text below names it, the form today is `follow_up_action`.
 
 ## Design notes for the action object (collected 2026-08-11)
 

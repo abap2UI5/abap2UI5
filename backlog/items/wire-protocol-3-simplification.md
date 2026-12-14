@@ -1,8 +1,8 @@
 ---
 target: abap2ui5
-title: 'Protocol 3: what is implemented, what followed in abap2UI5/protocol, who is still on protocol 2, and what is open'
-summary: The wire is protocol 3 - event flags as an object, the response sections VIEWS / NAV / ACTIONS, one owner per teardown rule, the route of an app start parsed by the frontend - and abap2UI5/protocol follows on its branch DEV (specification, schemas, both suites, its two renderers), pinned by test.yaml; cap2UI5, the agent client of abap2UI5/mcp-server and the Web Components frontend still speak protocol 2; one decision about the app-state link is open
-priority: high
+title: 'Protocol 3: implemented and followed everywhere - one decision about the app-state link is open'
+summary: The wire is protocol 3 - event flags as an object, the response sections VIEWS / NAV / ACTIONS, one owner per teardown rule, the route of an app start parsed by the frontend; abap2UI5/protocol has it on main (pinned by test.yaml), @abap2ui5/node-runtime 1.152.0 carries it, and cap2UI5, the agent client of abap2UI5/mcp-server and the Web Components frontend read it; open is one decision - one URL format for the app-state link and the KEEP route
+priority: low
 state: open
 first_seen: 2026-11-22
 checked_upstream: 2026-11-22
@@ -14,6 +14,7 @@ evidence:
   - 'browser experiment through the protocol suite''s mock backend, before the fix: a `core:HTML` whose `afterRendering` is wired to `.eB` reached the backend on the FIRST response (POSTs: start, R1) and was dropped on a LATER one (POSTs: start, NEXT); after it: start, NEXT, R2, and an app that answers the event with the same view again stops at 26 POSTs'
   - 'usage counted in abap2UI5/samples-controls (9f3378a, 690 classes) and abap2UI5/samples-stack (4e268b9, 84 classes); abap2UI5/samples could not be read'
   - 'abap2UI5/protocol branch DEV against this branch (2026-11-22, runtime packed from 1445078): backend suite 91 of 91, frontend suite with the ui5 adapter 88 passed / 4 skipped, its Adaptive Cards renderer 70 passed / 22 skipped, its terminal renderer 80 passed / 12 skipped'
+  - 'read 2026-12-14: test.yaml pins abap2UI5/protocol at e5ecb27 of its main (protocol 3, revision 0.11); the protocol repository has no branch DEV any more and records traffic/cap2ui5 and traffic/node-runtime; npm @abap2ui5/node-runtime 1.152.0 (2026-12-01) is tag 1.152.0, whose z2ui5_if_ui5_types has c_protocol 3 (measured); cap2UI5 6b2fede plugin/package.json pins @abap2ui5/node-runtime 1.152.0; abap2UI5/mcp-server lib/appclient.mjs and abap2UI5-addons/embed-webcomponent (formerly abap2UI5/frontend-webcomponent) src/vendor/agent/appclient.mjs read PROTOCOL 3 (VIEWS / NAV / ACTIONS) and 2'
   - 'the first recording of the protocol''s traffic against DEV showed "O_NAV":null,"O_VIEWS":null in every S_FRONT - fixed in 1445078'
 ---
 
@@ -23,11 +24,11 @@ The roundtrip is a written contract - [abap2UI5/protocol](https://github.com/aba
 holds the specification, the JSON Schemas and two conformance suites, and
 `test.yaml` runs both against every pull request here. The maintainer decided
 on 2026-11-22 to break it: the changes below are in this repository, and
-**abap2UI5/protocol follows on its branch `DEV`** (specification revision
-0.6) - `test.yaml` pins a commit of that branch in `conformance_backend` and
-`conformance_frontend`. cap2UI5, the agent client of abap2UI5/mcp-server and
-the Web Components frontend are **not updated yet**
-([below](#who-still-speaks-protocol-2)).
+abap2UI5/protocol followed - first on a branch `DEV`, since merged into its
+main, which `test.yaml` pins in `conformance_backend` and
+`conformance_frontend`. **Since 2026-12 every implementation speaks protocol
+3** ([below](#who-still-speaks-protocol-2)); what is left of this item is the
+decision under [Open](#open---decide-first).
 
 ## Implemented here (protocol 3)
 
@@ -94,7 +95,7 @@ the Web Components frontend are **not updated yet**
    samples-controls that write a hash register the listener; `hash_routing`
    has no caller in either corpus.
 
-## Followed in abap2UI5/protocol (branch DEV)
+## Followed in abap2UI5/protocol (first on DEV, now main)
 
 | There | What changed |
 |---|---|
@@ -111,12 +112,14 @@ released packages: an implementation that still speaks protocol 2 is
 
 ## Who still speaks protocol 2
 
-| Where | What it has to do |
+Nobody (read 2026-12-14):
+
+| Where | State |
 |---|---|
-| `@abap2ui5/node-runtime` (npm) | the next release from this repository - until then the protocol's suites need a runtime packed here (`npm run pack:node-runtime`) |
-| cap2UI5, `@cap2ui5/cds-plugin` | host that release; then `npm run record` in abap2UI5/protocol (its cap2UI5 traffic was removed with the move) |
-| the agent client of abap2UI5/mcp-server (`lib/appclient.mjs`, `lib/snapshot.mjs`) | read `VIEWS` / `NAV` / `ACTIONS`, no teardown on an app change, parse the options object out of a view; then re-vendor it in abap2UI5/protocol (`npm run vendor:agent`) and record its traffic again - its renderers there fold responses with a module of their own until then |
-| the Web Components frontend (abap2UI5/frontend-webcomponent) | the same reading; send `ROUTE` |
+| `@abap2ui5/node-runtime` (npm) | 1.152.0, released 2026-12-01, protocol 3 |
+| cap2UI5, `@cap2ui5/cds-plugin` | pins node-runtime 1.152.0; abap2UI5/protocol records its traffic again (`traffic/cap2ui5`) |
+| the agent client of abap2UI5/mcp-server (`lib/appclient.mjs`) | reads protocol 3 and 2, by the number the response declares |
+| the Web Components frontend (now abap2UI5-addons/embed-webcomponent) | vendors the same agent client |
 
 ## Open - decide first
 
@@ -181,7 +184,7 @@ the maintainer's decision.
 npm run verify:full                 # this repository
 # the protocol's suites against this checkout, as test.yaml runs them:
 npm run pack:node-runtime -- --out <dir>
-cd <checkout of abap2UI5/protocol, branch DEV> && npm ci
+cd <checkout of abap2UI5/protocol, main> && npm ci
 npm install --no-save <dir>/abap2ui5-node-runtime-*.tgz
 OPEN_ABAP_CORE_DIR=<here>/node/deps/open-abap-core node scripts/run-conformance.mjs node-runtime
 ABAP2UI5_HOME=<here> CHROMIUM_BIN=<chrome> node conformance/backend/bin/abap2ui5-conformance.mjs frontend --adapter ui5

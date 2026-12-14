@@ -17,6 +17,7 @@ evidence:
   - 'abap2UI5 changelog 1.151.0: z2ui5_if_ui5_draft_store has two new methods prune_chain( ) and touch( ) - BREAKING for an own store; cs_global_target-router removed (protocol 3); no tag 1.151.0 yet (ls-remote shows 1.150.0)'
   - 'measured 2026-12-11, npm ci && npm run rename on a fresh checkout of each main: headless-frontend (now abap2UI5/headless-frontend, c6c775b) 13 files, 0 issues against abap2UI5 main; abap-agent-runtime 39eafea 88 files, 0 issues - it now clones headless-frontend pinned (main @ 89aeb1c, .github/deps.json); abap-cloud-gui 4782eb3 226 files, 0 issues on its pin 1.152.0. cs_global_target-router is gone and every draft store double has prune_chain and touch'
   - 'fixed by abap2UI5-addons/abap-agent-runtime#24 (draft store doubles, rename fix) and abap2UI5/headless-frontend#14 (protocol 3, no router target)'
+  - 'measured 2026-12-14, npm ci && npm run rename on each main: abap2UI5/headless-frontend 387fe39 14 files, 0 issues; abap2UI5-addons/mcp-app-endpoint (formerly abap-agent-runtime) 58fa883 88 files, 0 issues, headless-frontend cloned at the .github/deps.json sha; abap-cloud-gui 07a0951 226 files, 0 issues on its pin 1.152.0 and against abap2UI5 main. Tags 1.151.0 and 1.152.0 exist'
 ---
 
 # Addon rename red on main: three addons lag abap2UI5 1.151.0
