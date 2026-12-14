@@ -1,8 +1,8 @@
 ---
 target: abap2ui5
 title: 'Sample corpora rename with the framework: what is left in samples and samples-stack, and the docs'
-summary: decided 2026-11-26 that every sample corpus renames with the framework - done on main of all three (shared rename.mjs, check-rename, build-rename, all green); left are 7 class-name literals in samples (abaplint #4719), 8 packages of samples-stack that need abaplint renamers (CDS/RAP, Gateway, connectivity/MIME, authorization), and a paragraph in docs advanced/renaming.md
-priority: medium
+summary: every sample corpus renames with the framework; samples rewrites its class-name literals with abaplint (branch claude/busy-maxwell-binlrr, 2026-12-14) and the docs say what stays behind (abap2UI5/docs, same branch); left is samples-stack - its RAP, APC/AMC and MIME packages wait for the shared rename.mjs to hand DDLS, BDEF, SRVD, SRVB, G4BA, SAPC, SAMC and SMIM to abaplint, and their RAP tables keep their 16 characters (maintainer, 2026-12-14), so the RAP packages stay out after that as well
+priority: low
 state: open
 first_seen: 2026-11-26
 checked_upstream: 2026-12-11
@@ -17,48 +17,40 @@ evidence:
   - 'measured 2026-12-11, npm ci && npm run rename on a fresh checkout of each main: samples 68d5002 296 files, 0 issues, 7 literals of z2ui5_cl_smp_app_104/105 kept and listed; samples-controls 4c9daa5 1395 files, 0 issues; samples-stack 99052f5 90 files, 0 issues, 8 paths not renamed (03-05, 07, 08, 11-13, each with its reason). Points 1-3 hold on main; point 4 is still open - docs advanced/renaming.md lists the samples namespaces (smp, smps, smpc) but does not say that the samples rename with the framework, nor how'
   - 'measured 2026-12-14, npm ci && npm run rename on each main: samples 8cfca6b 296 files, 0 issues, 7 literals kept, all in z2ui5_cl_smp_app_104 / 105 (they name app_105 and app_112), listed in config.renameLiterals; samples-controls a746955 1395 files, 0 issues; samples-stack 9e2a6f4 90 files, 0 issues, 8 paths not renamed (src/03, 04, 05, 07, 08, 11, 12, 13), each with its reason in config.renameSkip. The work landed on main on 2026-11-26 (samples #910, samples-controls #302, samples-stack #119, which also brought the tables Z2UI5_T_SLK and Z2UI5_T_SAI); no repository has a branch DEV; samples has no rename_test.jsonc any more'
   - 'read 2026-12-14, abap2UI5/docs c7acb4c docs/advanced/renaming.md: names the samples segments (smp, smps, smpc); a search for renameSkip, "not renamed" and the kept literals found nothing - point 4 is open'
+  - 'measured 2026-12-14: abap2UI5/samples with config.renameLiteralsRewrite (abaplint rename.literals, #4719, 2.120.128) instead of config.renameLiterals - npm run rename 296 files, 0 issues, 0 literals kept; the 21 literal lines it changes name sample classes, z2ui5_if_app and the start parameter of app 073; npm run check green (branch claude/busy-maxwell-binlrr, not merged)'
+  - 'maintainer decision 2026-12-14: the 8 RAP tables of samples-stack are not shortened; its RAP packages stay in config.renameSkip'
+  - 'measured 2026-12-14 in samples-stack: without renameSkip the run stops at src/07 (cl_apc_wsp_ext_stateless_base unknown to the lint dependency); without the skips of the RAP packages at 8 tables of 16 characters (Z2UI5_T_SMPS_REQ, _FIL, _TCK, _LOG, Z2UI5_D_SMPS_TCK, Z2UI5_T_SMPS_TRD, Z2UI5_D_SMPS_TRD, Z2UI5_T_SMPS_TRV -> 21 characters, at most 16); src/08 alone is green but delivers its two SMIM objects unrenamed, with the original ids - .github/shared/rename.mjs TYPES is CLAS|INTF|TABL|DTEL|DOMA|TTYP|PROG|MSAG|SICF|FUGR|FUNC|IWPR|IWMO|IWSV, so SMIM, DDLS, BDEF, SRVD, SRVB, G4BA, SAPC and SAMC are never handed to abaplint although it renames them since 2.120.141'
 ---
 
 # Sample corpora and the rename
 
-## Decision (2026-11-26)
+Decided 2026-11-26: every sample corpus renames with the framework.
 
-Every repository of the ecosystem renames into a customer namespace, the
-sample corpora included - a renamed abap2UI5 without its samples is an
-installation nobody can try.
+## Where it stands (2026-12-14)
 
-## Done on main (2026-11-26, measured again 2026-12-14)
-
-All three corpora have the shared `rename.mjs` (`npm run rename`), a
-`check-rename` and a `build-rename` workflow, and rename green with the full
-10-character prefix:
-
-- **samples** - 296 files. The overview derives its names.
-- **samples-controls** - 1395 files. Its generator writes derived names.
-- **samples-stack** - 90 files. Its two tables were shortened for it
-  (breaking: `Z2UI5_T_SLK`, `Z2UI5_T_SAI`; the README says how to move the
-  configuration row and delete the old tables).
+- **samples** - renamed whole once its branch `claude/busy-maxwell-binlrr`
+  merges: abaplint rewrites the class-name literals with the rest
+  (`config.renameLiteralsRewrite`), so `z2ui5_cl_smp_app_104` starts its
+  sub-apps in a renamed installation too.
+- **samples-controls** - renamed whole.
+- **samples-stack** - 90 files renamed; `src/03`-`05`, `07`, `08`, `11`-`13`
+  left out, each with its reason.
+- **docs** `advanced/renaming.md` - a paragraph on the samples and what stays
+  behind (abap2UI5/docs, branch `claude/busy-maxwell-binlrr`).
 
 ## What is left
 
-1. **samples: seven literals** in `z2ui5_cl_smp_app_104` / `105` - the sample
-   instantiates its sub-apps by name, which is its lesson. They are listed in
-   `config.renameLiterals`; `abaplint-rename-string-literals` (abaplint #4719,
-   opt-in) would take them.
-2. **samples-stack: eight packages** left out by `config.renameSkip` - `03` to
-   `05` and `11` to `13` (CDS/RAP, G4BA, EML), `07` (APC/AMC, SUSH), `08`
-   (SMIM). They wait for `abaplint-rename-cds-rap`,
-   `abaplint-rename-gateway-objects`,
-   `abaplint-rename-connectivity-mime-objects` and
-   `abaplint-rename-authorization-objects`.
-3. **docs `advanced/renaming.md`** - say that the samples rename with the
-   framework, under which name, and which parts of samples-stack and which
-   literals of samples stay behind.
-
-Points 1 and 2 move with their abaplint items; point 3 is the next step, and
-once it is written this item can close in favour of those items.
-
-## Reproduce
-
-    cd samples && npm ci && npm run rename           # 7 literals kept, listed
-    cd samples-stack && npm ci && npm run rename     # 8 paths not renamed, each with its reason
+1. **`.github/shared/rename.mjs` hands abaplint too few object types.** Its
+   `TYPES` stops at the Gateway project; DDLS, BDEF, SRVD, SRVB, G4BA, SAPC,
+   SAMC and SMIM (2.120.141) and SUSO/AUTH (2.120.137) are renamed by abaplint
+   but never asked for. Adding them is a change to a shared file: every copy
+   (`check:shared`, the consumers' `sync-shared`) follows, and each consumer's
+   `renameSkip` decides whether it uses them.
+2. **The RAP tables of samples-stack** have 16 characters, so a renamed name
+   (21) does not fit. Decided 2026-12-14: they keep their names - shortening
+   is breaking (data) and the RAP packages are out for their DDLS/BDEF
+   anyway. `src/03`-`05`, `11`-`13` stay in `renameSkip` even once point 1
+   lands; the reason there names the tables as well.
+3. **APC/AMC (`src/07`)** stays out for its SUSH in any case - its name is
+   derived by the system - and its handler's base class is unknown to the lint
+   dependency.
