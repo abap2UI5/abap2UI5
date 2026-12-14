@@ -139,7 +139,7 @@ CLASS ltcl_test IMPLEMENTATION.
     " control characters itself, and this
     " method is the guard for every serializer that does not
     DATA(lv_ctrl) = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( CONV xstring( `010C1F` ) ).
-    DATA(lv_json) = `{"NAME":"a` && lv_ctrl && `b"}`.
+    DATA(lv_json) = |\{"NAME":"a{ lv_ctrl }b"\}|.
 
     DATA(lv_act) = z2ui5_cl_ui5_util_json_fl=>escape_controls( lv_json ).
 

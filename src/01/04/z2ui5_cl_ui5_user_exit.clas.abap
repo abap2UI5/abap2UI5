@@ -342,10 +342,8 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
       " script execution in an authenticated SAP session. An exit that needs
       " another host adds it - to the one directive that needs it.
       DATA(lv_ui5_hosts) =
-        `ui5.sap.com *.ui5.sap.com ` &&
-        `sapui5.hana.ondemand.com *.sapui5.hana.ondemand.com ` &&
-        `openui5.hana.ondemand.com *.openui5.hana.ondemand.com ` &&
-        `sdk.openui5.org *.sdk.openui5.org`.
+        |ui5.sap.com *.ui5.sap.com sapui5.hana.ondemand.com *.sapui5.hana.ondemand.com | &&
+        |openui5.hana.ondemand.com *.openui5.hana.ondemand.com sdk.openui5.org *.sdk.openui5.org|.
 
       " NO 'unsafe-eval': nothing abap2UI5 ships evaluates code, and UI5 from
       " 1.84 on runs without it as long as it loads asynchronously from its

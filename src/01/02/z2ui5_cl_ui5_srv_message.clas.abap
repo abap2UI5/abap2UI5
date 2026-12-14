@@ -207,7 +207,7 @@ CLASS z2ui5_cl_ui5_srv_message IMPLEMENTATION.
     LOOP AT lt_msg REFERENCE INTO DATA(lr_msg).
       INSERT |<li>{ z2ui5_cl_ui5_util_context=>c_escape_html( lr_msg->text ) }</li>| INTO TABLE lt_detail_items.
     ENDLOOP.
-    result-details = `<ul>` && concat_lines_of( lt_detail_items ) && `</ul>`.
+    result-details = |<ul>{ concat_lines_of( lt_detail_items ) }</ul>|.
 
   ENDMETHOD.
 

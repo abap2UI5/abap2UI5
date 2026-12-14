@@ -627,8 +627,8 @@ CLASS ltcl_builder IMPLEMENTATION.
     DATA lv_long TYPE string.
     DATA lv_exp  TYPE string.
     DO 2000 TIMES.
-      lv_long = lv_long && `abc<&`.
-      lv_exp  = lv_exp && `abc&lt;&amp;`.
+      lv_long = |{ lv_long }abc<&|.
+      lv_exp  = |{ lv_exp }abc&lt;&amp;|.
     ENDDO.
     DATA(view) = z2ui5_cl_ui5_view_builder=>factory( ).
 

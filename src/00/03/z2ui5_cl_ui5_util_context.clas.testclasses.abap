@@ -415,8 +415,8 @@ CLASS ltcl_string IMPLEMENTATION.
 
   METHOD test_escape_json.
 
-    DATA(lv_raw) = `a"b\c` && z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab
-                   && z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf && `d`.
+    DATA(lv_raw) = |a"b\\c{ z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab }| &&
+                   |{ z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf }d|.
     cl_abap_unit_assert=>assert_equals( exp = `a\"b\\c\t\r\nd`
                                         act = z2ui5_cl_ui5_util_context=>c_escape_json( lv_raw ) ).
     cl_abap_unit_assert=>assert_equals( exp = `plain </b>`
@@ -428,7 +428,7 @@ CLASS ltcl_string IMPLEMENTATION.
 
     " both quotes, the backslash, the line terminators and the end of an
     " inline script - the backslash first, or it would double the others
-    DATA(lv_raw) = `a"b'c\d</e` && z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf && `f`.
+    DATA(lv_raw) = |a"b'c\\d</e{ z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf }f|.
     cl_abap_unit_assert=>assert_equals( exp = `a\"b\'c\\d<\/e\r\nf`
                                         act = z2ui5_cl_ui5_util_context=>c_escape_js( lv_raw ) ).
     cl_abap_unit_assert=>assert_equals( exp = `/sap/bc/z2ui5`
@@ -441,8 +441,8 @@ CLASS ltcl_string IMPLEMENTATION.
     " the entities, the whitespace as character references, and a form feed
     " (illegal in XML 1.0 even as a reference) dropped
     DATA(lv_ff) = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( CONV xstring( `0C` ) ).
-    DATA(lv_raw) = `a&b<c>d"e'f` && z2ui5_cl_ui5_util_context=>cv_char_util_newline
-                   && z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab && lv_ff && `g`.
+    DATA(lv_raw) = |a&b<c>d"e'f{ z2ui5_cl_ui5_util_context=>cv_char_util_newline }| &&
+                   |{ z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab }{ lv_ff }g|.
     cl_abap_unit_assert=>assert_equals( exp = `a&amp;b&lt;c&gt;d&quot;e'f&#xA;&#x9;g`
                                         act = z2ui5_cl_ui5_util_context=>c_escape_xml( lv_raw ) ).
 
@@ -510,7 +510,7 @@ CLASS ltcl_string IMPLEMENTATION.
 
   METHOD test_ui5_handler_string.
 
-    DATA(lv_raw) = `it's a\b` && z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf && `c`.
+    DATA(lv_raw) = |it's a\\b{ z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf }c|.
     cl_abap_unit_assert=>assert_equals( exp = `it\'s a\\b\nc`
                                         act = z2ui5_cl_ui5_util_context=>ui5_escape_handler_string( lv_raw ) ).
     cl_abap_unit_assert=>assert_equals( exp = `EVENT_ID`
@@ -573,9 +573,8 @@ CLASS ltcl_string IMPLEMENTATION.
     " spreadsheet arrives tab-padded and must not keep the padding
     DATA lv_val TYPE string.
 
-    lv_val = z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab
-             && `abc`
-             && z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab.
+    lv_val = |{ z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab }abc| &&
+             z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab.
 
     cl_abap_unit_assert=>assert_equals( exp = `abc`
                                         act = z2ui5_cl_ui5_util_context=>c_trim( lv_val ) ).
@@ -1507,8 +1506,7 @@ CLASS ltcl_data_box IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `Table with 1 entry`
                                         act = ls_box-text ).
     cl_abap_unit_assert=>assert_equals(
-        exp = `<ol><li><ul><li><strong>CARRID</strong>: LH</li>` &&
-              `<li><strong>SEATS</strong>: 12</li></ul></li></ol>`
+        exp = |<ol><li><ul><li><strong>CARRID</strong>: LH</li><li><strong>SEATS</strong>: 12</li></ul></li></ol>|
         act = ls_box-details ).
 
   ENDMETHOD.
@@ -1527,11 +1525,8 @@ CLASS ltcl_data_box IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `Structure with 2 fields`
                                         act = ls_box-text ).
     cl_abap_unit_assert=>assert_equals(
-        exp = `<ul><li><strong>NAME</strong>: root</li>` &&
-              `<li><strong>NODES</strong>: <ol><li><ul>` &&
-              `<li><strong>CARRID</strong>: LH</li>` &&
-              `<li><strong>SEATS</strong>: 1</li>` &&
-              `</ul></li></ol></li></ul>`
+        exp = |<ul><li><strong>NAME</strong>: root</li><li><strong>NODES</strong>: <ol><li><ul>| &&
+              |<li><strong>CARRID</strong>: LH</li><li><strong>SEATS</strong>: 1</li></ul></li></ol></li></ul>|
         act = ls_box-details ).
 
   ENDMETHOD.
@@ -1560,8 +1555,8 @@ CLASS ltcl_data_box IMPLEMENTATION.
     DATA(ls_box) = z2ui5_cl_ui5_util_context=>ui5_data_box_format( lt_row ).
 
     cl_abap_unit_assert=>assert_equals(
-        exp = `<ol><li><ul><li><strong>CARRID</strong>: &lt;/ul&gt;&lt;script&gt;</li>` &&
-              `<li><strong>SEATS</strong>: 0</li></ul></li></ol>`
+        exp = |<ol><li><ul><li><strong>CARRID</strong>: &lt;/ul&gt;&lt;script&gt;</li>| &&
+              |<li><strong>SEATS</strong>: 0</li></ul></li></ol>|
         act = ls_box-details ).
 
   ENDMETHOD.

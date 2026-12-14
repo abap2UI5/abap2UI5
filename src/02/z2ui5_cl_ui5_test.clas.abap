@@ -394,7 +394,7 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
 
     DATA(lv_path) = CONV string( path ).
     IF lv_path IS INITIAL OR lv_path(1) <> `/`.
-      lv_path = `/` && lv_path.
+      lv_path = |/{ lv_path }|.
     ENDIF.
 
     TRY.
@@ -486,7 +486,7 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     LOOP AT mt_edit INTO DATA(lv_path).
       SPLIT substring( val = lv_path
                        off = 1 ) AT `/` INTO TABLE DATA(lt_part).
-      DATA(lv_attr) = `/` && lt_part[ 1 ].
+      DATA(lv_attr) = |/{ lt_part[ 1 ] }|.
       IF line_exists( lt_whole[ table_line = lv_attr ] ). "#EC CI_SORTSEQ
         CONTINUE.
       ENDIF.
@@ -501,7 +501,7 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
       DATA(lv_rest) = 0.
       LOOP AT lt_part INTO DATA(lv_part) FROM 2.
         IF lv_rest = 0 AND lv_part = `*`.
-          lv_holder = lv_holder && `/*`.
+          lv_holder = |{ lv_holder }/*|.
           CONTINUE.
         ENDIF.
         lv_rest = lv_rest + 1.
