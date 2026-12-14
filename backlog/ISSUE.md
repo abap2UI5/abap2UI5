@@ -12,9 +12,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | abaplint: rename | 0 | 2 | 12 |
 | abaplint: syntax check / parser | 1 | 0 | 34 |
 | transpiler | 0 | 3 | 11 |
-| transpiler runtime | 1 | 2 | 21 |
+| transpiler runtime | 0 | 3 | 21 |
 | open-abap (core library, shim) | 9 | 1 | 2 |
-| **total** | **11** | **8** | **100** |
+| **total** | **10** | **9** | **100** |
 
 ### abaplint: downport to 7.02 (0, 20 done)
 
@@ -114,8 +114,8 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 ### transpiler runtime (3, 21 done)
 
 - [ ] 🔴 runtime: a reference or field symbol into an IMPORTING parameter is writable - a system keeps it write-protected – abaplint/transpiler#2345 · found 2026-12-10
+- [ ] 🟠 runtime: a dynamic ASSIGN of a READ-ONLY attribute from outside its class gives a writable field symbol – abaplint/transpiler#2345 · found 2026-11-30
 - [ ] 🟠 runtime: the field symbol of a running LOOP can be reassigned - a system ends in ITAB_ILLEGAL_REG – abaplint/transpiler#2354 · found 2026-12-10
-- [ ] 🟠 runtime: a dynamic ASSIGN of a READ-ONLY attribute from outside its class gives a writable field symbol · found 2026-11-30
 - [x] runtime: RTTI and conversions dispatch on constructor.name - a minified bundle (keepNames off) describes an abap.types.String as whatever the minifier called it, and CONVT_NO_NUMBER follows – abaplint/transpiler#2351 · found 2026-10-22, fixed 2026-12-12
 - [x] runtime: a dynamic method call takes an actual parameter of another type - a system raises CX_SY_DYN_CALL_ILLEGAL_TYPE – abaplint/transpiler#2344 · found 2026-12-10, fixed 2026-12-11
 - [x] runtime: an absolute type name of a local class (`\CLASS-POOL=ZCL_X\CLASS=LCL`) is not found - describe_by_name( ) and CALL METHOD (name)=>(m) fail – abaplint/transpiler#2337 · found 2026-10-24, fixed 2026-12-11
