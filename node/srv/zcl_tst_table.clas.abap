@@ -8,7 +8,7 @@ CLASS zcl_tst_table DEFINITION PUBLIC.
         id   TYPE i,
         name TYPE string,
       END OF ty_s_row.
-    TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
+    TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.
 
     DATA t_row TYPE ty_t_row.
 
@@ -34,8 +34,8 @@ CLASS zcl_tst_table IMPLEMENTATION.
     " the view's controls need, one by one.
     IF client->check_on_init( ).
       DO 3 TIMES.
-        APPEND VALUE #( id   = sy-index
-                        name = |Row { sy-index }| ) TO t_row.
+        INSERT VALUE #( id   = sy-index
+                        name = |Row { sy-index }| ) INTO TABLE t_row.
       ENDDO.
       view_display( ).
     ELSEIF client->check_on_navigated( ).

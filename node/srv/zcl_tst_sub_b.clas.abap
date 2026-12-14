@@ -64,18 +64,18 @@ CLASS zcl_tst_sub_b IMPLEMENTATION.
 
     lo_line ?= cl_abap_typedescr=>describe_by_data( ls_row ).
     lt_comp = lo_line->get_components( ).
-    APPEND VALUE #( name = `SELKZ`
-                    type = CAST #( cl_abap_datadescr=>describe_by_data( lv_selkz ) ) ) TO lt_comp.
+    INSERT VALUE #( name = `SELKZ`
+                    type = CAST #( cl_abap_datadescr=>describe_by_data( lv_selkz ) ) ) INTO TABLE lt_comp.
     lo_tab = cl_abap_tabledescr=>create( p_line_type  = cl_abap_structdescr=>create( lt_comp )
                                          p_table_kind = cl_abap_tabledescr=>tablekind_std ).
 
     CREATE DATA mt_data TYPE HANDLE lo_tab.
     ASSIGN mt_data->* TO <tab>.
     ls_row = VALUE #( carrid = `b-1` connid = `0001` ).
-    APPEND INITIAL LINE TO <tab> ASSIGNING <row>.
+    INSERT INITIAL LINE INTO TABLE <tab> ASSIGNING <row>.
     MOVE-CORRESPONDING ls_row TO <row>.
     ls_row = VALUE #( carrid = `b-2` connid = `0002` ).
-    APPEND INITIAL LINE TO <tab> ASSIGNING <row>.
+    INSERT INITIAL LINE INTO TABLE <tab> ASSIGNING <row>.
     MOVE-CORRESPONDING ls_row TO <row>.
 
     mt_data_tmp = mt_data.
@@ -86,14 +86,13 @@ CLASS zcl_tst_sub_b IMPLEMENTATION.
 
     DATA lo_popup TYPE REF TO zcl_tst_popup_app.
 
-    CASE client->get_event( ).
-      WHEN `SELECTION_CHANGE`.
-        CREATE OBJECT lo_popup.
-        lo_popup->ms_data_row = VALUE #( app   = `SUB_B`
-                                         class = `ZCL_TST_SUB_B`
-                                         descr = `from sub-app b` ).
-        client->nav_app_call( lo_popup ).
-    ENDCASE.
+    IF client->get_event( ) = `SELECTION_CHANGE`.
+      lo_popup = NEW #( ).
+      lo_popup->ms_data_row = VALUE #( app   = `SUB_B`
+                                       class = `ZCL_TST_SUB_B`
+                                       descr = `from sub-app b` ).
+      client->nav_app_call( lo_popup ).
+    ENDIF.
 
   ENDMETHOD.
 

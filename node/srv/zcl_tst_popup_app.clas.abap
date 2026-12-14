@@ -39,7 +39,7 @@ CLASS zcl_tst_popup_app IMPLEMENTATION.
           " a popup opening a popup: the chain hands over to another
           " instance of this class (the caller's table is two hops away now)
           DATA lo_next TYPE REF TO zcl_tst_popup_app.
-          CREATE OBJECT lo_next.
+          lo_next = NEW #( ).
           lo_next->ms_data_row = VALUE #( app   = `CHAIN`
                                           class = `CHAIN`
                                           descr = `second popup` ).

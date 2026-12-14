@@ -449,6 +449,29 @@ workflow fetches none), abaplint cloning the dependencies itself.
 The app guide and the `view-chain-layout` skill named the old file; both are
 shared, so app-template and the three sample corpora take the new text.
 
+### `node/srv` is linted by `abaplint.jsonc`
+
+Since 2026-12-14. The ABAP of the test server - the apps the Playwright suite
+drives, the e2e host's fixtures, a few helpers - was transpiled but in no
+abaplint config with rules: 73 findings when the root config was pointed at
+it. The backlog item proposed a config of its own; it is the root config
+instead, because a second copy of 244 rules would drift, and the folder is 28
+classes. What differs is said there at each rule: `object_naming` leaves the
+folder out (the specs name `ZCL_TST_*`), `cyclic_oo` the two stack classes
+(the hop between them is what the spec tests), and the three chain-breaking
+format rules its apps, as they do the shipped ones. `zcl_sicf` implements
+`if_http_extension` and is linted by `abap_service.jsonc`. The rest was
+fixed in the code (APPEND, CREATE OBJECT, READ TABLE, a one-branch CASE, a
+generic dereference, DEFAULT KEY); unit, `check:js` and the e2e suite on
+OpenUI5 1.144 and 1.71 were green after it. `abap2ui5lint.jsonc` extends
+`abap2ui5:with-abaplint` since, because abaplint now reaches every app class
+the linter reads.
+
+One finding on the way, not fixed here: in the transpiled runtime
+`REF #( itab[ key ] OPTIONAL )` on a hashed table raised
+`cx_sy_itab_line_not_found` where ABAP returns an initial reference; the
+fixtures use `ASSIGN itab[ key ] TO` instead.
+
 ### `z2ui5_t_02` and the dictionary objects
 
 `z2ui5_t_02` used to be the third: a released `name`/`value` structure added

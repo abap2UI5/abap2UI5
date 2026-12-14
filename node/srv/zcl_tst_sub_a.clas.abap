@@ -63,18 +63,18 @@ CLASS zcl_tst_sub_a IMPLEMENTATION.
     " the line type exists at runtime only: known columns plus SELKZ
     lo_line ?= cl_abap_typedescr=>describe_by_data( ls_row ).
     lt_comp = lo_line->get_components( ).
-    APPEND VALUE #( name = `SELKZ`
-                    type = CAST #( cl_abap_datadescr=>describe_by_data( lv_selkz ) ) ) TO lt_comp.
+    INSERT VALUE #( name = `SELKZ`
+                    type = CAST #( cl_abap_datadescr=>describe_by_data( lv_selkz ) ) ) INTO TABLE lt_comp.
     lo_tab = cl_abap_tabledescr=>create( p_line_type  = cl_abap_structdescr=>create( lt_comp )
                                          p_table_kind = cl_abap_tabledescr=>tablekind_std ).
 
     CREATE DATA mt_table TYPE HANDLE lo_tab.
     ASSIGN mt_table->* TO <tab>.
     ls_row = VALUE #( carrid = `a-1` connid = `0001` ).
-    APPEND INITIAL LINE TO <tab> ASSIGNING <row>.
+    INSERT INITIAL LINE INTO TABLE <tab> ASSIGNING <row>.
     MOVE-CORRESPONDING ls_row TO <row>.
     ls_row = VALUE #( carrid = `a-2` connid = `0002` ).
-    APPEND INITIAL LINE TO <tab> ASSIGNING <row>.
+    INSERT INITIAL LINE INTO TABLE <tab> ASSIGNING <row>.
     MOVE-CORRESPONDING ls_row TO <row>.
 
     mt_table_tmp = mt_table.
@@ -109,7 +109,7 @@ CLASS zcl_tst_sub_a IMPLEMENTATION.
         client->popup_destroy( ).
       WHEN `SELECTION_CHANGE`.
         " the row click hands over to an app that only opens a popup
-        CREATE OBJECT lo_popup.
+        lo_popup = NEW #( ).
         lo_popup->ms_data_row = VALUE #( app   = `SUB_A`
                                          class = `ZCL_TST_SUB_A`
                                          descr = `from sub-app a` ).

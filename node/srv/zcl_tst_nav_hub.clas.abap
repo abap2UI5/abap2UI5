@@ -28,7 +28,7 @@ CLASS zcl_tst_nav_hub IMPLEMENTATION.
           counter = counter + 1.
           view_display( ).
         WHEN `GO_DETAIL`.
-          CREATE OBJECT lo_detail.
+          lo_detail = NEW #( ).
           client->nav_app_call( lo_detail ).
       ENDCASE.
     ENDIF.

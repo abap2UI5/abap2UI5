@@ -90,10 +90,11 @@ CLASS zcl_tst_host IMPLEMENTATION.
     FIELD-SYMBOLS <view_display> TYPE any.
     FIELD-SYMBOLS <page>         TYPE any.
 
-    READ TABLE mt_tab REFERENCE INTO DATA(tab) WITH KEY id = mv_selectedkey.
-    IF sy-subrc <> 0.
+    ASSIGN mt_tab[ id = mv_selectedkey ] TO FIELD-SYMBOL(<tab>).
+    IF <tab> IS NOT ASSIGNED.
       RETURN.
     ENDIF.
+    DATA(tab) = REF #( <tab> ).
 
     " a tab switch means a NEW instance - of whichever class the tab names
     IF mv_selectedkey <> mv_selectedkey_tmp.
@@ -118,7 +119,7 @@ CLASS zcl_tst_host IMPLEMENTATION.
         client = client.
 
     ASSIGN mo_app->(`MV_VIEW_DISPLAY`) TO <view_display>.
-    IF sy-subrc = 0 AND <view_display> = abap_true.
+    IF <view_display> IS ASSIGNED AND <view_display> = abap_true.
       <view_display> = abap_false.
       client->view_display( mo_main_page->stringify( ) ).
     ENDIF.
