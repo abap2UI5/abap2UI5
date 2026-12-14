@@ -472,6 +472,21 @@ One finding on the way, not fixed here: in the transpiled runtime
 `cx_sy_itab_line_not_found` where ABAP returns an initial reference; the
 fixtures use `ASSIGN itab[ key ] TO` instead.
 
+### The visibility gates keep `ALIASES` only
+
+Since 2026-12-14. `member-visibility-gate.mjs` (`check:members`) and
+`testclass-visibility-gate.mjs` (`check_visibility`) were written because
+neither abaplint nor the transpiler checked member visibility; on 2026-11-29
+they gave methods, attributes and constants to `check_syntax`, and on
+2026-12-14 `TYPES` followed (abaplint/abaplint#4990, 2.120.139). Measured
+on 2.120.144 at v750 and v702: a private or protected type of another class
+in a method body, an attribute, a method signature, `VALUE`, `TABLE OF` and
+`REF TO`, from a class and from a local test class, is reported; `GLOBAL
+FRIENDS`, `LOCAL FRIENDS` and a subclass are honoured. A private or protected
+`ALIASES` called through a reference is not reported, from another class or
+from a test class - that is all the two gates record now, and once abaplint
+reports it too they can go.
+
 ### `z2ui5_t_02` and the dictionary objects
 
 `z2ui5_t_02` used to be the third: a released `name`/`value` structure added
