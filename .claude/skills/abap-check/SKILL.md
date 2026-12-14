@@ -1791,7 +1791,7 @@ transpiled to JS (`npm run auto_transpile`), and is linted against
 `check:standard` and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
-**Backlog:** open-abap · core-seo-interface-implem-get-all, core-deserialize-nested-data-ref, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
+**Backlog:** open-abap · core-seo-interface-implem-get-all, core-deserialize-nested-data-ref, core-transformation-empty-table-keeps-target
 
 - **`CALL METHOD (name)=>meth` with an absolute type name** (`\CLASS=ZCL_X`)
   did not resolve in the transpiled runtime; abaplint/transpiler#2337
@@ -1816,14 +1816,15 @@ break one of those four.
   `ClassicError` instead of setting `sy-subrc`. The transpiler covers it from
   abaplint/transpiler#2322 on.
 
-- **`ALPHA = OUT` in a string template keeps the width of the value in the
-  transpiled runtime.** `|{ `0000004711` ALPHA = OUT }|` is `4711` followed by
-  six blanks there, for a string and for a `c` field (measured 2026-12-01,
-  @abaplint/runtime 2.14.41) - a transpiled test that compares the text fails,
-  and a key built from it carries the blanks. Found in abap-util's edit mask
-  helper, which cuts the blanks itself now (`shift_right( val = ... sub = ` ` )`).
-  That a system answers `4711` is the keyword documentation's word, not a
-  measurement.
+- **`ALPHA = OUT` in a string template keeps the length of the value, on a
+  system as transpiled.** `|{ `0000004711` ALPHA = OUT }|` is `4711` followed
+  by six blanks. The keyword documentation (7.51, `format_options`, ALPHA):
+  without `WIDTH` the result has the length of the original field, including
+  trailing blanks - or of a `c`, `n`, `d` or `t` target when the expression is
+  the only content of the template. A key or a message text built from it
+  carries the blanks; cut them yourself. Found in abap-util's edit mask
+  helper, which does (`shift_right( val = ... sub = ` ` )`); its transpiled
+  test was right to fail.
 - **`CALL TRANSFORMATION id` of objects that refer to each other** hung in
   open-abap-core before open-abap/open-abap-core#1383 (a cycle recursed until
   the request died, and one object held in two places came back as two).
