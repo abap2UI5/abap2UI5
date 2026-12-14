@@ -537,7 +537,7 @@ errors, with every transpiled suite green.
   uncaught and names the step in the message. Gate: open.
 
 **Backlog:** abaplint · abaplint-test-class-writes-database, abaplint-possibly-unbound-reference
-**Backlog:** open-abap · runtime-rtti-attribute-read-only
+**Backlog:** open-abap · core-rtti-attribute-read-only, runtime-read-only-attribute-dynamic-assign
 **Backlog:** open-abap · TODO: a screen number written through a `TYPE n LENGTH 4` field from `condense( )` read `1000` on a system and `0100` transpiled - which of the two steps differs is not measured
 
 ### Five the same run found one level down, in the catalog the addons vendor (2026-12-10)

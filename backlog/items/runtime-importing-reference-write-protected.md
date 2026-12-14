@@ -50,7 +50,7 @@ the caller's own variable is writable. The runtime has no such protection, so
 the helper "works" as a setter in every transpiled test and fails on the first
 system. Both cases above were found by users, not by CI.
 
-`runtime-rtti-attribute-read-only` is the same gap for a `READ-ONLY`
+`runtime-read-only-attribute-dynamic-assign` is the same gap for a `READ-ONLY`
 attribute assigned dynamically from outside its class.
 
 ## The change

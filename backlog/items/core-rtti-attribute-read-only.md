@@ -1,11 +1,11 @@
 ---
 target: open-abap
-title: 'runtime: RTTI leaves abap_attrdescr-is_read_only empty, and a READ-ONLY attribute is writable from outside'
-summary: 'cl_abap_objectdescr=>attributes never fills is_read_only, and a dynamic ASSIGN of a READ-ONLY public attribute from outside its class yields a writable field symbol - code that guards the write (a system ends it with MOVE_TO_LIT_NOTALLOWED_NODATA) cannot be tested in the transpiled build'
+title: 'core: RTTI leaves abap_attrdescr-is_read_only empty'
+summary: 'cl_abap_objectdescr=>attributes never fills is_read_only, so code that asks RTTI for READ-ONLY attributes before a dynamic write (a system ends that write with MOVE_TO_LIT_NOTALLOWED_NODATA) cannot be tested in the transpiled build; the transpiler emits the flag since abaplint/transpiler#2353, add_attributes does not copy it'
 priority: medium
 state: open
 first_seen: 2026-11-30
-checked_upstream: 2026-12-12
+checked_upstream: 2026-12-14
 upstream: open-abap/open-abap-core
 evidence:
   - 'read 2026-11-30 in open-abap-core 370c4b5, src/rtti/cl_abap_objectdescr.clas.abap add_attributes: is_interface, is_constant and is_class are set from the kernel metadata, is_read_only is not (it is never written in the class)'
@@ -15,9 +15,12 @@ evidence:
   - 'abaplint/transpiler#2353 (opened 2026-12-11): the transpiler writes is_read_only into the ATTRIBUTES metadata of classes, interfaces and INTF~ATTR entries; 8 tests, all failed before. Open: open-abap-core add_attributes has to read it (one line like is_class), and reads the flags of inherited attributes from the wrong entry'
   - 'abaplint/transpiler#2353: the maintainer asked for an abaplint meta instead of reading the tokens; abaplint/abaplint#5086 (IdentifierMeta.AttributeReadOnly) merged 2026-12-12, not in a release yet (latest 2.120.144) - #2353 switches to it after the next release'
   - 'abaplint/transpiler#2353 merged 2026-12-12 (is_read_only from IdentifierMeta.AttributeReadOnly, abaplint 2.120.145): the class metadata carries the flag from the next transpiler release on; left is open-abap-core cl_abap_objectdescr add_attributes copying it into abap_attrdescr-is_read_only'
+  - 'split 2026-12-14: the write side (a dynamic ASSIGN of a READ-ONLY attribute from outside is writable) is the transpiler runtime item runtime-read-only-attribute-dynamic-assign; this item keeps the RTTI flag'
+  - 'read 2026-12-14 in open-abap-core a64d0f8, add_attributes: is_read_only is still not copied. The remark of 2026-12-11 that inherited attributes are read from the wrong entry does not hold: allAttributes is the same object as p_object.ATTRIBUTES, the inherited entries are merged into it and read from there (the merge writes into the class metadata, a side effect, not a wrong flag)'
+  - 'the transpiler with #2353 is not released yet (latest 2.15.2, published before the merge); add_attributes can copy the flag now, it falls back to space where the metadata has none, a test that expects X needs the release'
 ---
 
-# runtime: `is_read_only` of an attribute is never filled
+# core: `is_read_only` of an attribute is never filled
 
 ```abap
 CLASS lcl DEFINITION.
@@ -32,10 +35,8 @@ DATA(lo) = CAST cl_abap_classdescr( cl_abap_typedescr=>describe_by_object_ref( N
 
 `add_attributes` in `cl_abap_objectdescr` copies `is_constant` and `is_class`
 from the kernel's `ATTRIBUTES` metadata, not `is_read_only`. The transpiler
-would have to emit the flag into that metadata as well.
+writes the flag into that metadata since abaplint/transpiler#2353; one line
+next to `is_class` copies it.
 
-The write side behaves differently too: on a system a dynamic
-`ASSIGN ('LO->MV_RO') TO <fs>` from outside the class gives a write-protected
-field symbol (a write is `MOVE_TO_LIT_NOTALLOWED_NODATA`); transpiled it is
-writable. Both together mean a framework that guards such writes cannot test
-the guard in the transpiled build.
+The write side - a dynamic `ASSIGN` of the attribute from outside its class
+is writable when transpiled - is `runtime-read-only-attribute-dynamic-assign`.
