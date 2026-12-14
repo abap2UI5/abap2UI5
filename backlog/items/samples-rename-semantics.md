@@ -1,7 +1,7 @@
 ---
 target: abap2ui5
 title: 'Sample corpora rename with the framework: what is left in samples and samples-stack, and the docs'
-summary: every sample corpus renames with the framework; samples rewrites its class-name literals with abaplint (branch claude/busy-maxwell-binlrr, 2026-12-14) and the docs say what stays behind (abap2UI5/docs, same branch); left is samples-stack - its RAP, APC/AMC and MIME packages wait for the shared rename.mjs to hand DDLS, BDEF, SRVD, SRVB, G4BA, SAPC, SAMC and SMIM to abaplint, and the RAP tables (16 characters) for a shortening decision
+summary: every sample corpus renames with the framework; samples rewrites its class-name literals with abaplint (branch claude/busy-maxwell-binlrr, 2026-12-14) and the docs say what stays behind (abap2UI5/docs, same branch); left is samples-stack - its RAP, APC/AMC and MIME packages wait for the shared rename.mjs to hand DDLS, BDEF, SRVD, SRVB, G4BA, SAPC, SAMC and SMIM to abaplint, and their RAP tables keep their 16 characters (maintainer, 2026-12-14), so the RAP packages stay out after that as well
 priority: low
 state: open
 first_seen: 2026-11-26
@@ -18,6 +18,7 @@ evidence:
   - 'measured 2026-12-14, npm ci && npm run rename on each main: samples 8cfca6b 296 files, 0 issues, 7 literals kept, all in z2ui5_cl_smp_app_104 / 105 (they name app_105 and app_112), listed in config.renameLiterals; samples-controls a746955 1395 files, 0 issues; samples-stack 9e2a6f4 90 files, 0 issues, 8 paths not renamed (src/03, 04, 05, 07, 08, 11, 12, 13), each with its reason in config.renameSkip. The work landed on main on 2026-11-26 (samples #910, samples-controls #302, samples-stack #119, which also brought the tables Z2UI5_T_SLK and Z2UI5_T_SAI); no repository has a branch DEV; samples has no rename_test.jsonc any more'
   - 'read 2026-12-14, abap2UI5/docs c7acb4c docs/advanced/renaming.md: names the samples segments (smp, smps, smpc); a search for renameSkip, "not renamed" and the kept literals found nothing - point 4 is open'
   - 'measured 2026-12-14: abap2UI5/samples with config.renameLiteralsRewrite (abaplint rename.literals, #4719, 2.120.128) instead of config.renameLiterals - npm run rename 296 files, 0 issues, 0 literals kept; the 21 literal lines it changes name sample classes, z2ui5_if_app and the start parameter of app 073; npm run check green (branch claude/busy-maxwell-binlrr, not merged)'
+  - 'maintainer decision 2026-12-14: the 8 RAP tables of samples-stack are not shortened; its RAP packages stay in config.renameSkip'
   - 'measured 2026-12-14 in samples-stack: without renameSkip the run stops at src/07 (cl_apc_wsp_ext_stateless_base unknown to the lint dependency); without the skips of the RAP packages at 8 tables of 16 characters (Z2UI5_T_SMPS_REQ, _FIL, _TCK, _LOG, Z2UI5_D_SMPS_TCK, Z2UI5_T_SMPS_TRD, Z2UI5_D_SMPS_TRD, Z2UI5_T_SMPS_TRV -> 21 characters, at most 16); src/08 alone is green but delivers its two SMIM objects unrenamed, with the original ids - .github/shared/rename.mjs TYPES is CLAS|INTF|TABL|DTEL|DOMA|TTYP|PROG|MSAG|SICF|FUGR|FUNC|IWPR|IWMO|IWSV, so SMIM, DDLS, BDEF, SRVD, SRVB, G4BA, SAPC and SAMC are never handed to abaplint although it renames them since 2.120.141'
 ---
 
@@ -46,8 +47,10 @@ Decided 2026-11-26: every sample corpus renames with the framework.
    (`check:shared`, the consumers' `sync-shared`) follows, and each consumer's
    `renameSkip` decides whether it uses them.
 2. **The RAP tables of samples-stack** have 16 characters, so a renamed name
-   (21) does not fit. Shortening them is breaking (data), as it was for
-   `Z2UI5_T_SLK` / `Z2UI5_T_SAI` - a maintainer decision.
+   (21) does not fit. Decided 2026-12-14: they keep their names - shortening
+   is breaking (data) and the RAP packages are out for their DDLS/BDEF
+   anyway. `src/03`-`05`, `11`-`13` stay in `renameSkip` even once point 1
+   lands; the reason there names the tables as well.
 3. **APC/AMC (`src/07`)** stays out for its SUSH in any case - its name is
    derived by the system - and its handler's base class is unknown to the lint
    dependency.
