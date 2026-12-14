@@ -638,7 +638,7 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
     " The app state is KEEP routing since 2026-12-14: the URL carries
     " '#/app/<CLASS>/<DRAFT>', the route the router writes and restores, and
     " there is no hash format of its own any more (the former
-    " '#/z2ui5-xapp-state=<DRAFT>' is still read, see Router.startRoute). Set
+    " '#/z2ui5-xapp-state=<DRAFT>' was removed the same day). Set
     " here the way follow_up_action( cs_event-hash_routing ) sets it - the
     " mode is remembered on the app and re-sent by main_end_nav.
     " mv_app_state_active stays for what KEEP routing alone does not do: the

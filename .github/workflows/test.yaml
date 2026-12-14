@@ -355,7 +355,7 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         repository: abap2UI5/protocol
-        ref: e212c1bf35fb2af05826fe85abb2aa7e9986186d   # branch claude/app-state-keep (the app state is KEEP routing) - move to its merge commit on main
+        ref: 838efdfd3ccbd4d02ee5b9c3ffbe298127aa6ee0   # branch claude/app-state-keep (the app state is KEEP routing) - move to its merge commit on main
         path: protocol
         persist-credentials: false
     - name: The protocol package, with the runtime packed here
@@ -404,7 +404,7 @@ jobs:
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         repository: abap2UI5/protocol
-        ref: e212c1bf35fb2af05826fe85abb2aa7e9986186d   # branch claude/app-state-keep (the app state is KEEP routing) - move to its merge commit on main; keep equal to conformance_backend
+        ref: 838efdfd3ccbd4d02ee5b9c3ffbe298127aa6ee0   # branch claude/app-state-keep (the app state is KEEP routing) - move to its merge commit on main; keep equal to conformance_backend
         path: protocol
         persist-credentials: false
     - uses: ./.github/actions/setup
