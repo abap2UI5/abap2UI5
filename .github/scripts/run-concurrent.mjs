@@ -3,8 +3,8 @@
  * run-concurrent — a few independent npm scripts at once, every result
  * reported.
  *
- * abaplint.yaml runs four full parses of the sources on one runner
- * (check, check:cloud, check:format, rename), each ~18 s and each
+ * abaplint.yaml runs full parses of the sources on one runner
+ * (check and check:cloud as a pair, then rename), each ~18 s and each
  * independent of the others: four sequential steps were a minute of wall
  * time for what two cores finish in half. A matrix would halve it too, but
  * at the price the workflow's own header names - the install paid once per

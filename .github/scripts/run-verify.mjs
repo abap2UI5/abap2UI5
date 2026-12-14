@@ -68,7 +68,6 @@ const CHECKS = [
   "gates",
   "check:abap2ui5",
   "check:eslint",
-  "check:format",
   "check:cloud",
   "check:service",
 ].map((script) => ({ cmd: `npm run ${script}`, argv: [NPM, "run", script] }));

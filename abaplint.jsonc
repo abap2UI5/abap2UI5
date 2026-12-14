@@ -285,7 +285,23 @@
     "strict_sql": true,
     "easy_to_find_messages": true,
     "fully_type_itabs": true,
-    "align_parameters": false,
+    // The formatting rules below (align_parameters, align_type_expressions,
+    // double_space, in_statement_indentation, indentation, keyword_case,
+    // line_break_multiple_parameters, line_only_punc, space_before_colon,
+    // space_before_dot) were off here and on only in
+    // .github/abaplint/auto_abaplint_fix.jsonc, a config of its own because
+    // `--fix` applies the quick fixes of every enabled rule and only these may
+    // be applied unattended. `npm run auto_abaplint` names them with
+    // --fix-rules (abaplint/abaplint#4954, 2.120.136), so they live here.
+    //
+    // The two shipped apps write the view builder's a( ) as one line per
+    // attribute - `n` and its value side by side, value column aligned.
+    // line_break_multiple_parameters splits any call with more than one
+    // parameter, align_parameters then re-indents the pieces - so both are
+    // excluded for these two files only.
+    "align_parameters": {
+      "exclude": ["z2ui5_cl_ui5_app_start\\.clas\\.abap$", "z2ui5_cl_ui5_app_hi_world\\.clas\\.abap$"]
+    },
     "smim_consistency": true,
     "allowed_object_naming": true,
     // Classes, interfaces and their packages - nothing else. The one table
@@ -338,7 +354,7 @@
     },
     "tables_declared_locally": true,
     "unused_macros": true,
-    "align_type_expressions": false,
+    "align_type_expressions": true,
     "no_prefixes": false,
     "begin_single_include": true,
     "call_transaction_authority_check": true,
@@ -412,7 +428,7 @@
     "db_operation_in_loop": true,
     "definitions_top": false,
     "description_empty": true,
-    "double_space": false,
+    "double_space": true,
     "downport": true,
     // Measured on 2.120.71: 0 findings over src, control probe fired
     "else_after_all_returns": true,
@@ -466,9 +482,25 @@
     "identical_move": true,
     "if_in_if": true,
     "implement_methods": true,
-    "in_statement_indentation": false,
+    // Excluded for the two shipped apps for the reason of align_parameters:
+    // it re-indents a continuation line to where abaplint would put it, and in
+    // a view chain that is the closing `)->end( )` - which the house layout
+    // puts in the column of the element it closes (chain-house-layout,
+    // abap2ui5lint). The two formatters disagreed about exactly that line.
+    //
+    // Every option is named: a rule given as an object takes only those, and
+    // without blockStatements this rule checked no continuation of IF, WHEN,
+    // WHILE, ... at all (check:rule-options). 0, not the default 2: the house
+    // layout puts an OR / AND continuation under the condition it continues,
+    // four sites in src/01/02 that 2 would move. Measured on 2.120.125: 0
+    // findings with 0, 4 with 2
+    "in_statement_indentation": {
+      "exclude": ["z2ui5_cl_ui5_app_start\\.clas\\.abap$", "z2ui5_cl_ui5_app_hi_world\\.clas\\.abap$"],
+      "blockStatements": 0,
+      "ignoreExceptions": true
+    },
     "index_completely_contained": true,
-    "indentation": false,
+    "indentation": true,
     "inline_data_old_versions": true,
     "intf_referencing_clas": {
       "allow": [
@@ -476,11 +508,17 @@
       ]
     },
     "keep_single_parameter_on_one_line": false,
-    "keyword_case": false,
-    "line_break_multiple_parameters": false,
+    "keyword_case": true,
+    // excluded for the shipped apps, see align_parameters; count named as
+    // well, so check:rule-options holds every rule object to the same shape.
+    // Measured: 0 findings with the default 1
+    "line_break_multiple_parameters": {
+      "exclude": ["z2ui5_cl_ui5_app_start\\.clas\\.abap$", "z2ui5_cl_ui5_app_hi_world\\.clas\\.abap$"],
+      "count": 1
+    },
     "line_break_style": true,
     "line_length": false,
-    "line_only_punc": false,
+    "line_only_punc": true,
     "local_class_naming": false,
     "local_testclass_consistency": true,
     "local_variable_names": false,
@@ -619,8 +657,8 @@
     "short_case": true,
     "sicf_consistency": true,
     "slow_parameter_passing": true,
-    "space_before_colon": false,
-    "space_before_dot": false,
+    "space_before_colon": true,
+    "space_before_dot": true,
     "sql_escape_host_variables": true,
     "start_at_tab": false,
     "static_call_via_instance": {

@@ -422,6 +422,33 @@ abaplint GitHub App reported. abap2UI5-local lints its branch `standard` with
 a file of the same name that is its own (read on its branch `standard`), not
 this one.
 
+### `auto_abaplint_fix.jsonc` is folded into `abaplint.jsonc` and `abap_service.jsonc`
+
+Deleted on 2026-12-14, with `npm run check:format`. It held the formatting
+rules alone because `abaplint --fix` applies the quick fixes of every enabled
+rule, and only these may be applied unattended; `check:format` ran it once
+more without `--fix` to gate the format. abaplint 2.120.136 has `--fix-rules`
+(abaplint/abaplint#4954), so the 16 rules are on in `abaplint.jsonc` with
+their options and the two shipped-app excludes, and in `abap_service.jsonc`
+for the handler in `src/03/01`, which the old config took into its files
+(there `whitespace_end` leaves out the generated BSP of `src/03/02`, which the
+old config never read). `npm run auto_abaplint` is
+`.github/scripts/auto-abaplint.mjs`: the list of rules once, `--fix-rules`
+over both configs. The format is gated where everything else is - `check`
+and `check:service` - and one parse fewer runs in `abaplint.yaml` and
+`verify`.
+
+Measured before the fold on 2.120.144: the rules of the two configs are
+identical; `check` reports 0 issues over 159 files and `check:service` 0
+over 15; on a clean tree `auto_abaplint` changes nothing; with a lower-case
+`METHOD` and trailing blanks planted in `src/01/02`, `src/03/01` and the
+mirror `src/00/01`, it repairs the first two and leaves the mirror alone,
+as the old config did; and it runs without `node/deps` (the monthly
+workflow fetches none), abaplint cloning the dependencies itself.
+
+The app guide and the `view-chain-layout` skill named the old file; both are
+shared, so app-template and the three sample corpora take the new text.
+
 ### `z2ui5_t_02` and the dictionary objects
 
 `z2ui5_t_02` used to be the third: a released `name`/`value` structure added
