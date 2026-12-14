@@ -4,11 +4,13 @@ title: 'forbidden_types: a mode that refuses every dictionary type except the on
 summary: 'a name list cannot say "no dictionary types except string_table and timestampl" - it would have to enumerate the dictionary; the rule knows where a type comes from and could refuse by origin, with switches for type groups and system fields'
 priority: low
 state: open
+checked_upstream: 2026-12-14
 first_seen: 2026-12-03
 upstream: abaplint/abaplint
 evidence:
   - 'counted 2026-12-03 in abap2UI5 src (text search for TYPE <name>, vendored packages left out): next to built-in, local and class-based types the framework names string_table (77), timestampl (23), timestamp (9), int1, int2 and one xsdboolean from the dictionary, and abap_bool (221), abap_component_tab (5), abap_attrdescr_tab (2) from the type group - a list short enough to write down, and nothing holds the code to it'
   - 'abaplint/abaplint#4928 (opened 2026-12-03) is the name list this builds on; the mode is not part of it'
+  - 'checked 2026-12-14: forbidden_types exists (#4928, released 2.120.136) with the option check (name patterns) only; the dictionary / allowed / typeGroups / systemFields mode is missing'
 ---
 
 # `forbidden_types`: no dictionary types

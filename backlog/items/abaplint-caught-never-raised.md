@@ -6,7 +6,7 @@ priority: low
 state: filed
 filed: https://github.com/abaplint/abaplint/issues/1612
 first_seen: 2026-10-11
-checked_upstream: 2026-10-11
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'abaplint/abaplint#1612 and #3326 ask for it'

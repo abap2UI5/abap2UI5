@@ -5,7 +5,7 @@ summary: 'generic_regex matches the text of comments and literals; abap-cloud-gu
 priority: low
 state: open
 first_seen: 2026-11-29
-checked_upstream: 2026-11-29
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5-addons/abap-cloud-gui scripts/check-regex.mjs: generic_regex on src gives 1 finding (cgui_context:745) that the script does not - the pattern sits in a comment or a literal that is not passed to FIND/REPLACE REGEX'

@@ -5,7 +5,7 @@ summary: 'check_text_elements reports a TEXT-nnn the code uses and the text pool
 priority: low
 state: open
 first_seen: 2026-11-30
-checked_upstream: 2026-11-30
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5-addons/abap-cloud-gui z2ui5_cl_cgui_alv.clas.xml: text symbol 008 ("Page &1 of &2") in the TPOOL, no TEXT-008 in the class; removed 2026-11-30 (abap-cloud-gui #102)'

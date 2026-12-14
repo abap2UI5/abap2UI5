@@ -4,6 +4,7 @@ title: 'modify_only_own_db_tables: judge a dynamic table name that is a literal 
 summary: 'DELETE FROM (`T000`) passes with reportDynamic off, DELETE FROM (`ZTAB`) fails with it on - the name is known statically in both, the rule looks only at "dynamic or not"'
 priority: low
 state: open
+checked_upstream: 2026-12-14
 first_seen: 2026-12-01
 evidence:
   - 'a downstream app repository switched the rule on (2026-12-01): four findings, one of them a dynamic MODIFY (iv_tabname) in a generic save method whose six callers each pass the literal name of a table of the repository. The rule cannot tell it from a foreign write; to keep the rule on, the whole file went into `exclude`, which also hides the next foreign write in that class'

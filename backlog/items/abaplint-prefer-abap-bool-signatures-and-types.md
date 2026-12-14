@@ -2,8 +2,9 @@
 target: abaplint
 title: 'prefer_abap_bool: read method signatures, a configurable type list and a pseudo comment'
 summary: 'the rule reads DATA/TYPES statements only and names four fixed types - IMPORTING iv_x TYPE flag passes, boolean, xsdboolean and char1 cannot be added, and one deliberate declaration can only be accepted by excluding its file; abap2UI5 decides it with a generic_regex line pattern instead'
-priority: low
+priority: medium
 state: open
+checked_upstream: 2026-12-14
 first_seen: 2026-12-03
 upstream: abaplint/abaplint
 evidence:

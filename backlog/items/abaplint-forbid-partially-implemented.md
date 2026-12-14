@@ -2,14 +2,17 @@
 target: abaplint
 title: 'Report INTERFACES ... PARTIALLY IMPLEMENTED (an option to forbid it)'
 summary: 'a test double with PARTIALLY IMPLEMENTED compiles against any version of the interface - and the 702 downport turns it into empty methods for the interface it resolves at that moment, so a double downported against a pinned older release carries a method the current interface no longer has; no rule can forbid the addition, forbidden_statement and forbidden_identifier see neither'
-priority: low
-state: open
+priority: medium
+state: done
+done: 2026-12-04
+filed: https://github.com/abaplint/abaplint/pull/4931
 first_seen: 2026-11-30
-checked_upstream: 2026-11-30
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5-addons/ui-toolkit, 2026-11-30: the client double of a popup test used PARTIALLY IMPLEMENTED to compile against the abap2UI5 release it is pinned to (1.151.0) and against main, where z2ui5_if_client~_event_client was removed; the generated branch 702 got an empty _event_client from the pinned release and did not compile against the current core (found by a build of abap2UI5/distributions). Implementing the interface in full does not end it while the pin stays: the 702 gate runs abaplint --fix, and implement_methods writes the method of the pinned interface back in - the generated code follows the pin either way, the addition only hid that the source no longer matched it'
   - 'abaplint 2.120.125: the downport rule removes the addition and implement_methods quick-fixes the missing methods (rules/downport partiallyImplemented); forbidden_statement takes whole statements, forbidden_identifier only identifier tokens - PARTIALLY and IMPLEMENTED are keywords. Upstream: #819 (open) asks the opposite, to allow unimplemented methods in test classes; #215, #588 (closed) are parser support'
+  - 'checked 2026-12-14 against abaplint main bc7814cf3: forbidden_addition (#4931, merged 2026-12-04, released in 2.120.132) forbids a configured addition of a statement; its badExample is {"statement": "InterfaceDef", "addition": "PARTIALLY IMPLEMENTED"}. No configuration of the ecosystem enables it yet'
 ---
 
 # Report `INTERFACES ... PARTIALLY IMPLEMENTED`

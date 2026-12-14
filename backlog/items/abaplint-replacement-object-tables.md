@@ -5,7 +5,7 @@ summary: 'SLIN "The table MARD has a replacement object and hence should no long
 priority: low
 state: open
 first_seen: 2026-11-24
-checked_upstream: 2026-11-30
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'one activation of a consumer system on S/4HANA (2026-11-24) warned "The table <name> has a replacement object and hence should no longer be used" for MARD, MCHB, MBEW, EBEW, MARC, MKPF, MSEG, MSKA, MSLB, MSKU, MKOL and /SAPAPO/MATMAP - more than 20 sites'

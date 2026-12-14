@@ -5,7 +5,7 @@ summary: 'a sy-subrc test after a statement that does not set sy-subrc, and an I
 priority: medium
 state: open
 first_seen: 2026-10-11
-checked_upstream: 2026-11-17
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'abapGit/abapGit 11a7e58 introduced `read_progdir( )` followed by `IF sy-subrc = 0`, e2c625f replaced it two PRs later'
@@ -17,6 +17,7 @@ evidence:
   - 'abaplint/abaplint#4418 (delete_index_in_loop, merged) covers DELETE only'
   - 'filed 2026-11-17 as abaplint/abaplint#4581, the rule `stale_subrc`: a sy-subrc check right after a method call without EXCEPTIONS or an assignment from a call. One real finding in abapGit (zcl_abapgit_sap_package, a check after read_parent( ) that is always true). The check after a plain assignment or CLEAR was dropped (a false positive in abapGit zcl_abapgit_object_ttyp), and the sy-tabix half is a follow-up'
   - 'the method-call half shipped in abaplint 2.120.109 as stale_subrc (abaplint/abaplint#4581), on in abaplint.jsonc. What is left: the sy-subrc check after a plain assignment or CLEAR (dropped from #4581 after a false positive in abapGit zcl_abapgit_object_ttyp, where the assignment sits inside a branch that already tested sy-subrc) and the sy-tabix half'
+  - 'checked 2026-12-14 on 2.120.145: stale_subrc (#4581) covers a check after a method call, sy_tabix_after_read (#5063) a sy-tabix after READ; a sy-subrc check after an assignment or CLEAR, sy-tabix in a LOOP over a HASHED table and MODIFY ... INDEX sy-tabix after it was overwritten give no finding'
 ---
 
 # A sy-subrc or sy-tabix that is stale where it is read

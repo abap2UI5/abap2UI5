@@ -5,7 +5,7 @@ summary: 'two statements avoid_use does not cover yet - a table declared with th
 priority: low
 state: open
 first_seen: 2026-09-19
-checked_upstream: 2026-11-14
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5/samples-controls app 034 shipped `TYPE TABLE OF` without a key clause; the corpus gate grew a regex for it (`pattern-lint`), promoted 2026-09-12 into the abap2UI5-linter as `default-key-table` — which reads app classes only'
@@ -13,6 +13,7 @@ evidence:
   - 'measured 2026-09-19 on abaplint 2.120.52, `avoid_use` with `defaultKey: true` — `DATA lt TYPE TABLE OF string.` produces no finding; the rule matches the `DEFAULT KEY` tokens'
   - 're-measured 2026-09-23 on 2.120.52 and 2.120.59, v750, isolated class - `fully_type_itabs` reports `DATA lt TYPE TABLE OF string.` ("Specify table type"), `DATA lt TYPE STANDARD TABLE OF string.` and `TYPES ty TYPE STANDARD TABLE OF string.` ("Specify table key"), and leaves `… WITH EMPTY KEY` alone; `avoid_use.defaultKey` reports only `… WITH DEFAULT KEY`. abap2UI5 and samples-controls both have `fully_type_itabs` on'
   - 'probed 2026-10-12 against abaplint main after v2.120.75 with every default rule on (Config.getDefault, v750): no rule reports the bad example'
+  - 'checked 2026-12-14 against abaplint main bc7814cf3: fully_type_itabs reports the default key; avoid_use has no COLLECT option - only COLLECT is left'
 ---
 
 # avoid_use options: the implicit default key, COLLECT

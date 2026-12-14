@@ -2,11 +2,11 @@
 target: abaplint
 title: 'Duplicate code: identical WHEN bodies, copied statement blocks'
 summary: 'identical WHEN branches of one CASE (merge the conditions or a copy-paste bug) and repeated statement sequences across methods are the same token comparison at two scopes'
-priority: medium
+priority: low
 state: filed
 filed: https://github.com/abaplint/abaplint/issues/432
 first_seen: 2026-10-12
-checked_upstream: 2026-11-14
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'probed 2026-10-12 against abaplint main after v2.120.75 with every default rule on (Config.getDefault, v750): no rule reports the bad example'

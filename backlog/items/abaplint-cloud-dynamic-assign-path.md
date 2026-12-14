@@ -2,10 +2,10 @@
 target: abaplint
 title: 'no_dynamic_stuff assignOldVariantCloud: also a variable whose path is built in the same method (a string template)'
 summary: 'abaplint#4826 (merged 2026-11-27) reports ASSIGN (name) with a path under Cloud when name is a literal or a constant; the abap2UI5 case - lv_path = |MO_APP->{ name }|. ASSIGN (lv_path) TO <fs>. - is a variable and needs data flow'
-priority: low
+priority: medium
 state: open
 first_seen: 2026-11-11
-checked_upstream: 2026-11-27
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'extended check on an ABAP Cloud trial system, 2026-11-11: six times "Syntax check warning. The old variant of <dynamic-object> should not be used in the current ABAP language version. Internal message code: MESSAGE G3Q" on z2ui5_cl_ui5_srv_model - its six `ASSIGN (lv_path) TO …`, each over a path built as |MO_APP->{ name }|. Left as they are: the statement behaves differently per release (abap2UI5#1937) and no system was at hand to test a rewrite on'
@@ -13,6 +13,7 @@ evidence:
   - 'tracker search 2026-11-11 ("dynamic assign cloud", "ASSIGN dynamic obsolete"): no issue'
   - 'filed 2026-11-27 as abaplint/abaplint#4826 (syntax 4/4): option assignOldVariantCloud of no_dynamic_stuff, for a literal or a constant holding a path; a variable built from a string template - the abap2UI5 case - needs data flow and is not covered'
   - 'abaplint/abaplint#4826 merged 2026-11-27: option assignOldVariantCloud of no_dynamic_stuff, a literal or a constant holding a path. Left open: a variable assigned once in the same method from a literal or a string template - the six statements of z2ui5_cl_ui5_srv_model, which this item started from'
+  - 'checked 2026-12-14 against abaplint main bc7814cf3: no_dynamic_stuff assignOldVariantCloud (#4826, released) handles a literal or constant; a variable built from a string template in the same method is not; z2ui5_cl_ui5_srv_model_db still has ASSIGN (lv_path)'
 ---
 
 # Report the old dynamic ASSIGN (name) with a component path in ABAP Cloud

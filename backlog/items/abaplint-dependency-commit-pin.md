@@ -4,6 +4,7 @@ title: 'Dependencies: a commit next to the branch, so a config can pin what it r
 summary: 'a dependency in abaplint.jsonc takes url, branch, folder and files - no commit; the CLI clones --branch at depth 1. An addon that pins its dependency by commit keeps the pin outside the config (.github/deps.json) and every tool applies it on its own - the CI template, the 7.02 build, the unit run, the namespace rename; one that does not reads a different commit than the others'
 priority: medium
 state: open
+checked_upstream: 2026-12-14
 first_seen: 2026-12-01
 evidence:
   - 'a downstream addon repository (2026-12-01): its abaplint configs name the dependency ui-toolkit with branch main, its .github/deps.json pins a commit of it; the CI template, the 7.02 build script and the unit run apply the pin each on their own, the shared namespace-rename script did not and cloned the branch tip - its run failed on a test double the pinned core did not fit while lint passed. Fixed in the rename script by reading .github/deps.json (abap2UI5 #3151) - a fifth copy of the same lookup'

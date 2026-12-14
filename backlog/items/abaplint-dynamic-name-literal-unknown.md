@@ -2,10 +2,10 @@
 target: abaplint
 title: 'Report a literal object name in a dynamic position that names no object of the error namespace'
 summary: 'CREATE OBJECT x TYPE (`ZCL_MISSING`), CALL METHOD (`ZCL_MISSING`)=>m and describe_by_name( `ZIF_MISSING` ) compile, lint and transpile green when the literal names nothing - a rename that forgot one literal disabled abap2UI5''s user exit on every system without an error; abaplint knows every object of the error namespace and could check the literal'
-priority: medium
+priority: high
 state: open
 first_seen: 2026-12-05
-checked_upstream: 2026-12-05
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5 #2564: a rename carried into the interface literal of the exit lookup produced the name of an interface that does not exist; from that commit no user exit was found on any system (no theme, no CSP override, no error), until a user noticed. abap2UI5 .github/scripts/dynamic-name-gate.mjs (115 lines) checks it since, without a parser'

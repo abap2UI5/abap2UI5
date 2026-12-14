@@ -2,10 +2,10 @@
 target: abaplint
 title: 'Report statements with an implicit or explicit database commit inside SELECT … ENDSELECT or an open cursor'
 summary: 'COMMIT/ROLLBACK WORK, CALL FUNCTION … DESTINATION, CALL TRANSACTION, WAIT or SUBMIT AND RETURN inside SELECT…ENDSELECT (or between OPEN CURSOR without WITH HOLD and CLOSE CURSOR) closes the cursor - DBIF_RSQL_INVALID_CURSOR on the next fetch'
-priority: medium
+priority: low
 state: open
 first_seen: 2026-10-11
-checked_upstream: 2026-11-14
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'the 2026-10-11 harvest (other linters, 18 ABAP repositories'' fix history, the abaplint tracker): checked against abaplint 2.120.74 - most examples probed with every rule on, the rest against the rule sources; no rule covers the shape'

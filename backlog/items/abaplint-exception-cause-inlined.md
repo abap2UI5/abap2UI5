@@ -5,7 +5,7 @@ summary: 'CATCH cx_root INTO x. RAISE EXCEPTION ... EXPORTING val = |... { x->ge
 priority: medium
 state: open
 first_seen: 2026-12-05
-checked_upstream: 2026-12-05
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5 .github/scripts/exception-cause-gate.mjs (115 lines, a statement splitter, no parser): five raises in one framework class put get_text( ) of the caught exception into a string template - the four option marshallers and the action builder; the caught exception''s position was the only thing that said which option was malformed, and the 500 body no longer carried it'

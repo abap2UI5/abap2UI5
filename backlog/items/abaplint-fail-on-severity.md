@@ -5,7 +5,7 @@ summary: 'since #3996 a run with warnings only exits 0, which is right as a defa
 priority: low
 state: open
 first_seen: 2026-12-05
-checked_upstream: 2026-12-05
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'abaplint main d238363, packages/cli/src/cli.ts: exit 1 when an issue has Severity.Error, otherwise exit 0 ("only Warnings/ Infos") - the behaviour asked for in abaplint/abaplint#3996 and #3190 (both closed)'
