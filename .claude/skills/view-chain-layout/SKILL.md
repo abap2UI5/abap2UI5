@@ -163,7 +163,7 @@ Nothing else covers this, which is why the rule exists:
 
 - **abaplint** — its formatting rules do not reach into a method-call chain,
   and `align_parameters` / `line_break_multiple_parameters` are excluded for
-  the shipped apps in `auto_abaplint_fix.jsonc` so the auto-formatter does not
+  the shipped apps in abap2UI5's `abaplint.jsonc` so the auto-formatter does not
   undo the layout.
 - **`chain-element-per-line`** — covers rule 1 only for *elements*: it
   deliberately lets an attribute share its control's line, which the house

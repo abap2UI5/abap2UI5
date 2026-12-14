@@ -8,7 +8,14 @@
     // (the 7.02 lint and the transpiler read it), and against the framework
     // itself for the one call the handler makes.
     "global": {
-      "files": "/../../src/03/**/*.*"
+      "files": [
+        "/../../src/03/**/*.*",
+        // the test server's ICF handler (node/srv): it implements
+        // if_http_extension like the one in src/03/01, which the dependency of
+        // abaplint.jsonc does not hold - so it is linted here, by the rules
+        // of this config
+        "/../../node/srv/zcl_sicf.clas.abap"
+      ]
     },
     "dependencies": [
       {
@@ -41,6 +48,35 @@
           "CLAS",
           "DEVC"
         ]
+      },
+      // The house format, for the handler in src/03/01: the formatting rules of
+      // abaplint.jsonc, which `npm run auto_abaplint` applies here too with
+      // --fix-rules (until 2026-12-14 .github/abaplint/auto_abaplint_fix.jsonc
+      // took src/03/01 into its files for it). Keep the two sets alike; the
+      // shipped-app excludes of abaplint.jsonc have no file here
+      "align_parameters": true,
+      "align_type_expressions": true,
+      "colon_missing_space": true,
+      "contains_tab": true,
+      "double_space": true,
+      "in_statement_indentation": {
+        "blockStatements": 0,
+        "ignoreExceptions": true
+      },
+      "indentation": true,
+      "keyword_case": true,
+      "line_break_multiple_parameters": {
+        "count": 1
+      },
+      "line_only_punc": true,
+      "max_one_method_parameter_per_line": true,
+      "sequential_blank": true,
+      "space_before_colon": true,
+      "space_before_dot": true,
+      // not the generated BSP: its files come from app_source/webapp through
+      // tools/bsp as abapGit writes them (rule 2, never edited here)
+      "whitespace_end": {
+        "exclude": ["/src/03/02/"]
       },
       "begin_end_names": true,
       "check_include": true,

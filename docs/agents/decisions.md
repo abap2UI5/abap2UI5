@@ -400,6 +400,93 @@ any more (`glob@10`, `whatwg-encoding`). In `bundle/`, `@ui5/linter` went to
 advisories (`pacote`, `sigstore`), until a release of `@ui5/project` moves
 them.
 
+### `abap_standard.jsonc` is folded into `abaplint.jsonc`
+
+Deleted on 2026-12-14, with `npm run check:standard`. It was the root config
+again - v750, the same dependency, the same 15 compile rules with the same
+values - without `noIssues`, because `noIssues` dropped every finding in the
+two vendored mirrors (`src/00/01`, `src/00/02`) and they still have to
+compile. abaplint 2.120.136 made that one sentence (an entry of
+`global.noIssues` may be `{ "pattern", "except": [rule keys] }`,
+abaplint/abaplint#4955), so the mirrors keep their exemption from the house
+rules and are held to the 15 in `abaplint.jsonc` itself. Measured before the
+fold on 2.120.144: 0 issues over 159 files, and an unknown type planted in
+`z2ui5_cl_ui5_ajs` is reported, which it was not with the plain `noIssues`.
+What the old config also read - the non-ABAP files of `src/03` - is
+`abap_service.jsonc`'s, and `src/03` has no DDIC, CDS or SQL for the four
+rules that config does not carry.
+
+`abaplint.yaml` runs `npm run check` where it ran `check:standard`, so the
+pull-request workflow now has the full rule set, which before only the
+abaplint GitHub App reported. abap2UI5-local lints its branch `standard` with
+a file of the same name that is its own (read on its branch `standard`), not
+this one.
+
+### `auto_abaplint_fix.jsonc` is folded into `abaplint.jsonc` and `abap_service.jsonc`
+
+Deleted on 2026-12-14, with `npm run check:format`. It held the formatting
+rules alone because `abaplint --fix` applies the quick fixes of every enabled
+rule, and only these may be applied unattended; `check:format` ran it once
+more without `--fix` to gate the format. abaplint 2.120.136 has `--fix-rules`
+(abaplint/abaplint#4954), so the 16 rules are on in `abaplint.jsonc` with
+their options and the two shipped-app excludes, and in `abap_service.jsonc`
+for the handler in `src/03/01`, which the old config took into its files
+(there `whitespace_end` leaves out the generated BSP of `src/03/02`, which the
+old config never read). `npm run auto_abaplint` is
+`.github/scripts/auto-abaplint.mjs`: the list of rules once, `--fix-rules`
+over both configs. The format is gated where everything else is - `check`
+and `check:service` - and one parse fewer runs in `abaplint.yaml` and
+`verify`.
+
+Measured before the fold on 2.120.144: the rules of the two configs are
+identical; `check` reports 0 issues over 159 files and `check:service` 0
+over 15; on a clean tree `auto_abaplint` changes nothing; with a lower-case
+`METHOD` and trailing blanks planted in `src/01/02`, `src/03/01` and the
+mirror `src/00/01`, it repairs the first two and leaves the mirror alone,
+as the old config did; and it runs without `node/deps` (the monthly
+workflow fetches none), abaplint cloning the dependencies itself.
+
+The app guide and the `view-chain-layout` skill named the old file; both are
+shared, so app-template and the three sample corpora take the new text.
+
+### `node/srv` is linted by `abaplint.jsonc`
+
+Since 2026-12-14. The ABAP of the test server - the apps the Playwright suite
+drives, the e2e host's fixtures, a few helpers - was transpiled but in no
+abaplint config with rules: 73 findings when the root config was pointed at
+it. The backlog item proposed a config of its own; it is the root config
+instead, because a second copy of 244 rules would drift, and the folder is 28
+classes. What differs is said there at each rule: `object_naming` leaves the
+folder out (the specs name `ZCL_TST_*`), `cyclic_oo` the two stack classes
+(the hop between them is what the spec tests), and the three chain-breaking
+format rules its apps, as they do the shipped ones. `zcl_sicf` implements
+`if_http_extension` and is linted by `abap_service.jsonc`. The rest was
+fixed in the code (APPEND, CREATE OBJECT, READ TABLE, a one-branch CASE, a
+generic dereference, DEFAULT KEY); unit, `check:js` and the e2e suite on
+OpenUI5 1.144 and 1.71 were green after it. `abap2ui5lint.jsonc` extends
+`abap2ui5:with-abaplint` since, because abaplint now reaches every app class
+the linter reads.
+
+One finding on the way, not fixed here: in the transpiled runtime
+`REF #( itab[ key ] OPTIONAL )` on a hashed table raised
+`cx_sy_itab_line_not_found` where ABAP returns an initial reference; the
+fixtures use `ASSIGN itab[ key ] TO` instead.
+
+### The visibility gates keep `ALIASES` only
+
+Since 2026-12-14. `member-visibility-gate.mjs` (`check:members`) and
+`testclass-visibility-gate.mjs` (`check_visibility`) were written because
+neither abaplint nor the transpiler checked member visibility; on 2026-11-29
+they gave methods, attributes and constants to `check_syntax`, and on
+2026-12-14 `TYPES` followed (abaplint/abaplint#4990, 2.120.139). Measured
+on 2.120.144 at v750 and v702: a private or protected type of another class
+in a method body, an attribute, a method signature, `VALUE`, `TABLE OF` and
+`REF TO`, from a class and from a local test class, is reported; `GLOBAL
+FRIENDS`, `LOCAL FRIENDS` and a subclass are honoured. A private or protected
+`ALIASES` called through a reference is not reported, from another class or
+from a test class - that is all the two gates record now, and once abaplint
+reports it too they can go.
+
 ### `z2ui5_t_02` and the dictionary objects
 
 `z2ui5_t_02` used to be the third: a released `name`/`value` structure added

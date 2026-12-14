@@ -38,7 +38,7 @@ CLASS zcl_tst_anim_wizard IMPLEMENTATION.
           view_display( ).
         WHEN `PREVIOUS`.
           step = step - 1.
-          view_display( back = abap_true ).
+          view_display( abap_true ).
         WHEN `DONE`.
           client->nav_app_leave( ).
       ENDCASE.

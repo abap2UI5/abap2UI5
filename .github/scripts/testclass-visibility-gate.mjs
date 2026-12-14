@@ -9,13 +9,14 @@
 // reached main - it called the PRIVATE scan_flag_prefix( ) and had to be
 // repaired after the fact.
 //
-// What is left to this gate: TYPES and ALIASES. abaplint's check_syntax
-// reports a PRIVATE/PROTECTED method, attribute, constant and class-data
-// reached from a test class, and honours LOCAL FRIENDS and a subclass -
-// measured on 2.120.125 (2026-11-29), a probe class carrying each. It does
-// not report a private or protected TYPE (in a method body or in the test
-// class's definition part) nor a protected ALIASES called through a
-// reference, so those two stay here and the rest left the gate that day.
+// What is left to this gate: ALIASES. abaplint's check_syntax reports a
+// PRIVATE/PROTECTED method, attribute, constant and class-data reached from a
+// test class, and honours LOCAL FRIENDS and a subclass - measured on
+// 2.120.125 (2026-11-29), a probe class carrying each. Since 2.120.139 it
+// reports a private or protected TYPE too, in a method body and in the test
+// class's definition part (abaplint/abaplint#4990, measured on 2.120.144,
+// 2026-12-14, at v750 and v702), so TYPES left the gate that day. A private or
+// protected ALIASES called through a reference it still does not report.
 //
 // Deliberately limited to what can be decided from the source text alone:
 // static access (`zcl_x=>member`) and instance access through a variable that
@@ -23,13 +24,13 @@
 // through a helper type is out of scope - the gate must not produce findings a
 // developer cannot act on.
 //
-// `TYPES` and `ALIASES` are declarations with a visibility like any other,
-// and a test class that names a PRIVATE type (`zcl_x=>ty_s_row`) needs the
-// same LOCAL FRIENDS statement as one that calls a private method - the class
-// pool does not activate without it either. The gate recorded neither until
-// 2026-09, which left the widest hole exactly where it hurts most: the
-// incident class this gate was WRITTEN for reaches a private type, so a test
-// class of that shape passed here and failed on a real system.
+// `ALIASES` is a declaration with a visibility like any other, and a test
+// class that calls a PRIVATE alias needs the same LOCAL FRIENDS statement as
+// one that calls a private method - the class pool does not activate without
+// it either. (Until 2026-09 the gate recorded neither TYPES nor ALIASES, which
+// let the incident class this gate was WRITTEN for - it reaches a private
+// type - pass here and fail on a real system; the TYPES half is
+// check_syntax's since 2026-12-14.)
 
 import { globSync, readFileSync } from "fs";
 import { basename, join } from "path";
@@ -42,7 +43,7 @@ const SECTIONS = { "PUBLIC SECTION": "PUBLIC", "PROTECTED SECTION": "PROTECTED",
 
 /* The declarations abaplint does not check the visibility of - see the
  * header. Everything else in a class definition is read past. */
-const RECORDED = new Set(["TYPES", "ALIASES"]);
+const RECORDED = new Set(["ALIASES"]);
 const DECLARING = /^(CLASS-METHODS|METHODS|CLASS-DATA|DATA|CONSTANTS|CLASS-EVENTS|EVENTS|TYPES|ALIASES)\b/;
 
 function parseVisibility(source) {
@@ -195,15 +196,9 @@ function findingsFor(globalClass, definition, source) {
  * `expect` is `local:member` per finding, sorted. */
 const SELF_TEST = [
   {
-    name: "private TYPES, no LOCAL FRIENDS - the shape of the incident class",
+    name: "a private TYPES is abaplint's check_syntax now, not this gate's",
     definition: "CLASS zcl_x DEFINITION.\n  PUBLIC SECTION.\n  PRIVATE SECTION.\n    TYPES ty_row TYPE string.\nENDCLASS.",
-    source: "CLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t. DATA lv TYPE zcl_x=>ty_row. ENDMETHOD.\nENDCLASS.",
-    expect: ["ltcl:ty_row"],
-  },
-  {
-    name: "the same, with the LOCAL FRIENDS statement that repairs it",
-    definition: "CLASS zcl_x DEFINITION.\n  PUBLIC SECTION.\n  PRIVATE SECTION.\n    TYPES ty_row TYPE string.\nENDCLASS.",
-    source: "CLASS zcl_x DEFINITION LOCAL FRIENDS ltcl.\nCLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t. DATA lv TYPE zcl_x=>ty_row. ENDMETHOD.\nENDCLASS.",
+    source: "CLASS ltcl DEFINITION FOR TESTING.\n  PRIVATE SECTION.\n    DATA mv_row TYPE zcl_x=>ty_row.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t. DATA lv TYPE zcl_x=>ty_row. ENDMETHOD.\nENDCLASS.",
     expect: [],
   },
   {
@@ -213,50 +208,33 @@ const SELF_TEST = [
     expect: [],
   },
   {
-    name: "a private BEGIN OF block: the type is the member, its components are not",
-    definition: [
-      "CLASS zcl_x DEFINITION.",
-      "  PUBLIC SECTION.",
-      "    TYPES name TYPE string.",
-      "  PRIVATE SECTION.",
-      "    TYPES:",
-      "      BEGIN OF ty_s_row,",
-      "        name TYPE string,",
-      "      END OF ty_s_row.",
-      "    TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.",
-      "ENDCLASS.",
-    ].join("\n"),
-    source: "CLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t.\n    DATA lt TYPE zcl_x=>ty_t_row.\n    DATA lv TYPE zcl_x=>name.\n  ENDMETHOD.\nENDCLASS.",
-    expect: ["ltcl:ty_t_row"],
-  },
-  {
-    name: "a chained private TYPES: every element of the chain is a member",
-    definition: "CLASS zcl_x DEFINITION.\n  PUBLIC SECTION.\n  PRIVATE SECTION.\n    TYPES: ty_a TYPE i,\n           ty_b TYPE string.\nENDCLASS.",
-    source: "CLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t.\n    DATA la TYPE zcl_x=>ty_a.\n    DATA lb TYPE zcl_x=>ty_b.\n  ENDMETHOD.\nENDCLASS.",
-    expect: ["ltcl:ty_a", "ltcl:ty_b"],
-  },
-  {
-    name: "a private ALIASES declaration is a member as well",
+    name: "a private ALIASES called through a reference, no LOCAL FRIENDS",
     definition: "CLASS zcl_x DEFINITION.\n  PUBLIC SECTION.\n  PRIVATE SECTION.\n    ALIASES run FOR zif_x~run.\nENDCLASS.",
     source: "CLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t.\n    DATA(lo) = NEW zcl_x( ).\n    lo->run( ).\n  ENDMETHOD.\nENDCLASS.",
     expect: ["ltcl:run"],
   },
   {
-    name: "a private type named in the test class's DEFINITION part, not only in a body",
-    definition: "CLASS zcl_x DEFINITION.\n  PUBLIC SECTION.\n  PRIVATE SECTION.\n    TYPES ty_row TYPE string.\nENDCLASS.",
-    source: "CLASS ltcl DEFINITION FOR TESTING.\n  PRIVATE SECTION.\n    DATA mv_row TYPE zcl_x=>ty_row.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\nENDCLASS.",
-    expect: ["ltcl:ty_row"],
-  },
-  {
-    name: "the parameters of a private method are no members - a public type of the same name is fine",
-    definition: "CLASS zcl_x DEFINITION.\n  PUBLIC SECTION.\n    TYPES ty_row TYPE string.\n  PRIVATE SECTION.\n    METHODS helper\n      IMPORTING\n        ty_row TYPE string.\nENDCLASS.",
-    source: "CLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t. DATA lv TYPE zcl_x=>ty_row. ENDMETHOD.\nENDCLASS.",
+    name: "the same, with the LOCAL FRIENDS statement that repairs it",
+    definition: "CLASS zcl_x DEFINITION.\n  PUBLIC SECTION.\n  PRIVATE SECTION.\n    ALIASES run FOR zif_x~run.\nENDCLASS.",
+    source: "CLASS zcl_x DEFINITION LOCAL FRIENDS ltcl.\nCLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t.\n    DATA(lo) = NEW zcl_x( ).\n    lo->run( ).\n  ENDMETHOD.\nENDCLASS.",
     expect: [],
   },
   {
-    name: "a PUBLIC type is nobody's business here",
-    definition: "CLASS zcl_x DEFINITION.\n  PUBLIC SECTION.\n    TYPES ty_row TYPE string.\n  PRIVATE SECTION.\nENDCLASS.",
-    source: "CLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t. DATA lv TYPE zcl_x=>ty_row. ENDMETHOD.\nENDCLASS.",
+    name: "a chained ALIASES: every element of the chain is a member",
+    definition: "CLASS zcl_x DEFINITION.\n  PUBLIC SECTION.\n  PRIVATE SECTION.\n    ALIASES: run FOR zif_x~run,\n             stop FOR zif_x~stop.\nENDCLASS.",
+    source: "CLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t.\n    DATA lo TYPE REF TO zcl_x.\n    lo->run( ).\n    lo->stop( ).\n  ENDMETHOD.\nENDCLASS.",
+    expect: ["ltcl:run", "ltcl:stop"],
+  },
+  {
+    name: "a protected ALIASES is legal for a local class inheriting from the class under test",
+    definition: "CLASS zcl_x DEFINITION.\n  PUBLIC SECTION.\n  PROTECTED SECTION.\n    ALIASES run FOR zif_x~run.\nENDCLASS.",
+    source: "CLASS ltcl DEFINITION FOR TESTING INHERITING FROM zcl_x.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t.\n    DATA(lo) = NEW zcl_x( ).\n    lo->run( ).\n  ENDMETHOD.\nENDCLASS.",
+    expect: [],
+  },
+  {
+    name: "the parameters of a private method are no members - a public alias of the same name is fine",
+    definition: "CLASS zcl_x DEFINITION.\n  PUBLIC SECTION.\n    ALIASES run FOR zif_x~run.\n  PRIVATE SECTION.\n    METHODS helper\n      IMPORTING\n        run TYPE string.\nENDCLASS.",
+    source: "CLASS ltcl DEFINITION FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t.\n    DATA(lo) = NEW zcl_x( ).\n    lo->run( ).\n  ENDMETHOD.\nENDCLASS.",
     expect: [],
   },
 ];
@@ -294,7 +272,7 @@ for (const testFile of globSync(join(ROOT, "src/**/*.clas.testclasses.abap")).so
 }
 
 if (findings.length > 0) {
-  console.log("Local test classes reach non-public TYPES / ALIASES without LOCAL FRIENDS:");
+  console.log("Local test classes reach a non-public ALIASES without LOCAL FRIENDS:");
   console.log("");
   for (const f of findings) {
     console.log(`  ${f.file}:${f.line}`);

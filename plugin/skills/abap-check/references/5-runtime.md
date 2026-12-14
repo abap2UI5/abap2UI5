@@ -195,7 +195,7 @@ precisely because no gate will catch it.
   excepted), on in `abaplint.jsonc` since the 2.120.75 pin.
 
 - **Three environments, one source.** Code must work on NW 7.02, standard ABAP
-  and ABAP Cloud (`check:standard`, `check:cloud`, `downport`). A statement
+  and ABAP Cloud (`check`, `check:cloud`, `downport`). A statement
   that only exists in a newer release passes the default target and fails the
   others.
 - **`bundle/webapp/` source must be 7-bit ASCII** — every frontend file is

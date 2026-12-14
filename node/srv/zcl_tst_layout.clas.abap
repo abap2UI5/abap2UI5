@@ -43,10 +43,12 @@ CLASS zcl_tst_layout IMPLEMENTATION.
     DATA lt_comp   TYPE abap_component_tab.
     DATA ls_layout TYPE ty_s_layout.
     DATA lv_index  TYPE i.
+    FIELD-SYMBOLS <data> TYPE any.
 
     result = NEW #( ).
 
-    lo_type = cl_abap_typedescr=>describe_by_data_ref( i_data ).
+    ASSIGN i_data->* TO <data>.
+    lo_type = cl_abap_typedescr=>describe_by_data( <data> ).
     IF lo_type->kind = cl_abap_typedescr=>kind_table.
       lo_table ?= lo_type.
       lo_struct ?= lo_table->get_table_line_type( ).
@@ -62,7 +64,7 @@ CLASS zcl_tst_layout IMPLEMENTATION.
       IF lv_index <= vis_cols.
         ls_layout-visible = abap_true.
       ENDIF.
-      APPEND ls_layout TO result->ms_data-t_layout.
+      INSERT ls_layout INTO TABLE result->ms_data-t_layout.
     ENDLOOP.
 
     result->mr_data = i_data.

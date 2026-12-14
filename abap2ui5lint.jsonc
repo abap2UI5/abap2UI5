@@ -14,6 +14,12 @@
   // about them. abaplint (`npm run check`) remains the ABAP gate for all of it.
   "$schema": "./node_modules/@abap2ui5/linter/data/abap2ui5lint.schema.json",
 
+  // abaplint lints every app class this run reads - src/01/04 and src/02 in
+  // abaplint.jsonc, and node/srv there too since 2026-12-14 - with the ten
+  // rules the preset names on (prefer_xsdbool, whitespace_end, final_newline,
+  // ...), so the linter's own copies of them are off: one defect, one finding.
+  "extends": "abap2ui5:with-abaplint",
+
   "paths": ["src", "node/srv"],
 
   // The 17 popup classes of the frozen package were collected here once

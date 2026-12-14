@@ -28,7 +28,7 @@
  * local half of that same behaviour.
  *
  * A gate belongs here when it is plain Node over the working tree. The ones
- * that shell out to abaplint (check:standard, check:cloud, check:abap2ui5)
+ * that shell out to abaplint (check, check:cloud, check:abap2ui5)
  * stay in `verify` as their own commands - they are seconds each, so the
  * wrapper is noise, and their output is long enough to want its own place.
  */
@@ -108,7 +108,7 @@ const GATES = [
  * so that omission becomes a decision.
  */
 const NOT_A_VERIFY_GATE = {
-  "check:ui5": "shells out to the UI5 linter and needs bundle/node_modules - run-verify runs it as a member of its own in --full mode (npm run verify:full), the way check:standard and check:cloud are members of the default run",
+  "check:ui5": "shells out to the UI5 linter and needs bundle/node_modules - run-verify runs it as a member of its own in --full mode (npm run verify:full), the way check and check:cloud are members of the default run",
   "check:release": "release-time only: it judges a version bump against the changelog, not the working tree",
   "check:changelog-entry": "CI-only: it judges a pull request's DIFF against a base ref the working tree does not have - check_gates.yaml passes BASE_REF on pull requests",
   "check:audit": "asks the npm registry about the whole dependency tree, not the working tree, and a new advisory would turn every unrelated pull request red - npm-audit.yaml runs it weekly and on lockfile changes",

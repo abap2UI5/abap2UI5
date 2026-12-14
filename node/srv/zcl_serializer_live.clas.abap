@@ -124,13 +124,14 @@ CLASS zcl_serializer_live IMPLEMENTATION.
 
     DATA lv_id TYPE string.
     lv_id = val.
-    READ TABLE gt_live REFERENCE INTO DATA(lr_live) WITH TABLE KEY id = lv_id.
-    IF sy-subrc <> 0.
+    ASSIGN gt_live[ id = lv_id ] TO FIELD-SYMBOL(<live>).
+    IF <live> IS NOT ASSIGNED.
       " swept, or written by another process: the error of a missing
       " draft row, so the handler's expired-draft handling takes it
       RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
         EXPORTING val = `NO_DRAFT_ENTRY_OF_PREVIOUS_REQUEST_FOUND`.
     ENDIF.
+    DATA(lr_live) = REF #( <live> ).
 
     " the live object is the snapshot only until it goes out - the roundtrip
     " it goes out to changes it - and only while it was not saved again

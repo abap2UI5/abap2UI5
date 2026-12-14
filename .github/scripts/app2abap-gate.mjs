@@ -104,7 +104,7 @@ if (touched.length) {
     "\nEither the generated carriers are out of date - then commit what the"
     + "\ncommand just produced - or a formatter is rewriting a file somebody"
     + "\nelse's gate formats differently. The second kind is the one worth"
-    + "\nchasing: see .github/abaplint/auto_abaplint_fix.jsonc, where the view"
+    + "\nchasing: see the formatting rules in abaplint.jsonc, where the view"
     + "\nchain layout already needs three rules excluded for that reason.",
   );
   process.exit(1);

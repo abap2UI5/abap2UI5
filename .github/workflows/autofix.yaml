@@ -264,8 +264,9 @@ jobs:
         if: ${{ !cancelled() && steps.plan.outputs.app2abap == 'true' }}
         run: npm run app2abap
 
-      # abaplint --fix over src/ with .github/abaplint/auto_abaplint_fix.jsonc -
-      # the formatting half of what abaplint.yaml reports. Skipped when
+      # abaplint --fix-rules over src/ with the formatting rules of
+      # abaplint.jsonc and abap_service.jsonc (.github/scripts/auto-abaplint.mjs)
+      # - the formatting half of what abaplint.yaml reports. Skipped when
       # app2abap ran, which ends in this same command.
       - name: abaplint
         if: ${{ !cancelled() && steps.plan.outputs.abaplint == 'true' }}

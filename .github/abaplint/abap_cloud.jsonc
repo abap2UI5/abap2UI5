@@ -25,7 +25,7 @@
       "check_syntax": true,
       // only an object type ABAP Cloud has. The rule returns nothing unless
       // the language version is Cloud, so it lives in the Cloud configs - it
-      // was on in abaplint.jsonc and abap_standard.jsonc (v750), where it
+      // was on in abaplint.jsonc and the former abap_standard.jsonc (v750), where it
       // checked nothing. Measured on 2.120.125: 0 findings over src, control
       // probe fired
       "cloud_types": true,

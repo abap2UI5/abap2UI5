@@ -62,13 +62,13 @@ export const GUIDE_DEVIATIONS = [
     '`npm run check:abap2ui5` reports and `npm run fix` applies.',
   ],
   /* §3, same paragraph: a file of the framework repository. A project made
-   * from the template has no autofix config at all — abaplint's formatting
-   * rules are simply not enabled in its `abaplint.jsonc` — so the sentence has
-   * to say whose file it is talking about. */
+   * from the template has abaplint's formatting rules not enabled in its
+   * `abaplint.jsonc`, so the sentence has to say whose file it is talking
+   * about. (Until 2026-12-14 the framework kept those rules in a config of
+   * their own, `.github/abaplint/auto_abaplint_fix.jsonc`.) */
   [
-    "`.github/abaplint/auto_abaplint_fix.jsonc` excludes the shipped apps from",
-    "the framework repository's `.github/abaplint/auto_abaplint_fix.jsonc`"
-      + ' excludes its shipped apps from',
+    "The framework's `abaplint.jsonc` excludes the shipped apps from",
+    "The framework repository's `abaplint.jsonc` excludes its shipped apps from",
   ],
   /* §8, "Formatters": `check:formatter` is a gate over the framework's own
    * curated formatter module. It does not exist in a project, and a project
