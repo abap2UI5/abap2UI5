@@ -8,7 +8,14 @@
     // (the 7.02 lint and the transpiler read it), and against the framework
     // itself for the one call the handler makes.
     "global": {
-      "files": "/../../src/03/**/*.*"
+      "files": [
+        "/../../src/03/**/*.*",
+        // the test server's ICF handler (node/srv): it implements
+        // if_http_extension like the one in src/03/01, which the dependency of
+        // abaplint.jsonc does not hold - so it is linted here, by the rules
+        // of this config
+        "/../../node/srv/zcl_sicf.clas.abap"
+      ]
     },
     "dependencies": [
       {

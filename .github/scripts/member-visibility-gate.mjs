@@ -15,15 +15,19 @@
 // abaplint's check_syntax decides most of it now: a PRIVATE/PROTECTED method,
 // attribute, constant or class-data reached from another class, with FRIENDS,
 // LOCAL FRIENDS and subclasses honoured - measured on 2.120.125 (2026-11-29),
-// a probe class carrying each, the incident's attribute included. It does not
-// report a private or protected TYPE named from another class nor a
-// protected ALIASES called through a reference, so those two members are all
-// this gate records since that day; methods, attributes, constants and events
-// are read only for what they say about a reference's type.
+// a probe class carrying each, the incident's attribute included. Since
+// 2.120.139 it reports a private or protected TYPES named from another class
+// as well (abaplint/abaplint#4990) - measured on 2.120.144 (2026-12-14) in a
+// method body, an attribute, a method signature, VALUE, TABLE OF and REF TO,
+// from a class and from a local test class, at v750 and v702, with GLOBAL
+// FRIENDS, LOCAL FRIENDS and a subclass honoured - so TYPES left this gate
+// that day. It still reports no private or protected ALIASES called through a
+// reference, from another class or from a test class: that one member is all
+// this gate records; methods, attributes, constants and events are read only
+// for what they say about a reference's type.
 //
 // What is decided, from the source text alone:
-//   member    a TYPES or ALIASES declaration of the PRIVATE or PROTECTED
-//             SECTION
+//   member    an ALIASES declaration of the PRIVATE or PROTECTED SECTION
 //   access    `ref->member` where `ref` is the FIRST hop of a chain, and
 //             `class=>member`
 //   `ref`     resolved in the order ABAP resolves it: a declaration in the
@@ -53,7 +57,7 @@ const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
 /* The declarations abaplint does not check the visibility of - see the
  * header. */
-const RECORDED = new Set(["TYPES", "ALIASES"]);
+const RECORDED = new Set(["ALIASES"]);
 const DECL = /^(CLASS-METHODS|METHODS|CLASS-DATA|DATA|CONSTANTS|CLASS-EVENTS|EVENTS|TYPES|ALIASES)\b\s*:?\s*/i;
 const REF_TYPED = /(\w+)\)?\s+(?:TYPE|LIKE)\s+REF\s+TO\s+(\w+)/gi;
 const INLINE_TYPED = /\b(?:DATA|FINAL)\((\w+)\)\s*=\s*(?:NEW|CAST)\s+(\w+)\s*\(/gi;
@@ -339,6 +343,7 @@ const HANDLER = [
   "    ALIASES run FOR zif_h~run.",
   "    DATA mv_prot TYPE string.",
   "  PRIVATE SECTION.",
+  "    ALIASES halt FOR zif_h~halt.",
   "    DATA mv_sticky TYPE abap_bool.",
   "    TYPES: BEGIN OF ty_s_row,",
   "             ty_public TYPE string,",
@@ -358,12 +363,12 @@ const SELF_TEST = [
     expect: [],
   },
   {
-    name: "a private type named statically from another class's definition",
+    name: "a private type named from another class is abaplint's check_syntax now, not this gate's",
     files: {
       "zcl_h.clas.abap": HANDLER,
       "zcl_a.clas.abap": "CLASS zcl_a DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    DATA ms_row TYPE zcl_h=>ty_s_row.\n    DATA mv_ok TYPE zcl_h=>ty_public.\nENDCLASS.\nCLASS zcl_a IMPLEMENTATION.\nENDCLASS.",
     },
-    expect: ["zcl_a:ty_s_row"],
+    expect: [],
   },
   {
     name: "a protected alias through an attribute, an inline NEW and a parameter",
@@ -379,7 +384,7 @@ const SELF_TEST = [
       "zcl_h.clas.abap": HANDLER,
       "zcl_a.clas.testclasses.abap": "CLASS ltcl DEFINITION FOR TESTING.\n  PRIVATE SECTION.\n    METHODS t FOR TESTING.\nENDCLASS.\nCLASS ltcl IMPLEMENTATION.\n  METHOD t.\n    DATA lo_http TYPE REF TO zcl_h.\n    DATA ls TYPE zcl_h=>ty_s_row.\n    lo_http->run( ).\n  ENDMETHOD.\nENDCLASS.",
     },
-    expect: ["ltcl:run", "ltcl:ty_s_row"],
+    expect: ["ltcl:run"],
   },
   {
     name: "the same variable name typed differently in another method is not a finding",
@@ -402,9 +407,9 @@ const SELF_TEST = [
     name: "a subclass reaches PROTECTED but not PRIVATE",
     files: {
       "zcl_h.clas.abap": HANDLER.replace(" FINAL.", "."),
-      "zcl_s.clas.abap": "CLASS zcl_s DEFINITION PUBLIC INHERITING FROM zcl_h.\n  PUBLIC SECTION.\n    METHODS x.\nENDCLASS.\nCLASS zcl_s IMPLEMENTATION.\n  METHOD x.\n    DATA lo TYPE REF TO zcl_h.\n    DATA ls TYPE zcl_h=>ty_s_row.\n    lo->run( ).\n  ENDMETHOD.\nENDCLASS.",
+      "zcl_s.clas.abap": "CLASS zcl_s DEFINITION PUBLIC INHERITING FROM zcl_h.\n  PUBLIC SECTION.\n    METHODS x.\nENDCLASS.\nCLASS zcl_s IMPLEMENTATION.\n  METHOD x.\n    DATA lo TYPE REF TO zcl_h.\n    lo->run( ).\n    lo->halt( ).\n  ENDMETHOD.\nENDCLASS.",
     },
-    expect: ["zcl_s:ty_s_row"],
+    expect: ["zcl_s:halt"],
   },
 ];
 
@@ -442,7 +447,7 @@ if (findings.length > 0) {
     console.log(`    ${f.accessor} reaches ${f.visibility} ${f.via}${f.member} of ${f.declaring.name}`);
   }
   console.log("");
-  console.log("Move the type or alias to the PUBLIC SECTION,");
+  console.log("Move the alias to the PUBLIC SECTION,");
   console.log("or - for a test class of the owner's own pool - add");
   console.log("  CLASS <owner> DEFINITION LOCAL FRIENDS <test class>.");
   process.exit(1);

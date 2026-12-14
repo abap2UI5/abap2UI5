@@ -53,7 +53,7 @@ CLASS zcl_tst_popup_bind IMPLEMENTATION.
           " the third shape, and the reported one: the row click hands over
           " to a SEPARATE app that owns the dialog
           DATA lo_popup_app TYPE REF TO zcl_tst_popup_app.
-          CREATE OBJECT lo_popup_app.
+          lo_popup_app = NEW #( ).
           lo_popup_app->ms_data_row = VALUE #( app   = mt_tab[ 1 ]-application
                                                class = mt_tab[ 1 ]-object
                                                descr = mt_tab[ 1 ]-description ).

@@ -8,7 +8,18 @@
       "/src/00/**/*.*",
       "/src/01/**/*.*",
       "/src/02/**/*.*",
-      "/src/*.*"
+      "/src/*.*",
+      // the test server the Playwright suite drives: the apps (zcl_tst_*),
+      // the fixtures of the e2e host and a few helpers. Transpiled, never
+      // shipped (pack-npm.mjs leaves them out) - linted here so the house
+      // rules reach them too. Their ABAP and XML only: the .d.ts and .mjs
+      // beside them are JavaScript. zcl_sicf implements if_http_extension,
+      // which the dependency below does not hold - abap_service.jsonc lints it
+      "/node/srv/*.abap",
+      "/node/srv/*.xml"
+    ],
+    "exclude": [
+      "/node/srv/zcl_sicf\\."
     ],
     // Only the two mirrors are exempt: src/00/01 (AJSON) and src/00/02
     // (S-RTTI) are vendored from upstream projects and may not be edited here,
@@ -294,13 +305,14 @@
     // be applied unattended. `npm run auto_abaplint` names them with
     // --fix-rules (abaplint/abaplint#4954, 2.120.136), so they live here.
     //
-    // The two shipped apps write the view builder's a( ) as one line per
+    // The two shipped apps - and the test server's apps under node/srv, built
+    // the same way - write the view builder's a( ) as one line per
     // attribute - `n` and its value side by side, value column aligned.
     // line_break_multiple_parameters splits any call with more than one
     // parameter, align_parameters then re-indents the pieces - so both are
-    // excluded for these two files only.
+    // excluded for these files only.
     "align_parameters": {
-      "exclude": ["z2ui5_cl_ui5_app_start\\.clas\\.abap$", "z2ui5_cl_ui5_app_hi_world\\.clas\\.abap$"]
+      "exclude": ["z2ui5_cl_ui5_app_start\\.clas\\.abap$", "z2ui5_cl_ui5_app_hi_world\\.clas\\.abap$", "/node/srv/zcl_tst_"]
     },
     "smim_consistency": true,
     "allowed_object_naming": true,
@@ -392,6 +404,9 @@
     "constructor_visibility_public": true,
     "contains_tab": true,
     "cyclic_oo": {
+      // zcl_tst_stack_a and _b call each other on purpose: that hop back and
+      // forth is the navigation the stack spec tests
+      "exclude": ["/node/srv/zcl_tst_stack_(a|b)\\.clas\\.abap$"],
       "skip": [
         "Z2UI5_IF_APP",
         "Z2UI5_IF_CLIENT",
@@ -495,7 +510,7 @@
     // four sites in src/01/02 that 2 would move. Measured on 2.120.125: 0
     // findings with 0, 4 with 2
     "in_statement_indentation": {
-      "exclude": ["z2ui5_cl_ui5_app_start\\.clas\\.abap$", "z2ui5_cl_ui5_app_hi_world\\.clas\\.abap$"],
+      "exclude": ["z2ui5_cl_ui5_app_start\\.clas\\.abap$", "z2ui5_cl_ui5_app_hi_world\\.clas\\.abap$", "/node/srv/zcl_tst_"],
       "blockStatements": 0,
       "ignoreExceptions": true
     },
@@ -513,7 +528,7 @@
     // well, so check:rule-options holds every rule object to the same shape.
     // Measured: 0 findings with the default 1
     "line_break_multiple_parameters": {
-      "exclude": ["z2ui5_cl_ui5_app_start\\.clas\\.abap$", "z2ui5_cl_ui5_app_hi_world\\.clas\\.abap$"],
+      "exclude": ["z2ui5_cl_ui5_app_start\\.clas\\.abap$", "z2ui5_cl_ui5_app_hi_world\\.clas\\.abap$", "/node/srv/zcl_tst_"],
       "count": 1
     },
     "line_break_style": true,
@@ -571,7 +586,9 @@
     "no_yoda_conditions": true,
     "nrob_consistency": true,
     "object_naming": {
-      "exclude": [],
+      // the test server's classes keep their ZCL_TST_* names: the specs name
+      // them, and they are no object of the framework
+      "exclude": ["/node/srv/"],
       "severity": "Error",
       "patternKind": "required",
       "ignoreNames": [],

@@ -39,7 +39,7 @@ CLASS zcl_tst_stack_a IMPLEMENTATION.
       view_display( ).
 
     ELSEIF client->check_on_event( `CALL` ).
-      CREATE OBJECT lo_b.
+      lo_b = NEW #( ).
       lo_b->input_from_a = input.
       client->nav_app_call( lo_b ).
 
@@ -50,7 +50,7 @@ CLASS zcl_tst_stack_a IMPLEMENTATION.
       " asynchronous draft store does. The other requests of the spec arrive
       " while this one waits
       WAIT UP TO 1 SECONDS.
-      CREATE OBJECT lo_b.
+      lo_b = NEW #( ).
       lo_b->input_from_a = input.
       client->nav_app_call( lo_b ).
     ENDIF.
