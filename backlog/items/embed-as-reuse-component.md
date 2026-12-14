@@ -3,7 +3,7 @@ target: abap2ui5
 title: 'Embed abap2UI5 in other UI5 apps as a reuse component (freestyle views, Fiori elements extensions)'
 summary: Stage 2 is done - the frontend state is per component (core/Context.js) and several z2ui5.Component instances run side by side on one page - and the control that wraps it exists (z2ui5.embed.Container, abap2UI5-addons/embed-ui5-control, loading the frontend through ?z2ui5-bundle); of stage 1 the embedded flag leaves the page to the host - the URL, the title, the favicon, the global busy indicator and the leave-page prompt - and ownsPage hands it back to a host that is the component and nothing else (the control's ownsPage property too, abap2UI5-addons/embed-ui5-control#29); an embedded component's root is a sap.m.NavContainer instead of the full-screen sap.m.App (2026-10-13), and its messages stay in the page-wide messaging by decision (2026-10-13); the rest of the wire (HASH_BACK, PATHNAME/SEARCH) waits for real demand
 priority: low
-state: open
+state: deferred
 first_seen: 2026-09-23
 checked_upstream: 2026-10-23
 upstream: abap2UI5/abap2UI5
@@ -12,9 +12,14 @@ evidence:
   - frontend audit 2026-09-23 after the z2ui5 global was removed - findings and file references below
   - the framework ids are component-prefixed since the same day (ViewSlots.ownId), the one part that needed no embedding mode
   - 'searched abap2UI5/abap2UI5 issues 2026-10-23 for embed / reuse component / Fiori elements extension: no open issue; the closest, #1985 "Using sap.ui.core.ComponentContainer inside Fiori app" (closed 2025), is the use case this item generalises'
+  - 'read 2026-12-14: abap2UI5-addons/embed-ui5-control merged ownsPage (#29, release 0.3.0) and bundle/webapp reads componentData.ownsPage; the rest of the wire (HASH_BACK, PATHNAME/SEARCH) has no user asking for it - deferred until one does'
 ---
 
 # Embed abap2UI5 in other UI5 apps as a reuse component
+
+**Deferred (2026-12-14):** what is open is the rest of the wire (`HASH_BACK`,
+`PATHNAME` / `SEARCH`), and no host has asked for it. `ownsPage` is merged in
+the control (abap2UI5-addons/embed-ui5-control#29, release 0.3.0).
 
 **Status: stage 2 done (2026-09-23, maintainer decision to build it after
 all), the custom control exists, stage 1 in part: the embedded flag and the

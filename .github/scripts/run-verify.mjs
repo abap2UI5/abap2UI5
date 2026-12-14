@@ -16,7 +16,7 @@
  *
  * One prerequisite is hoisted out of the pool: `npm run deps`. Three of the
  * checks lint against the pinned dependency checkouts in node/deps/, and only
- * `check` fetches them itself — run concurrently, check:standard could read a
+ * `check` fetches them itself — run concurrently, check:cloud could read a
  * half-materialized clone. Fetched once up front it is a ~50ms no-op for
  * everyone downstream (fetch-deps re-runs idempotently).
  *
@@ -68,8 +68,6 @@ const CHECKS = [
   "gates",
   "check:abap2ui5",
   "check:eslint",
-  "check:format",
-  "check:standard",
   "check:cloud",
   "check:service",
 ].map((script) => ({ cmd: `npm run ${script}`, argv: [NPM, "run", script] }));

@@ -3,13 +3,17 @@ target: abaplint
 title: 'check_syntax: INTO @DATA( x ) reported as a write to a parameter named data ("DATA" cannot be modified)'
 summary: 'From 2.120.139 on, an inline declaration @DATA( lv_x ) in the INTO of a SELECT, in a method with an IMPORTING parameter named data, is reported as "DATA" cannot be modified, it is readonly - the statement declares a new variable and activates; 2.120.138 reports nothing'
 priority: high
-state: open
+state: done
+filed: https://github.com/abaplint/abaplint/pull/5078
+done: 2026-12-11
+checked_upstream: 2026-12-11
 first_seen: 2026-12-11
 upstream: abaplint/abaplint
 evidence:
   - 'bisected 2026-12-11 on a single class (below), syntax Cloud, only check_syntax on: 2.120.125, 2.120.135, 2.120.136, 2.120.137 and 2.120.138 report nothing for it; 2.120.139, 2.120.140, 2.120.141 and 2.120.142 report `"DATA" cannot be modified, it is readonly` at the column of DATA in INTO @DATA( lv_id )'
   - 'abap2UI5/distributions, npm run lint:cloud with @abaplint/cli 2.120.142, 2026-12-11: 1 issue, the SELECT SINGLE ... INTO @DATA( lv_id ) of a save method with IMPORTING data TYPE any in the vendored ui-toolkit sources; 2.120.125 reports 0 issues on the same tree'
   - 'abap2UI5/abap2UI5-ext, npm run lint and check:cloud with 2.120.142, 2026-12-11: the same finding in the same shape of method (save, IMPORTING data TYPE any); 0 with 2.120.138, 1 with 2.120.139. Its v702 lint, which runs over the downported tree, does not report it - the downport writes a DATA declaration of its own'
+  - 'fix filed 2026-12-11 as abaplint/abaplint#5078 and merged the same day (after v2.120.143): SELECT declares its inline targets before it checks all targets, so x of DATA( x ) already existed and with data in scope the target was re-read as the substring data(x) (#5018); a variable declared by the inline token itself is no longer taken as the length. 5 new tests, 4 fail without the change; full core suite passes (19913); abap2UI5-addons/abap2UI5-ext 1 finding before, 0 after'
 ---
 
 # check_syntax: `INTO @DATA( x )` taken for the parameter `data`

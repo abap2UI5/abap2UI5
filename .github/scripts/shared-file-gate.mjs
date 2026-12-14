@@ -161,7 +161,7 @@ const SHARED = [
      * here — because the file SAYS it is a mirror and nothing checked it.
      *
      * Not a byte comparison, and it cannot be one: the mirrored text names
-     * `npm run fmt:chains` and `.github/abaplint/auto_abaplint_fix.jsonc`,
+     * `npm run fmt:chains` and the framework's `abaplint.jsonc` formatting rules,
      * which exist in THIS repository and not in a project made from the
      * template. A consumer that must rewrite three sentences to stay true
      * cannot also be byte-equal.

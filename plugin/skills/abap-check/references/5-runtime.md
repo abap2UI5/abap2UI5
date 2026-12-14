@@ -195,7 +195,7 @@ precisely because no gate will catch it.
   excepted), on in `abaplint.jsonc` since the 2.120.75 pin.
 
 - **Three environments, one source.** Code must work on NW 7.02, standard ABAP
-  and ABAP Cloud (`check:standard`, `check:cloud`, `downport`). A statement
+  and ABAP Cloud (`check`, `check:cloud`, `downport`). A statement
   that only exists in a newer release passes the default target and fails the
   others.
 - **`bundle/webapp/` source must be 7-bit ASCII** — every frontend file is
@@ -537,7 +537,7 @@ errors, with every transpiled suite green.
   uncaught and names the step in the message. Gate: open.
 
 **Backlog:** abaplint · abaplint-test-class-writes-database, abaplint-possibly-unbound-reference
-**Backlog:** open-abap · runtime-rtti-attribute-read-only
+**Backlog:** open-abap · core-rtti-attribute-read-only, runtime-read-only-attribute-dynamic-assign
 **Backlog:** open-abap · TODO: a screen number written through a `TYPE n LENGTH 4` field from `condense( )` read `1000` on a system and `0100` transpiled - which of the two steps differs is not measured
 
 ### Five the same run found one level down, in the catalog the addons vendor (2026-12-10)
@@ -557,7 +557,10 @@ green. The first of them is also the cause the entry above could not name.
   the protection travels with the reference. The transpiled runtime knows no
   write protection. Assign the component in the method that has the data as
   `CHANGING` or as its own variable; a helper that returns a reference is for
-  reading. Gate: open.
+  reading. Gate: the rule `importing_reference_escapes` from the abaplint
+  release after v2.120.145 on (abaplint/abaplint#5110, merged 2026-12-13)
+  reports the reference when it leaves through a RETURNING, EXPORTING or
+  CHANGING parameter, not when it is kept in an attribute.
 - **A dynamic method call does not convert its actual parameters.**
   `CALL METHOD (class)=>(method) EXPORTING if_algorithm = lv_alg` with
   `lv_alg TYPE c LENGTH 10` for a parameter typed `string` is
@@ -568,16 +571,20 @@ green. The first of them is also the cause the entry above could not name.
   transpiled call works. Declare the actual parameter with exactly the type
   of the formal one. A `CATCH cx_root` around a dynamic call cannot tell a
   class that is not there from a parameter of the wrong type - a test with a
-  known result on a system is what tells them apart. Gate: open.
+  known result on a system is what tells them apart. Gate: open. The
+  transpiler raises `CX_SY_DYN_CALL_ILLEGAL_TYPE` for an actual of another
+  type than a fully typed formal from abaplint/transpiler#2344 on (merged
+  2026-12-11).
 - **`INSERT <line> INTO TABLE <keep> ASSIGNING <line>` inside
   `LOOP AT ... ASSIGNING <line>`** is the runtime error `ITAB_ILLEGAL_REG`
   (*illegal reassignment of a LOOP field symbol*) - the runtime twin of the
   extended-check finding on `ASSIGN` and `UNASSIGN` in section 3, and the
   same rule: every statement that sets a field symbol counts, also the
   `ASSIGNING` addition of `INSERT`, `APPEND`, `READ TABLE`, `MODIFY` and
-  `COLLECT`. Give the copy a field symbol of its own. Gate: open - a script
-  can decide it (the loop's field symbol as the target of any of these
-  statements before its `ENDLOOP`).
+  `COLLECT`. Give the copy a field symbol of its own. Gate: abaplint from
+  v2.120.143 on - `loop_target_misuse` reports the field symbol
+  of an enclosing `LOOP ... ASSIGNING` set again by these statements
+  (abaplint/abaplint#5058, option `reassignedInLoop`, on by default).
 - **A comparison converts, and a conversion inside a comparison is not
   caught.** `TRY. result = xsdbool( a = b ). CATCH cx_root.` with generic
   operands, a text `LH` against the number `100`: the text is converted to a
@@ -586,7 +593,8 @@ green. The first of them is also the cause the entry above could not name.
   catchable `cx_sy_conversion_no_number`. The transpiled runtime answers
   false. Convert first, by an assignment inside the `TRY`, and compare the
   result; and a structure, a table or a reference against a value of another
-  kind is not a comparison to try at all. Gate: open.
+  kind is not a comparison to try at all. Gate: open. The transpiler raises
+  the runtime error too from abaplint/transpiler#2349 on (merged 2026-12-11).
 - **A test that reads a class of another repository** is `CX_OO_CLIF_NOT_EXISTS`
   on every system that does not have that repository installed. The method
   under test could not run under the transpiler, so the test was on the skip
@@ -594,8 +602,8 @@ green. The first of them is also the cause the entry above could not name.
   repository ships; a test on the skip list is a test nobody has seen fail
   for the right reason. Gate: open.
 
-**Backlog:** open-abap · runtime-importing-reference-write-protected, runtime-dynamic-call-parameter-type-unchecked, runtime-loop-field-symbol-reassign, runtime-comparison-conversion-no-number
-**Backlog:** abaplint · abaplint-reference-to-importing-parameter-escapes, abaplint-dynamic-call-literal-parameter-type
+**Backlog:** open-abap · runtime-importing-reference-write-protected, runtime-loop-field-symbol-reassign
+**Backlog:** abaplint · abaplint-dynamic-call-literal-parameter-type
 
 ### Four a third run found, in a mock catalog and an addon (2026-12-11)
 
@@ -646,8 +654,7 @@ abap2UI5-addons/app-sql-console#90, abap-util/technical-api#182).
   the transpiled run (on-premise only). Delete the class, with doubles only it
   used; a helper or double keeps `FOR TESTING` without DURATION / RISK LEVEL.
   Gate: open until the abaplint release after v2.120.143, which brings
-  `checkTestMethods` for `local_testclass_consistency` (off by default) - then
-  switch it on in abaplint.jsonc.
+  `checkTestMethods` for `local_testclass_consistency` (off by default,
+  abaplint/abaplint#5075) - then switch it on in abaplint.jsonc.
 
 **Backlog:** open-abap · runtime-loop-field-symbol-reassign
-**Backlog:** abaplint · abaplint-loop-field-symbol-reassigned, abaplint-test-class-without-test-method

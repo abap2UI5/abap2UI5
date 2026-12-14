@@ -4,11 +4,13 @@ title: 'Joule Frontend Actions: let an abap2UI5 app offer its events as actions 
 summary: 'SAP announced that SAPUI5 registers generic actions with Joule by itself (describeUI, describeUIElement, setFields, executeAction) and plans a unified API for an app''s own actions. An abap2UI5 app is a UI5 app at runtime, so the generic ones may work unchanged; the own ones would fit the frontend''s model - the backend names an event, the frontend fires it. Nothing to build until the API is published.'
 priority: low
 state: open
+checked_upstream: 2026-12-14
 first_seen: 2026-11-14
 upstream: abap2UI5/abap2UI5
 evidence:
   - 'SAP Community, "How AI Is Reshaping SAPUI5: From Development to Runtime to Extensibility" (Oliver Graeff, 2026-11): "SAPUI5 provides a unified API for registering custom actions with SAP Joule (planned feature). Generic actions (such as describeUI, describeUIElement, setFields, executeAction) are registered automatically" - read as pasted by the maintainer on 2026-11-14, the linked detail post not read'
   - 'not checked: whether the API is released, in which UI5 version, and whether the generic actions reach controls inside a component the embed control created'
+  - 'web search 2026-12-14 (SAPUI5 Joule custom actions, describeUI, executeAction): no published SAPUI5 API found - nothing to build yet'
 ---
 
 # Joule Frontend Actions for abap2UI5 apps

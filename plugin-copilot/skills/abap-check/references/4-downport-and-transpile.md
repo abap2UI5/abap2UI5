@@ -8,11 +8,18 @@ downport is a build of this repository, not a property of somebody's app.
 
 Every framework file is downported to 7.02 (`npm run auto_downport`) and
 transpiled to JS (`npm run auto_transpile`), and is linted against
-`check:standard` and `check:cloud`. A construct can be valid ABAP and still
+`check` (standard ABAP) and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
-**Backlog:** open-abap · core-seo-interface-implem-get-all, runtime-alpha-in-width, core-deserialize-nested-data-ref, runtime-absolute-class-name, core-abap-matcher-create, transpiler-void-superclass, runtime-alpha-out-trailing-blanks, core-transformation-empty-table-keeps-target
+**Backlog:** open-abap · core-seo-interface-implem-get-all, core-deserialize-nested-data-ref, core-transformation-empty-table-keeps-target
 
+- **`CALL METHOD (name)=>meth` with an absolute type name** (`\CLASS=ZCL_X`)
+  did not resolve in the transpiled runtime; abaplint/transpiler#2337
+  (merged 2026-12-09, in 2.15.1) resolves it.
+- **`cl_abap_matcher=>create( )` and `replace_all( )`** were missing in
+  open-abap-core. open-abap/open-abap-core#1345 and #1378 added them; a host
+  that bundles an older core (@abap2ui5/node-runtime 1.148.0) still stops on
+  `Method "create" not found`.
 - **A negative half assigned to a packed field rounds towards zero** in
   @abaplint/runtime before 2.14.40 (`p = -10 + -5 / 10` with `DECIMALS 0` is
   -10, not -11). The transpiler covers it from abaplint/transpiler#2209 on
@@ -29,14 +36,15 @@ break one of those four.
   `ClassicError` instead of setting `sy-subrc`. The transpiler covers it from
   abaplint/transpiler#2322 on.
 
-- **`ALPHA = OUT` in a string template keeps the width of the value in the
-  transpiled runtime.** `|{ `0000004711` ALPHA = OUT }|` is `4711` followed by
-  six blanks there, for a string and for a `c` field (measured 2026-12-01,
-  @abaplint/runtime 2.14.41) - a transpiled test that compares the text fails,
-  and a key built from it carries the blanks. Found in abap-util's edit mask
-  helper, which cuts the blanks itself now (`shift_right( val = ... sub = ` ` )`).
-  That a system answers `4711` is the keyword documentation's word, not a
-  measurement.
+- **`ALPHA = OUT` in a string template keeps the length of the value, on a
+  system as transpiled.** `|{ `0000004711` ALPHA = OUT }|` is `4711` followed
+  by six blanks. The keyword documentation (7.51, `format_options`, ALPHA):
+  without `WIDTH` the result has the length of the original field, including
+  trailing blanks - or of a `c`, `n`, `d` or `t` target when the expression is
+  the only content of the template. A key or a message text built from it
+  carries the blanks; cut them yourself. Found in abap-util's edit mask
+  helper, which does (`shift_right( val = ... sub = ` ` )`); its transpiled
+  test was right to fail.
 - **`CALL TRANSFORMATION id` of objects that refer to each other** hung in
   open-abap-core before open-abap/open-abap-core#1383 (a cycle recursed until
   the request died, and one object held in two places came back as two).
@@ -207,7 +215,8 @@ break one of those four.
   this is history on the current pin.
 - **Do not combine an inline declaration with a table-typed `VALUE`
   constructor.** `DATA(lt_in) = VALUE STANDARD TABLE OF …` is a `parser_error`
-  in the `abap_cloud` and `abap_standard` configs. Declare with `DATA`, then
+  in the `abap_cloud` config and in the standard one (then `abap_standard`,
+  now `abaplint.jsonc`). Declare with `DATA`, then
   assign (`78d4731f`, #2128).
 - **`NEW` builds objects, `CREATE DATA` builds data.** The downport lowers
   every `NEW` into `CREATE OBJECT`, also when the target is a data

@@ -135,7 +135,7 @@ The abaplint CLI (`@abaplint/cli`) is automatically installed with `npm ci`. Use
 npx abaplint
 
 # Apply automatic formatting fixes
-npx abaplint .github/abaplint/auto_abaplint_fix.jsonc --fix
+npm run auto_abaplint
 
 # Check NetWeaver 7.02 compatibility (check only - see warning below)
 npx abaplint .github/abaplint/abap_702.jsonc
@@ -149,8 +149,7 @@ npx abaplint .github/abaplint/abap_702.jsonc
 #### abaplint Configuration
 
 The project uses multiple configurations:
-- `abaplint.jsonc` - Main quality rules (v750 syntax)
-- `.github/abaplint/auto_abaplint_fix.jsonc` - Automatic formatting fixes
+- `abaplint.jsonc` - Main quality rules and the house format (v750 syntax); `npm run auto_abaplint` applies the format
 - `.github/abaplint/abap_702.jsonc` - NetWeaver 7.02 compatibility
 
 For rule customization, see [abaplint documentation](https://abaplint.org/).
@@ -165,7 +164,7 @@ For rule customization, see [abaplint documentation](https://abaplint.org/).
 **Quick validation commands:**
 ```bash
 # Recommended for all changes
-npx abaplint .github/abaplint/auto_abaplint_fix.jsonc --fix
+npm run auto_abaplint
 
 # Fast inner loop: abaplint only (seconds)
 npm run check

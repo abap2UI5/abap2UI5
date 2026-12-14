@@ -3,16 +3,18 @@ target: abaplint
 title: 'Report an ABAP Doc shorttext synchronized that differs from the description in the XML'
 summary: 'the class header says "! <p class="shorttext synchronized">Old</p>, the .clas.xml says <DESCRIPT>New</DESCRIPT> - activation writes the shorttext into the description, so abapGit shows a diff on every pull and the XML never wins; xml_consistency compares neither'
 priority: medium
-state: filed
+state: done
 filed: https://github.com/abaplint/abaplint/pull/5061
+done: 2026-12-11
 first_seen: 2026-12-09
-checked_upstream: 2026-12-10
+checked_upstream: 2026-12-11
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5-addons/app-basis-tools#40: a user''s pull (2026-12-09) showed a diff on z2ui5_cl_asc_app_cluster.clas.xml, <DESCRIPT> "Table maintenance - view cluster" on the system against "Basis tools - view cluster" in the repository. A rename (f8d4a57, 2026-12-03) had changed the XML of every class; the first line of this class still carried `"! <p class="shorttext synchronized" lang="en">Table maintenance - view cluster</p>`, which activation writes back. Fixed by making the shorttext equal the XML'
   - 'a scan of seven ecosystem repositories the same day found one more: abap2UI5-addons/ui-toolkit#63, z2ui5_cl_utk_util_xlsx, XML "ui-kit - xlsx reader and writer (abap-util copy)", shorttext "util - xlsx reader and writer" - the diff had not shown yet only because nobody had pulled that class since'
   - 'probed 2026-12-09 against abaplint 2.120.139, every rule on from `abaplint --default` (xml_consistency among them), a control finding firing in a second class: a class whose shorttext synchronized and <DESCRIPT> differ - no finding'
   - 'fix filed 2026-12-10 as abaplint/abaplint#5061: xml_consistency compares the shorttext synchronized in front of the global CLASS ... DEFINITION / INTERFACE ... PUBLIC with <DESCRIPT> (entities resolved, a block in another language skipped), reported on the ABAP Doc line; method and attribute descriptions not covered; 10 new cases, the 3 with a finding fail without the change, the full core suite passes (19763)'
+  - 'abaplint/abaplint#5061 merged 2026-12-11 (after v2.120.143)'
 ---
 
 # Report a shorttext synchronized that differs from the XML description

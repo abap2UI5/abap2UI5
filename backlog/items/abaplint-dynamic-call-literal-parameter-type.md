@@ -3,12 +3,14 @@ target: abaplint
 title: 'Check the actual parameters of a dynamic method call whose class and method are literals'
 summary: '`lv_class = `CL_X`. CALL METHOD (lv_class)=>(`METH`) EXPORTING p = lv_c10` for a formal typed string: the static call is a syntax error, the dynamic one CX_SY_DYN_CALL_ILLEGAL_TYPE on a system - abaplint knows the class and the method and could compare the types'
 priority: medium
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/5081
 first_seen: 2026-12-10
 upstream: abaplint/abaplint
 evidence:
   - 'abap-util/technical-api#181 (2026-12-10): three hash methods called CL_ABAP_MESSAGE_DIGEST / CL_ABAP_HMAC by name - class and method both literals - with the algorithm in a `c LENGTH 10` field for a formal typed `string`. On a consumer system on S/4HANA every call failed behind the CATCH cx_root around it (14 failing unit tests of a consumer); the sibling method with a `string` field passed. abaplint green, transpiled green (runtime-dynamic-call-parameter-type-unchecked)'
   - 'probed 2026-12-10 against abaplint 2.120.125 with every default rule on (`abaplint -d`, 245 rules) on an isolated class with `lv_c TYPE c LENGTH 10` and `take_string IMPORTING iv TYPE string`: the static call `take_string( lv_c )` is reported (check_syntax, "Method parameter type not compatible"); `CALL METHOD (''ZCL_PROBE'')=>(''TAKE_STRING'') EXPORTING iv = lv_c` only by no_dynamic_stuff, as every dynamic call is'
+  - 'abaplint/abaplint#5081 opened 2026-12-11: rule dynamic_call_parameter_type, main merged; full core suite 19976 passing'
 ---
 
 # Check the actual parameters of a dynamic call whose names are literals

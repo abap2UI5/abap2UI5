@@ -16,8 +16,9 @@
 //                BOM back, so the file differs on every pull, forever.
 //                Half of this rule is abaplint's since 2.120.32: `xml_bom` is
 //                on in abaplint.jsonc, in the standard/cloud/702 target
-//                configs (which do reach src/00 and src/99) and in the autofix
-//                config, where its quick fix inserts the BOM. It reads the ONE
+//                configs (which do reach src/00 and src/99) and among the
+//                rules npm run auto_abaplint fixes, where its quick fix
+//                inserts the BOM. It reads the ONE
 //                XML abapGit writes per object - getXMLFile( ) - and says
 //                nothing about the other direction, so `.abap` carrying a BOM
 //                stays this script's finding, over every file rather than over

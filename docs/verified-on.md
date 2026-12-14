@@ -21,7 +21,7 @@ is configured, that a browser behind a corporate proxy loads the page.
 | Claim | How it is verified | Where |
 |---|---|---|
 | Syntax on NW 7.02 | Every merge is downported by abaplint and linted against the 7.02 language version; the result is published as the `702` branch and the `-702` tag | [auto_downport](../.github/workflows/auto_downport.yaml), [ABAP_702](../.github/workflows/ABAP_702.yaml) |
-| Syntax on Standard ABAP (7.50+) | abaplint with the standard-ABAP rule set | [abaplint](../.github/workflows/abaplint.yaml), [abap_standard.jsonc](../.github/abaplint/abap_standard.jsonc) |
+| Syntax on Standard ABAP (7.50+) | abaplint with the full rule set of the repository | [abaplint](../.github/workflows/abaplint.yaml), [abaplint.jsonc](../abaplint.jsonc) |
 | Syntax and API scope on ABAP Cloud | abaplint with the cloud rule set: released APIs only, no classic statements | [abaplint](../.github/workflows/abaplint.yaml), [abap_cloud.jsonc](../.github/abaplint/abap_cloud.jsonc) |
 | The backend behaves as specified | The framework transpiled to JavaScript runs its ABAP unit tests on every merge | [test](../.github/workflows/test.yaml) |
 | Apps render and round-trip on UI5 1.71 and on the current release | Playwright browser tests drive the shell, the roundtrip, popups, navigation, the launchpad split and the error overlay on both UI5 builds | [test](../.github/workflows/test.yaml), [node/tests/e2e](../node/tests/e2e) |

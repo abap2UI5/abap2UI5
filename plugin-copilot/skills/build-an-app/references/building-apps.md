@@ -293,7 +293,7 @@ chain, then let the formatter lay it out**: the abap2UI5-linter's
 `chain-house-layout` rule checks one call per line, four spaces per level and
 the closing call's column; `npm run check:abap2ui5` reports and `npm run fmt:chains` applies.
 The fix touches whitespace between chain segments only — read its diff before
-committing. `.github/abaplint/auto_abaplint_fix.jsonc` excludes the shipped apps from
+committing. The framework's `abaplint.jsonc` excludes the shipped apps from
 `align_parameters` / `line_break_multiple_parameters` so the auto-formatter
 does not undo the layout. The rule is **opt-in** in the linter: it runs only
 where the project's `abap2ui5lint.jsonc` names it, so check the config before
