@@ -11,7 +11,7 @@
  *
  * That is the failure mode the document itself names — "prose is not a thing
  * that fails a pull request" — and the answer is not to delete the rules but
- * to make the ones that CAN fail a pull request do so. Two do:
+ * to make the ones that CAN fail a pull request do so. Four do:
  *
  *   1. workflow file names are lower kebab case (§2)
  *   2. a repository with an AGENTS.md has a CLAUDE.md (§6)

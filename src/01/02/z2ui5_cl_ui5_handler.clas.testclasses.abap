@@ -245,8 +245,7 @@ CLASS ltcl_app_dref_caller IMPLEMENTATION.
     IF client->check_on_init( ).
       " an anonymous line type from the components of a known one - what
       " S-RTTI can rebuild without a type name (see ltcl_app_shapes)
-      DATA(lo_line) = CAST cl_abap_structdescr( cl_abap_typedescr=>describe_by_data( ls_row ) ).
-      DATA(lt_comp) = lo_line->get_components( ).
+      DATA(lt_comp) = CAST cl_abap_structdescr( cl_abap_typedescr=>describe_by_data( ls_row ) )->get_components( ).
       DATA(lo_struc) = cl_abap_structdescr=>create( lt_comp ).
       DATA(lo_tab) = cl_abap_tabledescr=>create( p_line_type  = lo_struc
                                                  p_table_kind = cl_abap_tabledescr=>tablekind_std ).
@@ -316,6 +315,16 @@ CLASS ltcl_00_base DEFINITION ABSTRACT
       RETURNING
         VALUE(result) TYPE REF TO z2ui5_cl_ui5_handler.
 
+    " the request JSON event_on( ) sends - for a test that drives the same
+    " roundtrip through z2ui5_cl_ui5_headless
+    METHODS event_body
+      IMPORTING
+        iv_id         TYPE string
+        iv_event      TYPE string
+        iv_model      TYPE string OPTIONAL
+      RETURNING
+        VALUE(result) TYPE string.
+
     METHODS check_display
       IMPORTING
         io_handler    TYPE REF TO z2ui5_cl_ui5_handler
@@ -335,7 +344,7 @@ CLASS ltcl_00_base IMPLEMENTATION.
 
   METHOD noop_bound.
 
-    result = NEW #( val = `` ).
+    result = NEW #( `` ).
     DATA(lo_app) = NEW ltcl_app_noop( ).
     result->mo_action->mo_app->mo_app      = lo_app.
     result->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
@@ -371,7 +380,7 @@ CLASS ltcl_00_base IMPLEMENTATION.
 
   METHOD started_with.
 
-    result = NEW z2ui5_cl_ui5_handler( val = `` ).
+    result = NEW z2ui5_cl_ui5_handler( `` ).
     result->mo_action->mo_app->mo_app      = io_app.
     result->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     result->main_loop( ).
@@ -380,15 +389,25 @@ CLASS ltcl_00_base IMPLEMENTATION.
 
   METHOD event_on.
 
-    DATA(lv_payload) = `{"value":{"S_FRONT":{"ID":"` && iv_id && `","EVENT":"` && iv_event &&
-                       `","ORIGIN":"O","PATHNAME":"/","SEARCH":""}`.
-    IF iv_model IS NOT INITIAL.
-      lv_payload = lv_payload && `,"MODEL":` && iv_model.
-    ENDIF.
-    lv_payload = lv_payload && `}}`.
-    result = NEW #( val = lv_payload ).
+    " the body in a variable of its own: the 7.02 downport reads named
+    " parameters inside NEW #( ) as the constructor's
+    DATA(lv_payload) = event_body( iv_id    = iv_id
+                                   iv_event = iv_event
+                                   iv_model = iv_model ).
+    result = NEW #( lv_payload ).
     result->main_begin( ).
     result->main_loop( ).
+
+  ENDMETHOD.
+
+  METHOD event_body.
+
+    result = `{"value":{"S_FRONT":{"ID":"` && iv_id && `","EVENT":"` && iv_event &&
+             `","ORIGIN":"O","PATHNAME":"/","SEARCH":""}`.
+    IF iv_model IS NOT INITIAL.
+      result = result && `,"MODEL":` && iv_model.
+    ENDIF.
+    result = result && `}}`.
 
   ENDMETHOD.
 
@@ -451,7 +470,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
   METHOD test_constructor.
 
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    lo_handler = NEW #( val = `test payload` ).
+    lo_handler = NEW #( `test payload` ).
 
     cl_abap_unit_assert=>assert_equals( exp = `test payload`
                                         act = lo_handler->mv_request_json ).
@@ -466,7 +485,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
 
     lv_payload = `{"value" : { "S_FRONT":{"ORIGIN":"ORIGIN","PATHNAME":"PATHNAME","SEARCH":""}}}`.
 
-    lo_post = NEW #( val = lv_payload ).
+    lo_post = NEW #( lv_payload ).
     lo_post->main_begin( ).
 
     cl_abap_unit_assert=>assert_bound( lo_post->mo_action ).
@@ -489,7 +508,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"https://myhost.com","PATHNAME":"/sap/test","SEARCH":"?param=1"}}}`.
 
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
 
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
@@ -509,7 +528,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"https://example.org","PATHNAME":"/app","SEARCH":""}}}`.
 
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
 
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
@@ -527,7 +546,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/ui2/flp","SEARCH":"?scenario=LAUNCHPAD"}}}`.
 
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
     lo_handler->ms_request = lo_handler->request_json_to_abap( lv_payload ).
 
     lo_handler->session_merge( ).
@@ -545,7 +564,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"https://myhost.com","PATHNAME":"/sap/bc/z2ui5","SEARCH":""}}}`.
 
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_equals( exp = `https://myhost.com`
@@ -563,7 +582,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
     lv_payload = `{"S_FRONT":{"ORIGIN":"https://myhost.com","PATHNAME":"/ui2/flp","SEARCH":"?scenario=LAUNCHPAD"}}`.
 
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_equals( exp = `https://myhost.com`
@@ -584,7 +603,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":""},"MODEL":{"NAME":"test-value"}}}`.
 
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     " the request tree itself, read below the path of its MODEL node - no
@@ -604,7 +623,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
     lv_payload = `{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":""},"MODEL":{"NAME":"test-value"}}`.
 
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_bound( ls_request-o_model ).
@@ -626,7 +645,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
                  `"S_SCROLL":{"MAIN":{"ID":"page","X":0,"Y":150}},` &&
                  `"S_UI5":{"VERSION":"1.120.0","BUILDTIMESTAMP":"20240101","GAV":"com.sap.ui:sdk:1.120.0","THEME":"sap_horizon"}}}}}`.
 
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_bound( ls_request-s_front-o_comp_data ).
@@ -662,7 +681,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
                  `"CONFIG":{"S_DEVICE":{"RESIZE":{"WIDTH":1e10,"HEIGHT":800}},` &&
                  `"S_FOCUS":{"ID":"in","SELECTION_START":1e-7,"SELECTION_END":3},` &&
                  `"S_SCROLL":{"MAIN":{"ID":"page","X":1e-7,"Y":1e10}}}}}}`.
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_equals( exp = `ABC123`
@@ -690,7 +709,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
 
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
                  `"CONFIG":{"S_DEVICE":{"OS":{"NAME":"iOS","VERSION":"17"}}}}}}`.
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_device-os-ios
                                         act = ls_request-s_front-s_device-os-name ).
@@ -723,7 +742,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":""}}}`.
 
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_not_bound( ls_request-s_front-o_comp_data ).
@@ -740,7 +759,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
                  `"EVENT":"MY_EVENT","T_EVENT_ARG":["first","second"]}}}`.
 
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_equals( exp = 2
@@ -761,7 +780,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
                  `"EVENT":"MY_EVENT","T_EVENT_ARG":["plain",5,true,{"KEY":"val"},[1,2],false,"true"]}}}`.
 
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_equals( exp = 7
@@ -802,7 +821,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
 
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
                  `"EVENT":"MY_EVENT","T_EVENT_ARG":[]}}}`.
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
     cl_abap_unit_assert=>assert_initial( ls_request-s_front-t_event_arg ).
     cl_abap_unit_assert=>assert_equals( exp = `MY_EVENT`
@@ -810,7 +829,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
 
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
                  `"EVENT":"MY_EVENT","T_EVENT_ARG":[null,"",{},{"K":"a\"b\\c\nd\u0041"},"last"]}}}`.
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_equals( exp = 5
@@ -840,7 +859,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     " 101 arguments: the 99 arrays, one more array and a string
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
                  `"EVENT":"MY_EVENT","T_EVENT_ARG":[` && lv_args && `[],"last"]}}}`.
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
     TRY.
         ls_request = lo_handler->request_json_to_abap( lv_payload ).
         cl_abap_unit_assert=>fail( `101 event arguments were accepted` ).
@@ -853,7 +872,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     " among them included
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
                  `"EVENT":"MY_EVENT","T_EVENT_ARG":[` && lv_args && `{"KEY":"val"}]}}}`.
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
     cl_abap_unit_assert=>assert_equals( exp = 100
                                         act = lines( ls_request-s_front-t_event_arg ) ).
@@ -878,7 +897,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
                  `"S_SCROLL":{"MAIN":{"ID":"page","X":0,"Y":150},"POPUP":{"ID":"dlg","X":3,"Y":40}},` &&
                  `"S_UI5":{"VERSION":"1.120.0","BUILDTIMESTAMP":"20240101","GAV":"g","THEME":"sap_horizon"}}}}}`.
 
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_equals( exp = `ABC123`
@@ -957,7 +976,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     " load. Only two roundtrips of the start app show it: a first start, then
     " an event on the draft it wrote.
     DATA(lo_first) = NEW z2ui5_cl_ui5_handler(
-        val = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=Z2UI5_CL_UI5_APP_START"}}}` ).
+        `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=Z2UI5_CL_UI5_APP_START"}}}` ).
     lo_first->main( ).
     DATA(lv_id) = lo_first->mo_action->mo_app->ms_draft-id.
     cl_abap_unit_assert=>assert_not_initial( lv_id ).
@@ -985,7 +1004,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=Z2UI5_CL_UI5_APP_HI_WORLD"}}}`.
 
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
 
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
@@ -1001,7 +1020,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DATA ls_request TYPE z2ui5_if_ui5_types=>ty_s_request.
     lv_payload = `{"value":{"S_FRONT":{"ID":"ABC123","ORIGIN":"O","PATHNAME":"/p","SEARCH":""}}}`.
 
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
 
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
@@ -1016,7 +1035,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
 
     " a sticky handler whose next body fails to parse still holds the
     " previous roundtrip's action - its event must not annotate the failure
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->mo_action = NEW z2ui5_cl_ui5_action( lo_handler ).
     lo_handler->mo_action->ms_actual-event = `PREVIOUS_EVENT`.
 
@@ -1041,7 +1060,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
                  `"CONFIG":{"ComponentData":{"startupParameters":{"app_start":["-ns-zcl_my_app"]}}}}}}`.
 
-    lo_handler = NEW #( val = lv_payload ).
+    lo_handler = NEW #( lv_payload ).
     ls_request = lo_handler->request_json_to_abap( lv_payload ).
 
     cl_abap_unit_assert=>assert_equals( exp = `/NS/ZCL_MY_APP`
@@ -1055,7 +1074,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
 
     " the 500 body quotes app_start - client-controlled, so markup in it is
     " stripped the way factory_first_start strips it
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->ms_request-s_control-app_start = `ZCL_X<script>alert(1)</script>`.
 
     DATA(lv_info) = lo_handler->request_context_info( ).
@@ -1070,7 +1089,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
 
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA lo_no_comp_data TYPE REF TO z2ui5_if_ui5_ajs.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
 
     " a percent-encoded namespace in the query is the class name it spells
     cl_abap_unit_assert=>assert_equals(
@@ -1104,7 +1123,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     " the query path reads the launchpad spelling too now
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA lo_no_comp_data TYPE REF TO z2ui5_if_ui5_ajs.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     cl_abap_unit_assert=>assert_equals(
         exp = `/NS/ZCL_APP`
         act = lo_handler->request_app_start( iv_search    = `?app_start=-ns-zcl_app`
@@ -1122,7 +1141,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     DO 400 TIMES.
       lv_long = lv_long && `E`.
     ENDDO.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->mo_action = NEW z2ui5_cl_ui5_action( lo_handler ).
     lo_handler->mo_action->ms_actual-event = lv_long.
     lo_handler->mo_action->mo_app->ms_draft-id_prev = lv_long.
@@ -1143,7 +1162,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     " the url comes off the request and is quoted in the 500 body: markup
     " and quotes a crafted request puts into it do not reach the body
     " (protocol check error.no-reflection), a blank does not either
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->ms_request-s_front-pathname = `/sap/bc/z2ui5`.
     lo_handler->ms_request-s_front-search   = `?app_start=ZCL_X&p=<script>alert("x")</script><img src='y'> z`.
 
@@ -1267,7 +1286,7 @@ CLASS ltcl_01_request IMPLEMENTATION.
     " (node/tests/router.spec.js has the hash shapes). A route names the
     " class and the draft, and wins over the query
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
 
     DATA(ls_request) = lo_handler->request_json_to_abap(
         `{"value":{"S_FRONT":{"SEARCH":"?app_start=zcl_other","HASH":"#/app/zcl_x/abc123",` &&
@@ -1358,7 +1377,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA ls_response TYPE z2ui5_if_ui5_types=>ty_s_response.
     DATA lv_json TYPE string.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
 
     ls_response = VALUE #( s_front-id  = `ID123`
                            s_front-app = `Z2UI5_CL_UI5_APP_HI_WORLD`
@@ -1381,7 +1400,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " a round-trip that changed nothing bound sends no MODEL key at all
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA ls_response TYPE z2ui5_if_ui5_types=>ty_s_response.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     ls_response-s_front-id = `ID123`.
 
     DATA(lv_json) = lo_handler->response_abap_to_json( ls_response ).
@@ -1403,7 +1422,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " and with it the whole response
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA ls_response TYPE z2ui5_if_ui5_types=>ty_s_response.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     DATA(lv_ctrl) = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( CONV xstring( `01` ) ).
     ls_response-s_front-id = `ID123`.
     ls_response-model      = z2ui5_cl_ui5_ajs=>create_empty( )->set( iv_path = `/NAME`
@@ -1422,7 +1441,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " and only when it is set: the frontend reads a missing key as "show"
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA ls_response TYPE z2ui5_if_ui5_types=>ty_s_response.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     ls_response-s_front-id = `ID123`.
 
     DATA(lv_json) = lo_handler->response_abap_to_json( ls_response ).
@@ -1441,7 +1460,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " action survives, as an empty view does
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA ls_response TYPE z2ui5_if_ui5_types=>ty_s_response.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     ls_response-s_front-id = `ID123`.
     INSERT VALUE #( o_json = z2ui5_cl_ui5_ajs=>parse( `["CONTROL_BY_ID","tab","","setHiddenInPopin",{"A":1}]` ) )
            INTO TABLE ls_response-s_front-s_action-t_custom.
@@ -1475,7 +1494,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " XML) from exactly those collected calls - no separate flag to keep in
     " sync, no slot of the response read back
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     DATA li_client TYPE REF TO z2ui5_if_client.
     li_client = NEW z2ui5_cl_ui5_client( lo_handler->mo_action ).
     li_client->view_display( `<View/>` ).
@@ -1489,7 +1508,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
 
     " the same holds whichever slot was displayed...
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     DATA li_client TYPE REF TO z2ui5_if_client.
     li_client = NEW z2ui5_cl_ui5_client( lo_handler->mo_action ).
     li_client->popup_display( `<Dialog/>` ).
@@ -1509,7 +1528,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
   METHOD test_view_update_none.
 
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
 
     cl_abap_unit_assert=>assert_false(
         xsdbool( line_exists( lo_handler->mo_action->ms_next-t_action_front[ method = `display` ] ) ) ).
@@ -1565,7 +1584,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " carry the model: the nested view inherits the MAIN model by UI5
     " propagation, so without the push it would bind against the data of the
     " previous roundtrip (three-column samples 098/104)
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->mo_action->mo_app->mo_app      = NEW ltcl_app_noop( ).
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     li_client = NEW z2ui5_cl_ui5_client( lo_handler->mo_action ).
@@ -1589,7 +1608,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
 
     " main_process always takes a before-main snapshot
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->mo_action->mo_app->mo_app      = NEW ltcl_app_noop( ).
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
 
@@ -1644,7 +1663,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
 
     " an attribute bound by this main( ) has no snapshot - the client holds
     " no value for it, so it counts as changed and the model travels
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     DATA(lo_app) = NEW ltcl_app_noop( ).
     lo_handler->mo_action->mo_app->mo_app      = lo_app.
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
@@ -1652,8 +1671,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     lo_handler->mv_model_before_taken = abap_true.
     cl_abap_unit_assert=>assert_initial( lo_handler->mt_model_before ).
 
-    DATA(li_client) = CAST z2ui5_if_client( NEW z2ui5_cl_ui5_client( lo_handler->mo_action ) ).
-    li_client->_bind( lo_app->check_init ).
+    CAST z2ui5_if_client( NEW z2ui5_cl_ui5_client( lo_handler->mo_action ) )->_bind( lo_app->check_init ).
 
     lo_handler->main_end( ).
 
@@ -1669,7 +1687,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " the caller binds and changes a value and hops away in the same main( ):
     " no response of its own carries the change, so the container that
     " prepare_app_stack saved is flagged - its next roundtrip pushes
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->mo_action->mo_app->mo_app      = NEW ltcl_app_change_call( ).
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     DATA(lo_caller) = lo_handler->mo_action->mo_app.
@@ -1691,7 +1709,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " the main control tree - is the frontend's (View1._applyViews).
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA li_client TYPE REF TO z2ui5_if_client.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     li_client = NEW z2ui5_cl_ui5_client( lo_handler->mo_action ).
 
     li_client->popover_display( xml   = `<Popover/>`
@@ -1727,7 +1745,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " with a display - a display REPLACES the slot.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA li_client TYPE REF TO z2ui5_if_client.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     li_client = NEW z2ui5_cl_ui5_client( lo_handler->mo_action ).
 
     li_client->view_display( `<First/>` ).
@@ -1744,7 +1762,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " a roundtrip that touches no slot has an empty VIEWS section - and the
     " response then carries none (response_abap_to_json)
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
 
     cl_abap_unit_assert=>assert_true(
         NEW z2ui5_cl_ui5_frontend( lo_handler->mo_action )->slots_serialize( )->is_empty( ) ).
@@ -1757,7 +1775,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " as the slot's entry with DESTROY and nothing else: no XML, no options
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     DATA li_client TYPE REF TO z2ui5_if_client.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     li_client = NEW z2ui5_cl_ui5_client( lo_handler->mo_action ).
 
     li_client->popup_destroy( ).
@@ -1773,7 +1791,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " the first roundtrip of a page load carries the block - it is stored on
     " the app, and therefore in its draft
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->ms_request-s_front-s_device-system   = `desktop`.
     lo_handler->ms_request-s_front-s_device-os-name  = `Windows`.
     lo_handler->ms_request-s_front-s_ui5-version     = `1.120.0`.
@@ -1792,7 +1810,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " the page location travels with app-start-shaped requests and is stored
     " with the draft; an event roundtrip omits it and reads it back
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->ms_request-s_front-origin   = `https://host`.
     lo_handler->ms_request-s_front-pathname = `/sap/bc/z2ui5`.
     lo_handler->ms_request-s_front-search   = `?app_start=Z_MY_APP`.
@@ -1830,7 +1848,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " request carries the pathname once, every later event roundtrip omits
     " it and must still read check_launchpad from the draft-restored value
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->ms_request-s_front-origin   = `https://host`.
     lo_handler->ms_request-s_front-pathname = `/sap/bc/ui2/flp`.
     lo_handler->ms_request-s_front-s_device-system = `desktop`.
@@ -1858,7 +1876,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " a later roundtrip sends none of it and is answered from the draft - but
     " orientation and resize are NOT session-constant and win from the request
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->mo_action->mo_app->ms_session = VALUE #(
         s_ui5-version         = `1.120.0`
         s_device-system       = `phone`
@@ -1890,7 +1908,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " the stored block - the device profile stays, the live fields merge as
     " on any event roundtrip - and the next one is answered from the draft
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->ms_request-s_front-s_device-system      = `phone`.
     lo_handler->ms_request-s_front-s_device-os-name     = `iOS`.
     lo_handler->ms_request-s_front-s_device-orientation = `portrait`.
@@ -1941,7 +1959,7 @@ CLASS ltcl_02_response IMPLEMENTATION.
     " the same draft reopened from ANOTHER browser: its first roundtrip
     " carries a block again, and that block replaces what the draft held
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->mo_action->mo_app->ms_session = VALUE #( s_device-system = `phone`
                                                         s_device-os-name = `iOS` ).
 
@@ -1986,7 +2004,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
 
     " an app that calls nav_app_call unconditionally in main( ) must not
     " loop the dispatch forever - the handler raises once the limit is hit
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->mv_dispatch_limit = 5.
     lo_handler->mo_action->mo_app->mo_app = NEW ltcl_app_nav_loop( ).
     " db_save asserts a draft id, normally set by the action factories
@@ -2010,7 +2028,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
     " nothing on the stack: the leave has nowhere to go and the roundtrip
     " ends with this app - it does not hop to ITSELF (a second container
     " chained to its own draft, main( ) run a second time)
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_app = NEW #( ).
     lo_handler->mo_action->mo_app->mo_app      = lo_app.
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
@@ -2035,7 +2053,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
     " stayed in use: the leave has nowhere to go, the stack is dropped, the
     " user is told, and the roundtrip ends on this app - pressing Back does
     " not raise NO_DRAFT_ENTRY out of the whole roundtrip
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_app = NEW #( ).
     lo_handler->mo_action->mo_app->mo_app      = lo_app.
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
@@ -2062,7 +2080,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
 
     " a sticky app under KEEP routing: its draft id goes into the URL, so
     " the draft has to exist for Back/Forward and a bookmark to restore it
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->mo_action->mo_app->mo_app          = NEW ltcl_app_noop( ).
     lo_handler->mo_action->mo_app->ms_draft-id     = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     lo_handler->mo_action->mo_app->mv_check_sticky = abap_true.
@@ -2075,7 +2093,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true( lo_handler->mo_action->mo_app->mv_check_initialized ).
 
     " a sticky app that asked for neither keeps skipping the serialization
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->mo_action->mo_app->mo_app          = NEW ltcl_app_noop( ).
     lo_handler->mo_action->mo_app->ms_draft-id     = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     lo_handler->mo_action->mo_app->mv_check_sticky = abap_true.
@@ -2093,7 +2111,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
 
     " a sticky roundtrip that handed out a link to its own state
     " (app_state_get_href keeps the id) saves the draft the link names
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->mo_action->mo_app->mo_app          = NEW ltcl_app_noop( ).
     lo_handler->mo_action->mo_app->ms_draft-id     = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     lo_handler->mo_action->mo_app->mv_check_sticky = abap_true.
@@ -2114,7 +2132,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
     " app carries whenever the roundtrip did not set one itself, so a later
     " render of the same app stays routed without queueing set_nav_routing
     " again - and an app that never opted in keeps sending nothing.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->mo_action->mo_app->mo_app      = NEW ltcl_app_nav_loop( ).
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     lo_handler->mo_action->mo_app->mv_nav_mode = z2ui5_if_client=>cs_nav_mode-keep.
@@ -2136,7 +2154,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_false( xsdbool( system_actions_of( lo_handler ) CS `setNavRouting` ) ).
 
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->mo_action->mo_app->mo_app      = NEW ltcl_app_nav_loop( ).
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
 
@@ -2155,7 +2173,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
     " and the PREVIOUS app's KEEP/FRESH would keep writing
     " '#/app/<CLASS>/<DRAFT>' for an app that never opted in - seen live on
     " the samples overview after nav_app_leave from a routed sample.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->ms_request-s_front-id          = `PREV_DRAFT`.
     lo_handler->mo_action->mo_app->mo_app      = NEW ltcl_app_nav_loop( ).
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
@@ -2171,7 +2189,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
     " too - a reload, or Back/Forward under FRESH routing re-creating an app
     " that only inherited its mode - and must NOT switch routing off: the
     " frontend is in the mode that produced the route
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->mo_action->mo_app->mo_app      = NEW ltcl_app_nav_loop( ).
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     lo_handler->mo_action->ms_actual-check_on_navigated = abap_true.
@@ -2182,7 +2200,7 @@ CLASS ltcl_03_dispatch IMPLEMENTATION.
 
     " while a hop into an app WITH a mode - its own, or the one a called app
     " inherits from its caller (z2ui5_cl_ui5_action) - still sends that mode
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     lo_handler->mo_action->mo_app->mo_app      = NEW ltcl_app_nav_loop( ).
     lo_handler->mo_action->mo_app->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     lo_handler->mo_action->mo_app->mv_nav_mode = z2ui5_if_client=>cs_nav_mode-keep.
@@ -2480,6 +2498,10 @@ CLASS ltcl_04_nav DEFINITION FINAL INHERITING FROM ltcl_00_base
   FOR TESTING RISK LEVEL HARMLESS DURATION MEDIUM.
 
   PRIVATE SECTION.
+    " the first POST of a page: no draft id, no app named - what
+    " z2ui5_cl_ui5_headless->request( app ) starts the handed instance on
+    CONSTANTS c_start TYPE string VALUE `{"value":{"S_FRONT":{"ORIGIN":"https://localhost","PATHNAME":"/sap/bc/z2ui5"}}}`.
+
     METHODS popup_app_answers_alone FOR TESTING RAISING cx_static_check.
     METHODS silent_popup_app_no_model FOR TESTING RAISING cx_static_check.
     METHODS way_back_reads_popup_app FOR TESTING RAISING cx_static_check.
@@ -2528,23 +2550,33 @@ CLASS ltcl_04_nav IMPLEMENTATION.
 
   METHOD popup_app_answers_alone.
 
-    " driven through the public harness (z2ui5_cl_ui5_test) - the browser's
-    " view of the same roundtrip: the row click hands over to the popup app
-    DATA(lo_test) = z2ui5_cl_ui5_test=>start( NEW ltcl_app_popup_caller( ) )->event( `ROW_SELECT` ).
+    " driven through the released roundtrip (z2ui5_cl_ui5_headless) - the
+    " browser's view of the same exchange, request JSON in and response JSON
+    " out: the start shows the caller's table, the row click hands over to
+    " the popup app
+    DATA(lo_tab) = NEW z2ui5_cl_ui5_headless( ).
+    DATA(lo_start) = z2ui5_cl_ui5_ajs=>parse( lo_tab->request( body = c_start
+                                                               app  = NEW ltcl_app_popup_caller( ) ) ).
+    DATA(lv_response) = lo_tab->request( event_body( iv_id    = lo_start->get_string( `/S_FRONT/ID` )
+                                                     iv_event = `ROW_SELECT` ) ).
+    DATA(lo_json) = z2ui5_cl_ui5_ajs=>parse( lv_response ).
 
-    " the response names the CALLED app...
+    " the response names the CALLED app, the instance that answered it...
     " (a CAST that fails is the assertion - IS INSTANCE OF is not 7.02)
-    DATA(lo_popup) = CAST ltcl_app_popup_bound( lo_test->app( ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lo_test->nav_called( ) = lo_popup ) ).
-    " ...opens its popup over the caller's table, which stays on screen...
-    cl_abap_unit_assert=>assert_true( xsdbool( lo_test->popup_xml( ) CS `/MS_ROW/NAME` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lo_test->view_xml( ) CS `/MT_TAB` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( lo_test->response( ) CS `"MAIN"` ) ).
+    DATA(lo_popup) = CAST ltcl_app_popup_bound( lo_tab->get_app( ) ).
+    cl_abap_unit_assert=>assert_bound( lo_popup ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lo_json->get_string( `/S_FRONT/APP` ) CS `POPUP_BOUND` )
+                                      msg = lv_response ).
+    " ...opens its popup over the caller's table, which stays on screen -
+    " the start displayed it and the hop displays no main view...
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_json->get_string( `/S_FRONT/VIEWS/POPUP/XML` ) CS `/MS_ROW/NAME` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_start->get_string( `/S_FRONT/VIEWS/MAIN/XML` ) CS `/MT_TAB` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_response CS `"MAIN"` ) ).
     " ...and ships ITS model, which knows nothing of the caller's table -
     " the reason the frontend must not push it into the caller's view
     cl_abap_unit_assert=>assert_equals( exp = `edit me`
-                                        act = lo_test->model( `/MS_ROW/NAME` ) ).
-    cl_abap_unit_assert=>assert_initial( lo_test->model( `/MT_TAB` ) ).
+                                        act = lo_json->get_string( `/MODEL/MS_ROW/NAME` ) ).
+    cl_abap_unit_assert=>assert_false( lo_json->exists( `/MODEL/MT_TAB` ) ).
 
   ENDMETHOD.
 
@@ -2569,22 +2601,33 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     " back with check_on_navigated, reads the edit out of the popup app
     " (get_app_prev) and re-displays its table - one roundtrip, and the
     " response is the CALLER's again: its class, its main view, its model.
-    " Driven through the public harness (z2ui5_cl_ui5_test)
-    DATA(lo_test) = z2ui5_cl_ui5_test=>start( NEW ltcl_app_popup_caller( )
-                                       )->event( `ROW_SELECT`
-                                       )->event( `CLOSE` ).
+    " Driven through the released roundtrip (z2ui5_cl_ui5_headless)
+    DATA(lo_tab) = NEW z2ui5_cl_ui5_headless( ).
+    DATA(lo_json) = z2ui5_cl_ui5_ajs=>parse( lo_tab->request( body = c_start
+                                                              app  = NEW ltcl_app_popup_caller( ) ) ).
+    lo_json = z2ui5_cl_ui5_ajs=>parse( lo_tab->request( event_body( iv_id    = lo_json->get_string( `/S_FRONT/ID` )
+                                                                    iv_event = `ROW_SELECT` ) ) ).
+    DATA(lv_response) = lo_tab->request( event_body( iv_id    = lo_json->get_string( `/S_FRONT/ID` )
+                                                     iv_event = `CLOSE` ) ).
+    lo_json = z2ui5_cl_ui5_ajs=>parse( lv_response ).
 
-    cl_abap_unit_assert=>assert_bound( CAST ltcl_app_popup_caller( lo_test->app( ) ) ).
-    DATA(lo_left) = CAST ltcl_app_popup_bound( lo_test->nav_left( ) ).
+    " the caller answers - the response names it, no forward hop...
+    DATA(lo_caller) = CAST ltcl_app_popup_caller( lo_tab->get_app( ) ).
+    cl_abap_unit_assert=>assert_bound( lo_caller ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lo_json->get_string( `/S_FRONT/APP` ) CS `POPUP_CALLER` )
+                                      msg = lv_response ).
+    " ...and the app that left is the one get_app_prev( ) handed it, with
+    " the edit it made on the way out
     cl_abap_unit_assert=>assert_equals( exp = `edited`
-                                        act = lo_left->ms_row-name ).
-    cl_abap_unit_assert=>assert_initial( lo_test->nav_called( ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lo_test->response( ) CS `"MAIN"` ) ).
-    cl_abap_unit_assert=>assert_initial( lo_test->popup_xml( ) ).
+                                        act = lo_caller->mv_from_popup ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_response CS `"MAIN"` ) ).
+    " the popup closes with it
+    cl_abap_unit_assert=>assert_true( lo_json->get_boolean( `/S_FRONT/VIEWS/POPUP/DESTROY` ) ).
+    " model paths of ajson count rows from 1: the first row
     cl_abap_unit_assert=>assert_equals( exp = `one`
-                                        act = lo_test->model( `/MT_TAB/0/NAME` ) ).
+                                        act = lo_json->get_string( `/MODEL/MT_TAB/1/NAME` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `edited`
-                                        act = lo_test->model( `/MV_FROM_POPUP` )
+                                        act = lo_json->get_string( `/MODEL/MV_FROM_POPUP` )
                                         msg = `the caller could not read the popup app back` ).
 
   ENDMETHOD.
@@ -3367,7 +3410,7 @@ CLASS ltcl_06_draft IMPLEMENTATION.
   METHOD tick_on.
 
     DATA(lo_handler) = NEW z2ui5_cl_ui5_handler(
-        val = `{"value":{"S_FRONT":{"ID":"` && iv_id && `","EVENT":"` && iv_event && `","TIMER":true}}}` ).
+        `{"value":{"S_FRONT":{"ID":"` && iv_id && `","EVENT":"` && iv_event && `","TIMER":true}}}` ).
     lo_handler->main_begin( ).
     lo_handler->main_loop( ).
     result = lo_handler->ms_response-s_front-id.
@@ -3429,7 +3472,7 @@ CLASS ltcl_06_draft IMPLEMENTATION.
     " action at all, and an unchanged one with the draft it continued
     DATA(lv_first) = tick_on( lo_arm->ms_response-s_front-id ).
     DATA(lo_second) = NEW z2ui5_cl_ui5_handler(
-        val = `{"value":{"S_FRONT":{"ID":"` && lv_first && `","EVENT":"TICK","TIMER":true}}}` ).
+        `{"value":{"S_FRONT":{"ID":"` && lv_first && `","EVENT":"TICK","TIMER":true}}}` ).
     lo_second->main_begin( ).
     lo_second->main_loop( ).
     cl_abap_unit_assert=>assert_false(
@@ -3868,8 +3911,8 @@ CLASS ltcl_07_timer IMPLEMENTATION.
     " the page of a Back/Forward restore or of an app-state link holds no
     " timer: the request names no draft id, only the draft to restore
     DATA(lo_restore) = NEW z2ui5_cl_ui5_handler(
-        val = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/","SEARCH":"",` &&
-              `"ROUTE":{"APP_STATE":"` && lo_event->ms_response-s_front-id && `"}}}}` ).
+        `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/","SEARCH":"",` &&
+        `"ROUTE":{"APP_STATE":"` && lo_event->ms_response-s_front-id && `"}}}}` ).
     lo_restore->main_begin( ).
     lo_restore->main_loop( ).
     cl_abap_unit_assert=>assert_true( xsdbool( lo_restore->ms_response-s_front-app CS `APP_TIMER` ) ).
@@ -3920,14 +3963,14 @@ CLASS ltcl_07_timer IMPLEMENTATION.
     " the first tick still changes the app (check_on_init( ) is false from
     " now on); the second changes nothing
     DATA(lo_first) = NEW z2ui5_cl_ui5_handler(
-        val = `{"value":{"S_FRONT":{"ID":"` && lo_start->ms_response-s_front-id &&
-              `","EVENT":"REFRESH","TIMER":true}}}` ).
+        `{"value":{"S_FRONT":{"ID":"` && lo_start->ms_response-s_front-id &&
+        `","EVENT":"REFRESH","TIMER":true}}}` ).
     lo_first->main_begin( ).
     lo_first->main_loop( ).
     DATA(lv_first) = lo_first->ms_response-s_front-id.
 
     DATA(lo_second) = NEW z2ui5_cl_ui5_handler(
-        val = `{"value":{"S_FRONT":{"ID":"` && lv_first && `","EVENT":"REFRESH","TIMER":true}}}` ).
+        `{"value":{"S_FRONT":{"ID":"` && lv_first && `","EVENT":"REFRESH","TIMER":true}}}` ).
     lo_second->main_begin( ).
     lo_second->main_loop( ).
     cl_abap_unit_assert=>assert_equals( exp = 0

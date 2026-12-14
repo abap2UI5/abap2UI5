@@ -49,7 +49,7 @@ CLASS ltcl_unit_test IMPLEMENTATION.
 
   METHOD test_raise_with_prev.
 
-    DATA(lx_prev) = NEW z2ui5_cx_ui5_util_error( val = `previous error` ).
+    DATA(lx_prev) = NEW z2ui5_cx_ui5_util_error( `previous error` ).
 
     TRY.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
@@ -128,7 +128,7 @@ CLASS ltcl_unit_test IMPLEMENTATION.
 
   METHOD test_chain_texts.
 
-    DATA(lx_inner) = NEW z2ui5_cx_ui5_util_error( val = `inner` ).
+    DATA(lx_inner) = NEW z2ui5_cx_ui5_util_error( `inner` ).
     DATA(lx_middle) = NEW z2ui5_cx_ui5_util_error( val   = `middle`
                                                 previous = lx_inner ).
     DATA(lx_outer) = NEW z2ui5_cx_ui5_util_error( val   = `outer`
@@ -147,7 +147,7 @@ CLASS ltcl_unit_test IMPLEMENTATION.
     " the framework's dominant pattern: the caught exception is handed over
     " as `val`, without a `previous`. Everything below it must survive, not
     " just the outermost message
-    DATA(lx_inner) = NEW z2ui5_cx_ui5_util_error( val = `root cause` ).
+    DATA(lx_inner) = NEW z2ui5_cx_ui5_util_error( `root cause` ).
     DATA(lx_middle) = NEW z2ui5_cx_ui5_util_error( val   = `middle layer`
                                                 previous = lx_inner ).
 
@@ -167,7 +167,7 @@ CLASS ltcl_unit_test IMPLEMENTATION.
 
     " a wrapper that only re-raises carries the same text as its cause -
     " it must appear once, not twice
-    DATA(lx_inner) = NEW z2ui5_cx_ui5_util_error( val = `same text` ).
+    DATA(lx_inner) = NEW z2ui5_cx_ui5_util_error( `same text` ).
     DATA(lx_outer) = NEW z2ui5_cx_ui5_util_error( val   = `same text`
                                                previous = lx_inner ).
 
@@ -178,7 +178,7 @@ CLASS ltcl_unit_test IMPLEMENTATION.
 
   METHOD test_text_full_chain.
 
-    DATA(lx_inner) = NEW z2ui5_cx_ui5_util_error( val = `root cause` ).
+    DATA(lx_inner) = NEW z2ui5_cx_ui5_util_error( `root cause` ).
     DATA(lx_outer) = NEW z2ui5_cx_ui5_util_error( val   = `outer problem`
                                                previous = lx_inner ).
 
@@ -230,7 +230,7 @@ CLASS ltcl_unit_test IMPLEMENTATION.
     " the chain walk is capped so a self-referencing `previous` cannot hang
     " the one routine that must always answer - and the reader is told that
     " the output was cut, instead of silently seeing a shortened chain
-    DATA(lx) = NEW z2ui5_cx_ui5_util_error( val = `level 0` ).
+    DATA(lx) = NEW z2ui5_cx_ui5_util_error( `level 0` ).
 
     DO 30 TIMES.
       lx = NEW z2ui5_cx_ui5_util_error( val   = |level { sy-index }|
@@ -271,7 +271,7 @@ CLASS ltcl_unit_test IMPLEMENTATION.
                                          act = lx->get_text_own( ) ).
 
     " and with val as the previous (the default), no second rendering
-    DATA(lx_same) = NEW z2ui5_cx_ui5_util_error( val = lx_val ).
+    DATA(lx_same) = NEW z2ui5_cx_ui5_util_error( lx_val ).
     cl_abap_unit_assert=>assert_true( xsdbool( lx_same->previous = lx_val ) ).
     cl_abap_unit_assert=>assert_initial( lx_same->get_text_own( ) ).
 

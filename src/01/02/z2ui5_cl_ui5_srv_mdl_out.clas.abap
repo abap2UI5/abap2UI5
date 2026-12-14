@@ -3,7 +3,8 @@
 "! snapshot that tells whether anything bound changed (main_snapshot).
 "! Holds the fast path for flat tables (attri_json_fast, json_fast_splice)
 "! and the namespaced road (json_ns_*). Part of z2ui5_cl_ui5_srv_model,
-"! which creates it and owns the attribute table it reads.
+"! which owns the attribute table it reads; the caller creates the part
+"! it needs.
 CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
 
   PUBLIC SECTION.
@@ -241,7 +242,7 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
         z2ui5_cx_ui5_ajs_error.
 
     "! every token's quoted text in the stringified tree replaced by its
-    "! JSON - by offset, see json_fast_set
+    "! JSON - by offset, see json_fast_token
     CLASS-METHODS json_fast_splice
       IMPORTING
         is_fast TYPE ty_s_fast_state
@@ -849,7 +850,7 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
       IF lv_end < 0.
         EXIT.
       ENDIF.
-      " the number is the token's line in t_token (json_fast_set) - the
+      " the number is the token's line in t_token (json_fast_token) - the
       " characters are this call's own, so the conversion cannot fail on
       " anything an app bound
       lv_index = substring( val = cv_json

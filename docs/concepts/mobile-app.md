@@ -30,10 +30,11 @@ typing an address.
 3. **Managed configuration first.** The URL, the app lock and screenshot
    protection from the device management (the shell already reads them);
    QR onboarding for devices without it.
-4. **The offline queue inside the shell.** The shell controls its webview,
-   so it can keep UI5 and the frontend in its own cache - the "load the page
-   without a network" step of the [offline queue](offline.md) has its
-   easiest home here.
+4. **Loading the page without a network.** The shell controls its webview,
+   so it can keep UI5 and the frontend in its own cache - that step has its
+   easiest home here. (The framework's own offline queue, which this once
+   completed, was removed on 2026-11-19; see
+   [removal-plan.md](../removal-plan.md).)
 
 ## What it must not become
 

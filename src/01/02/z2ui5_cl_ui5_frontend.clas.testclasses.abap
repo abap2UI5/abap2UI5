@@ -43,8 +43,8 @@ CLASS ltcl_test_frontend IMPLEMENTATION.
   METHOD setup.
 
     DATA lo_http TYPE REF TO z2ui5_cl_ui5_handler.
-    lo_http = NEW #( val = `` ).
-    mo_action = NEW #( val = lo_http ).
+    lo_http = NEW #( `` ).
+    mo_action = NEW #( lo_http ).
     mo_cut = NEW #( mo_action ).
 
   ENDMETHOD.

@@ -56,7 +56,7 @@ CLASS z2ui5_cl_ui5_http_get DEFINITION PUBLIC CREATE PROTECTED.
     CLASS-DATA sv_get_etag       TYPE string.
     " ...and the key sv_get_etag was computed FOR. It cannot be read off
     " sv_get_cache_key: that one describes the cached BODY and is written
-    " at the very end of _http_get( ), which a 304 never reaches - so after
+    " at the very end of _http_get_page( ), which a 304 never reaches - so after
     " one 304 for config A the body cache still says B while sv_get_etag
     " says A, and the next GET of B would match the BODY key, reuse A's tag
     " and ship `ETag: <A>` with body B. A browser that stored B under A's
@@ -1148,8 +1148,8 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     "
     " The define at its end is the one thing that is not the page's preload:
     " z2ui5/embed hands the embedding page what only the installation knows -
-    " the paths of the sibling BSPs, which the page passes as component data
-    " as well (see _http_get) - and a page tells the bundle from anything else
+    " the paths of the sibling BSPs (the GET page carries none of it, see
+    " _http_get_page) - and a page tells the bundle from anything else
     " by it: a logon page or an older abap2UI5 answering with its shell
     " defines no such module.
     "
@@ -1201,7 +1201,7 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " (z2ui5_cl_ui5f_preload=>build_hash, a digest of every embedded source
     " computed once at generation time). Not a hash of the assembled BODY:
     " that gives the same guarantee, but is paid per page load - the cache
-    " in _http_get lives in CLASS-DATA and dies with the internal session,
+    " in _http_get_page lives in CLASS-DATA and dies with the internal session,
     " so on stateless ICF "once per cache fill" is every GET, through an
     " interpreted byte loop before set_response can even decide on a 304.
     " The key is the exit config the body is built from (a few KB), and the

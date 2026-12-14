@@ -106,8 +106,8 @@ CLASS z2ui5_cl_ui5_frontend DEFINITION PUBLIC CREATE PUBLIC.
     DATA mo_srv_event TYPE REF TO z2ui5_cl_ui5_srv_event.
 
     "! Build one framework action as its JSON array: [ t_arg..., opt? ].
-    "! The first argument is the whitelisted global target (VIEW_SLOTS,
-    "! MESSAGE_TOAST, ROUTER, ...), which the frontend dispatches directly -
+    "! The first argument is the whitelisted global target (MESSAGE_TOAST,
+    "! MESSAGE_BOX - cs_global_target), which the frontend dispatches directly -
     "! the CONTROL_GLOBAL prefix of the eF( ) form is a dispatch constant,
     "! not information, so it does not travel. The options ride as the last
     "! argument and only when one was set at all - an absent object lets the

@@ -91,7 +91,7 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     " successful check must drop that message, or the input carries the old
     " error text under a Success state.
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     DATA(lo_app) = z2ui5_cl_ui5_app_start=>factory( ).
     lo_app->client = NEW z2ui5_cl_ui5_client( lo_handler->mo_action ).
 
@@ -115,7 +115,7 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     " reporting `Class  does not exist or does not implement ...` - a class
     " with no name, and a double blank where it should stand
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     DATA(lo_app) = z2ui5_cl_ui5_app_start=>factory( ).
     lo_app->client = NEW z2ui5_cl_ui5_client( lo_handler->mo_action ).
 
@@ -142,7 +142,7 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     " names only what the user typed; raised into the same CATCH, it would
     " be replaced by the plain sentence of error_text_for_user
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     DATA(lo_app) = z2ui5_cl_ui5_app_start=>factory( ).
     lo_app->client = NEW z2ui5_cl_ui5_client( lo_handler->mo_action ).
 
@@ -166,7 +166,7 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
 
     " what the switch does hide: the text of an exception the system raised
     DATA(lo_app) = z2ui5_cl_ui5_app_start=>factory( ).
-    DATA(lx) = NEW z2ui5_cx_ui5_util_error( val = `CX_SY_CREATE_OBJECT_ERROR detail` ).
+    DATA(lx) = NEW z2ui5_cx_ui5_util_error( `CX_SY_CREATE_OBJECT_ERROR detail` ).
 
     cl_abap_unit_assert=>assert_equals(
         act = lo_app->error_text_for_user( ix = lx hide_details = abap_false )
@@ -192,7 +192,7 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     " without an exit the row is not an empty Text - that reads as a value
     " that failed to load. It says that the shipped defaults run instead
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
-    lo_handler = NEW #( val = `` ).
+    lo_handler = NEW #( `` ).
     DATA(lo_app) = z2ui5_cl_ui5_app_start=>factory( ).
     lo_app->client = NEW z2ui5_cl_ui5_client( lo_handler->mo_action ).
 

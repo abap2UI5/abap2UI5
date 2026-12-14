@@ -148,12 +148,12 @@ CLASS ltcl_test_client IMPLEMENTATION.
   METHOD setup.
 
     DATA lo_http TYPE REF TO z2ui5_cl_ui5_handler.
-    lo_http = NEW #( val = `` ).
-    mo_action = NEW #( val = lo_http ).
+    lo_http = NEW #( `` ).
+    mo_action = NEW #( lo_http ).
     mo_test_app = NEW #( ).
     mo_action->mo_app->mo_app = mo_test_app.
     mo_action->mo_app->mv_check_initialized = abap_false.
-    mo_client = NEW #( action = mo_action ).
+    mo_client = NEW #( mo_action ).
 
   ENDMETHOD.
 
@@ -1782,7 +1782,6 @@ CLASS ltcl_app_price_editor IMPLEMENTATION.
         " nothing about which MT_PRODUCT row owns that T_POS - so this is the
         " best an app can do
         message_add( |{ label_of( ls_skip-field ) } in a position row was not accepted| ).
-        CONTINUE.
       ENDIF.
 
     ENDLOOP.
@@ -1833,8 +1832,8 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
 
     DATA ls_product TYPE ltcl_app_price_editor=>ty_s_product.
 
-    DATA(lo_http) = NEW z2ui5_cl_ui5_handler( val = `` ).
-    mo_action = NEW #( val = lo_http ).
+    DATA(lo_http) = NEW z2ui5_cl_ui5_handler( `` ).
+    mo_action = NEW #( lo_http ).
     mo_app = NEW #( ).
 
     ls_product-name  = `Notebook`.
@@ -1864,7 +1863,7 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
     ENDIF.
     mo_action->ms_actual-event = event.
 
-    DATA(lo_client) = NEW z2ui5_cl_ui5_client( action = mo_action ).
+    DATA(lo_client) = NEW z2ui5_cl_ui5_client( mo_action ).
     mo_app->z2ui5_if_app~main( lo_client ).
 
   ENDMETHOD.

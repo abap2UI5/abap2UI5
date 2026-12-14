@@ -256,7 +256,7 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
 
     IF impl_name( ir_existing ) <> impl_name( ir_new ).
       RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
-        EXPORTING val = |<p>Binding Error - Two different { iv_label } used for the same attribute ({ mr_attri->name }).|.
+        EXPORTING val = |Binding Error - Two different { iv_label } used for the same attribute ({ mr_attri->name }).|.
     ENDIF.
 
   ENDMETHOD.
@@ -287,7 +287,7 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
 
     IF z2ui5_cl_ui5_util_context=>rtti_check_serializable( ir_ref ) = abap_false.
       RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
-        EXPORTING val = |<p>{ iv_label } used but it is not serializable - please use if_serializable_object|.
+        EXPORTING val = |{ iv_label } used but it is not serializable - please use if_serializable_object|.
     ENDIF.
 
   ENDMETHOD.
@@ -375,7 +375,7 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
     " UI5's JSONModel stops walking at it (the binding reads MS_ROW itself),
     " and ajson files the node under a path no parent walks, so the value
     " never reaches the document (and a bound table raises
-    " MODEL_FAST_PATH_TOKEN_LOST, z2ui5_cl_ui5_srv_mdl_out=>json_fast_set).
+    " MODEL_FAST_PATH_TOKEN_LOST, z2ui5_cl_ui5_srv_mdl_out=>json_fast_splice).
     " The namespace becomes a segment of its own - `/MS_ROW/ABC/FIELD`,
     " one path the frontend, ajson and the delta read all resolve alike
     DO.

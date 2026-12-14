@@ -65,8 +65,10 @@ function bodiesOf(source) {
   // does), and a map keyed by name alone kept only the last one, so a first
   // body without an assertion was never looked at.
   const bodies = new Map();
-  // a trailing comment after the period is still the same statement
-  const re = /^[ \t]*METHOD[ \t]+([\w~]+)[ \t]*\.[ \t]*(?:".*)?$([\s\S]*?)^[ \t]*ENDMETHOD[ \t]*\.[ \t]*$/gim;
+  // a trailing comment after the period is still the same statement - on
+  // either end: without it on ENDMETHOD the body ran on to the next method's
+  // ENDMETHOD, borrowed its assertion and hid that method from the count
+  const re = /^[ \t]*METHOD[ \t]+([\w~]+)[ \t]*\.[ \t]*(?:".*)?$([\s\S]*?)^[ \t]*ENDMETHOD[ \t]*\.[ \t]*(?:".*)?$/gim;
   for (const m of source.matchAll(re)) {
     const name = m[1].toLowerCase();
     if (!bodies.has(name)) bodies.set(name, []);

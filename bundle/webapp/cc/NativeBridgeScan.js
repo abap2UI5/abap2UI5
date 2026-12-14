@@ -1,3 +1,5 @@
+// OBSOLETE: replaced by z2ui5_cci.cc.NativeBridgeScan of abap2UI5-addons/custom-controls (same properties and events, change the namespace; #3201) - kept for backward compatibility, leaves the core in a later release.
+//
 // Scan button for an app running inside the abap2UI5 native mobile shell
 // (abap2UI5-addons/embed-mobile). The shell injects `window.abap2ui5Native`
 // (bridge contract v1, documented in that repository's bridge/README.md);

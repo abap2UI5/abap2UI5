@@ -72,15 +72,6 @@ sap.ui.define(["sap/ui/core/IconPool"], (IconPool) => {
     ];
   }
 
-  // True for an ABAP date that carries no date: the INITIAL value of a DATS
-  // field is "00000000", and a row with an optional date ships it that way
-  // (one template, so the attribute cannot be omitted per row). Handing it to
-  // the Date constructor would silently produce 1899-11-30 - a plausible-
-  // looking wrong date rather than an obvious error - so it is treated like
-  // the empty string below and yields null, which is what "no date" means to
-  // a UI5 date property. Anything that is not 8 digits is rejected too: an
-  // Invalid Date is TRUTHY and only blows up much later inside a calendar
-  // control (see DateCreateObject).
   // The model carries a bound DATS field as "YYYY-MM-DD" and a TIMS field
   // as "HH:MM:SS" - ajson's format_datetime, which the model serialization
   // keeps on - while a CHAR or NUMC field keeps the raw "YYYYMMDD" /
@@ -117,6 +108,15 @@ sap.ui.define(["sap/ui/core/IconPool"], (IconPool) => {
     return date;
   }
 
+  // True for an ABAP date that carries no date: the INITIAL value of a DATS
+  // field is "00000000", and a row with an optional date ships it that way
+  // (one template, so the attribute cannot be omitted per row). Handing it to
+  // the Date constructor would silently produce 1899-11-30 - a plausible-
+  // looking wrong date rather than an obvious error - so it is treated like
+  // the empty string below and yields null, which is what "no date" means to
+  // a UI5 date property. Anything that is not 8 digits is rejected too: an
+  // Invalid Date is TRUTHY and only blows up much later inside a calendar
+  // control (see DateCreateObject).
   function isNoAbapDate(d) {
     const s = abapDigits(d, ISO_DAY);
     if (!/^\d{8}$/.test(s)) return true;

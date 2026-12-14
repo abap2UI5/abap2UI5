@@ -21,7 +21,7 @@ CLASS z2ui5_cl_ui5_serializer DEFINITION PUBLIC CREATE PUBLIC.
         VALUE(result) TYPE string.
 
     "! The model over a container, built from its public attributes rather
-    "! than through z2ui5_cl_ui5_app_cont=>create_model( ), which is private.
+    "! than through z2ui5_cl_ui5_app_cont->create_model( ), which is protected.
     "! Same two arguments; no friendship needed for them.
     METHODS model_for
       IMPORTING

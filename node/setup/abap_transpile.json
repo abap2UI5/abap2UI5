@@ -25,8 +25,6 @@
     "populateTables": {
       "reposrc": false
     },
-    "skip": [
-      {"object": "Z2UI5_CL_UI5_AJS", "class": "ltcl_abap_to_json", "method": "set_value_timestampl", "note": "lv_timestampl + '0.1234567' answers .1245184: packed arithmetic goes through a JS double - fixed by abaplint/transpiler#2013 (merged 2026-11-30); drop the skip once the lock has a runtime with it"}
-    ]
+    "skip": []
   }
 }

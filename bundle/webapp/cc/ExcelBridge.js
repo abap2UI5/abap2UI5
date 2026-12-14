@@ -1,3 +1,5 @@
+// OBSOLETE: replaced by z2ui5_cci.cc.ExcelBridge of abap2UI5-addons/custom-controls (same properties and events, change the namespace; #3201) - kept for backward compatibility, leaves the core in a later release.
+//
 // Bridge between an abap2UI5 app and the Excel workbook it runs next to,
 // for an app shown in the task pane of an Excel add-in. Office.js
 // (window.Office, window.Excel) is loaded by the add-in's host page - this

@@ -47,6 +47,10 @@
  *                     srv/hostcore.mjs bound to output/. Same neighbours as
  *                     in the checkout, so its relative imports need no
  *                     rewriting - see its header
+ *   srv/turn.mjs      node/srv/turn.mjs - exclusive( ) and outside( ), the
+ *                     one turn in the framework, which hostcore.mjs re-exports
+ *   srv/interop.mjs   node/srv/interop.mjs - a JavaScript class registered as
+ *                     an ABAP one, signatures and boxes; re-exported likewise
  *   srv/hostcore.mjs, srv/framework.mjs, srv/claim.mjs  what the entry
  *                     point exports, the binding to a transpiled output and
  *                     the entry point's claim on the process - the first
@@ -239,7 +243,7 @@ const FIXTURES = [...new Set(
 
 /* A fixture that stands in for a class of ANOTHER repository, under that
  * class's own name: the framework calls the real one dynamically
- * (z2ui5_cl_ui5_http_handler=>_cci_class, abap2UI5-addons/custom-controls)
+ * (z2ui5_cl_ui5_http_get=>_cci_class, abap2UI5-addons/custom-controls)
  * and may spell the name out. Its files stay out like every fixture's; only
  * the content scan of verify( ) cannot take the NAME for a leak. */
 const STAND_INS = new Set(["z2ui5_cl_cci_bundle"]);
@@ -288,6 +292,8 @@ const COPIES = [
   ["node/setup/transpile.mjs", "setup/transpile.mjs"],
   ["node/srv/host.mjs", "srv/host.mjs"],
   ["node/srv/hostcore.mjs", "srv/hostcore.mjs"],
+  ["node/srv/turn.mjs", "srv/turn.mjs"],
+  ["node/srv/interop.mjs", "srv/interop.mjs"],
   ["node/srv/framework.mjs", "srv/framework.mjs"],
   ["node/srv/claim.mjs", "srv/claim.mjs"],
   ["node/srv/host.d.ts", "srv/host.d.ts"],
@@ -331,7 +337,7 @@ try {
 
   const MUST = [
     "package.json", "README.md", "LICENSE",
-    "srv/host.mjs", "srv/hostcore.mjs", "srv/framework.mjs", "srv/claim.mjs", "srv/accelerate.mjs", "srv/compress.mjs", "srv/hostguard.mjs", "setup/setup.mjs", "setup/own-apps.mjs",
+    "srv/host.mjs", "srv/hostcore.mjs", "srv/turn.mjs", "srv/interop.mjs", "srv/framework.mjs", "srv/claim.mjs", "srv/accelerate.mjs", "srv/compress.mjs", "srv/hostguard.mjs", "setup/setup.mjs", "setup/own-apps.mjs",
     "output/init.mjs", "srv/host.d.ts", "srv/accelerate.d.ts", "srv/compress.d.ts", "srv/hostguard.d.ts", "setup/transpile.mjs",
     "output/express-icf-shim/cl_express_icf_shim.clas.mjs", "output/project/zcl_sicf.clas.mjs",
     "output/project/zcl_serializer_live.clas.mjs", "downport/02/z2ui5_if_app.intf.abap",
@@ -375,6 +381,8 @@ try {
     fs.rmSync(tarball, { force: true });
     console.error("pack-npm: the tarball is not what a host expects - removed it:");
     for (const p of problems) console.error(`  ${p}`);
+    // process.exit( ) skips the finally below
+    fs.rmSync(stage, { recursive: true, force: true });
     process.exit(1);
   }
 

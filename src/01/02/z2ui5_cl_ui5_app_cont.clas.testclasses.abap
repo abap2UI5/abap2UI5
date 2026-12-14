@@ -115,8 +115,7 @@ CLASS ltcl_cont_app IMPLEMENTATION.
     " type-pool type by its absolute name when S-RTTI rebuilds the line
     DATA lv_flag TYPE c LENGTH 1.
 
-    DATA(lo_line) = CAST cl_abap_structdescr( cl_abap_typedescr=>describe_by_data( ls_row ) ).
-    DATA(lt_comp) = lo_line->get_components( ).
+    DATA(lt_comp) = CAST cl_abap_structdescr( cl_abap_typedescr=>describe_by_data( ls_row ) )->get_components( ).
     INSERT VALUE #( name = `RUNTIME_ONLY`
                     type = CAST #( cl_abap_datadescr=>describe_by_data( lv_flag ) ) ) INTO TABLE lt_comp.
     DATA(lo_tab) = cl_abap_tabledescr=>create( p_line_type  = cl_abap_structdescr=>create( lt_comp )

@@ -278,15 +278,15 @@ function minifyJs(source, relPath) {
 // continues in the next literal. A backtick literal keeps its trailing
 // blanks, so a cut may fall anywhere. Every STATEMENT_OPERANDS operands the
 // expression is closed and continued with `result = result && ...`, and every
-// PART_LINES lines a new private method begins, so no method grows with the
+// PART_LINES lines a new protected method begins, so no method grows with the
 // bundle: get( ) joins the parts.
 //
 // The statement was closed every 400 LINES until 1.151.0 - up to 441
 // operands - and the 7.02 class scanner refuses a statement that size:
 // abapGit reported the class as erroneous and z2ui5_cl_ui5f_bundle, _cc and
 // _devtools did not compile (#3074). It is the same limit
-// .github/scripts/generate-guide-class.mjs met in #2947 and closes at 80
-// operands since; the guide's statements of 82 import on 7.02.
+// the former .github/scripts/generate-guide-class.mjs met in #2947 and
+// closed at 80 operands; the guide's statements of 82 imported on 7.02.
 // check:abapgit (`operands`) fails any statement in src/ over
 // MAX_CONCAT_OPERANDS, so the next generator that forgets it is caught.
 const CHUNK = 200;
@@ -486,7 +486,7 @@ const SCRIPT_CLOSE = [
 ];
 
 // The lines around the same entries in the frontend BUNDLE - the script a
-// GET of the node with ?z2ui5-bundle answers with (z2ui5_cl_ui5_http_handler
+// GET of the node with ?z2ui5-bundle answers with (z2ui5_cl_ui5_http_get
 // =>_http_get_bundle), for a page that embeds the component. Only the
 // registration: that page is running already, so nothing is started here.
 //
@@ -1030,10 +1030,9 @@ async function buildTexts({ strip = true } = {}) {
   };
 }
 
-// Main function to read the source files and create new target files
 // One embedded source: read, guarded, and - a .js - minified (minifyJs).
-// `label` is how the file is named in an error, `asciiName` the name the
-// 7-bit guard reports it under.
+// `label` is how the file is named in an error (the 7-bit guard included);
+// `strip` false leaves a .js as written.
 async function readSource(file, label, strip = true) {
   let content = await readFile(file);
   const isJs = file.endsWith(".js");
@@ -1052,7 +1051,7 @@ async function main() {
   try {
     // the control is a pinned checkout - materialised (or confirmed) first,
     // so the copy the backend serves is always the pinned one
-    require("child_process").execFileSync(
+    execFileSync(
       process.execPath,
       [path.join(repoDir, "node/setup/fetch-deps.mjs")],
       { stdio: ["ignore", "ignore", "inherit"] },

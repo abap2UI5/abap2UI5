@@ -100,6 +100,21 @@ test.describe("Log - the merged timeline", () => {
     expect(out).toContain("box.error");
   });
 
+  test("the longest origin still stands apart from its text", () => {
+    const { Log, ctx } = loadLog({
+      records: [
+        {
+          seq: 1,
+          ts: "2026-01-01T10:00:02.000Z",
+          messages: [
+            { target: "MESSAGE_BOX", method: "information", text: "Saved" },
+          ],
+        },
+      ],
+    });
+    expect(Log.formatLog(ctx)).toContain("box.information Saved");
+  });
+
   test("keeps the stack trace of a framework log entry", () => {
     const error = new Error("kaboom");
     error.stack = "Error: kaboom\n    at doThing (Websocket.js:42)";

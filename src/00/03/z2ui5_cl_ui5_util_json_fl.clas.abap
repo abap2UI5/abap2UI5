@@ -1,5 +1,5 @@
 " The framework's own STATELESS ajson helpers - the upper-case field
-" mapping this class implements, and two static predicates on JSON text.
+" mapping this class implements, and two static helpers on JSON text.
 " The mapping carries no state, so ONE instance serves the whole roll area
 " instead of an object per serialization: response_abap_to_json built one
 " on every single response, main_json_stringify one per model.

@@ -876,7 +876,7 @@ INTERFACE z2ui5_if_client
   "!                  slot keys are those of cs_view, and an empty one searches
   "!                  every open slot. The getter takes no arguments on
   "!                  purpose - to CALL a control use cs_event-control_by_id,
-  "!                  which has a whitelist in front of it. Every miss (slot
+  "!                  which has a denylist in front of it. Every miss (slot
   "!                  closed, id unknown, no such method, a getter that raises)
   "!                  is logged and sent as the empty string: an argument
   "!                  expression is evaluated while UI5 dispatches the handler,

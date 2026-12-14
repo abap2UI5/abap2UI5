@@ -405,7 +405,7 @@ CLASS z2ui5_cl_ui5f_devtools IMPLEMENTATION.
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/devtools/Log.js": function(){sap.ui.define(["z2ui5/core/Lib","z2ui5/devtools/Console","z2ui5/devtools/Recorder"],(Lib,Console,Recorder)=>{"use strict";const LEVEL_LABEL={error:"ERROR",war` &&
-             `n:"WARN ",info:"INFO ",log:"LOG  ",debug:"DEBUG"};const SOURCE_WIDTH=10;const CONTINUATION_INDENT=" ".repeat(23+SOURCE_WIDTH);function frameworkEntryText(entry){if(entry.error===undefined)return entry` &&
+             `n:"WARN ",info:"INFO ",log:"LOG  ",debug:"DEBUG"};const SOURCE_WIDTH=16;const CONTINUATION_INDENT=" ".repeat(23+SOURCE_WIDTH);function frameworkEntryText(entry){if(entry.error===undefined)return entry` &&
              `.message;let detail;if(entry.error&&typeof entry.error==="object"){detail=entry.error.stack||entry.error.message}if(!detail){try{detail=String(entry.error)}catch{detail="(error could not be rendered)"` &&
              `}}return``${entry.message}\n${detail}``}function messageLevel(message){const method=String(message.method||"").toLowerCase();if(method==="error"||method==="alert")return"error";if(method==="warning")r` &&
              `eturn"warn";return"info"}function messageSource(message){return message.target==="MESSAGE_BOX"?``box.${message.method||"show"}``:"toast"}function collectLog(ctx){const out=[];for(const entry of Lib.er` &&

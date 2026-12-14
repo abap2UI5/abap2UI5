@@ -40,9 +40,6 @@ export const repoKey = (url) =>
     .replace(/\/+$/, "")
     .toLowerCase();
 
-/* The names a repository answers to: its own and the ones it had. */
-export const namesOf = (entry) => [entry.repo, ...(entry.formerly ?? [])].map((n) => n.toLowerCase());
-
 /* The dependency entries of an abaplint config that point at `repo`. */
 export function abaplintDeps(config, repo) {
   const want = repo.toLowerCase();

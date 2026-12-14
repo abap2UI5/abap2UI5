@@ -31,14 +31,14 @@
 //                     when the endpoint says there is one (nodePath below)
 //                     (Component.init)
 //   cccResourceRoot   same for the customer frontend-extension BSP
+//                     ("../z2ui5_ccc/") (Component.init)
 //   endpointPrefix    what the endpoint puts in front of a path of the
 //                     system: the proxy's prefix, and the endpoint's origin
 //                     when it is not the page's ("" when it is the page's
 //                     own path, null when nothing can be said - see
 //                     Component.resourceRootPrefix). The resource roots are
 //                     rebased with it, and so is the APC path of a
-//                     Websocket control
-//                     ("../z2ui5_ccc/") (Component.init)
+//                     Websocket control (Component.init)
 //   nodePath          the path the service node has on the SYSTEM
 //                     (/sap/bc/z2ui5), as the z2ui5/embed module of
 //                     ?z2ui5-bundle reports it, else null. Compared with the
@@ -84,6 +84,11 @@
 //                     The token and not the record: the record holds the
 //                     whole model and the view XML, which a slot must not
 //                     keep alive for as long as its view stands
+//   slotLeaving       the view ViewSlots.detach took out of a slot, per
+//                     slot key, until setView fills it again: still on
+//                     screen while its successor is built, so a click on it
+//                     is one on an earlier response's screen and dropped
+//                     (View1._firedWhileBuilding)
 //   oController, oControllerNest, oControllerNest2, oControllerPopup,
 //   oControllerPopover  controller instance per slot (App.controller)
 //   oLaunchpad        FLP services when running inside the launchpad, else
@@ -154,7 +159,7 @@
 //                     app hash change send nothing until the overlay's
 //                     Retry clears it (readHttp's onRetry) or a restart
 //                     resets the state (resetApp) or reloads the page
-//   oQueuedEvent      { controller, args } of the LAST event a
+//   oQueuedEvent      { controller, view, args } of the LAST event a
 //                     check_queue_last wire fired while a roundtrip was in
 //                     flight (View1.eB keeps it instead of dropping it);
 //                     one slot, last wins. Dispatched by
@@ -163,7 +168,7 @@
 //   tickInFlight      the roundtrip in flight is a START_TIMER tick
 //                     (actions/ViewOps) - set by View1.eB on every
 //                     dispatch, cleared by a route restore
-//   oTickQueuedEvent  { controller, view, args } of the FIRST event the
+//   oTickQueuedEvent  { controller, args } of the FIRST event the
 //                     user fired while a tick was in flight - kept instead
 //                     of dropped (View1.eB): the user did not start the
 //                     tick and cannot know it runs, so a click on a polling
@@ -280,6 +285,7 @@ sap.ui.define([], () => {
       slotXml: {},
       slotApp: {},
       slotToken: {},
+      slotLeaving: {},
       oLaunchpad: null,
 
       // Page transitions of the MAIN view (see the inventory above)

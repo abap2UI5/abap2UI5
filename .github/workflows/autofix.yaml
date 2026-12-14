@@ -166,7 +166,7 @@ jobs:
       #
       # Only the first line of the comment is read, and only ever as data: a
       # body is attacker-controlled text, so it arrives in an environment
-      # variable and leaves as five booleans and a summary built from literals.
+      # variable and leaves as four booleans and a summary built from literals.
       # Nothing derived from it reaches a command line.
       - name: Decide what to run
         id: plan

@@ -8,16 +8,17 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 | | backlog | open | done |
 |---|---|---|---|
-| abaplint: downport to 7.02 | 0 | 0 | 20 |
-| abaplint: rename | 0 | 2 | 12 |
+| abaplint: downport to 7.02 | 1 | 0 | 20 |
+| abaplint: rename | 1 | 2 | 12 |
 | abaplint: syntax check / parser | 0 | 1 | 34 |
 | transpiler | 0 | 3 | 11 |
 | transpiler runtime | 0 | 3 | 21 |
 | open-abap (core library, shim) | 9 | 1 | 2 |
-| **total** | **9** | **10** | **100** |
+| **total** | **11** | **10** | **100** |
 
-### abaplint: downport to 7.02 (0, 20 done)
+### abaplint: downport to 7.02 (1, 20 done)
 
+- [ ] 🔴 The 702 downport drops the call or the NEW that is the positional argument of NEW #( ... ) and passes its named arguments instead · found 2026-12-12
 - [x] downport: report the objects and statements that have no 7.02 form (EML, behavior pools, CDS, RAP) – abaplint/abaplint#5069 · found 2026-11-26, fixed 2026-12-11
 - [x] downport: VALUE #( ) for a parameter typed REF TO object is left as it is - the statement is a parser error at v702, and the rule says nothing – abaplint/abaplint#5048 · found 2026-12-01, fixed 2026-12-11
 - [x] The 702 downport does not lower a string template with ALPHA = IN|OUT and WIDTH – abaplint/abaplint#5065 · found 2026-11-27, fixed 2026-12-11
@@ -39,9 +40,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] The 702 downport does not outline a built-in function used as CASE operand – abaplint/abaplint#4818 · found 2026-11-27, fixed 2026-11-27
 - [x] The 702 downport drops the not-found case: REF #( itab[ ... ] OPTIONAL ) and a bare line_index( ) – abaplint/abaplint#4820 · found 2026-11-25, fixed 2026-11-27
 
-### abaplint: rename (2, 12 done)
+### abaplint: rename (3, 12 done)
 
 - [ ] 🟠 rename: optionally rename references to objects of dependencies as well – abaplint/abaplint#5040 · found 2026-11-27
+- [ ] 🟠 rename: the parameter types of a function module interface · found 2026-12-12
 - [ ] ⚪ rename: interface methods, method parameters and macros (known upstream) – abaplint/abaplint#3246 · found 2026-11-26
 - [x] rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM) – abaplint/abaplint#5041 · found 2026-11-26, fixed 2026-12-10
 - [x] rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB) – abaplint/abaplint#5036 · found 2026-11-26, fixed 2026-12-10

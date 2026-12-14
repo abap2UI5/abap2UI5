@@ -194,8 +194,8 @@ jobs:
       # the rules in CONVENTIONS.md that a script can decide. This repository
       # declares the organisation's conventions and broke most of them - the
       # workflow naming rule names UI5_2X as its bad example, and UI5_2X.yaml
-      # is a file here. The twelve names that predate the rule are exceptions
-      # by name; the thirteenth cannot happen
+      # is a file here. The names that predate the rule are exceptions
+      # by name (the gate prints how many); a new one cannot happen
       - name: the conventions this repository declares
         if: ${{ !cancelled() }}
         run: node .github/scripts/conventions-gate.mjs # npm run check:conventions

@@ -255,8 +255,9 @@ sap.ui.define(
         // (displayView's controller check), it only no longer blocks.
         ctx.server.viewBuild = keepBuildChain(ctx.server.viewBuild);
         // a keystroke a check_queue_last wire kept for the app being torn
-        // down must never be dispatched into the next one - nor a window
-        // request of its tables
+        // down must never be dispatched into the next one - nor a click
+        // held back by a timer tick, nor an event fired while a view was
+        // being built
         Lib.dropQueuedEvents(ctx.state);
         // ... nor a repeating timer of it (actions/ViewOps)
         ctx.state.timerRepeat = null;
@@ -1060,8 +1061,8 @@ sap.ui.define(
       // state and show the fatal-error overlay (core/ErrorView). `response`
       // may be a string or an Error object; `title` overrides the default
       // header text; `oOptions.onRetry` adds a Retry action to the overlay
-      // (used for network/timeout failures where the request may never have
-      // reached the server).
+      // (used for a network failure or a 502/503, where the request may never
+      // have reached the server).
       responseError(ctx, response, title, oOptions) {
         hideBusy(ctx);
         ctx.state.isBusy = false;

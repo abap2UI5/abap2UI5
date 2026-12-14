@@ -33,10 +33,10 @@ Where the rest is:
 |---|---|
 | `bundle/AGENTS.md` | changing anything under `bundle/webapp/` — the frontend rules in full (loaded automatically below `bundle/`) |
 | `REVIEW.md` | reviewing, auditing or proposing improvements — what is out of scope |
-| `docs/agents/repository-map.md` | placing a change outside `src/`; related repositories, root files, reference files |
+| `docs/agents/repository-map.md` | placing a change outside `src/`; the public API object by object; related repositories, root files, reference files |
 | `docs/agents/commands.md` | you need a command — the ones worth knowing; `npm run` lists them all |
 | `docs/agents/ci-workflows.md` | a check went red, or you touch a workflow |
-| `docs/agents/architecture-seams.md` | touching the draft store, the serializer, the monitor or the exit lookup |
+| `docs/agents/architecture-seams.md` | touching the draft store, the serializer, the monitor, the exit lookup, the launchpad hash split or a utility copy |
 | `docs/agents/decisions.md` | you want to argue with a decision below, or need the history behind one |
 | `RELEASING.md` | cutting a release (core, linter, ecosystem - in that order, each with a dry run), or removing anything public - **deprecate first, remove in a later release** (its "Deprecation policy") |
 | `docs/agents/client-api.md` | you need a signature of `z2ui5_if_client` — the generated index (`npm run client-api`), never edited |
@@ -92,16 +92,11 @@ from `z2ui5_if_ui5_types=>c_protocol`, and `bundle/webapp/core/Server.js` compar
 it with its own `PROTOCOL`. It is not the product version: **raise both halves
 in the change that breaks the wire** (reasoning at both sites).
 
-**Inside the Fiori Launchpad** the POST body may arrive without its
-`{ "value": … }` envelope (`z2ui5_cl_ui5_handler=>request_parse_body` handles
-both), and the shell owns the front of the URL hash. Exactly two places know
-that split — `bundle/webapp/core/Router.js` (`splitHash()`) and
-`z2ui5_cl_ui5_handler` (`hash_get_shell_part`, for the links it composes). What a
-hash asks an app start to restore is read by the router alone and travels parsed,
-as `S_FRONT.ROUTE` (`Router.startRoute`). **Do not re-implement the split anywhere
-else, do not parse a route out of `S_FRONT.HASH` on the backend, and do not
-rebuild a URL from `location.href.split("#")[0]` plus an app hash** — write the
-app hash through `Router.navTo()`.
+**Inside the Fiori Launchpad the shell owns the front of the URL hash.** Exactly two places know that split —
+`bundle/webapp/core/Router.js` (`splitHash()`) and `z2ui5_cl_ui5_handler` (`hash_get_shell_part`). **Do not
+re-implement the split anywhere else, do not parse a route out of `S_FRONT.HASH` on the backend, and do not rebuild
+a URL from `location.href.split("#")[0]` plus an app hash** — write the app hash through `Router.navTo()`. The
+details (the body without its envelope, `S_FRONT.ROUTE`): `docs/agents/architecture-seams.md`.
 
 ### Layered Design
 
@@ -125,36 +120,26 @@ src/
 
 - **Layer 0** — self-contained utilities. `noIssues` in `abaplint.jsonc` exempts the two vendored mirrors, `src/00/01` and `src/00/02`; `src/00/03` is linted.
 - **Layer 1** — the engine. `z2ui5_cl_ui5f_*` (**f**rontend) are the generated classes in `src/01/03`; the bare
-  `z2ui5_cl_ui5_*` segment is everything hand-written.
-  `z2ui5_cl_ui5_srv_model` is the attribute table (dissolve, binding search); `_srv_mdl_out` (ABAP to JSON),
-  `_srv_model_in` (JSON to ABAP) and `_srv_model_db` (the draft's references) work on it and depend on it, never the
-  other way round (`cyclic_oo`) - a caller creates the part it needs: `NEW z2ui5_cl_ui5_srv_mdl_out( model )`.
+  `z2ui5_cl_ui5_*` segment is everything hand-written. The model parts `_srv_mdl_out` (ABAP to JSON),
+  `_srv_model_in` (JSON to ABAP) and `_srv_model_db` (the draft's references) depend on `z2ui5_cl_ui5_srv_model` (the
+  attribute table), never the other way round (`cyclic_oo`) - a caller creates the part it needs:
+  `NEW z2ui5_cl_ui5_srv_mdl_out( model )`.
 - **Layer 2** — `z2ui5_if_app`, `z2ui5_if_client`, `z2ui5_if_ui5_exit`, `z2ui5_if_ui5_monitor`,
-  `z2ui5_cl_ui5_http_handler` (a facade: request, CSRF, dispatch, POST and response; what it serves on a GET is
-  `z2ui5_cl_ui5_http_get` in Layer 1), `z2ui5_cl_ui5_view_builder`, `z2ui5_cl_ui5_headless` (one POST roundtrip without
-  HTTP - request JSON in, response JSON out, a stateful app kept per instance; what plays the browser in ABAP builds on
-  it: abap2UI5/headless-frontend) and the app test harness `z2ui5_cl_ui5_test` (a global `FOR TESTING` class - test code
-  only - that inherits the roundtrip and starts the app it is handed through `mo_app_start`; **deprecated**, #3185 - test
-  tooling lives in abap2UI5/headless-frontend, do not extend it). Recorded symbol for symbol in
+  `z2ui5_cl_ui5_http_handler`, `z2ui5_cl_ui5_view_builder`, `z2ui5_cl_ui5_headless` and the app test harness
+  `z2ui5_cl_ui5_test` (**deprecated**, #3185 - test tooling lives in abap2UI5/headless-frontend, do not extend it).
+  What each one is: `docs/agents/repository-map.md`, "The public API". Recorded symbol for symbol in
   `.github/api-snapshot.json`. **A type lives on the object that uses it** (`ty_s_get` on `z2ui5_if_client`,
   the HTTP-config types on the exit).
 - **`src/03` — what makes one pull a running installation**, and the one package that is not the same on every
-  platform. On `main` it is Standard ABAP: the ICF node, its handler on `if_http_extension`, and the BSP for the
-  launchpad. The branch `cloud` is generated from `main` with `cloud/src/03` in its place — an HTTP service, the
-  same handler name on `if_http_service_extension`, the IAM objects — and `app_source/` as a Fiori project to
-  deploy (`tools/build-cloud.mjs`, `auto-cloud.yaml`). An ICF node or a launchpad target mapping names these
-  objects: **do not rename an object of `src/03` or `cloud/src/03`.** The handler has lint configs of its own
-  (`npm run check:service`).
-- **The legacy objects live in [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext)** - the XML view builder
-  `z2ui5_cl_xml_view`, `z2ui5_if_types`, the popups `z2ui5_cl_pop_*`, `z2ui5_cl_util*`, `z2ui5_cx_util_error`,
-  `z2ui5_t_91`. **Never bring one back and never add `src/99/`**: the extension depends on the core, not the other
-  way round; `check:frozen` refuses a `src/99` and its `MOVED_OUT` lists what went where (history:
-  `docs/agents/decisions.md`).
+  platform: Standard ABAP on `main`, `cloud/src/03` in its place on the generated branch `cloud`
+  (`tools/build-cloud.mjs`). An ICF node or a launchpad target mapping names these objects: **do not rename an
+  object of `src/03` or `cloud/src/03`.** The handler has lint configs of its own (`npm run check:service`).
+- **The legacy objects live in [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext)** (`z2ui5_cl_xml_view`,
+  `z2ui5_if_types`, the popups `z2ui5_cl_pop_*`, `z2ui5_cl_util*`, `z2ui5_cx_util_error`, `z2ui5_t_91`). **Never
+  bring one back and never add `src/99/`**: the extension depends on the core, not the other way round;
+  `check:frozen` refuses a `src/99` and its `MOVED_OUT` lists what went where.
 
 ### Utilities — the context class is the only door
-
-**This section is the single source of truth for how the framework reaches
-system and platform functionality.**
 
 **Rule: every system- and environment-specific function is called through a
 method of `z2ui5_cl_ui5_util_context` (`src/00/03/`).** RTTI, conversions, UUID,
@@ -164,28 +149,16 @@ environment-specific API directly. That keeps the framework portable across
 NW 7.02 / Standard ABAP / ABAP Cloud and transpilable to JS; environment
 branching happens inside the class (`check_abap_cloud( )`, dynamic calls).
 
-**When the function you need is missing:**
-
-1. **Look in [abap-util](https://github.com/abap-util/technical-api) first** — the master catalog.
-2. **If it exists there, copy it into `z2ui5_cl_ui5_util_context`** with its private helpers, renamed to this namespace.
-3. **If it does not, write it directly in `z2ui5_cl_ui5_util_context`.** No upstream-first step.
-4. **Then it goes up**: the same change into abap-util, with its tests, and `commit` of `.github/abap-util.json`
-   moves to the abap-util commit that has it - every other consumer takes it from there. The workflow `sync`
-   fails while a copy differs from the master at that commit and the difference is neither synced back nor
-   named under `settled` with its reason; abap-util's workflow `consumers` fails while the copies here are
-   behind its `main` ([its AGENTS.md](https://github.com/abap-util/technical-api/blob/main/AGENTS.md), the rule
-   both ways: a fix never lives in one place only).
-
-So:
-
-- **`z2ui5_cl_ui5_util_context` is not a read-only mirror — edit it freely**, and keep what you add **generic**
-  (framework-specific logic belongs in the core `z2ui5_cl_ui5_*` classes).
-- `z2ui5_cl_ui5_util_http` and `z2ui5_cx_ui5_util_error` are vendored too — change them only when a fix or a
-  caller genuinely needs it. `z2ui5_cl_ui5_util_json_fl` is framework-owned.
-- **A public method of it has a caller in `src/00` – `src/02`** (`npm run check:frozen-only`) — no method is
-  kept for another repository.
-- abap2UI5 does **not** depend on abap-util at install time (abapGit has no dependency management; "clone and
-  go"), hence renamed copies.
+- **A missing function:** look in [abap-util](https://github.com/abap-util/technical-api) first and copy it with its
+  helpers, renamed; otherwise write it in `z2ui5_cl_ui5_util_context` directly. **Then it goes up** into abap-util,
+  and `.github/abap-util.json` moves to that commit - the workflow `sync` fails otherwise. The procedure in full:
+  `docs/agents/architecture-seams.md`, "The utility copies".
+- **`z2ui5_cl_ui5_util_context` is not a read-only mirror — edit it freely**, keep what you add **generic**, and
+  give every public method a caller in `src/00` – `src/02` (`npm run check:frozen-only`) — no method is kept for
+  another repository.
+- `z2ui5_cl_ui5_util_http` and `z2ui5_cx_ui5_util_error` are vendored too — change them only when a fix or a caller
+  genuinely needs it. `z2ui5_cl_ui5_util_json_fl` is framework-owned.
+- abap2UI5 does **not** depend on abap-util at install time (abapGit has no dependency management), hence renamed copies.
 
 ### Data Binding
 
@@ -200,13 +173,10 @@ real UI5 one-way model that is not `_bind( )` (the `device>` JSONModel).
 
 `z2ui5_cl_ui5_srv_draft` stores the serialized app in table `Z2UI5_T_01`, keyed
 by UUID; every roundtrip loads, runs `main( )` and saves under a new id, chained
-by `id_prev` - except a START_TIMER tick that changed nothing, which answers the id
-it continued; the chain is pruned to 2 by default (`draft_keep_per_chain`, minimum 2, 0 = off). Both
-in `docs/agents/architecture-seams.md`. There is deliberately **no read buffer** (`test_buffer`). **Owner
-binding:** a draft is returned only to the `sy-uname` that wrote it, and a
-mismatch fails closed exactly like "not found" — do not weaken either. The store
-(`z2ui5_if_ui5_draft_store`) and the serializer (`z2ui5_if_ui5_serializer`) are
-seams; see `docs/agents/architecture-seams.md`.
+by `id_prev`, the chain pruned to 2 by default (details: `docs/agents/architecture-seams.md`). There is deliberately
+**no read buffer** (`test_buffer`). **Owner binding:** a draft is returned only to the `sy-uname` that wrote it, and
+a mismatch fails closed exactly like "not found" — do not weaken either. The store (`z2ui5_if_ui5_draft_store`) and
+the serializer (`z2ui5_if_ui5_serializer`) are seams.
 
 ### Key Design Patterns
 
@@ -215,8 +185,7 @@ seams; see `docs/agents/architecture-seams.md`.
 - **Event Routing:** `client->_event('ID')` registers; `client->check_on_event('ID')` checks
 - **App Navigation:** `client->nav_app_call(app)` pushes; `client->nav_app_leave()` pops
 - **Multi-View:** main view, nested views (nest/nest2), popups and popovers at once
-- **Exit Pattern:** `z2ui5_if_ui5_exit`, the one exit interface, implemented by `z2ui5_cl_ui5_user_exit`
-  (themes, CSP headers, …).
+- **Exit Pattern:** `z2ui5_if_ui5_exit`, the one exit interface, implemented by `z2ui5_cl_ui5_user_exit`.
 - **Monitor seam:** `z2ui5_if_ui5_monitor`, called once per POST roundtrip. **It fails open, the exit fails
   closed** — a broken monitor must never break an app.
 - **`@abap2ui5/node-runtime`:** the transpiled tree as an npm package; its manifest is
@@ -228,17 +197,11 @@ seams; see `docs/agents/architecture-seams.md`.
 
 What every workflow does is `docs/agents/ci-workflows.md`. Worth carrying:
 
-- **The static gates are one job** (`check_gates.yaml`), one step per rule, each `if: ${{ !cancelled() }}`, so a
-  pull request sees every failure at once. `npm run gates` is the local half.
-- **`src/02` is a contract and `src/99` stays gone**, both machine-checked (rules 1, 5).
-- **`src/01/03/` is generated from `bundle/webapp/`** - plus `app_source/webapp/`, the minimal app with the embed control
-  that the GET page itself carries - **and `src/03/02/` from `app_source/webapp/`**, the same app as a BSP; both are
-  written by `npm run app2abap` and drift-gated (rule 2).
-- **The branches `702` and `cloud` are generated from `main`** (`auto_downport.yaml`, `auto-cloud.yaml`; `702` without the
-  BSP, `cloud` with `cloud/src/03` in place of `src/03`) — nobody
-  commits to them. Both are the whole tree of `main`, rewritten in place, one commit on top of it. What `cloud`
-  rewrites is not committed here: `delivery-check` builds it into the git-ignored `tools/out/`.
-- **The gates also run on `push: main`** — a merge is a state no pull request tested.
+- **The static gates are one job** (`check_gates.yaml`, `npm run gates` locally) and report every failure at once;
+  they also run on `push: main`.
+- **`src/01/03/` and `src/03/02/` are generated** by `npm run app2abap` and drift-gated (rule 2).
+- **The branches `702` and `cloud` are generated from `main`** (`auto_downport.yaml`, `auto-cloud.yaml`) — nobody
+  commits to them.
 - **Every job takes its toolchain from `.github/actions/setup`.**
 - **A release carries the prebuilt backend** (`backend-prebuilt.yaml`); its asset name and `backend-manifest.json`
   are read by `abap2UI5/mcp-server` — renaming either is a change over there.
@@ -290,36 +253,30 @@ needs it, inline declarations used selectively (`prefer_inline: false`), no abap
 - Max 50 statements per method, cyclomatic complexity 10, nesting depth 5
 - No aliases, `STATICS`, `BREAK-POINT`, `DEFINE` macros, test seams, `EXPORT TO MEMORY`/`DATABASE`
 - `NEW #()` not `CREATE OBJECT` (only a dynamic `CREATE OBJECT x TYPE (name)` remains); `xsdbool()` — **never
-  `boolc()`** (the downport converts); `lines()` not `DESCRIBE LINES`
+  `boolc()`**; `lines()` not `DESCRIBE LINES`
 - `forbidden_statement` (abaplint.jsonc) refuses `READ TABLE` (→ `line_exists()`, `ASSIGN itab[ … ] TO <fs>` +
-  `IS ASSIGNED`; never `REF #( itab[ … ] OPTIONAL )`, the 7.02 downport drops the OPTIONAL), `APPEND` (→ `INSERT …
+  `IS ASSIGNED`; **never `REF #( itab[ … ] OPTIONAL )`**, the 7.02 downport drops the OPTIONAL), `APPEND` (→ `INSERT …
   INTO TABLE`), `CHECK` (→ `IF … RETURN`/`CONTINUE`), `CONCATENATE`/`CONDENSE`/`FIND`/`REPLACE`/`SHIFT`/`TRANSLATE`
   (→ `&&`, `condense()`, `find()`, `replace()`, `shift_left()`, `to_upper()`), `GET REFERENCE` (→ `REF #()`) and the
-  obsolete ones listed there. The keyed hot-path `READ TABLE … WITH TABLE KEY` of four core classes is excluded
-  (reason at the exclude); `MOVE-CORRESPONDING` stays allowed for generically typed operands only
+  obsolete ones listed there; the keyed hot-path `READ TABLE … WITH TABLE KEY` of the classes in its `exclude` stays
+  (reason there)
 - Backtick string literals; `IS NOT` over `NOT … IS`; `RETURNING` over `EXPORTING` for one output; no Yoda conditions
-- Never `RETURNING` next to `EXPORTING` or `CHANGING` in one method: such a method, and a functional call with
-  `EXPORTING`/`CHANGING`, activate from 7.40 on only and the downport leaves them as they are. `mix_returning` and
-  `parser_702_chaining` in `.github/abaplint/abap_702.jsonc` report both (the second only checks at v702)
-- An `abap_bool` is compared to `abap_true` / `abap_false`, never asked with `IS INITIAL` (the `check_on_*( )`
-  predicative form is the `build-an-app` skill's rule)
-- `abap_bool` is the one boolean type: no `boolean`, `xsdboolean`, `xfeld`, `flag`, `char1`, … after `TYPE`, in a
-  signature either (`generic_regex` in `abaplint.jsonc`). A declaration that needs the other type on purpose — a
-  test of how the serializers treat it — carries `"#EC BOOL_OK` on its line
+- **Never `RETURNING` next to `EXPORTING` or `CHANGING` in one method**: it activates from 7.40 on only and the
+  downport leaves it as it is (`mix_returning`, `parser_702_chaining` in `.github/abaplint/abap_702.jsonc`)
+- An `abap_bool` is compared to `abap_true` / `abap_false`, never asked with `IS INITIAL`; `abap_bool` is the one
+  boolean type (`generic_regex`; a declaration that needs another on purpose carries `"#EC BOOL_OK`)
 - No DB operations in loops; SQL host variables escaped with `@`; `forbidden_void_type` — use `abap_bool`, `i`,
   `string`, …
 
 ### Naming and object types
 
 - Classes `Z2UI5_CL_*` / `Z2UI5_CX_*`, interfaces `Z2UI5_IF_*`; object types `CLAS`, `DEVC`, `INTF`, `TABL` only —
-  plus the `SICF` nodes and the `WAPA` (BSP) of `src/03`, which are that package's whole point and stay there.
-  `allowed_object_types` allows `CLAS`, `DEVC`, `INTF` and accepts the table, the BSP and the nodes **by name**
-  (`abaplint.jsonc`, `.github/abaplint/abap_service.jsonc`), so a second one of any of them is a finding.
+  plus the `SICF` nodes and the `WAPA` (BSP) of `src/03`. `allowed_object_types` accepts the table, the BSP and the
+  nodes **by name**, so a second one of any of them is a finding.
 - **No new dictionary objects** — no `TABL`, `DTEL`, `DOMA`, `DDLS` or `BDEF`. A type an app needs is a `TYPES` in
   an interface, a constant a `CONSTANTS`, a lookup table an internal table. The one remaining table is
-  `z2ui5_t_01` (the drafts). A new one needs a maintainer decision first. Table numbers are shared with the
-  addons: who owns which is the `tables` of each entry in `.github/ecosystem.json`, and `npm run check:ecosystem`
-  refuses a number listed twice and names the next free one - never reuse one.
+  `z2ui5_t_01` (the drafts); a new one needs a maintainer decision first. Table numbers are shared with the
+  addons (`tables` in `.github/ecosystem.json`, `npm run check:ecosystem` names the next free one) - never reuse one.
 
 ### Extended-check (SLIN/ATC) pitfalls — not caught by abaplint
 
@@ -353,8 +310,7 @@ command is in `docs/agents/commands.md`.
 | `src/00/03/z2ui5_cl_ui5_util_context.clas.abap` | The single door to system/platform functionality |
 | `abaplint.jsonc` | Linter rules — source of truth for code standards |
 
-The rest (action, frontend, app container, binding/model/event services, the
-frontend core modules) is under "Reference files" in `docs/agents/repository-map.md`.
+The rest is under "Reference files" in `docs/agents/repository-map.md`.
 
 ## Commits, pull requests, issues
 
@@ -366,13 +322,10 @@ reported, and never let a merge close it** — no `Fixes #NNNN` / `Closes #NNNN`
 `See #NNNN`. Only the reporter can confirm the fix, on their system.
 
 **Pull requests to other repositories** (abaplint, open-abap, the transpiler):
-open them against the upstream repository itself, never against a fork's
-`main`, and with "Allow edits by maintainers" switched on, so the maintainer
-can update the branch. **No customer information** in a PR title or body, a
-commit message, a test or an issue: no customer namespaces or object names, no
-code copied from a customer system, no business details of the case. Write a
-neutral reproducer (`ztab`, SFLIGHT fields, a generic `lv_where`) and describe
-the evidence generically ("an activation on S/4HANA, 2026-11").
+against the upstream repository itself, never a fork's `main`, with "Allow edits by maintainers" switched on.
+**No customer information** in a PR title or body, a commit message, a test or an issue: no customer namespaces or
+object names, no code copied from a customer system, no business details. Write a neutral reproducer (`ztab`,
+SFLIGHT fields, a generic `lv_where`) and describe the evidence generically ("an activation on S/4HANA, 2026-11").
 
 ## Important Rules for AI Assistants
 
@@ -381,9 +334,9 @@ keep the numbers. **Rules 7, 8, 10, 12–14 and 16–19 are the frontend rules**
 custom controls, 1.71, CSP, ASCII, dialogs, manifest, the thin executor): they are in **`bundle/AGENTS.md`**,
 which loads with any work below `bundle/`. 2, 15 and 21 are there in full as well and also bind ABAP-built views.
 
-1\. **Do not modify `src/00/01/` (AJSON) or `src/00/02/` (S-RTTI)** — copied from abap-util (its `src/00/01` and
-   `src/00/02`) and renamed by `.github/scripts/vendor-mirror.mjs` (names: `.github/vendor-mirror.json`); a change belongs in abap-util's mirror repositories.
-   **Do not bring back an object of the former `src/99/`** (see "Layered Design").
+1\. **Do not modify `src/00/01/` (AJSON) or `src/00/02/` (S-RTTI)** — copied from abap-util and renamed by
+   `.github/scripts/vendor-mirror.mjs` (names: `.github/vendor-mirror.json`); a change belongs in abap-util's mirror
+   repositories. **Do not bring back an object of the former `src/99/`** (see "Layered Design").
    All builder work happens in `z2ui5_cl_ui5_view_builder`.
 
 2\. **NEVER edit any file under `src/01/03/` or `src/03/02/` by hand** — they are generated from `bundle/webapp/`
@@ -446,21 +399,15 @@ again:
   (the former `_bind_edit`), and do not report it as mass assignment.
 - **`changelog.txt`** is the changelog; no `CHANGELOG.md`.
 - **A sticky app's draft is committed where it is written** (KEEP routing, app state, every nav hop, the first-start
-  cleanup) — stated at the sites and on `set_session_stateful`; the shipped store gets no secondary DB connection.
+  cleanup); the shipped store gets no secondary DB connection.
 - **The second model serialization in `z2ui5_cl_ui5_handler=>main_process`** on delta roundtrips is deliberate.
-- **The developer tools are split** — the facade, the console capture and the recorder in the preload, the rest in
-  the devtools bundle (`?z2ui5-bundle=devtools`, loaded on the first Ctrl+F12); do not move a module across that line
-  without `tools/app2abap/trans2abap.js` (`DEVTOOLS_EAGER`), which refuses a shell module depending on a bundled one.
-  How a developer starts the tools (Ctrl+F12, `?z2ui5-devtools=1`, `?z2ui5-devtools=<KEY>`, "Open on Error") is
-  section 10 of `docs/agents/building-apps.md`.
-- **The custom controls are a bundle of their own** (`?z2ui5-bundle=cc`, loaded by `core/CustomControls.js` before
-  the first view that names one is built) — nothing outside `bundle/webapp/cc/` may name a control as a
-  `sap.ui.define` dependency (`trans2abap.js` refuses it), and no control moves back into the frontend bundle
-  because one app needs it at start. Details: `bundle/AGENTS.md`, rule 2.
-- **The community controls (`z2ui5_cci`) are served by this node out of the addon's classes** (`?z2ui5-bundle=cci`,
-  `z2ui5_cl_ui5_http_get=>_http_get_cci`, a dynamic call of `_cci_class`, the addon's class under this installation's prefix) and loaded by control, and a
-  load that fails falls back to the addon's former BSP - no registry, no interface in `src/02`, and `z2ui5_ccc` stays
-  a BSP. Reasoning: `docs/agents/decisions.md`.
+- **The developer tools are split** (facade, console capture and recorder in the preload, the rest in the devtools
+  bundle) — do not move a module across that line without `tools/app2abap/trans2abap.js` (`DEVTOOLS_EAGER`). How a
+  developer starts them: section 10 of `docs/agents/building-apps.md`.
+- **The custom controls are a bundle of their own** (`?z2ui5-bundle=cc`) — nothing outside `bundle/webapp/cc/` names
+  a control as a `sap.ui.define` dependency, and no control moves back into the frontend bundle.
+- **The community controls (`z2ui5_cci`) are served by this node out of the addon's classes** (`?z2ui5-bundle=cci`) —
+  no registry, no interface in `src/02`, and `z2ui5_ccc` stays a BSP.
 - **The core ships no language model client and no copy of the app guide as a class** - an app that calls a
   model uses [abap2UI5-addons/mcp-app-endpoint](https://github.com/abap2UI5-addons/mcp-app-endpoint).
 - **The model parts depend on the model, never the reverse** - no facade on `z2ui5_cl_ui5_srv_model` (`cyclic_oo`),

@@ -29,10 +29,9 @@
 // BusyIndicator and the unsaved-changes prompt of cc/Dirty. All of them are
 // the host's unless the host handed the page over (state.ownsPage) - a
 // component without it leaves the hash alone and shows its busy state on
-// its own area, the UI5 messaging facade,
-// the devtools' console capture and the raw fatal-error overlay (one at a
-// time). Lib.logError's ring is a page-wide diagnostic for the same
-// reason.
+// its own area. Page-wide as well: the UI5 messaging facade, the devtools'
+// console capture and the raw fatal-error overlay (one at a time).
+// Lib.logError's ring is a page-wide diagnostic for the same reason.
 sap.ui.define(["z2ui5/core/AppState"], (AppState) => {
   "use strict";
 

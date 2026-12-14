@@ -20,10 +20,10 @@ CLASS z2ui5_cl_ui5_srv_model DEFINITION PUBLIC CREATE PUBLIC.
     "! The table cells this parse could not apply - one entry per delta cell
     "! whose value would not convert (delta_apply_field's CATCH), whose column
     "! takes no value of that shape at all (delta_check_refused), or whose row
-    "! sits in a table the delta cannot address (delta_skip_nodes: a sorted or
-    "! hashed table) or past the table's end (delta_skip_row). The instance
-    "! is created per roundtrip
-    "! (z2ui5_cl_ui5_app_cont=>create_model), so the list covers exactly one
+    "! sits in a table that cannot take the delta (delta_skip_nodes: no table
+    "! at all, or a keyed table whose key the edit makes a duplicate) or past
+    "! the table's end (delta_skip_row). The instance is created per roundtrip
+    "! (z2ui5_cl_ui5_app_cont->create_model), so the list covers exactly one
     "! model parse; the caller hands it to the app as client->get( )-t_model_skipped.
     DATA mt_skipped TYPE z2ui5_if_client=>ty_t_model_skip.
 

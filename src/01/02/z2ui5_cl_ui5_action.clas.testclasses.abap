@@ -189,9 +189,9 @@ CLASS ltcl_test IMPLEMENTATION.
 
     DATA lo_http TYPE REF TO z2ui5_cl_ui5_handler.
     DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
-    lo_http = NEW #( val = `` ).
+    lo_http = NEW #( `` ).
 
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
 
     cl_abap_unit_assert=>assert_bound( lo_action ).
     cl_abap_unit_assert=>assert_bound( lo_action->mo_handler ).
@@ -204,9 +204,9 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
     DATA lo_result TYPE REF TO z2ui5_cl_ui5_action.
 
-    lo_http = NEW #( val = `` ).
+    lo_http = NEW #( `` ).
 
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
 
 
     lo_result = lo_action->factory_system_startup( ).
@@ -227,11 +227,11 @@ CLASS ltcl_test IMPLEMENTATION.
 
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=Z2UI5_CL_UI5_APP_HI_WORLD"}}}`.
 
-    lo_http = NEW #( val = lv_payload ).
+    lo_http = NEW #( lv_payload ).
     lo_http->ms_request = lo_http->request_json_to_abap( lv_payload ).
 
 
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
 
     lo_result = lo_action->factory_first_start( ).
 
@@ -265,11 +265,11 @@ CLASS ltcl_test IMPLEMENTATION.
 
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=Z2UI5_CL_UI5_APP_HI_WORLD"}}}`.
 
-    lo_http = NEW #( val = lv_payload ).
+    lo_http = NEW #( lv_payload ).
     lo_http->ms_request = lo_http->request_json_to_abap( lv_payload ).
     lo_http->ms_request-s_control-app_start_draft = `THIS_DRAFT_DOES_NOT_EXIST`.
 
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
 
     lo_result = lo_action->factory_first_start( ).
 
@@ -300,10 +300,10 @@ CLASS ltcl_test IMPLEMENTATION.
                                                      model_xml = `<draft/>` ).
 
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=Z2UI5_CL_UI5_APP_HI_WORLD"}}}`.
-    lo_http = NEW #( val = lv_payload ).
+    lo_http = NEW #( lv_payload ).
     lo_http->ms_request = lo_http->request_json_to_abap( lv_payload ).
     lo_http->ms_request-s_control-app_start_draft = lv_id.
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
 
     z2ui5_cl_ui5_app_cont=>set_serializer( NEW ltcl_broken_serializer( ) ).
     TRY.
@@ -327,10 +327,10 @@ CLASS ltcl_test IMPLEMENTATION.
     " an app-state bookmark whose URL carries no ?app_start= (the session
     " reached its app by navigation) and whose draft is gone: the start
     " page, with the toast - not an APP_START_ERROR for an empty name
-    lo_http = NEW #( val = `` ).
+    lo_http = NEW #( `` ).
     lo_http->ms_request-s_control-app_start_draft = `THIS_DRAFT_DOES_NOT_EXIST`.
     lo_http->ms_request-s_control-check_app_state = abap_true.
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
 
     lo_result = lo_action->factory_first_start( ).
 
@@ -355,11 +355,11 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=NONEXISTENT_CLASS"}}}`.
 
-    lo_http = NEW #( val = lv_payload ).
+    lo_http = NEW #( lv_payload ).
     lo_http->ms_request = lo_http->request_json_to_abap( lv_payload ).
 
 
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
 
     TRY.
         lo_action->factory_first_start( ).
@@ -383,9 +383,9 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=Z2UI5_CL_UI5_UTIL_CONTEXT"}}}`.
 
-    lo_http = NEW #( val = lv_payload ).
+    lo_http = NEW #( lv_payload ).
     lo_http->ms_request = lo_http->request_json_to_abap( lv_payload ).
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
 
     TRY.
         lo_action->factory_first_start( ).
@@ -410,11 +410,11 @@ CLASS ltcl_test IMPLEMENTATION.
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"",` &&
                  `"ROUTE":{"APP":"\\CLASS=Z2UI5_CL_UI5_APP_HI_WORLD"}}}}`.
 
-    lo_http = NEW #( val = lv_payload ).
+    lo_http = NEW #( lv_payload ).
     lo_http->ms_request = lo_http->request_json_to_abap( lv_payload ).
     cl_abap_unit_assert=>assert_equals( exp = `\CLASS=Z2UI5_CL_UI5_APP_HI_WORLD`
                                         act = lo_http->ms_request-s_control-app_start ).
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
 
     TRY.
         lo_action->factory_first_start( ).
@@ -434,11 +434,11 @@ CLASS ltcl_test IMPLEMENTATION.
 
     lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":""}}}`.
 
-    lo_http = NEW #( val = lv_payload ).
+    lo_http = NEW #( lv_payload ).
     lo_http->ms_request = lo_http->request_json_to_abap( lv_payload ).
 
 
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
     lo_action->mo_app->mo_app = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id = `OLD_DRAFT_ID`.
     lo_http->mo_action = lo_action.
@@ -464,9 +464,9 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_result TYPE REF TO z2ui5_cl_ui5_action.
     DATA lo_chained TYPE REF TO z2ui5_cl_ui5_action.
 
-    lo_http = NEW #( val = `` ).
+    lo_http = NEW #( `` ).
 
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
     lo_action->mo_app->mo_app = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
 
@@ -532,9 +532,9 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " an app enables routing once ( check_on_init ); every app it navigates to
     " inherits the mode, so a whole app stack is routed after a single opt-in
-    lo_http = NEW #( val = `` ).
+    lo_http = NEW #( `` ).
 
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
     lo_action->mo_app->mo_app       = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id  = `CURRENT_DRAFT`.
     lo_action->mo_app->mv_nav_mode  = z2ui5_if_client=>cs_nav_mode-keep.
@@ -547,7 +547,7 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " an app that never enabled routing passes nothing on - the called app
     " stays unrouted, so the opt-in really is an opt-in
-    lo_own = NEW #( val = lo_http ).
+    lo_own = NEW #( lo_http ).
     lo_own->mo_app->mo_app      = NEW ltcl_test_app( ).
     lo_own->mo_app->ms_draft-id = `PLAIN_DRAFT`.
     lo_own->ms_next-o_app_call  = NEW ltcl_test_app( ).
@@ -569,12 +569,12 @@ CLASS ltcl_test IMPLEMENTATION.
     " switch - B runs in a FRESH container, and a per-container toggle would
     " flip back to abap_false here (then B is sticky without a stateful
     " session: no draft saved, next click NO_DRAFT_ENTRY)
-    lo_http = NEW #( val = `` ).
-    lo_action = NEW #( val = lo_http ).
+    lo_http = NEW #( `` ).
+    lo_action = NEW #( lo_http ).
     lo_action->mo_app->mo_app      = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
 
-    NEW z2ui5_cl_ui5_client( action = lo_action )->z2ui5_if_client~set_session_stateful( abap_true ).
+    NEW z2ui5_cl_ui5_client( lo_action )->z2ui5_if_client~set_session_stateful( abap_true ).
 
     cl_abap_unit_assert=>assert_equals( exp = abap_true
                                         act = lo_action->ms_next-s_stateful-switched ).
@@ -582,7 +582,7 @@ CLASS ltcl_test IMPLEMENTATION.
     lo_action->ms_next-o_app_call = NEW ltcl_test_app( ).
     lo_called = lo_action->factory_stack_call( ).
 
-    NEW z2ui5_cl_ui5_client( action = lo_called )->z2ui5_if_client~set_session_stateful( abap_true ).
+    NEW z2ui5_cl_ui5_client( lo_called )->z2ui5_if_client~set_session_stateful( abap_true ).
 
     cl_abap_unit_assert=>assert_equals( exp = abap_true
                                         act = lo_called->ms_next-s_stateful-switched ).
@@ -598,16 +598,16 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
     DATA lo_called TYPE REF TO z2ui5_cl_ui5_action.
 
-    lo_http = NEW #( val = `` ).
-    lo_action = NEW #( val = lo_http ).
+    lo_http = NEW #( `` ).
+    lo_action = NEW #( lo_http ).
     lo_action->mo_app->mo_app      = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
 
-    NEW z2ui5_cl_ui5_client( action = lo_action )->z2ui5_if_client~set_session_stateful( abap_true ).
+    NEW z2ui5_cl_ui5_client( lo_action )->z2ui5_if_client~set_session_stateful( abap_true ).
     lo_action->ms_next-o_app_call = NEW ltcl_test_app( ).
     lo_called = lo_action->factory_stack_call( ).
 
-    NEW z2ui5_cl_ui5_client( action = lo_called )->z2ui5_if_client~set_session_stateful( abap_false ).
+    NEW z2ui5_cl_ui5_client( lo_called )->z2ui5_if_client~set_session_stateful( abap_false ).
 
     cl_abap_unit_assert=>assert_equals( exp = abap_false
                                         act = lo_called->ms_next-s_stateful-switched ).
@@ -632,13 +632,13 @@ CLASS ltcl_test IMPLEMENTATION.
     lo_target_core->db_save( ).
 
     " the callee switches the stateful session off, then leaves
-    lo_http = NEW #( val = `` ).
+    lo_http = NEW #( `` ).
     lo_http->mv_session_sticky = abap_true.
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
     lo_action->mo_app->mo_app = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id = `STICKY_CALLEE`.
     lo_action->mv_check_sticky_start = abap_true.
-    NEW z2ui5_cl_ui5_client( action = lo_action )->z2ui5_if_client~set_session_stateful( abap_false ).
+    NEW z2ui5_cl_ui5_client( lo_action )->z2ui5_if_client~set_session_stateful( abap_false ).
     lo_action->ms_next-o_app_leave = lo_target.
 
     lo_result = lo_action->factory_stack_leave( ).
@@ -649,9 +649,9 @@ CLASS ltcl_test IMPLEMENTATION.
     z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
     lo_target_core->db_save( ).
     lo_target->z2ui5_if_app~id_draft = `STICKY_CALLER_DRAFT`.
-    lo_http = NEW #( val = `` ).
+    lo_http = NEW #( `` ).
     lo_http->mv_session_sticky = abap_true.
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
     lo_action->mo_app->mo_app = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id = `STICKY_CALLEE_2`.
     lo_action->ms_next-o_app_leave = lo_target.
@@ -668,10 +668,10 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " on, then off in one roundtrip: the end state equals the start state,
     " so nothing is switched and the server call is skipped
-    lo_http = NEW #( val = `` ).
-    lo_action = NEW #( val = lo_http ).
+    lo_http = NEW #( `` ).
+    lo_action = NEW #( lo_http ).
     lo_action->mo_app->mo_app = NEW ltcl_test_app( ).
-    lo_client = NEW #( action = lo_action ).
+    lo_client = NEW #( lo_action ).
 
     lo_client->z2ui5_if_client~set_session_stateful( abap_true ).
     lo_client->z2ui5_if_client~set_session_stateful( abap_false ).
@@ -690,12 +690,12 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " a request that began in a stateful session (the sticky handler's
     " container): switching off is a change, switching back on is not
-    lo_http = NEW #( val = `` ).
-    lo_action = NEW #( val = lo_http ).
+    lo_http = NEW #( `` ).
+    lo_action = NEW #( lo_http ).
     lo_action->mo_app->mo_app          = NEW ltcl_test_app( ).
     lo_action->mo_app->mv_check_sticky = abap_true.
     lo_action->mv_check_sticky_start   = abap_true.
-    lo_client = NEW #( action = lo_action ).
+    lo_client = NEW #( lo_action ).
 
     lo_client->z2ui5_if_client~set_session_stateful( abap_false ).
 
@@ -729,8 +729,8 @@ CLASS ltcl_test IMPLEMENTATION.
     lo_target_core->mv_nav_mode = z2ui5_if_client=>cs_nav_mode-fresh.
     lo_target_core->db_save( ).
 
-    lo_http = NEW #( val = `` ).
-    lo_action = NEW #( val = lo_http ).
+    lo_http = NEW #( `` ).
+    lo_action = NEW #( lo_http ).
     lo_action->mo_app->mo_app      = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id = `NAV_MODE_OWN_CALLER`.
     lo_action->mo_app->mv_nav_mode = z2ui5_if_client=>cs_nav_mode-keep.
@@ -753,8 +753,8 @@ CLASS ltcl_test IMPLEMENTATION.
     " hop must not leak the explicit set_nav_routing request into the called
     " app's response - main_end recomputes the mode to send from the CALLED
     " app's mv_nav_mode (prepare_app_stack CLEARs exactly this one field) ...
-    lo_http = NEW #( val = `` ).
-    lo_action = NEW #( val = lo_http ).
+    lo_http = NEW #( `` ).
+    lo_action = NEW #( lo_http ).
     lo_action->mo_app->mo_app      = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id = `ROUTING_REQ_DRAFT`.
 
@@ -778,8 +778,8 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
     DATA lo_result TYPE REF TO z2ui5_cl_ui5_action.
 
-    lo_http = NEW #( val = `` ).
-    lo_action = NEW #( val = lo_http ).
+    lo_http = NEW #( `` ).
+    lo_action = NEW #( lo_http ).
     lo_action->mo_app->mo_app = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
 
@@ -824,8 +824,8 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
     DATA lo_result TYPE REF TO z2ui5_cl_ui5_action.
 
-    lo_http = NEW #( val = `` ).
-    lo_action = NEW #( val = lo_http ).
+    lo_http = NEW #( `` ).
+    lo_action = NEW #( lo_http ).
     lo_action->mo_app->mo_app = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
 
@@ -858,11 +858,11 @@ CLASS ltcl_test IMPLEMENTATION.
 
   METHOD test_leave_keeps_messages.
 
-    DATA(lo_action) = NEW z2ui5_cl_ui5_action( val = NEW z2ui5_cl_ui5_handler( val = `` ) ).
+    DATA(lo_action) = NEW z2ui5_cl_ui5_action( NEW z2ui5_cl_ui5_handler( `` ) ).
     lo_action->mo_app->mo_app = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
     DATA li_client TYPE REF TO z2ui5_if_client.
-    li_client = NEW z2ui5_cl_ui5_client( action = lo_action ).
+    li_client = NEW z2ui5_cl_ui5_client( lo_action ).
 
     " a message of each kind, and an action that names the old screen
     li_client->message_toast_display( `Saved.` ).
@@ -894,11 +894,11 @@ CLASS ltcl_test IMPLEMENTATION.
 
   METHOD test_call_keeps_messages.
 
-    DATA(lo_action) = NEW z2ui5_cl_ui5_action( val = NEW z2ui5_cl_ui5_handler( val = `` ) ).
+    DATA(lo_action) = NEW z2ui5_cl_ui5_action( NEW z2ui5_cl_ui5_handler( `` ) ).
     lo_action->mo_app->mo_app = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
     DATA li_client TYPE REF TO z2ui5_if_client.
-    li_client = NEW z2ui5_cl_ui5_client( action = lo_action ).
+    li_client = NEW z2ui5_cl_ui5_client( lo_action ).
 
     li_client->message_toast_display( `Order created.` ).
     li_client->nav_app_call( app           = NEW ltcl_test_app( )
@@ -911,10 +911,10 @@ CLASS ltcl_test IMPLEMENTATION.
         act = lo_result->ms_next-s_action-t_custom[ 1 ]-o_json->stringify( ) ).
 
     " without the flag the default stands: dropped with the screen
-    lo_action = NEW z2ui5_cl_ui5_action( val = NEW z2ui5_cl_ui5_handler( val = `` ) ).
+    lo_action = NEW z2ui5_cl_ui5_action( NEW z2ui5_cl_ui5_handler( `` ) ).
     lo_action->mo_app->mo_app = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT_2`.
-    li_client = NEW z2ui5_cl_ui5_client( action = lo_action ).
+    li_client = NEW z2ui5_cl_ui5_client( lo_action ).
     li_client->message_toast_display( `Order created.` ).
     li_client->nav_app_call( NEW ltcl_test_app( ) ).
     lo_result = lo_action->factory_stack_call( ).
@@ -927,9 +927,9 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
     DATA lo_result TYPE REF TO z2ui5_cl_ui5_action.
 
-    lo_http = NEW #( val = `` ).
+    lo_http = NEW #( `` ).
 
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
     lo_action->mo_app->mo_app = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
 
@@ -965,9 +965,9 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
     DATA lo_result TYPE REF TO z2ui5_cl_ui5_action.
 
-    lo_http = NEW #( val = `` ).
+    lo_http = NEW #( `` ).
 
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
     lo_action->mo_app->mo_app = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
 
@@ -990,9 +990,9 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
     DATA lo_result TYPE REF TO z2ui5_cl_ui5_action.
 
-    lo_http = NEW #( val = `` ).
+    lo_http = NEW #( `` ).
 
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
     lo_action->mo_app->mo_app = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id                = `LEAVE_FRESH_CURRENT`.
     lo_action->mo_app->ms_draft-id_prev_app_stack = `LEAVE_FRESH_ANCESTOR`.
@@ -1033,8 +1033,8 @@ CLASS ltcl_test IMPLEMENTATION.
     lo_target_core->db_save( ).
 
     " a leave two levels up: the current app's ancestor is NOT the target
-    lo_http = NEW #( val = `` ).
-    lo_action = NEW #( val = lo_http ).
+    lo_http = NEW #( `` ).
+    lo_action = NEW #( lo_http ).
     lo_action->mo_app->mo_app = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id = `LEAVE_GONE_CURRENT`.
     lo_action->mo_app->ms_draft-id_prev_app_stack = `LEAVE_MIDDLE_APP_DRAFT`.
@@ -1047,7 +1047,7 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " ...and the ancestor row purged by cleanup( ) changes nothing: no read
     " of it is needed, so nothing can raise
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
     lo_action->mo_app->mo_app = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id                = `LEAVE_GONE_CURRENT2`.
     lo_action->mo_app->ms_draft-id_prev_app_stack = `LEAVE_PURGED_ANCESTOR`.
@@ -1077,9 +1077,9 @@ CLASS ltcl_test IMPLEMENTATION.
     lo_saved->mv_check_sticky = abap_true.
     lo_saved->db_save( ).
 
-    lo_http = NEW #( val = `` ).
+    lo_http = NEW #( `` ).
     lo_http->ms_request-s_control-app_start_draft = `STICKY_DRAFT_STATELESS`.
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
 
     lo_result = lo_action->factory_first_start( ).
 
@@ -1093,10 +1093,10 @@ CLASS ltcl_test IMPLEMENTATION.
     lo_saved->mv_check_sticky = abap_true.
     lo_saved->db_save( ).
 
-    lo_http = NEW #( val = `` ).
+    lo_http = NEW #( `` ).
     lo_http->mv_session_sticky = abap_true.
     lo_http->ms_request-s_control-app_start_draft = `STICKY_DRAFT_STATEFUL`.
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
 
     lo_result = lo_action->factory_first_start( ).
 
@@ -1121,9 +1121,9 @@ CLASS ltcl_test IMPLEMENTATION.
     lo_saved->ms_draft-id = `ROUTE_RESTORE_DRAFT`.
     lo_saved->db_save( ).
 
-    lo_http = NEW #( val = `` ).
+    lo_http = NEW #( `` ).
     lo_http->ms_request-s_control-app_start_draft = `ROUTE_RESTORE_DRAFT`.
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
 
     lo_result = lo_action->factory_first_start( ).
 
@@ -1143,10 +1143,10 @@ CLASS ltcl_test IMPLEMENTATION.
     lo_saved->ms_draft-id_prev_app_stack = `DEAD_SESSION_STACK`.
     lo_saved->db_save( ).
 
-    lo_http = NEW #( val = `` ).
+    lo_http = NEW #( `` ).
     lo_http->ms_request-s_control-app_start_draft = `STATE_RESTORE_DRAFT`.
     lo_http->ms_request-s_control-check_app_state = abap_true.
-    lo_action = NEW #( val = lo_http ).
+    lo_action = NEW #( lo_http ).
 
     lo_result = lo_action->factory_first_start( ).
 

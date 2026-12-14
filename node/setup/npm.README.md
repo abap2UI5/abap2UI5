@@ -38,6 +38,8 @@ UI5 itself comes from the CDN.
 | `hostGuard({ host, allowedHosts })` | That Host/Origin check as a middleware, `(req, res, next)` - `serve()` puts it in front; `createApp()` and `createHandler()` leave it to the host that mounts them |
 | `compress()` | The gzip middleware `createApp()` puts in front, `(req, res, next)` - for an express app of your own that mounts `createHandler()` (see [Compression](#compression)); also importable alone, as `@abap2ui5/node-runtime/compress` |
 | `exclusive(fn)`, `withSession(req, res, fn)` | What `createHandler()` puts around every request: one request in the framework at a time, in its stateful session (see [Stateful sessions](#stateful-sessions)) - for a host that calls the shim itself |
+| `outside(fn)`, `REQUEST_STATE`, `PROCESS_STATE` | Run `fn` - I/O the request waits for outside the framework, such as a draft store on a database - without the turn `exclusive()` gave: other requests run meanwhile, and this one's per-request state is put aside and back (see [A store that waits](#a-store-that-waits)) |
+| `registerClass(cls, { name, interfaces, attributes })`, `attribute()`, `methodName()`, `parameters()`, `objectRef()`, `box`, `isInitial()` | A JavaScript class the framework calls as an ABAP class - a draft store, an exit, an app - and the signatures and boxes it deals in, without writing the transpiler's class format by hand (see [JavaScript beside the framework](#javascript-beside-the-framework)) |
 | `configureSessions({ ttlMs, max })`, `sessionCount()` | How long an idle stateful session is kept (30 minutes) and how many at most (1000); how many there are |
 | `sweepDrafts()`, `configureDraftSweep({ intervalMs })`, `DRAFT_SWEEP_MS` | Drop the expired drafts now (the table's rows and the live containers behind them, inside `exclusive()`); how often the timer does it (five minutes; 0 stops it) |
 | `HANDLER_CLASS` | `"ZCL_SICF"`, the `if_http_extension` class every request goes to |
@@ -359,6 +361,58 @@ minutes; `0`/`false` leaves it off) that runs `sweepDrafts()` - the store's
 user exit answers (`draft_exp_time_in_hours`, 4 by default), inside
 `exclusive()`. The timer never keeps the process alive on its own; a host
 that schedules its own maintenance calls `sweepDrafts()` itself.
+
+### A store that waits
+
+A store on a real database waits for it, and the request waiting holds the
+framework - one request at a time - for as long. A store written in
+JavaScript (as cap2UI5's is) runs its I/O in `outside()`:
+
+```js
+import { outside } from "@abap2ui5/node-runtime";
+
+async z2ui5_if_ui5_draft_store$read_draft(INPUT) {
+  const row = await outside(() => db.query("SELECT ...", [INPUT.id.get()]));
+  // back in the framework: build the result
+}
+```
+
+`outside()` puts the request's per-request state aside - the statics listed
+in `REQUEST_STATE` (the exit's request context, the draft buffer, the shim's
+request and response), `sy` and the ABAP memory - lets the next request run
+from the state between requests, and puts it back once the turn is this
+request's again. Every other non-constant static is on `PROCESS_STATE`, and
+the package's tests fail on one that is on neither list. Two limits: `fn`
+must not call into the framework itself (it would run on whichever request
+holds the turn) - it is handed `within(g)`, which runs `g` with the turn and
+this request's state - and the runtime's own database connections are one transaction
+each for the process - a request with uncommitted writes there must not give
+its turn away. With a cursor or an update task open, `outside()` keeps the
+turn and only runs `fn`.
+
+### JavaScript beside the framework
+
+A class the framework calls - a draft store, a user exit, an app - can be
+JavaScript, if it looks like one the transpiler emitted: the statics
+`INTERNAL_NAME`, `IMPLEMENTED_INTERFACES`, `ATTRIBUTES`, `METHODS`, an entry
+in `abap.Classes`, `~` spelled `$` in its method names. That format is the
+transpiler's, not a published contract; `registerClass()` and its neighbours
+write and read it, and the package's tests hold them against classes the
+transpiler produced, so a change to it fails here and not in your host:
+
+```js
+import { registerClass, attribute, methodName, parameters, objectRef, box } from "@abap2ui5/node-runtime";
+
+class MyStore {
+  async [methodName("z2ui5_if_ui5_draft_store", "read")](INPUT) { /* ... */ }
+}
+registerClass(MyStore, { name: "ZCL_MY_STORE", interfaces: ["Z2UI5_IF_UI5_DRAFT_STORE"] });
+const ref = objectRef(new MyStore(), "Z2UI5_IF_UI5_DRAFT_STORE");
+const result = parameters("Z2UI5_IF_UI5_DRAFT_STORE", "READ").find((p) => p.kind === "returning").type();
+```
+
+`registerClass()` refuses a name the runtime has already - a framework class
+replaced by accident changes what every request runs - unless `replace: true`.
 
 ## The user exit
 

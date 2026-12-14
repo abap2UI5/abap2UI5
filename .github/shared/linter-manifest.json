@@ -113,7 +113,7 @@
         "OnError"
       ],
       "base": "sap/ui/core/Control",
-      "obsolete": null
+      "obsolete": "replaced by z2ui5_cci.cc.ExcelBridge of abap2UI5-addons/custom-controls (same properties and events, change the namespace; #3201) - kept for backward compatibility, leaves the core in a later release."
     },
     "FileUploader": {
       "properties": [
@@ -220,7 +220,7 @@
         "OnError"
       ],
       "base": "sap/ui/core/Control",
-      "obsolete": null
+      "obsolete": "replaced by z2ui5_cci.cc.NativeBridgeScan of abap2UI5-addons/custom-controls (same properties and events, change the namespace; #3201) - kept for backward compatibility, leaves the core in a later release."
     },
     "SmartMultiInputExt": {
       "properties": [

@@ -20,6 +20,7 @@
  *   node node/setup/downport-fix.mjs prepare-transpile
  *   node node/setup/downport-fix.mjs assert-bool
  *   node node/setup/downport-fix.mjs check-702
+ *   node node/setup/downport-fix.mjs drop-bsp
  */
 import { fileURLToPath } from "url";
 import { existsSync, readFileSync, writeFileSync, readdirSync, rmSync, cpSync } from "node:fs";
