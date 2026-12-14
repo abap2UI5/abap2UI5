@@ -524,9 +524,9 @@ CLASS ltcl_fast_json IMPLEMENTATION.
     ls_row-v_dec34  = '-1234.5678'.
     ls_row-v_c      = 'ab c'.
     ls_row-v_n      = '42'.
-    ls_row-v_string = `say "hi" \ tab` && /z2ui5/cl_ui5_util_context=>cv_char_util_horizontal_tab
-                      && `nl` && /z2ui5/cl_ui5_util_context=>cv_char_util_newline && `cr` && /z2ui5/cl_ui5_util_context=>cv_char_util_cr_lf
-                      && ` { } [ ] / $& $1 <b>&amp;</b> ` && `\u00e9`.
+    ls_row-v_string = |say "hi" \\ tab{ /z2ui5/cl_ui5_util_context=>cv_char_util_horizontal_tab }| &&
+                      |nl{ /z2ui5/cl_ui5_util_context=>cv_char_util_newline }cr{ /z2ui5/cl_ui5_util_context=>cv_char_util_cr_lf }| &&
+                      | \{ \} [ ] / $& $1 <b>&amp;</b> \\u00e9|.
     ls_row-v_x      = 'A0FF'.
     ls_row-v_xstr   = '0102'.
     ls_row-v_d      = '20240229'.
@@ -690,8 +690,8 @@ sub = `"V_INT1":` ) ).
     " characters it handles and the ones it leaves alone
     DATA lv_raw TYPE string.
     DATA lv_exp TYPE string.
-    lv_raw = `a"b\c` && /z2ui5/cl_ui5_util_context=>cv_char_util_horizontal_tab && /z2ui5/cl_ui5_util_context=>cv_char_util_newline
-                   && /z2ui5/cl_ui5_util_context=>cv_char_util_cr_lf && `/ $& \u0041 ` && `{}`.
+    lv_raw = |a"b\\c{ /z2ui5/cl_ui5_util_context=>cv_char_util_horizontal_tab }{ /z2ui5/cl_ui5_util_context=>cv_char_util_newline }| &&
+                   |{ /z2ui5/cl_ui5_util_context=>cv_char_util_cr_lf }/ $& \\u0041 \{\}|.
     lv_exp = /z2ui5/cl_ui5_ajs=>create_empty( )->set( iv_path = `/V`
                                                         iv_val     = lv_raw )->stringify( ).
     cl_abap_unit_assert=>assert_equals( exp = lv_exp
@@ -1091,7 +1091,7 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp40 ) ).
     temp47-name = `$& $1 $$ z2ui5-fast-x-1`.
     INSERT temp47 INTO TABLE temp46.
     lo_app->mt_rows  = temp46.
-    lo_app->mv_title = `"z2ui5-fast-` && `00000000000000000000000000000000-1"`.
+    lo_app->mv_title = |"z2ui5-fast-00000000000000000000000000000000-1"|.
     mo_model->main_attri_refresh( ).
     LOOP AT mo_model->mt_attri->* REFERENCE INTO lr_attri "#EC CI_SORTSEQ
          WHERE name = `MT_ROWS` OR name = `MV_TITLE`.
@@ -1527,8 +1527,8 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp40 ) ).
                         et_path = lt_path ).
     CREATE OBJECT lo_model TYPE /z2ui5/cl_ui5_srv_model EXPORTING attri = lo_cont->mt_attri app = lo_app.
 
-    lv_exp = `[{"AA_FIRST":"A1","CWM":{"VALUM":10,"XCWMAT":"X1"},"MATNR":"M1","VSO":{"R_TILT":"T1"}},` &&
-                   `{"AA_FIRST":"A2","CWM":{"VALUM":20,"XCWMAT":"X2"},"MATNR":"M2","VSO":{"R_TILT":"T2"}}]`.
+    lv_exp = |[\{"AA_FIRST":"A1","CWM":\{"VALUM":10,"XCWMAT":"X1"\},"MATNR":"M1","VSO":\{"R_TILT":"T1"\}\},| &&
+                   |\{"AA_FIRST":"A2","CWM":\{"VALUM":20,"XCWMAT":"X2"\},"MATNR":"M2","VSO":\{"R_TILT":"T2"\}\}]|.
     CREATE OBJECT temp72 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
     cl_abap_unit_assert=>assert_equals( exp = lv_exp
                                         act = temp72->attri_json_fast( lo_app->mr_tab ) ).

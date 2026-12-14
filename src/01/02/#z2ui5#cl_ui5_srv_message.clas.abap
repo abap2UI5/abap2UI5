@@ -246,7 +246,7 @@ CLASS /z2ui5/cl_ui5_srv_message IMPLEMENTATION.
       temp35 = |<li>{ /z2ui5/cl_ui5_util_context=>c_escape_html( lr_msg->text ) }</li>|.
       INSERT temp35 INTO TABLE lt_detail_items.
     ENDLOOP.
-    result-details = `<ul>` && concat_lines_of( lt_detail_items ) && `</ul>`.
+    result-details = |<ul>{ concat_lines_of( lt_detail_items ) }</ul>|.
 
   ENDMETHOD.
 

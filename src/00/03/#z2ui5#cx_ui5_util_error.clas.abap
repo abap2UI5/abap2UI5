@@ -235,8 +235,7 @@ CLASS /z2ui5/cx_ui5_util_error IMPLEMENTATION.
     ENDIF.
     lv_message = temp6.
 
-    result = `--- error ---` && lv_nl && lv_message &&
-             lv_nl && lv_nl && `--- exception chain ---`.
+    result = |--- error ---{ lv_nl }{ lv_message }{ lv_nl }{ lv_nl }--- exception chain ---|.
 
     lo_x = val.
     WHILE lo_x IS BOUND AND lv_count < cv_chain_max.
@@ -318,8 +317,7 @@ CLASS /z2ui5/cx_ui5_util_error IMPLEMENTATION.
     " installations), while what a report actually needs is the release and
     " the time - the server-side logs carry the rest
     ls_sy = /z2ui5/cl_ui5_util_context=>sy_get( ).
-    result = `--- context ---` && lv_nl &&
-             |    system   : { ls_sy-sysid } / release { ls_sy-saprl }| && lv_nl &&
+    result = |--- context ---{ lv_nl }    system   : { ls_sy-sysid } / release { ls_sy-saprl }{ lv_nl }| &&
              |    time     : { ls_sy-datum } { ls_sy-uzeit }|.
 
   ENDMETHOD.

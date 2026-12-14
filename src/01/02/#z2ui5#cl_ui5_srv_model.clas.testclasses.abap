@@ -4202,22 +4202,22 @@ bind( temp281 ).
     lv_json = `{"__delta":{`.
     DO 6 TIMES.
       IF sy-index > 1.
-        lv_json = lv_json && `,`.
+        lv_json = |{ lv_json },|.
       ENDIF.
       lv_json = lv_json && |"{ sy-index - 1 }":\{"NAME":"edited-{ sy-index }"|.
       CASE sy-index.
         WHEN 3.
-          lv_json = lv_json && `,"PRICE":"1,250.00"`.
+          lv_json = |{ lv_json },"PRICE":"1,250.00"|.
         WHEN 4.
-          lv_json = lv_json && `,"T_POS":{"__delta":{"0":{"QTY":"9"}}}`.
+          lv_json = |{ lv_json },"T_POS":\{"__delta":\{"0":\{"QTY":"9"\}\}\}|.
         WHEN 5.
-          lv_json = lv_json && `,"T_SORTED":{"__delta":{"0":{"QTY":"5"}}}`.
+          lv_json = |{ lv_json },"T_SORTED":\{"__delta":\{"0":\{"QTY":"5"\}\}\}|.
         WHEN OTHERS.
           lv_json = lv_json && |,"PRICE":"{ sy-index * 10 }.50"|.
       ENDCASE.
-      lv_json = lv_json && `}`.
+      lv_json = |{ lv_json }\}|.
     ENDDO.
-    lv_json = lv_json && `}}`.
+    lv_json = |{ lv_json }\}\}|.
 
     model_in( lo_model )->delta_apply_to_table( io_val_front = delta( lv_json )
                                                 iv_name      = `MT_TAB` ).
@@ -5303,11 +5303,9 @@ DATA lr_attri TYPE REF TO /z2ui5/if_ui5_types=>ty_s_attri.
     FIELD-SYMBOLS <temp417> LIKE LINE OF lo_app->mt_tab.
     DATA temp418 LIKE sy-tabix.
     lv_unicode = /z2ui5/cl_ui5_util_context=>conv_get_string_by_xstring( `C3A4E282ACF09F9880` ).
-    lv_text = `"double" 'single' \\ back\slash / slash { brace } </script>`
-                 && /z2ui5/cl_ui5_util_context=>cv_char_util_horizontal_tab
-                 && /z2ui5/cl_ui5_util_context=>cv_char_util_cr_lf
-                 && lv_unicode
-                 && ` trailing backslash \`.
+    lv_text = |"double" 'single' \\\\ back\\slash / slash \{ brace \} </script>| &&
+                 /z2ui5/cl_ui5_util_context=>cv_char_util_horizontal_tab &&
+                 |{ /z2ui5/cl_ui5_util_context=>cv_char_util_cr_lf }{ lv_unicode } trailing backslash \\|.
 
     lo_app = typed_app( ).
     temp411 = sy-tabix.
@@ -5343,9 +5341,9 @@ lr_attri = lo_model->main_attri_search( temp412 ).
     " writes - \" \\ \/ \t \r\n, and \u00e4 for the a-umlaut
     CREATE OBJECT temp416 TYPE /z2ui5/cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
     temp416->main_json_to_attri( delta( `{"MT_TAB":{"__delta":{"1":{"NAME":"q\"b\\s\/t\tn\r\nu\u00e4"}}}}` ) ).
-    lv_exp = `q"b\s/t` && /z2ui5/cl_ui5_util_context=>cv_char_util_horizontal_tab
-                && `n` && /z2ui5/cl_ui5_util_context=>cv_char_util_cr_lf
-                && `u` && /z2ui5/cl_ui5_util_context=>conv_get_string_by_xstring( `C3A4` ).
+    lv_exp = |q"b\\s/t{ /z2ui5/cl_ui5_util_context=>cv_char_util_horizontal_tab }| &&
+                |n{ /z2ui5/cl_ui5_util_context=>cv_char_util_cr_lf }| &&
+                |u{ /z2ui5/cl_ui5_util_context=>conv_get_string_by_xstring( `C3A4` ) }|.
     temp418 = sy-tabix.
     READ TABLE lo_app->mt_tab INDEX 2 ASSIGNING <temp417>.
     sy-tabix = temp418.

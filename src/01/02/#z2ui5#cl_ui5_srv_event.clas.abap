@@ -126,9 +126,9 @@ CLASS /z2ui5/cl_ui5_srv_event IMPLEMENTATION.
       lv_opt = temp124.
       IF s_cnt-check_no_busy = abap_true.
         IF lv_opt IS NOT INITIAL.
-          lv_opt = lv_opt && `,`.
+          lv_opt = |{ lv_opt },|.
         ENDIF.
-        lv_opt = lv_opt && `noBusy:true`.
+        lv_opt = |{ lv_opt }noBusy:true|.
       ENDIF.
       result = |{ result },\{{ lv_opt }\}|.
     ENDIF.

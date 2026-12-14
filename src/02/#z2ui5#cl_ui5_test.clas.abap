@@ -407,7 +407,7 @@ CLASS /z2ui5/cl_ui5_test IMPLEMENTATION.
     temp7 = path.
     lv_path = temp7.
     IF lv_path IS INITIAL OR lv_path(1) <> `/`.
-      lv_path = `/` && lv_path.
+      lv_path = |/{ lv_path }|.
     ENDIF.
 
     TRY.
@@ -533,7 +533,7 @@ CLASS /z2ui5/cl_ui5_test IMPLEMENTATION.
       IF sy-subrc <> 0.
         ASSERT 1 = 0.
       ENDIF.
-      lv_attr = `/` && <temp2>.
+      lv_attr = |/{ <temp2> }|.
       READ TABLE lt_whole WITH KEY table_line = lv_attr TRANSPORTING NO FIELDS.
       temp13 = sy-subrc.
       IF temp13 = 0. "#EC CI_SORTSEQ
@@ -550,7 +550,7 @@ CLASS /z2ui5/cl_ui5_test IMPLEMENTATION.
       lv_rest = 0.
       LOOP AT lt_part INTO lv_part FROM 2.
         IF lv_rest = 0 AND lv_part = `*`.
-          lv_holder = lv_holder && `/*`.
+          lv_holder = |{ lv_holder }/*|.
           CONTINUE.
         ENDIF.
         lv_rest = lv_rest + 1.

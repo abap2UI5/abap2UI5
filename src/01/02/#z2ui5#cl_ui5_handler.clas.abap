@@ -438,7 +438,7 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
     " reads the attributes below that path (z2ui5_if_ui5_types names the
     " contract). The one slice left is the launchpad ComponentData, taken
     " only when a request carries it (request_parse_config)
-    lv_model_path = lv_root && `/MODEL`.
+    lv_model_path = |{ lv_root }/MODEL|.
     IF lo_ajson->exists( lv_model_path ) = abap_true.
       result-o_model    = lo_ajson.
       result-model_path = lv_model_path.
@@ -455,7 +455,7 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
     " keyed read (a binary search on the sorted node table), whatever the
     " model carries next to it; a missing node leaves its field initial, as
     " to_abap( ) with iv_corresponding would
-    lv_front = lv_root && `/S_FRONT`.
+    lv_front = |{ lv_root }/S_FRONT|.
 
     " valid JSON without an S_FRONT container (health-check POST, rewrapping
     " proxy) - return the empty result so main_begin takes its system-startup
@@ -487,7 +487,7 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
     " a flag, nothing else: whatever is not the JSON true reads as false
     result-s_front-check_timer = lo_ajson->get_boolean( lv_front && `/TIMER` ).
 
-    lv_config = lv_front && `/CONFIG`.
+    lv_config = |{ lv_front }/CONFIG|.
     IF lo_ajson->exists( lv_config ) = abap_true.
       request_parse_config( EXPORTING io_json   = lo_ajson
                                       iv_config = lv_config
@@ -515,7 +515,7 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
     " the typed reads answer initial for a missing node and for a node of
     " another type, which is what the frontend never sends: the numbers are
     " numbers (Device.resize, the caret, scrollTop) and the flags booleans
-    lv_device = iv_config && `/S_DEVICE`.
+    lv_device = |{ iv_config }/S_DEVICE|.
     cs_front-s_device-system          = io_json->get_string( lv_device && `/SYSTEM` ).
     cs_front-s_device-orientation     = io_json->get_string( lv_device && `/ORIENTATION` ).
     cs_front-s_device-browser-name    = io_json->get_string( lv_device && `/BROWSER/NAME` ).
@@ -530,14 +530,14 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
     cs_front-s_device-support-pointer = io_json->get_boolean( lv_device && `/SUPPORT/POINTER` ).
     cs_front-s_device-support-retina  = io_json->get_boolean( lv_device && `/SUPPORT/RETINA` ).
 
-    lv_focus = iv_config && `/S_FOCUS`.
+    lv_focus = |{ iv_config }/S_FOCUS|.
     cs_front-s_focus-id              = io_json->get_string( lv_focus && `/ID` ).
     cs_front-s_focus-selection_start = request_get_int( io_json = io_json
                                                         iv_path = lv_focus && `/SELECTION_START` ).
     cs_front-s_focus-selection_end   = request_get_int( io_json = io_json
                                                         iv_path = lv_focus && `/SELECTION_END` ).
 
-    lv_scroll = iv_config && `/S_SCROLL`.
+    lv_scroll = |{ iv_config }/S_SCROLL|.
     cs_front-s_scroll-main    = scroll_pos_read( io_json = io_json
                                                  iv_path = lv_scroll && `/MAIN` ).
     cs_front-s_scroll-nest    = scroll_pos_read( io_json = io_json
@@ -549,7 +549,7 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
     cs_front-s_scroll-popover = scroll_pos_read( io_json = io_json
                                                  iv_path = lv_scroll && `/POPOVER` ).
 
-    lv_ui5 = iv_config && `/S_UI5`.
+    lv_ui5 = |{ iv_config }/S_UI5|.
     cs_front-s_ui5-version         = io_json->get_string( lv_ui5 && `/VERSION` ).
     cs_front-s_ui5-build_timestamp = io_json->get_string( lv_ui5 && `/BUILDTIMESTAMP` ).
     cs_front-s_ui5-gav             = io_json->get_string( lv_ui5 && `/GAV` ).

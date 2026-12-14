@@ -192,7 +192,7 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp6 TYPE xsdboolean.
     temp7 = `010C1F`.
     lv_ctrl = /z2ui5/cl_ui5_util_context=>conv_get_string_by_xstring( temp7 ).
-    lv_json = `{"NAME":"a` && lv_ctrl && `b"}`.
+    lv_json = |\{"NAME":"a{ lv_ctrl }b"\}|.
 
     lv_act = /z2ui5/cl_ui5_util_json_fl=>escape_controls( lv_json ).
 

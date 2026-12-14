@@ -137,7 +137,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
     DATA ls_action LIKE LINE OF mo_action->ms_next-t_action_front.
     LOOP AT mo_action->ms_next-t_action_front INTO ls_action.
       IF result IS NOT INITIAL.
-        result = result && `|`.
+        result = |{ result }\||.
       ENDIF.
       result = result && |{ ls_action-slot }\|{ ls_action-method }\|{ ls_action-xml }|.
       IF ls_action-options IS BOUND AND ls_action-options->is_empty( ) = abap_false.
@@ -265,8 +265,8 @@ CLASS ltcl_test_client IMPLEMENTATION.
     " display after destroy: the display replaces it - the frontend tears
     " the slot down implicitly, so ONE display action is the whole sequence
     cl_abap_unit_assert=>assert_equals(
-        exp = `NEST|display|<NestView/>|` &&
-              `{"id":"nest1","methodDestroy":"removeMidColumnPage","methodInsert":"addMidColumnPage"}`
+        exp = |NEST\|display\|<NestView/>\|| &&
+              |\{"id":"nest1","methodDestroy":"removeMidColumnPage","methodInsert":"addMidColumnPage"\}|
         act = system_actions( ) ).
 
   ENDMETHOD.
@@ -296,8 +296,7 @@ CLASS ltcl_test_client IMPLEMENTATION.
                                    method_insert = `addEndColumnPage` ).
 
     cl_abap_unit_assert=>assert_equals(
-        exp = `NEST2|display|<Nest2View/>|` &&
-              `{"id":"nest2","methodInsert":"addEndColumnPage"}`
+        exp = |NEST2\|display\|<Nest2View/>\|\{"id":"nest2","methodInsert":"addEndColumnPage"\}|
         act = system_actions( ) ).
 
   ENDMETHOD.
@@ -390,8 +389,8 @@ DATA lt_row TYPE temp2.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals(
-        exp = `["MESSAGE_BOX","information","Table with 1 entry",` &&
-              `{"details":"<ol><li><ul><li><strong>CARRID</strong>: LH</li></ul></li></ol>"}]`
+        exp = |["MESSAGE_BOX","information","Table with 1 entry",| &&
+              |\{"details":"<ol><li><ul><li><strong>CARRID</strong>: LH</li></ul></li></ol>"\}]|
         act = <temp7>-o_json->stringify( ) ).
 
   ENDMETHOD.
@@ -458,9 +457,9 @@ DATA lt_msg TYPE temp4.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals(
-        exp = `["MESSAGE_BOX","error","2 Messages found:",` &&
-              `{"details":"<ul><li>Plant &quot;1000&quot; &amp; more</li>` &&
-              `<li>Enter a value for &lt;MATNR&gt;</li></ul>","title":"Error"}]`
+        exp = |["MESSAGE_BOX","error","2 Messages found:",| &&
+              |\{"details":"<ul><li>Plant &quot;1000&quot; &amp; more</li>| &&
+              |<li>Enter a value for &lt;MATNR&gt;</li></ul>","title":"Error"\}]|
         act = <temp11>-o_json->stringify( ) ).
 
     " one message is the text itself, and a title the app passes wins
@@ -510,8 +509,8 @@ DATA lt_msg TYPE temp4.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals(
-        exp = `["CONTROL_GLOBAL","MESSAGE_BOX","confirm","The quantity exceeds the plan.",` &&
-              `{"contentWidth":"20rem","dependentOn":"myPage"}]`
+        exp = |["CONTROL_GLOBAL","MESSAGE_BOX","confirm","The quantity exceeds the plan.",| &&
+              |\{"contentWidth":"20rem","dependentOn":"myPage"\}]|
         act = <temp17>-o_json->stringify( ) ).
 
   ENDMETHOD.
@@ -2172,7 +2171,7 @@ CLASS ltcl_app_price_editor IMPLEMENTATION.
   METHOD message_add.
 
     IF mv_message IS NOT INITIAL.
-      mv_message = mv_message && `; `.
+      mv_message = |{ mv_message }; |.
     ENDIF.
     mv_message = mv_message && val.
 

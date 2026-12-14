@@ -732,8 +732,8 @@ CLASS ltcl_builder IMPLEMENTATION.
     DATA lv_exp  TYPE string.
     DATA view TYPE REF TO /z2ui5/cl_ui5_view_builder.
     DO 2000 TIMES.
-      lv_long = lv_long && `abc<&`.
-      lv_exp  = lv_exp && `abc&lt;&amp;`.
+      lv_long = |{ lv_long }abc<&|.
+      lv_exp  = |{ lv_exp }abc&lt;&amp;|.
     ENDDO.
     view = /z2ui5/cl_ui5_view_builder=>factory( ).
 
