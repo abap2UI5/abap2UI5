@@ -3,12 +3,14 @@ target: abaplint
 title: 'Report a CATCH that is meant to stop a duplicate key of a table assignment - ITAB_DUPLICATE_KEY is not catchable there'
 summary: 'TRY. <sorted_unique> = <standard>. CATCH cx_root. ... ENDTRY. - an assignment that makes a unique primary key a duplicate is a non-handleable runtime error on a system, the CATCH never runs; the transpiled runtime throws something catchable, so a unit test of the CATCH passes'
 priority: high
-state: filed
+state: done
+done: 2026-12-15
 filed: https://github.com/abaplint/abaplint/pull/5062
 first_seen: 2026-11-30
-checked_upstream: 2026-12-14
+checked_upstream: 2026-12-15
 upstream: abaplint/abaplint
 evidence:
+  - 'abaplint/abaplint#5062 merged 2026-12-15 (rule uncatchable_duplicate_key), after main 2.120.146, so not yet in a release'
   - 'abap2UI5 2026-11-30, z2ui5_cl_ui5_srv_model_in=>delta_apply_keyed (merged in #3129, corrected in #3132 before a release): the row delta of a bound sorted table went into a standard copy that was assigned back inside TRY ... CATCH cx_root - meant to refuse an edited key that another row already has. A system ends the request with ITAB_DUPLICATE_KEY (ABAP keyword documentation 7.52, "Conversion Rules for Internal Tables": a non-handleable exception when a duplicate of a unique primary or secondary key arises); the unit test delta_sorted_applied passed in the transpiled suite. Rewritten as INSERT ... INTO TABLE row by row with a sy-subrc check'
   - 'related: abaplint-value-duplicate-unique-key (literal rows of a VALUE) - that one is decidable from the literals, this one from the types'
   - 'upstream search 2026-11-30: nothing open on it'
