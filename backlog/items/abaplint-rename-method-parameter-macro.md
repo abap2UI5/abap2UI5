@@ -1,14 +1,15 @@
 ---
 target: abaplint
-title: 'rename: interface methods, method parameters and macros (known upstream)'
-summary: the renamer's open bugs for interface methods (#3246), method parameters (#3134) and macros (#1466) - not hit by us, since the namespace rename renames objects only (CLAS, INTF, TABL) and src/ has no macro; recorded so the three are checked before a rename of members is ever planned
+title: 'rename: interface members (PR), method parameters and macros (known upstream)'
+summary: the renamer's open bugs for interface methods (#3246, PR #5135 also covers interface attributes), method parameters (#3134) and macros (#1466) - not hit by us, since the namespace rename renames objects only (CLAS, INTF, TABL) and src/ has no macro; recorded so the three are checked before a rename of members is ever planned
 priority: low
 state: filed
-filed: https://github.com/abaplint/abaplint/issues/3246
+filed: https://github.com/abaplint/abaplint/pull/5135
 upstream: abaplint/abaplint
 first_seen: 2026-11-26
-checked_upstream: 2026-11-26
+checked_upstream: 2026-12-15
 evidence:
+  - 'abaplint main 3d8533680, 2026-12-15: LSP rename of an interface member replaced the whole "zif_foo~foo" token (METHOD zif_foo~foo became METHOD bar; zif_foo~attr = 2 became bar = 2), and for a method started in the implementing class the definition edit went to the class file at the interface line (PUBLIC SECTION became PUBLIC SbarION); PR #5135 replaces only the part after the last ~ and uses the URI of the definition, 3 new tests fail without it, core suite 20790 passing; #3134 (parameters) and #1466 (macros) not touched'
   - 'gh search 2026-11-26: abaplint/abaplint#3246 "renaming an interface method fails" open (2024-02-22); #3134 "renaming method parameter doesnt fully work" open (2023-10-17); #1466 "renaming, does not work well inside macros" open (2020-10-20)'
   - 'abap2UI5 main, 2026-11-26: rename.jsonc renames object names only (type CLAS|INTF|TABL, ^z2ui5_(.*)$); npm run rename green, 0 issues; no DEFINE in src/ - none of the three is hit by us'
 ---
