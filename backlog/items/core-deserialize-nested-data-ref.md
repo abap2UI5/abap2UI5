@@ -3,11 +3,13 @@ target: open-abap
 title: 'CALL TRANSFORMATION id: a data reference in a component of a structure or a line of a table comes back without its type - ASSIGN ref->* TO <table> fails'
 summary: 'a REF TO data that is a component of a structure - also of a line of an internal table - is serialized, but restored as a data object that is not the table it pointed to: ASSIGN ls_back-ref->* TO <t> (FIELD-SYMBOLS <t> TYPE STANDARD TABLE) raises ASSIGN_TYPE_CONFLICT, a LOOP over it table.getArrayLength is not a function. A REF TO data that is a direct attribute of a serialized object comes back as it was'
 priority: medium
-state: open
+state: filed
 first_seen: 2026-10-24
 checked_upstream: 2026-12-15
 upstream: open-abap/open-abap-core
+filed: https://github.com/open-abap/open-abap-core/pull/1400
 evidence:
+  - 'filed 2026-12-15 as open-abap/open-abap-core#1400'
   - 'branch transformation-data-ref-type 0632d17 on oblomov-dev/fork-open-abap-core (PR not opened yet): heap element named after the type (xsd:/abap: built-ins, dic:NAME, prg:CLASS.TYPE), generic REF TO data created with that type on reading - top level, structure component, table line; 5 new tests fail without it, suite 1297/0; not covered: program/method-local types, decfloat, b/s/utclong, bound ref (todo_ref2)'
   - 'measured 2026-12-14 with open-abap-core df18c48 and @abaplint/runtime 2.15.2: the snippet above still ends in ASSIGN_TYPE_CONFLICT. A top-level REF TO data loses its type too: a ref to a local structure (one component A = 5) is written as `<prg: id="d1"><DATAREF><A>5</A></DATAREF></prg:>` - no type name - and comes back as a character field `5   `; reading into a REF TO data that is already bound ends in ASSERT 1 = ''todo_ref2'' (kernel_ixml_xml_to_data)'
   - 'abap2UI5-addons/abap-cloud-gui - the report kept the copies of the field catalog of each grid (z2ui5_cl_cgui_alv_grid) as a REF TO data in a line of a table attribute; after the roundtrip, set_fieldcat( ) looped over it and died with TypeError: table.getArrayLength is not a function. The copies are direct attributes of the report now (mr_cgui_grid_fieldcat), which come back'

@@ -3,10 +3,12 @@ target: open-abap
 title: 'core: if_http_entity~get_cookies, get_cookie_field and set_compression are `* todo` stubs in cl_http_entity - a stateful app cannot read the ICF session cookie and a response cannot ask for gzip'
 summary: '`cl_http_entity` clears `cookies`/`field_value` and returns from `get_cookies( )`, `get_cookie_field( )` and `set_compression( )`; abap2UI5''s contextid transform reads the response cookie the ICF set, so a stateful app answered 500 on the Node host until the host stripped the session headers and ran the session layer itself, and `SET_COMPRESSION` is called dynamically inside a `CATCH cx_root` because the shim lacks it'
 priority: medium
-state: open
+state: filed
 first_seen: 2026-10-22
 upstream: open-abap/open-abap-core
+filed: https://github.com/open-abap/open-abap-core/pull/1401
 evidence:
+  - 'filed 2026-12-15 as open-abap/open-abap-core#1401'
   - 'branch http-entity-cookies 5cb7074 on oblomov-dev/fork-open-abap-core (PR not opened yet): get_cookies/get_cookie_field read the Cookie header plus set_cookie cookies, get_cookie/set_cookie implemented, set_compression stores the option only (nothing compresses); 8 new tests fail without it, suite 1301/0, abaplint 0; cl_http_server~set_compression, add_cookie_field, delete_cookie still stubs'
   - 'checked 2026-12-14 against open-abap-core df18c48: unchanged - get_cookies and get_cookie_field still `* todo` + CLEAR, set_compression still `* todo`'
   - 'read 2026-10-22 in open-abap-core main 239b817 - `src/http/cl_http_entity.clas.abap:82-85` (`get_cookie_field`: `* todo`, `CLEAR field_value`), `:87-89` (`set_compression`: `* todo`), `:115-118` (`get_cookies`: `* todo`, `CLEAR cookies`)'

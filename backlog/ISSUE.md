@@ -13,8 +13,8 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | abaplint: syntax check / parser | 0 | 1 | 35 |
 | transpiler | 0 | 3 | 11 |
 | transpiler runtime | 0 | 3 | 21 |
-| open-abap (core library, shim) | 3 | 3 | 5 |
-| **total** | **7** | **12** | **104** |
+| open-abap (core library, shim) | 0 | 7 | 5 |
+| **total** | **4** | **16** | **104** |
 
 ### abaplint: downport to 7.02 (3, 20 done)
 
@@ -143,14 +143,15 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] runtime: + - * DIV MOD on a packed field go through a JS double - a TIMESTAMPL + '0.0000001' answers .1235968, p MOD 100 answers 0 – abaplint/transpiler#2013 · found 2026-10-22, fixed 2026-11-30
 - [x] runtime: a packed field assigned to another packed field goes through a JS double - a TIMESTAMPL 20240229235959 arrives as 20240229235958.9986304 – abaplint/transpiler#1962 · found 2026-10-08, fixed 2026-11-26
 
-### open-abap (core library, shim) (6, 5 done)
+### open-abap (core library, shim) (7, 5 done)
 
+- [ ] 🟠 CALL TRANSFORMATION id: a data reference in a component of a structure or a line of a table comes back without its type - ASSIGN ref->* TO <table> fails – open-abap/open-abap-core#1400 · found 2026-10-24
 - [ ] 🟠 CALL TRANSFORMATION id: an empty internal table in the XML leaves the rows of the target - RESULT data = lt_full keeps what it held – open-abap/open-abap-core#1398 · found 2026-12-01
+- [ ] 🟠 core: cl_abap_message_digest, cl_abap_hmac, cl_system_uuid and GENERATE_SEC_RANDOM do `await import("crypto")` - in a browser every roundtrip of abap2UI5 1.147+ fails with 'crypto.createHash is not available' unless the host ships a hand-written SHA-256 – open-abap/open-abap-core#1402 · found 2026-10-22
+- [ ] 🟠 core: if_http_entity~get_cookies, get_cookie_field and set_compression are `* todo` stubs in cl_http_entity - a stateful app cannot read the ICF session cookie and a response cannot ask for gzip – open-abap/open-abap-core#1401 · found 2026-10-22
 - [ ] 🟠 core: RTTI leaves abap_attrdescr-is_read_only empty – open-abap/open-abap-core#1397 · found 2026-11-30
 - [ ] 🟠 no way to find the classes implementing an interface - SEO_INTERFACE_IMPLEM_GET_ALL is not in open-abap-core, and CL_OO_* has no stand-in either – open-abap/open-abap-seo#12 · found 2026-10-13
-- [ ] 🟠 CALL TRANSFORMATION id: a data reference in a component of a structure or a line of a table comes back without its type - ASSIGN ref->* TO <table> fails · found 2026-10-24
-- [ ] 🟠 core: cl_abap_message_digest, cl_abap_hmac, cl_system_uuid and GENERATE_SEC_RANDOM do `await import("crypto")` - in a browser every roundtrip of abap2UI5 1.147+ fails with 'crypto.createHash is not available' unless the host ships a hand-written SHA-256 · found 2026-10-22
-- [ ] 🟠 core: if_http_entity~get_cookies, get_cookie_field and set_compression are `* todo` stubs in cl_http_entity - a stateful app cannot read the ICF session cookie and a response cannot ask for gzip · found 2026-10-22
+- [ ] ⚪ CALL TRANSFORMATION id numbers <asx:heap> entries from 1 on every call - a system uses ids that change after a parse and re-serialize – open-abap/open-abap-core#1403 · found 2026-12-08
 - [x] core: the transpiled CL_IXML parser is quadratic in document size - 29.8 s of a 31.3 s roundtrip went into parsing a 578 kB asXML draft – abaplint/transpiler#1933 · found 2026-10-22, fixed 2026-12-15
 - [x] express-icf-shim: set_session_stateful( ) is a no-op and one static server object serves every request - the first stateful app answered every later request of every client until the host built the session layer itself – open-abap/express-icf-shim#47 · found 2026-10-22, fixed 2026-12-15
 - [x] core: CALL TRANSFORMATION id SOURCE … writes an object reference whose class does not implement IF_SERIALIZABLE_OBJECT as an empty element - a system raises CX_XSLT_SERIALIZATION_ERROR – open-abap/open-abap-core#1396 · found 2026-10-22, fixed 2026-12-14
