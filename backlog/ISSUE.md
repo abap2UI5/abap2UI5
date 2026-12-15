@@ -46,7 +46,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 - [ ] 🟠 rename: optionally rename references to objects of dependencies as well – abaplint/abaplint#5040 · found 2026-11-27
 - [ ] 🟠 rename: the parameter types of a function module interface · found 2026-12-12
-- [ ] ⚪ rename: interface members (PR), method parameters and macros (known upstream) – abaplint/abaplint#5135 · found 2026-11-26
+- [ ] ⚪ rename: interface members (PR by another contributor), method parameters and macros (known upstream) – abaplint/abaplint#5103 · found 2026-11-26
 - [x] rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM) – abaplint/abaplint#5041 · found 2026-11-26, fixed 2026-12-10
 - [x] rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB) – abaplint/abaplint#5036 · found 2026-11-26, fixed 2026-12-10
 - [x] rename: SAP Gateway objects (IWPR, IWSV, IWMO, IWOM, IWSG, G4BA) – abaplint/abaplint#5042 · found 2026-11-26, fixed 2026-12-10
