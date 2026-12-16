@@ -5,10 +5,11 @@ summary: 'the runtime writes `href="#d1"`/`id="d1"` (and o1, ...) counted per ca
 priority: low
 state: filed
 first_seen: 2026-12-08
-checked_upstream: 2026-12-15
+checked_upstream: 2026-12-16
 upstream: open-abap/open-abap-core
 filed: https://github.com/open-abap/open-abap-core/pull/1403
 evidence:
+  - '2026-12-16: #1403 merged with main after #1400 (larshp: "check conflicts"), both new tests fail on main cdba45b and pass with it, full suite no failure, abaplint 0'
   - 'filed 2026-12-15 as open-abap/open-abap-core#1403'
   - 'deferred 2026-12-15: nothing to change in open-abap-core for the id values (SAP leaves them unspecified); abap2UI5 keeps normalizing them (xml_norm_heap_ids); the reading-side fix (any key) waits on branch transformation-heap-ids until the PR is opened'
   - 'SAP keyword documentation 7.58, asXML - Named Reference Variables: "The key key is set by the ABAP runtime framework in serializations and in deserializations, any key can be used" - the id values are unspecified, numbering from 1 per call is not a deviation. Found on the way: reading decided object vs data reference by the #o key prefix (object under key29: CREATE_DATA_REFERENCE_EXPECTED; data ref under o7: left initial); branch transformation-heap-ids a9685cd on oblomov-dev/fork-open-abap-core decides by the type of the reference variable, 2 new tests fail without it, suite 1349/0, PR not opened yet'

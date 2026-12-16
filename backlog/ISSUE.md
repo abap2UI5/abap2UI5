@@ -10,11 +10,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 3 | 0 | 20 |
 | abaplint: rename | 1 | 2 | 12 |
-| abaplint: syntax check / parser | 0 | 1 | 35 |
+| abaplint: syntax check / parser | 0 | 0 | 36 |
 | transpiler | 0 | 3 | 11 |
 | transpiler runtime | 0 | 3 | 21 |
-| open-abap (core library, shim) | 0 | 7 | 5 |
-| **total** | **4** | **16** | **104** |
+| open-abap (core library, shim) | 0 | 4 | 8 |
+| **total** | **4** | **12** | **108** |
 
 ### abaplint: downport to 7.02 (3, 20 done)
 
@@ -46,7 +46,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 - [ ] 🟠 rename: optionally rename references to objects of dependencies as well – abaplint/abaplint#5040 · found 2026-11-27
 - [ ] 🟠 rename: the parameter types of a function module interface · found 2026-12-12
-- [ ] ⚪ rename: interface members (PR by another contributor), method parameters and macros (known upstream) – abaplint/abaplint#5136 · found 2026-11-26
+- [ ] ⚪ rename: method parameters and macros (known upstream) – abaplint/abaplint#3134 · found 2026-11-26
 - [x] rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM) – abaplint/abaplint#5041 · found 2026-11-26, fixed 2026-12-10
 - [x] rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB) – abaplint/abaplint#5036 · found 2026-11-26, fixed 2026-12-10
 - [x] rename: SAP Gateway objects (IWPR, IWSV, IWMO, IWOM, IWSG, G4BA) – abaplint/abaplint#5042 · found 2026-11-26, fixed 2026-12-10
@@ -60,9 +60,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] rename SICF: into a custom namespace, and the namespace node – abaplint/abaplint#4718 · found 2026-11-26, fixed 2026-11-26
 - [x] rename: BSP applications (WAPA) – abaplint/abaplint#4722 · found 2026-11-26, fixed 2026-11-25
 
-### abaplint: syntax check / parser (1, 35 done)
+### abaplint: syntax check / parser (0, 36 done)
 
-- [ ] ⚪ check_syntax does not report a private or protected ALIASES called from outside its class – abaplint/abaplint#5126 · found 2026-12-14
+- [x] check_syntax does not report a private or protected ALIASES called from outside its class – abaplint/abaplint#5126 · found 2026-12-14, fixed 2026-12-16
 - [x] Parser: CONVERT KEY OF with a dynamic entity name – abaplint/abaplint#5117 · found 2026-11-27, fixed 2026-12-14
 - [x] Report actual parameters incompatible with a function module's formal parameter – abaplint/abaplint#5082 · found 2026-10-11, fixed 2026-12-12
 - [x] check_syntax: a local class DEFINITION DEFERRED that is never defined - "does not have a CLASS ... DEFINITION statement" – abaplint/abaplint#5073 · found 2026-12-11, fixed 2026-12-11
@@ -143,15 +143,15 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] runtime: + - * DIV MOD on a packed field go through a JS double - a TIMESTAMPL + '0.0000001' answers .1235968, p MOD 100 answers 0 – abaplint/transpiler#2013 · found 2026-10-22, fixed 2026-11-30
 - [x] runtime: a packed field assigned to another packed field goes through a JS double - a TIMESTAMPL 20240229235959 arrives as 20240229235958.9986304 – abaplint/transpiler#1962 · found 2026-10-08, fixed 2026-11-26
 
-### open-abap (core library, shim) (7, 5 done)
+### open-abap (core library, shim) (4, 8 done)
 
-- [ ] 🟠 CALL TRANSFORMATION id: a data reference in a component of a structure or a line of a table comes back without its type - ASSIGN ref->* TO <table> fails – open-abap/open-abap-core#1400 · found 2026-10-24
 - [ ] 🟠 CALL TRANSFORMATION id: an empty internal table in the XML leaves the rows of the target - RESULT data = lt_full keeps what it held – open-abap/open-abap-core#1398 · found 2026-12-01
-- [ ] 🟠 core: cl_abap_message_digest, cl_abap_hmac, cl_system_uuid and GENERATE_SEC_RANDOM do `await import("crypto")` - in a browser every roundtrip of abap2UI5 1.147+ fails with 'crypto.createHash is not available' unless the host ships a hand-written SHA-256 – open-abap/open-abap-core#1402 · found 2026-10-22
-- [ ] 🟠 core: if_http_entity~get_cookies, get_cookie_field and set_compression are `* todo` stubs in cl_http_entity - a stateful app cannot read the ICF session cookie and a response cannot ask for gzip – open-abap/open-abap-core#1401 · found 2026-10-22
 - [ ] 🟠 core: RTTI leaves abap_attrdescr-is_read_only empty – open-abap/open-abap-core#1397 · found 2026-11-30
 - [ ] 🟠 no way to find the classes implementing an interface - SEO_INTERFACE_IMPLEM_GET_ALL is not in open-abap-core, and CL_OO_* has no stand-in either – open-abap/open-abap-seo#12 · found 2026-10-13
 - [ ] ⚪ CALL TRANSFORMATION id numbers <asx:heap> entries from 1 on every call - a system uses ids that change after a parse and re-serialize – open-abap/open-abap-core#1403 · found 2026-12-08
+- [x] CALL TRANSFORMATION id: a data reference in a component of a structure or a line of a table comes back without its type - ASSIGN ref->* TO <table> fails – open-abap/open-abap-core#1400 · found 2026-10-24, fixed 2026-12-16
+- [x] core: cl_abap_message_digest, cl_abap_hmac, cl_system_uuid and GENERATE_SEC_RANDOM do `await import("crypto")` - in a browser every roundtrip of abap2UI5 1.147+ fails with 'crypto.createHash is not available' unless the host ships a hand-written SHA-256 – open-abap/open-abap-core#1402 · found 2026-10-22, fixed 2026-12-16
+- [x] core: if_http_entity~get_cookies, get_cookie_field and set_compression are `* todo` stubs in cl_http_entity - a stateful app cannot read the ICF session cookie and a response cannot ask for gzip – open-abap/open-abap-core#1401 · found 2026-10-22, fixed 2026-12-16
 - [x] core: the transpiled CL_IXML parser is quadratic in document size - 29.8 s of a 31.3 s roundtrip went into parsing a 578 kB asXML draft – abaplint/transpiler#1933 · found 2026-10-22, fixed 2026-12-15
 - [x] express-icf-shim: set_session_stateful( ) is a no-op and one static server object serves every request - the first stateful app answered every later request of every client until the host built the session layer itself – open-abap/express-icf-shim#47 · found 2026-10-22, fixed 2026-12-15
 - [x] core: CALL TRANSFORMATION id SOURCE … writes an object reference whose class does not implement IF_SERIALIZABLE_OBJECT as an empty element - a system raises CX_XSLT_SERIALIZATION_ERROR – open-abap/open-abap-core#1396 · found 2026-10-22, fixed 2026-12-14
