@@ -1,62 +1,109 @@
-<p align="center"><a href="https://www.abap2ui5.org" target="_blank"><img src="https://github.com/abap2UI5/abap2UI5/assets/102328295/52ac0bb6-a219-4e9d-9e4f-62698dab3063" width="200"></a></p>
+<p align="center"><a href="https://www.abap2ui5.org" target="_blank"><img src="https://github.com/abap2UI5/abap2UI5/assets/102328295/52ac0bb6-a219-4e9d-9e4f-62698dab3063" width="200" alt="abap2UI5"></a></p>
 
 <p align="center">
   <strong>Build UI5 Apps Purely in ABAP – no JavaScript, OData, or RAP needed.</strong>
 </p>
 
 <p align="center">
-  Just like the good old days when Selection Screens and ALVs delivered full UIs from a few lines of ABAP. Designed with a minimal system footprint, it runs in both on-premise and cloud environments.
+  One ABAP class is one UI5 app: written as quickly as a selection screen with an ALV, running in the browser, the Fiori launchpad and SAP Build Work Zone. From NetWeaver 7.02 to ABAP Cloud.
 </p>
 
 <p align="center">
-  <a href="https://github.com/abap2UI5/abap2UI5/stargazers"><img src="https://img.shields.io/github/stars/abap2UI5/abap2UI5?style=flat&color=blue" alt="GitHub stars"></a>
+  <a href="https://github.com/abap2UI5/abap2UI5/releases"><img src="https://img.shields.io/github/v/release/abap2UI5/abap2UI5?filter=!*-702&color=blue" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/abap2UI5/abap2UI5?color=blue" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/ABAP-NW%207.02%20%E2%86%92%20Cloud-blue" alt="ABAP NW 7.02 to ABAP Cloud">
-  <a href="https://www.linkedin.com/company/abap2ui5"><img src="https://img.shields.io/badge/LinkedIn-abap2UI5-blue?style=flat&logo=linkedin&logoColor=white" alt="LinkedIn"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/abap2UI5/abap2UI5/actions/workflows/test.yaml"><img src="https://github.com/abap2UI5/abap2UI5/actions/workflows/test.yaml/badge.svg?branch=main" alt="test"></a>
-  <a href="https://github.com/abap2UI5/abap2UI5/actions/workflows/check_gates.yaml"><img src="https://github.com/abap2UI5/abap2UI5/actions/workflows/check_gates.yaml/badge.svg?branch=main" alt="check_gates"></a>
-  <a href="https://github.com/abap2UI5/abap2UI5/actions/workflows/abaplint.yaml"><img src="https://github.com/abap2UI5/abap2UI5/actions/workflows/abaplint.yaml/badge.svg?branch=main" alt="abaplint"></a>
-</p>
-
-<p align="center">
-  <sub>Pulled by 2,900+ systems in the two weeks to 5 November 2026 (GitHub traffic: every abapGit pull is one clone) · Running it? <a href="https://github.com/abap2UI5/abap2UI5/issues/new?template=who_runs_it.yml">Add your company to Who runs it</a></sub>
-</p>
-
-<p align="center">
-  <a href="https://abap2ui5.github.io/docs-manager/">For managers</a> •
   <a href="https://abap2ui5.github.io/docs/">Documentation</a> •
-  <a href="https://abap2ui5.github.io/samples-site/">Samples</a> •
   <a href="https://abap2ui5.github.io/browser-playground/">Playground</a> •
-  <a href="https://abap2ui5-addons.github.io/">Addons &amp; Tools</a> •
-  <a href="https://github.com/abap2UI5/abap2UI5/issues">Issues</a> •
-  <a href="https://join.slack.com/t/abapgit/shared_invite/zt-46tqufaht-QlrxTzlDqlx85CWbeUnOqg">Slack</a> •
-  <a href="https://abap2ui5.github.io/docs/resources/sponsor.html">Sponsor</a>
+  <a href="https://abap2ui5.github.io/samples-site/">Samples</a>
 </p>
 
-## What it is
+[![The class below in the playground: the ABAP in the editor on the left, the running app on the right with the input field, the button and the toast "Hello ABAP!"](docs/readme/playground.webp)][example]
 
-One ABAP class is one UI5 app. No JavaScript, no OData, no frontend project:
-the class builds a UI5 view and binds its data, the framework carries every
-roundtrip, and the app runs in a browser tab, a Fiori launchpad tile or SAP
-Build Work Zone. Installed with abapGit, from NetWeaver 7.02 to ABAP Cloud.
+## One class, one app
+
+The class in the picture, in full:
 
 ```abap
 CLASS zcl_my_app DEFINITION PUBLIC.
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
+    DATA name TYPE string.
 ENDCLASS.
 
 CLASS zcl_my_app IMPLEMENTATION.
   METHOD z2ui5_if_app~main.
-    client->message_box_display( `Hello World` ).
+
+    IF client->check_on_navigated( ).
+
+      DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
+          )->ele( n = `View` ns = `mvc`
+              )->a( n = `xmlns`     v = `sap.m`
+              )->a( n = `xmlns:mvc` v = `sap.ui.core.mvc`
+
+              )->ele( `Shell`
+                  )->ele( `Page`
+                      )->a( n = `title` v = `My first app`
+                      )->a( n = `class` v = `sapUiContentPadding`
+
+                      )->tag( `Input`
+                          )->a( n = `value` v = client->_bind( name )
+                      )->tag( `Button`
+                          )->a( n = `text`  v = `Say hello`
+                          )->a( n = `press` v = client->_event( `SAY_HELLO` ) ).
+
+      client->view_display( view->stringify( ) ).
+
+    ELSEIF client->check_on_event( `SAY_HELLO` ).
+
+      client->message_toast_display( |Hello { name }!| ).
+
+    ENDIF.
+
   ENDMETHOD.
 ENDCLASS.
 ```
 
-That's it – your first UI5 app is ready and abap2UI5 handles the rest! 🎉
+That is the whole app, and [it runs in the playground][example] as it stands – in
+your browser, nothing installed. No JavaScript and no data transfer was written
+for any of it:
+
+- the **view** is a UI5 XML view, built in ABAP – any control of the UI5 library
+- `_bind( name )` ties the input to the attribute: what the user types is in `name` on the next roundtrip
+- `_event( )` sends the button press back to `main`, and `check_on_event( )` catches it
+
+## Quickstart
+
+1. **Pull** this repository with [abapGit](https://abapgit.org) into a package of your choice:
+
+   | Your system | What to pull |
+   | --- | --- |
+   | ABAP 7.50 or newer, on-premise or private cloud | the newest [release](https://github.com/abap2UI5/abap2UI5/releases) tag `X.Y.Z` – or the branch `main` for a first look |
+   | NetWeaver 7.02 to 7.4x | the same release with the suffix `-702` |
+   | BTP ABAP environment, S/4HANA Public Cloud | the branch `cloud`, with abapGit for Eclipse |
+
+2. **Activate** the ICF node the pull brought: transaction `SICF`, `default_host` → `sap` → `bc` → `z2ui5`, *Activate Service*.
+3. **Open** `https://<host>:<port>/sap/bc/z2ui5`. The startup page takes a class name, and `…/sap/bc/z2ui5?app_start=zcl_my_app` starts your app directly.
+
+There is no frontend to deploy and no OData service to register. Every step with
+screenshots, ABAP Cloud and what to check when the page stays empty:
+[Quickstart](https://abap2ui5.github.io/docs/get_started/quickstart).
+
+## When it fits, and when not
+
+Most systems end up with more than one of the three, and the question is which
+one for this screen:
+
+- **abap2UI5** – the data, the rules and the decisions are already in ABAP, and the team writes ABAP. The screen has one consumer, needs controls or a layout that annotations do not offer, has a model known only at runtime, or runs on a release without RAP.
+- **RAP with Fiori Elements** – the screen is a standard list report or object page, or more than one consumer needs the behavior of the business object. An abap2UI5 app calls such an object through EML like any other consumer.
+- **UI5 freestyle** – the browser has to hold the state: offline, drag and drop across a board, live collaboration, or a frontend team with a release cycle of its own.
+
+Every click is a request to the server, so abap2UI5 is not built for an app
+that has to work without one. The comparisons in full:
+[RAP or abap2UI5?](https://abap2ui5.github.io/docs-insights/36-rap-or-abap2ui5/) and
+[UI5 freestyle or abap2UI5?](https://abap2ui5.github.io/docs-insights/37-freestyle-or-abap2ui5/)
 
 ## How it works
 
@@ -65,53 +112,48 @@ That's it – your first UI5 app is ready and abap2UI5 handles the rest! 🎉
 </p>
 
 Every click is one request and one call to `main`. The framework restores the
-app instance from its draft, applies what the user changed, runs your code,
-answers with the view and the model, and saves the instance again – no session
-waits on the server in between. [The Insights](https://abap2ui5.github.io/docs-insights/)
-take each step apart, and compare the result with
-[RAP](https://abap2ui5.github.io/docs-insights/36-rap-or-abap2ui5/) and
-[UI5 freestyle](https://abap2ui5.github.io/docs-insights/37-freestyle-or-abap2ui5/).
+app instance it saved after the last click (its draft), applies what the user
+changed, runs your code, answers with the view and the model, and saves the
+instance again – no session waits on the server in between.
+[The Insights](https://abap2ui5.github.io/docs-insights/) take each step apart.
+
+## Who runs it
+
+Open source since 2023, and in production on the desktop and on the warehouse
+floor. The companies that say so publicly are on
+[Who runs it](https://abap2ui5.github.io/docs-manager/#who-runs-it) – running it yourself?
+[Add your company](https://github.com/abap2UI5/abap2UI5/issues/new?template=who_runs_it.yml).
 
 ## Where to go
 
-| | |
-| --- | --- |
-| **For managers** | [What abap2UI5 means for an organization](https://abap2ui5.github.io/docs-manager/) – what it can build, how it compares, what it costs, who runs it |
-| **For developers** | [The documentation](https://abap2ui5.github.io/docs/) – quickstart, tutorial, cookbook, production, [developing with AI](https://abap2ui5.github.io/docs/get_started/ai) |
-| **Try it** | [The playground](https://abap2ui5.github.io/browser-playground/) – ABAP in the editor, the running app beside it, nothing installed; [the samples](https://abap2ui5.github.io/samples-site/) – hundreds of ready-to-run apps |
-| **Around it** | [Addons & Tools](https://abap2ui5-addons.github.io/) – what to install beside it, and the tools for your editor, pipeline and agent |
+- **[Documentation](https://abap2ui5.github.io/docs/)** – quickstart, tutorial, cookbook, going live
+- **[Samples](https://abap2ui5.github.io/samples-site/)** – hundreds of ready-to-run apps, each with its ABAP printed in full
+- **[Addons & Tools](https://abap2ui5-addons.github.io/)** – what to install beside it, and the tools for your editor, pipeline and agent
+- **[For managers](https://abap2ui5.github.io/docs-manager/)** – what it can build, how it compares, what it costs
+- **[Developing with AI](https://abap2ui5.github.io/docs/get_started/ai)** – the agent skills, the MCP server and the lint hook for every assistant. Claude Code takes two commands, GitHub Copilot one:
 
-Working with Claude Code? Two commands install the abap2UI5 plugin – the agent skills, the MCP server and the lint hook:
+  ```
+  /plugin marketplace add abap2UI5/abap2UI5
+  /plugin install abap2ui5@abap2ui5
+  ```
 
-```
-/plugin marketplace add abap2UI5/abap2UI5
-/plugin install abap2ui5@abap2ui5
-```
+  ```
+  copilot plugin install abap2UI5/abap2UI5:plugin-copilot
+  ```
 
-GitHub Copilot: `copilot plugin install abap2UI5/abap2UI5:plugin-copilot`. Every other assistant, editor and the full setup: [Developing with AI](https://abap2ui5.github.io/docs/get_started/ai).
+## Get involved
+
+- **Questions and bugs** – the Slack channel and the issues: [SUPPORT.md](SUPPORT.md)
+- **Code and documentation** – [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Updates** – [LinkedIn](https://www.linkedin.com/company/abap2ui5)
+- **Sponsoring** – [support the people building it](https://abap2ui5.github.io/docs/resources/sponsor.html)
 
 ## Credits
-This project thrives thanks to its [contributors](https://github.com/abap2UI5/abap2UI5/graphs/contributors) and these outstanding open-source projects:
-* Code versioning & distribution via [abapGit](https://abapgit.org/) [(contributors)](https://abapgit.org/sponsor.html)
-* Static Code Checks via [abaplint](https://abaplint.org/) [(contributors)](https://github.com/abaplint/abaplint/graphs/contributors)
-* Unit Testing via [open-abap](https://github.com/open-abap) [(contributors)](https://github.com/open-abap/open-abap-core/graphs/contributors)
-* JSON handling through [ajson](https://github.com/sbcgua/ajson) [(sbcgua)](https://github.com/sbcgua)
-* Runtime serialization using [S-RTTI](https://github.com/sandraros/S-RTTI) [(sandrarossi)](https://github.com/sandraros)
-* ABAP Cloud & Standard compatibility with [Steampunkification](https://github.com/heliconialabs/steampunkification) [(contributors)](https://github.com/heliconialabs/steampunkification/graphs/contributors)
-* Syntax downporting via the [downport branch](https://github.com/abap2UI5/abap2UI5/tree/702) by [abaplint](https://abaplint.org/) [(larshp)](https://github.com/larshp)
-* Namespace renaming with [abaplint](https://abaplint.org/) [(larshp)](https://github.com/larshp)
-* Browser testing with [Playwright](https://playwright.dev/) [(contributors)](https://github.com/microsoft/playwright/graphs/contributors)
-* [Live demo](https://abap2ui5.github.io/browser-demo/) built from [browser-demo](https://github.com/abap2UI5/browser-demo) [(larshp)](https://github.com/larshp)
-* Code cleanup with [ABAP Cleaner](https://github.com/SAP/abap-cleaner) [(contributors)](https://github.com/SAP/abap-cleaner/graphs/contributors)
-* Documentation created with [VitePress](https://vitepress.dev/) [(contributors)](https://github.com/vuejs/vitepress/graphs/contributors)
 
-ajson, S-RTTI and the utility classes of abap-util are part of the repository - copied in and renamed, because ABAP has no dependency management. Their notices and licences are in [LICENSES-THIRD-PARTY.txt](LICENSES-THIRD-PARTY.txt).
+abap2UI5 thrives thanks to its [contributors](https://github.com/abap2UI5/abap2UI5/graphs/contributors)
+and to the open-source projects it is built on – abapGit, abaplint, open-abap,
+ajson, S-RTTI and more. Each of them, with the people behind it:
+[CREDITS.md](CREDITS.md). The notices and licences of the code that is copied
+into this repository: [LICENSES-THIRD-PARTY.txt](LICENSES-THIRD-PARTY.txt).
 
-## Get Involved
-We welcome all contributions! Here's how you can help:
-* [Issues](https://github.com/abap2UI5/abap2UI5/issues) - Report issues and provide feedback
-* [Contribution](https://abap2ui5.github.io/docs/resources/contribution.html) - Contribute code and documentation ([CONTRIBUTING.md](CONTRIBUTING.md) is the in-repo guide)
-* [LinkedIn](https://www.linkedin.com/company/abap2ui5) - Follow abap2UI5 for updates and community highlights
-* [Sponsor](https://abap2ui5.github.io/docs/resources/sponsor.html) - Sponsor our work to support ongoing innovation
-
-_Share your knowledge, hunt for bugs, submit a PR, give us a ⭐, or tell your colleagues about abap2UI5. Every contribution counts!_
+[example]: https://abap2ui5.github.io/browser-playground/#2jZNdb5swFIb_yhlXIC1cTNpNpUSi4ChIhESDTqqWCRxwqDVjEDa09GO_fTKQD1qmhhv88Z7zvLbP-fWicZwT7UZ7TliUtxEuSzNhWJh4j0vtqyaKukrUvu1ZQQBnFTho6fpu6G582N7deq5t7jgMQwiQrXa6JQDXD9GPpWWjAJ6_1fR7RA8dqN91rNAC5QLC-y0CISvKM3PHke90UHPHd_wD3l1vPbRGfmidQGsUrjbOCPE3x5R3CTofS0gYJVzOFskDSf5EBY84bmiGJUl1ME7C3pTeUPJowHzImLBI_dRitK8pS0k1XxxwIouq1Y9x6jNmC8KIDhzmEP-k5DEGLtQ4b5L4UjiI8SB9yhkXcbfaqLnApZl_GnCjsp4DamomRUXMnjUR3FmLgwfC2IfcI8kWZ2RS8c6FpJKRwcG6hQOthARcltfEqlITZ_d31C64JFxucZpSnk2c4CKJxJkOscvLWv6X9Y7XYFYPXo-VEO0pT_W-AI1Pabe1lAW_FifJk4yH1wxwC-rSi2uDy4oc7-bklTSES_V81n20Qp63icEY1e1R2VVpSkXJcKuDms0WfWfRQ6uPgpAXoKnOmGJNkHIiBM5IJAss5Bn5ulJnhZf-Yt--vF4SfcddDjPkO33fjjtee_v9Dw
