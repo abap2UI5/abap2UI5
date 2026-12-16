@@ -98,8 +98,9 @@ const MCP_TOOLS = `mcp__plugin_abap2ui5_${SERVER}__*`;
 const KEPT_PREFIX = 'claude-eval-';
 const MAX_CLASSES = 20;
 const BOOT_TIMEOUT_MS = 90000;
-// every file of a class, an interface, a table or a data element the way abapGit stores it
-const OBJECT_FILE = /\.(clas|intf|tabl|dtel)\.(abap|xml|testclasses\.abap|locals_(def|imp)\.abap|macros\.abap)$/i;
+// every file of a class, an interface, a table or a data element the way abapGit stores it, and a table's rows
+// (<table>.tabu.json, which the MCP server's deploy_folder inserts at boot)
+const OBJECT_FILE = /\.(clas|intf|tabl|dtel)\.(abap|xml|testclasses\.abap|locals_(def|imp)\.abap|macros\.abap)$|\.tabu\.json$/i;
 
 /* The switches of this script, and what is left for the harness. */
 export function parseArgs(argv) {

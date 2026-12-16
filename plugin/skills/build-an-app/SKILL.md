@@ -102,7 +102,11 @@ the guide — read the section before you rely on the line.
   fire **every event the app handles** once: `app_start` and `app_act` fill
   fields and fire an event by name and answer with the next screen as data,
   `interact_app` does the same by clicking in a headless browser. No SAP
-  system is needed. `run_unit_tests` runs the class's own test double
+  system is needed. An app that reads a table of the project: `test_data`
+  writes rows for it first, or every list stays empty. Before you hand it
+  over, `verify_app` with `ui5: "both"` and `a11y: true` boots it on UI5
+  1.71 and the newest release and checks labels, icon-only buttons and Tab
+  reach (a server that has the arguments). `run_unit_tests` runs the class's own test double
   (guide §9 has the tooling and the double). If the run cannot be done -
   no server, a build that fails for a reason outside the class - say so in
   the report and name the events nobody fired.

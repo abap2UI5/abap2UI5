@@ -1,7 +1,7 @@
 ---
 description: Build a new abap2UI5 app from a plain-language description - one class implementing z2ui5_if_app plus its abapGit sidecar, sample catalogue checked first, validated and looked at before it is handed over.
 argument-hint: <what the app should do>
-allowed-tools: Read, Grep, Glob, mcp__plugin_abap2ui5_abap2ui5__examples, mcp__plugin_abap2ui5_abap2ui5__read_example, mcp__plugin_abap2ui5_abap2ui5__capabilities, mcp__plugin_abap2ui5_abap2ui5__app_guide, mcp__plugin_abap2ui5_abap2ui5__api_reference, mcp__plugin_abap2ui5_abap2ui5__validate_view, mcp__plugin_abap2ui5_abap2ui5__fix_view, mcp__plugin_abap2ui5_abap2ui5__screenshot_view, mcp__plugin_abap2ui5_abap2ui5__pitfalls, mcp__plugin_abap2ui5_abap2ui5__playground_link
+allowed-tools: Read, Grep, Glob, mcp__plugin_abap2ui5_abap2ui5__examples, mcp__plugin_abap2ui5_abap2ui5__test_data, mcp__plugin_abap2ui5_abap2ui5__verify_project, mcp__plugin_abap2ui5_abap2ui5__read_example, mcp__plugin_abap2ui5_abap2ui5__capabilities, mcp__plugin_abap2ui5_abap2ui5__app_guide, mcp__plugin_abap2ui5_abap2ui5__api_reference, mcp__plugin_abap2ui5_abap2ui5__validate_view, mcp__plugin_abap2ui5_abap2ui5__fix_view, mcp__plugin_abap2ui5_abap2ui5__screenshot_view, mcp__plugin_abap2ui5_abap2ui5__pitfalls, mcp__plugin_abap2ui5_abap2ui5__playground_link
 ---
 
 Build an abap2UI5 app that does this: **$ARGUMENTS**
@@ -123,6 +123,12 @@ step 4 say nothing about what an event does.
 - `verify_app` - validate, deploy, build and boot in one call, stopping at
   the first stage that fails (`deploy_app` -> `build_backend` -> `run_app`
   are its stages). No SAP system is needed.
+- An app that reads a table of the project (a `.tabl.xml` beside the
+  class) starts with that table empty, and an empty list proves nothing.
+  Where the server lists `test_data`: `test_data { path }` writes plausible
+  rows beside each table (`<table>.tabu.json`), and `verify_project { path }`
+  deploys the folder with them. A table only the system has (a standard
+  table) cannot be filled here - say so.
 - Then fire **every event the class handles** once and check the result:
   `app_start { app }` answers with the screen as data (fields, actions,
   tables, messages), `app_act { session, values, event, args, row }` fills
@@ -132,6 +138,14 @@ step 4 say nothing about what an event does.
   headless browser, for what only a rendered page shows.
 - An event that does not do what the request says is a bug in the class:
   fix it and run again.
+- The last run, where the server takes the arguments:
+  `verify_app { file, ui5: "both", a11y: true }` - the app on UI5 1.71 (the
+  oldest release abap2UI5 supports) and on the newest, and what a screen
+  reader or a keyboard user cannot do. A control 1.71 does not have fails
+  the 1.71 run with its name; an `a11y` finding names the control and its
+  fix (a Label with `labelFor`, a `tooltip` on an icon-only button). Fix
+  both kinds in the view and run again. An older server refuses or ignores
+  the arguments: then the 1.71 check is the linter's and step 7's alone.
 - Keep what you verified. Where the server lists `flow_record`, record
   each flow you followed to its end - `flow_record { file:
   "flows/<what it shows>.flow.json", app, steps }`, the steps being the
@@ -166,5 +180,6 @@ screen an event opens, saved where the person can open them.
 
 Report: the files written, the sample it was based on, the gate result, what
 the screenshot shows, the link or the pictures from step 6, which events
-were fired in the running app and which were not, and anything the request
+were fired in the running app and which were not, whether it ran on 1.71
+and what the accessibility check found, and anything the request
 asked for that the app does not do yet.

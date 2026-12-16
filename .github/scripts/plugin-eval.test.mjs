@@ -186,8 +186,9 @@ test('a scaffold script writes what it says, into the folder it runs in', () => 
       const text = fs.readFileSync(path.join(EVALS, name, c.context.scaffold_script), 'utf8');
       // every file it writes is a relative path under src/, by heredoc - nothing fetched, nothing installed
       const written = [...text.matchAll(/^cat > (\S+) <</gm)].map((m) => m[1]);
-      assert.ok(written.length >= 2, `plugin/evals/${name}: the scaffold writes a class and its sidecar`);
-      for (const rel of written) assert.match(rel, /^src\/[a-z0-9_]+\.clas\.(abap|xml)$/, `plugin/evals/${name}: scaffold writes ${rel}`);
+      // a class and its sidecar, or the table a case builds on
+      assert.ok(written.length >= 2 || written.every((rel) => /\.(tabl|dtel)\.xml$/.test(rel)), `plugin/evals/${name}: the scaffold writes a class and its sidecar`);
+      for (const rel of written) assert.match(rel, /^src\/[a-z0-9_]+\.(clas\.(abap|xml)|tabl\.xml|dtel\.xml)$/, `plugin/evals/${name}: scaffold writes ${rel}`);
       assert.ok(!/\b(curl|wget|npm|npx|git|sudo|rm)\b/.test(text), `plugin/evals/${name}: the scaffold does more than write files`);
     }
   } finally {

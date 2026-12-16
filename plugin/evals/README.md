@@ -29,10 +29,11 @@ with the plugin, once without - and graded on what the agent wrote.
 | `header-buttons-171` | header buttons left and right with an info icon, on UI5 1.71 (two traps of the `ui5-check` skill) |
 | `fix-two-causes` | one symptom, two faults (a misspelled property and an event name), and the proof that it works now |
 | `migrate-old-table` | a table app of an old release - editable rows, a popup per row, an event argument |
+| `db-table-list` | a list over a table of the project, seen with data - without the app writing into the table |
 
 `hello-app`, `table-search`, `fix-missing-button` and `api-question` carry
 the tag `smoke`. The first eleven are the baseline of the first measurement
-and stay as they were measured; the eleven below them carry the tag `hard`
+and stay as they were measured; the twelve below them carry the tag `hard`
 (`--tag hard`), so the two sets can be compared on their own.
 
 ## Run it
