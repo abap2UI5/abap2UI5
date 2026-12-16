@@ -15,13 +15,7 @@ that nobody stands behind. See [README](README.md) for the mechanism.
 
 ---
 
-## Filed upstream
-
-_an issue or PR exists; when it merges the item moves to done_
-
-| Item | What | Priority | In stock since | Upstream |
-|---|---|---|---|---|
-| [`linter-reconstructor-onto-abap-model`](items/linter-reconstructor-onto-abap-model.md) | 'lib/reconstruct.mjs is 3,302 lines with about 200 lines that build or apply a regular expression, next to lib/abap-model.mjs (tokens, statements, methods, attributes), which every rule is asked to prefer. The roadmap names the move as the measurement for "the rest of the reconstructor''s regex readers" and lists it under no candidate, so it happens when a defect forces it'<br><sub>https://github.com/abap2UI5/linter/pull/271</sub> | low | 2026-12-10 | abap2UI5/linter |
+_Empty. Nothing is waiting to be filed against this one._
 
 ---
 
@@ -29,6 +23,7 @@ _an issue or PR exists; when it merges the item moves to done_
 
 _merged or fixed upstream - it may not be in a release yet_
 
+- 2026-12-16 [`linter-reconstructor-onto-abap-model`](items/linter-reconstructor-onto-abap-model.md) — abap2UI5/linter#271
 - 2026-12-11 [`linter-binding-to-read-only-attribute`](items/linter-binding-to-read-only-attribute.md) — abap2UI5/linter#244
 - 2026-12-11 [`linter-cli-print-view-and-rule-filter`](items/linter-cli-print-view-and-rule-filter.md) — abap2UI5/linter#245
 - 2026-12-11 [`linter-data-reference-below-app-attribute`](items/linter-data-reference-below-app-attribute.md) — abap2UI5/linter#243

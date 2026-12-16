@@ -3,10 +3,11 @@ target: abap2ui5-linter
 title: 'Move the reconstructor''s own regex readers onto the ABAP model, and split the module'
 summary: 'lib/reconstruct.mjs is 3,302 lines with about 200 lines that build or apply a regular expression, next to lib/abap-model.mjs (tokens, statements, methods, attributes), which every rule is asked to prefer. The roadmap names the move as the measurement for "the rest of the reconstructor''s regex readers" and lists it under no candidate, so it happens when a defect forces it'
 priority: low
-state: filed
+state: done
 first_seen: 2026-12-10
 filed: https://github.com/abap2UI5/linter/pull/271
 checked_upstream: 2026-12-16
+done: 2026-12-16
 evidence:
   - 'abap2UI5-linter 0.13.3 (commit db09ae5), counted 2026-12-10: lib/reconstruct.mjs 3,302 lines and 49 top-level functions, about 200 lines that build or apply a regular expression (a grep, not a parse); lib/abap-model.mjs 541 lines. The next largest module, lib/properties.mjs, is 1,680 lines'
   - 'a defect of exactly this kind, the same day: one closing parenthesis too many makes "the statement reader here run the chain into the statement behind it" (the message of chain-unbalanced-parens), and three false unknown-builder-method errors follow - backlog item linter-findings-behind-unbalanced-chain. A statement boundary is something the model has and the reader re-derives'
@@ -20,6 +21,7 @@ evidence:
   - 'step "the branch reader" opened 2026-12-16 as abap2UI5/linter#269: runStatements( ) reads the IF / CASE keywords of ARMS and the handle frames from the first token of statementSpans( ) (branchKeyword( )); 104,206 statements of 1,138 files classified the same by both readers, corpus snapshots of samples-controls, samples, samples-stack, abap2UI5 and abap-cloud-gui byte-identical. A second commit fixes what the old ELSE\b did: else-x = 1. (a component) was read as an ELSE, so duplicate-property missed a second write in one arm; npm run check green (806). Left: the seeds of deriveModel( ), then the split of the module'
   - 'step "the seeds of deriveModel( )" opened 2026-12-16 as abap2UI5/linter#270 (stacked on #269): scalarSeeds( ) and unconditionalSeeds( ) read statementSpans( ), assignmentHead( ) and the first token; seed maps and unconditional seeds identical on 1,138 corpus files (3,492 start-path spans) and 105 fixtures, corpus snapshots byte-identical after each commit. Two commits fix the old readers: a line closing a CALL or a WHERE seeded the name of its parameter (3 corpus files, names no view binds), and a seed beside another statement on its line, do-x = 1. read as a DO, and SINGLE in a literal of a SELECT loop; npm run check green (812). Left: the split of the module'
   - 'step "split the module" opened 2026-12-16 as abap2UI5/linter#271 (stacked on #270, #269): lib/reconstruct.mjs keeps prepareAbap( ) (208 lines) and re-exports ./reconstruct name for name; the value resolver (lib/reconstruct-resolve.mjs, 882), the replay (-replay, 1,253), the model derivation (-model, 1,247) and the serializer (-xml, 31) are modules of their own, the resolver imports no other part. Every line moved unchanged (a line-multiset comparison), corpus snapshots byte-identical, npm run check green (812); CodeQL reports 3 alerts on lines the PR moves verbatim or does not change. With #269, #270 and this the steps of the item are done; left as line regexes outside it: scalarWrites( ) and the table and derived seeds of buildModel( )'
+  - 'abap2UI5/linter#269, #270 and #271 merged 2026-12-16 (main 703efb8f4): lib/reconstruct.mjs keeps prepareAbap( ), the resolver, replay, model and serializer are lib/reconstruct-*.mjs; CodeQL reports lib/reconstruct-replay.mjs:1155 (incomplete string escaping, the line moved verbatim, name matched by [\w/]+); left outside the item: scalarWrites( ) and the table and derived seeds of buildModel( )'
 ---
 
 # The reconstructor still reads ABAP its own way
