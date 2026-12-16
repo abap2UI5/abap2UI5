@@ -23,7 +23,6 @@ _nothing exists upstream yet — this is the stock_
 |---|---|---|---|---|
 | [`joule-frontend-actions`](items/joule-frontend-actions.md) | 'SAP announced that SAPUI5 registers generic actions with Joule by itself (describeUI, describeUIElement, setFields, executeAction) and plans a unified API for an app''s own actions. An abap2UI5 app is a UI5 app at runtime, so the generic ones may work unchanged; the own ones would fit the frontend''s model - the backend names an event, the frontend fires it. Nothing to build until the API is published.' | low | 2026-11-14 | abap2UI5/abap2UI5 |
 | [`rename-bsp-ui5-identity`](items/rename-bsp-ui5-identity.md) | A renamed BSP keeps the UI5 identity of the original - component z2ui5.Component, sap.app.id z2ui5, the inbound z2ui5-display and the frontend modules z2ui5/core/* - so two installations of different versions in one launchpad session may share one module cache; the docs say so since 2026-12 and advise one installation per launchpad (or an iframe); the launchpad test is still open | low | 2026-11-26 | abap2UI5/abap2UI5 |
-| [`samples-rename-semantics`](items/samples-rename-semantics.md) | 'every sample corpus renames with the framework - samples and samples-controls whole, samples-stack 98 files; with DDLS\|BDEF\|SRVD\|SRVB\|G4BA\|SAPC\|SAMC\|SMIM in the shared rename.mjs (2026-12-16) MIME (src/08) is renamed as well; left out stay the RAP packages (16-character tables, kept by decision) and APC/AMC (a handler base class the lint dependency does not know); the docs paragraph is on main (abap2UI5/docs #496)' | low | 2026-11-26 | abap2UI5/samples |
 
 ---
 
@@ -44,6 +43,7 @@ _a decision was made not to do this now, and why_
 
 _merged or fixed upstream - it may not be in a release yet_
 
+- 2026-12-16 [`samples-rename-semantics`](items/samples-rename-semantics.md) — abap2UI5/samples-stack#142
 - 2026-12-12 [`rename-variants-cloud`](items/rename-variants-cloud.md) — abap2UI5/abap2UI5#3203
 - 2026-12-11 [`addon-rename-behind-core-1-151`](items/addon-rename-behind-core-1-151.md) — abap2UI5-addons/abap-agent-runtime#24
 - 2026-11-26 [`abap-util-stale-rename-script`](items/abap-util-stale-rename-script.md) — abap-util/technical-api#84
