@@ -58,7 +58,10 @@
  *       published package - what a change to the server does to the score,
  *       before it is released
  *   --model <m>          the model of the runs (default: sonnet)
- *   --judge-model <m>    the model of the llm graders (the harness's default)
+ *   --judge-model <m>    the model of the llm graders (default: sonnet - the
+ *                        harness's own default, haiku, re-judged the same
+ *                        kept runs less consistently and failed a grader the
+ *                        run plainly met; plugin-eval-rejudge.mjs measures it)
  *   --ablation none      the plugin arm alone - half the cost, no difference
  *   --concurrency <n>    runs at once (default 2)
  *   --max-cost-usd <n>   stop launching runs past this estimate
@@ -156,6 +159,7 @@ export function evalArgs(pluginDir, opts, outDir) {
     '--concurrency', String(opts.concurrency),
     // the harness fails a run below 1.0 by default; here a score is reported, not enforced
     ...(opts.pass.includes('--threshold') ? [] : ['--threshold', '0']),
+    ...(opts.pass.includes('--judge-model') ? [] : ['--judge-model', 'sonnet']),
     '--output-dir', outDir,
     '--json', path.join(outDir, 'result.json'),
     ...opts.pass,

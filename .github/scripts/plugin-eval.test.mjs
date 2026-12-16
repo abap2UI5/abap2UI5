@@ -224,6 +224,10 @@ test('evalArgs: scaffold, the real server, the cases\' tools and no shell', () =
   assert.deepEqual(granted, ['Write', 'Edit', 'mcp__plugin_abap2ui5_abap2ui5__*']);
   assert.ok(!args.some((a) => /^Bash/.test(a)), 'no shell is granted');
   assert.equal(args[args.indexOf('--threshold') + 1], '0');
+  assert.equal(args[args.indexOf('--judge-model') + 1], 'sonnet', 'the judge the re-judging chose');
+  const haiku = evalArgs('/p', parseArgs(['--judge-model', 'haiku']), '/out');
+  assert.deepEqual(haiku.filter((a) => a === '--judge-model').length, 1);
+  assert.equal(haiku[haiku.indexOf('--judge-model') + 1], 'haiku');
   assert.equal(args[args.indexOf('--json') + 1], path.join('/out', 'result.json'));
   const own = evalArgs('/p', parseArgs(['--threshold', '0.8']), '/out');
   assert.equal(own.filter((a) => a === '--threshold').length, 1);
