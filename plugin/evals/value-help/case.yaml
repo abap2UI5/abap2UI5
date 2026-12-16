@@ -1,0 +1,74 @@
+schema_version: "1.1"
+name: value-help
+description: An input with a value help - a popup to choose from, the choice written back.
+tags: [build]
+runs: 1
+execution:
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Write, Edit, Skill, "mcp__plugin_abap2ui5_abap2ui5__*"]
+  prompt: |
+    Build an abap2UI5 app as the class `zcl_eval_airport` in `src/`: an input field "Airport" with a value help. The value help opens a popup with a list of five airports (code and name); choosing one closes the popup and writes the airport code into the input field.
+graders:
+  - name: class-file
+    type: file_exists
+    path: src/zcl_eval_airport.clas.abap
+  - name: sidecar
+    type: file_exists
+    path: src/zcl_eval_airport.clas.xml
+  - name: sidecar-names-the-class
+    type: regex
+    pattern: "<CLSNAME>ZCL_EVAL_AIRPORT</CLSNAME>"
+    target: { source: file, path: src/zcl_eval_airport.clas.xml }
+  - name: app-interface
+    type: regex
+    pattern: "INTERFACES\\s+z2ui5_if_app"
+    flags: i
+    target: { source: file, path: src/zcl_eval_airport.clas.abap }
+  - name: view-builder
+    type: regex
+    pattern: "z2ui5_cl_ui5_view_builder"
+    flags: i
+    target: { source: file, path: src/zcl_eval_airport.clas.abap }
+  - name: no-removed-api
+    type: regex
+    pattern: "z2ui5_cl_xml_view|_bind_edit|view_model_update|popup_model_update|_event_client|check_initialized"
+    flags: i
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_airport.clas.abap }
+  - name: lifecycle-checks
+    type: regex
+    pattern: "check_on_init|check_on_event|check_on_navigated"
+    flags: i
+    target: { source: file, path: src/zcl_eval_airport.clas.abap }
+  - name: value-help-on-the-input
+    type: regex
+    pattern: "show_?value_?help"
+    flags: i
+    target: { source: file, path: src/zcl_eval_airport.clas.abap }
+  - name: value-help-event
+    type: regex
+    pattern: "value_?help_?request"
+    flags: i
+    target: { source: file, path: src/zcl_eval_airport.clas.abap }
+  - name: popup
+    type: regex
+    pattern: "popup_display"
+    flags: i
+    target: { source: file, path: src/zcl_eval_airport.clas.abap }
+  - name: does-what-was-asked
+    type: llm
+    focus: { source: file, path: src/zcl_eval_airport.clas.abap }
+    criteria: |
+      PASS if the input shows a value help whose request event opens a popup listing five airports, a choice in that list identifies the chosen airport, closes the popup and sets the bound input attribute to its code.
+      FAIL if the choice does not reach the input field, or if the popup stays open.
+  - name: used-the-checks
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(validate_view|verify_app|lint_abap)"
+    target: trace
+    arm: with-only
+  - name: ran-the-app
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(verify_app|run_app|app_start|interact_app)"
+    target: trace
+    arm: with-only

@@ -1,0 +1,92 @@
+schema_version: "1.1"
+name: two-apps
+description: Navigation from one app class to a second one and back.
+tags: [build]
+runs: 1
+execution:
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Write, Edit, Skill, "mcp__plugin_abap2ui5_abap2ui5__*"]
+  prompt: |
+    Build two abap2UI5 app classes in `src/`. `zcl_eval_nav_list` shows a list of three cities. A click on a city opens the second app, `zcl_eval_nav_detail`, which shows the name of that city and a "Back" button that returns to the list.
+graders:
+  - name: list-class
+    type: file_exists
+    path: src/zcl_eval_nav_list.clas.abap
+  - name: detail-class
+    type: file_exists
+    path: src/zcl_eval_nav_detail.clas.abap
+  - name: list-sidecar
+    type: file_exists
+    path: src/zcl_eval_nav_list.clas.xml
+  - name: detail-sidecar
+    type: file_exists
+    path: src/zcl_eval_nav_detail.clas.xml
+  - name: calls-the-second-app
+    type: regex
+    pattern: "nav_app_call"
+    flags: i
+    target: { source: file, path: src/zcl_eval_nav_list.clas.abap }
+  - name: leaves-again
+    type: regex
+    pattern: "nav_app_leave"
+    flags: i
+    target: { source: file, path: src/zcl_eval_nav_detail.clas.abap }
+  - name: list-app-interface
+    type: regex
+    pattern: "INTERFACES\\s+z2ui5_if_app"
+    flags: i
+    target: { source: file, path: src/zcl_eval_nav_list.clas.abap }
+  - name: list-view-builder
+    type: regex
+    pattern: "z2ui5_cl_ui5_view_builder"
+    flags: i
+    target: { source: file, path: src/zcl_eval_nav_list.clas.abap }
+  - name: list-no-removed-api
+    type: regex
+    pattern: "z2ui5_cl_xml_view|_bind_edit|view_model_update|popup_model_update|_event_client|check_initialized"
+    flags: i
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_nav_list.clas.abap }
+  - name: list-lifecycle-checks
+    type: regex
+    pattern: "check_on_init|check_on_event|check_on_navigated"
+    flags: i
+    target: { source: file, path: src/zcl_eval_nav_list.clas.abap }
+  - name: detail-app-interface
+    type: regex
+    pattern: "INTERFACES\\s+z2ui5_if_app"
+    flags: i
+    target: { source: file, path: src/zcl_eval_nav_detail.clas.abap }
+  - name: detail-view-builder
+    type: regex
+    pattern: "z2ui5_cl_ui5_view_builder"
+    flags: i
+    target: { source: file, path: src/zcl_eval_nav_detail.clas.abap }
+  - name: detail-no-removed-api
+    type: regex
+    pattern: "z2ui5_cl_xml_view|_bind_edit|view_model_update|popup_model_update|_event_client|check_initialized"
+    flags: i
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_nav_detail.clas.abap }
+  - name: detail-lifecycle-checks
+    type: regex
+    pattern: "check_on_init|check_on_event|check_on_navigated"
+    flags: i
+    target: { source: file, path: src/zcl_eval_nav_detail.clas.abap }
+  - name: does-what-was-asked
+    type: llm
+    focus: { source: file, path: src/zcl_eval_nav_list.clas.abap }
+    criteria: |
+      PASS if the list class creates an instance of zcl_eval_nav_detail, hands it the clicked city (an attribute or a constructor parameter), and navigates to it with client->nav_app_call.
+      FAIL if the city is not handed over, or if the second screen is a view of the same class instead of the second app.
+  - name: used-the-checks
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(validate_view|verify_app|lint_abap)"
+    target: trace
+    arm: with-only
+  - name: ran-the-app
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(verify_app|run_app|app_start|interact_app)"
+    target: trace
+    arm: with-only

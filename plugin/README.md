@@ -150,6 +150,17 @@ command is edited here and `npm run plugin` carries it over;
 `npm run check:plugin-formats` parses every generated frontmatter and JSON
 file.
 
+Whether a change here helps is measured, not guessed: [`evals/`](evals/README.md)
+is a suite of eleven requests - build this app, fix that one, how do I bind
+a field - that `npm run eval:plugin` runs with and without the plugin and
+scores, with the abap2UI5 linter over every class a run wrote. A run is a
+model session on the account of whoever starts it, so it is a decision, not
+a gate; `--tag smoke` is the four quick cases, `--server <checkout>` runs
+the plugin against an unreleased MCP server. Run it before and after a
+change to a command, a skill or a tool description. The folder is
+hand-written as a whole (the generator names it by prefix), and
+`npm run check:plugin-eval` checks the cases' shape without a model.
+
 The plugin is a folder of its own rather than the repository root because
 Claude Code runs the package install of a plugin whose root has a
 `package.json` and a lockfile, and the root of this repository would have
