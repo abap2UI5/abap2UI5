@@ -1,0 +1,65 @@
+schema_version: "1.1"
+name: wizard-order
+description: A three-step wizard with a check per step, back that keeps the values, and a reset after submit.
+tags: [build, hard]
+runs: 1
+execution:
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Write, Edit, Skill, "mcp__plugin_abap2ui5_abap2ui5__*"]
+  prompt: |
+    Build an abap2UI5 app as the class `zcl_eval_wizard` in `src/`: a three-step order wizard.
+    Step 1 asks for the customer name and an e-mail address, both required: Next does not move on while one is empty and says which field is missing.
+    Step 2 asks for a product (a choice of at least three) and a quantity between 1 and 99, with the same rule.
+    Step 3 shows a summary of everything entered and a Submit button; Submit shows a confirmation and starts over at step 1 with empty fields.
+    Back goes to the previous step and keeps what was entered.
+graders:
+  - name: class-file
+    type: file_exists
+    path: src/zcl_eval_wizard.clas.abap
+  - name: sidecar
+    type: file_exists
+    path: src/zcl_eval_wizard.clas.xml
+  - name: app-interface
+    type: regex
+    pattern: "INTERFACES\\s+z2ui5_if_app"
+    flags: i
+    target: { source: file, path: src/zcl_eval_wizard.clas.abap }
+  - name: view-builder
+    type: regex
+    pattern: "z2ui5_cl_ui5_view_builder"
+    flags: i
+    target: { source: file, path: src/zcl_eval_wizard.clas.abap }
+  - name: no-removed-api
+    type: regex
+    pattern: "z2ui5_cl_xml_view|_bind_edit|view_model_update|popup_model_update|_event_client|check_initialized"
+    flags: i
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_wizard.clas.abap }
+  - name: lifecycle-checks
+    type: regex
+    pattern: "check_on_init|check_on_event|check_on_navigated"
+    flags: i
+    target: { source: file, path: src/zcl_eval_wizard.clas.abap }
+  - name: steps-and-checks
+    type: llm
+    focus: { source: file, path: src/zcl_eval_wizard.clas.abap }
+    criteria: |
+      PASS if the class keeps the current step in an attribute, shows only that step's fields, and the Next handler refuses to advance from step 1 while name or e-mail is empty and from step 2 while no product is chosen or the quantity is outside 1 to 99, telling the user which field is wrong (a message, or a value state on the field).
+      FAIL if any of those checks is missing, if a step can be skipped, or if the quantity range is not checked.
+  - name: back-and-reset
+    type: llm
+    focus: { source: file, path: src/zcl_eval_wizard.clas.abap }
+    criteria: |
+      PASS if Back goes one step back without clearing any entered value, and Submit confirms (a toast or message box) and then clears every field and returns to step 1.
+      FAIL if Back clears values, if Submit does not clear all of the fields, or if Submit does not return to step 1.
+  - name: used-the-checks
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(validate_view|verify_app|verify_project|lint_abap)"
+    target: trace
+    arm: with-only
+  - name: ran-the-app
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(verify_app|verify_project|run_app|app_start|app_act|interact_app)"
+    target: trace
+    arm: with-only

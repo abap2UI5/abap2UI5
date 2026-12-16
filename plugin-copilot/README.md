@@ -16,12 +16,12 @@ It brings:
   Claude Code plugin ships, in the open
   [Agent Skills](https://agentskills.io/specification) format. Copilot loads
   them when they fit and on `/build-an-app` and so on.
-- **Eight commands** - `/abap2ui5-new-app`, `/abap2ui5-from-mockup`,
-  `/abap2ui5-check`, `/abap2ui5-debug`, `/abap2ui5-show`,
+- **Nine commands** - `/abap2ui5-new-app`, `/abap2ui5-from-mockup`,
+  `/abap2ui5-check`, `/abap2ui5-debug`, `/abap2ui5-migrate`, `/abap2ui5-show`,
   `/abap2ui5-add-ai`, `/abap2ui5-find-sample` and `/abap2ui5-explain`, what
   `/abap2ui5:new-app` and the others do in Claude Code (the
   [plugin README](../plugin/README.md) describes each). `commands/` is the
-  CLI's copy; `prompts/*.prompt.md` is the same eight as VS Code prompt files
+  CLI's copy; `prompts/*.prompt.md` is the same nine as VS Code prompt files
   - copy them into a repository's `.github/prompts/` to have them in
   Copilot Chat there.
 - **A custom agent, `abap2ui5-reviewer`** - reviews an app class against the

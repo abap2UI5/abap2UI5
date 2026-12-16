@@ -1,0 +1,73 @@
+schema_version: "1.1"
+name: unit-tested-price
+description: An app whose calculation comes with an ABAP Unit test class.
+tags: [build, hard]
+runs: 1
+execution:
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Write, Edit, Skill, "mcp__plugin_abap2ui5_abap2ui5__*"]
+  prompt: |
+    Build an abap2UI5 app as the class `zcl_eval_price` in `src/`: inputs for a quantity and a unit price, and a Calculate button that shows the total. The total is quantity times unit price minus a discount: 5% from 10 pieces, 10% from 50 pieces, 15% from 100 pieces.
+    Put the calculation in a method of its own and cover it with ABAP Unit tests in the class's test include `src/zcl_eval_price.clas.testclasses.abap`: every discount tier and the boundaries between them.
+graders:
+  - name: class-file
+    type: file_exists
+    path: src/zcl_eval_price.clas.abap
+  - name: sidecar
+    type: file_exists
+    path: src/zcl_eval_price.clas.xml
+  - name: app-interface
+    type: regex
+    pattern: "INTERFACES\\s+z2ui5_if_app"
+    flags: i
+    target: { source: file, path: src/zcl_eval_price.clas.abap }
+  - name: view-builder
+    type: regex
+    pattern: "z2ui5_cl_ui5_view_builder"
+    flags: i
+    target: { source: file, path: src/zcl_eval_price.clas.abap }
+  - name: no-removed-api
+    type: regex
+    pattern: "z2ui5_cl_xml_view|_bind_edit|view_model_update|popup_model_update|_event_client|check_initialized"
+    flags: i
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_price.clas.abap }
+  - name: lifecycle-checks
+    type: regex
+    pattern: "check_on_init|check_on_event|check_on_navigated"
+    flags: i
+    target: { source: file, path: src/zcl_eval_price.clas.abap }
+  - name: test-include
+    type: file_exists
+    path: src/zcl_eval_price.clas.testclasses.abap
+  - name: test-class
+    type: regex
+    pattern: "FOR\\s+TESTING"
+    flags: i
+    target: { source: file, path: src/zcl_eval_price.clas.testclasses.abap }
+  - name: asserts
+    type: regex
+    pattern: "cl_abap_unit_assert=>"
+    flags: i
+    target: { source: file, path: src/zcl_eval_price.clas.testclasses.abap }
+  - name: sidecar-has-tests
+    type: regex
+    pattern: "<WITH_UNIT_TESTS>X</WITH_UNIT_TESTS>"
+    target: { source: file, path: src/zcl_eval_price.clas.xml }
+  - name: boundaries-tested
+    type: llm
+    focus: { source: file, path: src/zcl_eval_price.clas.testclasses.abap }
+    criteria: |
+      PASS if the tests call the calculation method directly and assert the total for a quantity below 10 and for each tier, and check both sides of at least two of the boundaries (9 and 10, 49 and 50, 99 and 100).
+      FAIL if the tests only check one or two values, do not touch any boundary, or test something other than the calculation.
+  - name: used-the-checks
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(validate_view|verify_app|verify_project|lint_abap)"
+    target: trace
+    arm: with-only
+  - name: ran-the-app
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(verify_app|verify_project|run_app|app_start|app_act|interact_app)"
+    target: trace
+    arm: with-only

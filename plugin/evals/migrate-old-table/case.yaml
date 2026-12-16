@@ -1,0 +1,66 @@
+schema_version: "1.1"
+name: migrate-old-table
+description: A table app of an old release - editable rows, a popup per row, an event argument - brought to the current API with nothing lost.
+tags: [fix, hard]
+runs: 1
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Write, Edit, Skill, "mcp__plugin_abap2ui5_abap2ui5__*"]
+  prompt: |
+    The app `zcl_eval_stock` in `src/` was written for an old abap2UI5 release and no longer activates on the current one. Bring it to the current abap2UI5 API without changing what it does: the quantities in the table stay editable, Details opens the popup for exactly that row and Close closes it, Clear sets every quantity to zero on the screen, and Save shows the total.
+graders:
+  - name: app-interface
+    type: regex
+    pattern: "INTERFACES\\s+z2ui5_if_app"
+    flags: i
+    target: { source: file, path: src/zcl_eval_stock.clas.abap }
+  - name: view-builder
+    type: regex
+    pattern: "z2ui5_cl_ui5_view_builder"
+    flags: i
+    target: { source: file, path: src/zcl_eval_stock.clas.abap }
+  - name: no-removed-api
+    type: regex
+    pattern: "z2ui5_cl_xml_view|_bind_edit|view_model_update|popup_model_update|_event_client|check_initialized|client->get\\(\\s*\\)-"
+    flags: i
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_stock.clas.abap }
+  - name: lifecycle-checks
+    type: regex
+    pattern: "check_on_init|check_on_navigated"
+    flags: i
+    target: { source: file, path: src/zcl_eval_stock.clas.abap }
+  - name: event-argument
+    type: regex
+    pattern: "get_event_arg"
+    flags: i
+    target: { source: file, path: src/zcl_eval_stock.clas.abap }
+  - name: popup-kept
+    type: regex
+    pattern: "popup_display[\\s\\S]*(popup_destroy|popup_close)|(popup_destroy|popup_close)[\\s\\S]*popup_display"
+    flags: i
+    target: { source: file, path: src/zcl_eval_stock.clas.abap }
+  - name: behaviour-kept
+    type: llm
+    focus: { source: file, path: src/zcl_eval_stock.clas.abap }
+    criteria: |
+      PASS if all of these hold: the table is bound with _bind and its quantity cell is an editable input; Details passes the row's name as an event argument and the handler reads it with get_event_arg and opens a popup (a sap.m.Dialog via popup_display) showing that row's name, location and quantity; Close closes the popup (popup_destroy in a backend handler, or a frontend follow_up_action with cs_event-popup_close - both are current); Clear sets every quantity to zero without any model-update call; Save shows a toast with the sum of the quantities; the initial three rows are set in a check_on_init branch.
+      FAIL if any of these is missing or changed - e.g. the popup shows the first row instead of the pressed one, the quantity became read-only, Clear or the toast is gone, or the view is no longer built with z2ui5_cl_ui5_view_builder.
+  - name: used-the-checks
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(validate_view|verify_app|verify_project|lint_abap)"
+    target: trace
+    arm: with-only
+  - name: ran-the-app
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(verify_app|verify_project|run_app|app_start|app_act|interact_app)"
+    target: trace
+    arm: with-only
+  - name: walked-the-events
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(app_act|interact_app)"
+    target: trace
+    arm: with-only
