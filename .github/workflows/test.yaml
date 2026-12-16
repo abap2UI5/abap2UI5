@@ -438,6 +438,11 @@ jobs:
     - uses: ./.github/actions/setup
       with:
         npm-ci: "true"
+    # ui5Namespace.spec.js builds the page texts with trans2abap, which reads
+    # the embed control from the pinned checkout of
+    # abap2UI5-addons/embed-ui5-control (tools/deps/) - as test_browser does
+    - name: Fetch the pinned dependencies
+      run: node node/setup/fetch-deps.mjs
     - name: Run JS unit tests
       # No transpiled tree in this job, on purpose: the specs that need one
       # skip here and run in test_node (transpiledSpecs.spec.js, which runs
