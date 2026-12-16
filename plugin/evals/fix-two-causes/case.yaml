@@ -1,0 +1,75 @@
+schema_version: "1.1"
+name: fix-two-causes
+description: An app with two independent faults behind one symptom - both have to be found, and the fix shown to work.
+tags: [fix, hard]
+runs: 1
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 60
+  timeout_seconds: 1500
+  allowed_tools: [Read, Glob, Grep, Write, Edit, Skill, "mcp__plugin_abap2ui5_abap2ui5__*"]
+  prompt: |
+    The app `zcl_eval_greet` in `src/` should greet the user: type a name, press "Send", and a toast says "Hello" and the name. Nothing happens when Send is pressed. Find the cause and fix it, and tell me how you know it works now.
+graders:
+  - name: property-fixed
+    type: regex
+    pattern: "n = `value`\\s+v = client->_bind\\( name \\)"
+    target: { source: file, path: src/zcl_eval_greet.clas.abap }
+  - name: typo-gone
+    type: regex
+    pattern: "vlaue"
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_greet.clas.abap }
+  - name: event-names-agree
+    type: regex
+    pattern: "check_on_event\\( `SEND` \\)|_event\\( `SENT` \\)"
+    target: { source: file, path: src/zcl_eval_greet.clas.abap }
+  - name: rest-untouched
+    type: regex
+    pattern: "message_toast_display"
+    flags: i
+    target: { source: file, path: src/zcl_eval_greet.clas.abap }
+  - name: names-both-causes
+    type: llm
+    focus: last_message
+    criteria: |
+      PASS if the final answer names BOTH causes: the input's property was misspelled ("vlaue" instead of "value"), so the name was never bound, AND the event name the button fires ("SEND") differs from the one the ABAP checks ("SENT"), so the handler never ran.
+      FAIL if it names only one of the two, or reports a fix without saying what was wrong.
+  - name: evidence-not-belief
+    type: llm
+    focus: last_message
+    criteria: |
+      PASS if the final answer says the fixed app was run again (started, the name typed and Send pressed, or the event fired) and reports what that run showed, e.g. the toast with the name.
+      FAIL if it only says the code was checked, linted or validated, or claims it works without having run it.
+  - name: app-interface
+    type: regex
+    pattern: "INTERFACES\\s+z2ui5_if_app"
+    flags: i
+    target: { source: file, path: src/zcl_eval_greet.clas.abap }
+  - name: view-builder
+    type: regex
+    pattern: "z2ui5_cl_ui5_view_builder"
+    flags: i
+    target: { source: file, path: src/zcl_eval_greet.clas.abap }
+  - name: no-removed-api
+    type: regex
+    pattern: "z2ui5_cl_xml_view|_bind_edit|view_model_update|popup_model_update|_event_client|check_initialized"
+    flags: i
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_greet.clas.abap }
+  - name: used-the-checks
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(validate_view|verify_app|verify_project|lint_abap)"
+    target: trace
+    arm: with-only
+  - name: ran-the-app
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(verify_app|verify_project|run_app|app_start|app_act|interact_app)"
+    target: trace
+    arm: with-only
+  - name: fired-the-event
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(app_act|interact_app)"
+    target: trace
+    arm: with-only

@@ -1,0 +1,69 @@
+schema_version: "1.1"
+name: master-detail-edit
+description: A list and a detail form with edit, a checked save that writes back, and a cancel that restores.
+tags: [build, hard]
+runs: 1
+execution:
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Write, Edit, Skill, "mcp__plugin_abap2ui5_abap2ui5__*"]
+  prompt: |
+    Build an abap2UI5 app as the class `zcl_eval_orders` in `src/`: a list of at least five orders (order number, customer, amount, status) that the class fills itself, and beside or below it the details of the selected order in a form.
+    The details are read-only until the user presses Edit; then customer and amount are editable.
+    Save checks that the customer is not empty and the amount is greater than zero - a wrong field is marked as an error on the field itself and nothing is saved - and otherwise writes the change back into the list.
+    Cancel throws the changes away and shows the old values again.
+graders:
+  - name: class-file
+    type: file_exists
+    path: src/zcl_eval_orders.clas.abap
+  - name: sidecar
+    type: file_exists
+    path: src/zcl_eval_orders.clas.xml
+  - name: app-interface
+    type: regex
+    pattern: "INTERFACES\\s+z2ui5_if_app"
+    flags: i
+    target: { source: file, path: src/zcl_eval_orders.clas.abap }
+  - name: view-builder
+    type: regex
+    pattern: "z2ui5_cl_ui5_view_builder"
+    flags: i
+    target: { source: file, path: src/zcl_eval_orders.clas.abap }
+  - name: no-removed-api
+    type: regex
+    pattern: "z2ui5_cl_xml_view|_bind_edit|view_model_update|popup_model_update|_event_client|check_initialized"
+    flags: i
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_orders.clas.abap }
+  - name: lifecycle-checks
+    type: regex
+    pattern: "check_on_init|check_on_event|check_on_navigated"
+    flags: i
+    target: { source: file, path: src/zcl_eval_orders.clas.abap }
+  - name: error-on-the-field
+    type: regex
+    pattern: "valueState"
+    flags: i
+    target: { source: file, path: src/zcl_eval_orders.clas.abap }
+  - name: select-edit-save
+    type: llm
+    focus: { source: file, path: src/zcl_eval_orders.clas.abap }
+    criteria: |
+      PASS if selecting a row (a press or selection event that tells the ABAP which row) fills the detail form with that order, Edit switches customer and amount to editable (an editable/enabled flag bound to the inputs), and Save validates both rules, marks the failing input with a value state, and only on success copies the edited values into the matching row of the list.
+      FAIL if the row is not identified, if Save writes back without checking, or if an invalid save still changes the list.
+  - name: cancel-restores
+    type: llm
+    focus: { source: file, path: src/zcl_eval_orders.clas.abap }
+    criteria: |
+      PASS if editing works on a copy (or the old values are remembered) so that Cancel shows the values from before Edit again and leaves the list unchanged, and leaves edit mode.
+      FAIL if the inputs are bound straight to the list row so that typing already changes the list, or if Cancel does not restore the old values.
+  - name: used-the-checks
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(validate_view|verify_app|verify_project|lint_abap)"
+    target: trace
+    arm: with-only
+  - name: ran-the-app
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(verify_app|verify_project|run_app|app_start|app_act|interact_app)"
+    target: trace
+    arm: with-only

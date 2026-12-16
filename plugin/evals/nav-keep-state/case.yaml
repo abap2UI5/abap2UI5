@@ -1,0 +1,73 @@
+schema_version: "1.1"
+name: nav-keep-state
+description: Navigation to a second app and back, the first one exactly as it was left.
+tags: [build, hard]
+runs: 1
+execution:
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Write, Edit, Skill, "mcp__plugin_abap2ui5_abap2ui5__*"]
+  prompt: |
+    Build two abap2UI5 apps in `src/`. The class `zcl_eval_list` shows a list of at least six cities with their country and a filter input above it that narrows the list. Pressing a city opens the second app, the class `zcl_eval_detail`, which shows that city and its country and has a Back button. Back returns to the first app with the filter text and the narrowed list exactly as the user left them.
+graders:
+  - name: class-file
+    type: file_exists
+    path: src/zcl_eval_list.clas.abap
+  - name: sidecar
+    type: file_exists
+    path: src/zcl_eval_list.clas.xml
+  - name: app-interface
+    type: regex
+    pattern: "INTERFACES\\s+z2ui5_if_app"
+    flags: i
+    target: { source: file, path: src/zcl_eval_list.clas.abap }
+  - name: view-builder
+    type: regex
+    pattern: "z2ui5_cl_ui5_view_builder"
+    flags: i
+    target: { source: file, path: src/zcl_eval_list.clas.abap }
+  - name: no-removed-api
+    type: regex
+    pattern: "z2ui5_cl_xml_view|_bind_edit|view_model_update|popup_model_update|_event_client|check_initialized"
+    flags: i
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_list.clas.abap }
+  - name: lifecycle-checks
+    type: regex
+    pattern: "check_on_init|check_on_event|check_on_navigated"
+    flags: i
+    target: { source: file, path: src/zcl_eval_list.clas.abap }
+  - name: detail-file
+    type: file_exists
+    path: src/zcl_eval_detail.clas.abap
+  - name: navigates
+    type: regex
+    pattern: "nav_app_call"
+    flags: i
+    target: { source: file, path: src/zcl_eval_list.clas.abap }
+  - name: returns
+    type: regex
+    pattern: "nav_app_leave"
+    flags: i
+    target: { source: file, path: src/zcl_eval_detail.clas.abap }
+  - name: handles-the-return
+    type: regex
+    pattern: "check_on_navigated"
+    flags: i
+    target: { source: file, path: src/zcl_eval_list.clas.abap }
+  - name: state-kept
+    type: llm
+    focus: { source: file, path: src/zcl_eval_list.clas.abap }
+    criteria: |
+      PASS if the list app passes the pressed city to the detail app (a constructor or attribute of the new instance), and on the return (check_on_navigated) it displays its view again from its own attributes without resetting the filter text or the filtered list.
+      FAIL if the return runs the initialization again, clears the filter, or shows the full list instead of the narrowed one.
+  - name: used-the-checks
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(validate_view|verify_app|verify_project|lint_abap)"
+    target: trace
+    arm: with-only
+  - name: ran-the-app
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(verify_app|verify_project|run_app|app_start|app_act|interact_app)"
+    target: trace
+    arm: with-only

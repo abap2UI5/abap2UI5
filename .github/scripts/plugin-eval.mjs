@@ -21,12 +21,28 @@
  *
  * and because the harness has no grader that runs a program. Its graders are
  * patterns and a judging model; neither is the gate a pull request meets. So
- * after the run this script takes every `*.clas.abap` a run left behind and
- * puts the abap2UI5 linter's static check on it - this repository's own
- * devDependency, default rules - and reports errors and warnings per case
- * and arm beside the harness's score. The classes are copied out first and
- * linted in a folder of their own: a run's folder is written by the agent
- * under test, and nothing there is to be taken for configuration.
+ * after the run this script does two things to every class a run left
+ * behind, beside the harness's score, per case and arm:
+ *
+ *   lint   the abap2UI5 linter's static check - this repository's own
+ *          devDependency, default rules - errors and warnings;
+ *   boot   the MCP server's verify_project on the run's classes (deploy,
+ *          build, the unit tests of every class with a test include, and the
+ *          boot of the app the prompt names first) - does what the run left
+ *          start in the local backend, and do its own tests pass. A boot that
+ *          the server calls fine but where a UI5 module failed to load (a
+ *          control name UI5 does not have: the page shows an error dialog)
+ *          counts as NOT booted. The server is the one the plugin starts
+ *          (the published package, or the --server checkout), started once
+ *          for the whole pass with A2UI5_MCP_BACKEND=npm, a free port of its
+ *          own (A2UI5_MCP_PORT) and a workspace of its own
+ *          (~/.abap2ui5-plugin-eval, A2UI5_MCP_WORKSPACE) - an MCP server of
+ *          an interactive session on the same machine holds port 3000 and
+ *          ~/.abap2ui5-mcp. `--no-boot` skips it.
+ *
+ * The classes are copied out first and linted and booted from a folder of
+ * their own: a run's folder is written by the agent under test, and nothing
+ * there is to be taken for configuration.
  *
  * Every run is a real model session on the account of whoever starts it,
  * and costs what such a session costs - the smoke cases a dollar or two, the
@@ -48,6 +64,11 @@
  *   --max-cost-usd <n>   stop launching runs past this estimate
  *   --out <dir>          where the results go (default test-results/plugin-eval/<time>)
  *   --keep               leave the runs' folders in the temp folder
+ *   --no-boot            skip the boot pass (lint only)
+ *
+ * Comparing two setups (a skill change, a server checkout, a judge): run
+ * BOTH with `--runs 3` and the same --case/--tag, and read the means - one
+ * run per case moves by a grader between two runs of the same setup.
  *
  * Exit code: 0 when the run completed, whatever the scores - a score is a
  * measurement, not a verdict; read summary.md. 2 for a partial run (the
@@ -56,28 +77,35 @@
  *
  * Tested by .github/scripts/plugin-eval.test.mjs (npm run check:plugin-eval).
  */
-import { spawnSync } from 'node:child_process';
+import childProcess, { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PLUGIN = path.join(ROOT, 'plugin');
+const LAUNCHER = path.join(path.dirname(fileURLToPath(import.meta.url)), 'plugin-eval-launch.mjs');
 const SERVER = 'abap2ui5';
 const MCP_TOOLS = `mcp__plugin_abap2ui5_${SERVER}__*`;
 const KEPT_PREFIX = 'claude-eval-';
 const MAX_CLASSES = 20;
+const BOOT_TIMEOUT_MS = 90000;
+// every file of a class or an interface the way abapGit stores it
+const OBJECT_FILE = /\.(clas|intf)\.(abap|xml|testclasses\.abap|locals_(def|imp)\.abap|macros\.abap)$/i;
 
 /* The switches of this script, and what is left for the harness. */
 export function parseArgs(argv) {
-  const opts = { model: 'sonnet', concurrency: '2', pass: [] };
+  const opts = { model: 'sonnet', concurrency: '2', boot: true, pass: [] };
   const own = { '--server': 'server', '--out': 'out', '--model': 'model', '--concurrency': 'concurrency' };
   const passed = new Set(['--tag', '--case', '--runs', '--judge-model', '--ablation', '--max-cost-usd', '--threshold']);
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--keep') {
       opts.keep = true;
+    } else if (arg === '--no-boot') {
+      opts.boot = false;
     } else if (arg in own || passed.has(arg)) {
       const value = argv[i + 1];
       if (value === undefined || value.startsWith('--')) throw new Error(`${arg} needs a value`);
@@ -91,16 +119,24 @@ export function parseArgs(argv) {
   return opts;
 }
 
-/* The plugin as a copy whose MCP server is a checkout: same name, so the
- * tools keep their names and the cases their grants. */
+/* The plugin as the runs get it: a copy whose MCP server is started through
+ * plugin-eval-launch.mjs, on a port of its own per run - and, with
+ * `serverDir`, from that checkout instead of the published package. Same
+ * name, so the tools keep their names and the cases their grants. Answers
+ * the checkout's entry point, or null. */
 export function pluginWithServer(pluginDir, serverDir, target) {
-  const entry = path.join(path.resolve(serverDir), 'server.mjs');
-  if (!fs.existsSync(entry)) throw new Error(`--server: ${entry} does not exist - pass an abap2UI5/mcp-server checkout`);
+  let entry = null;
+  if (serverDir) {
+    entry = path.join(path.resolve(serverDir), 'server.mjs');
+    if (!fs.existsSync(entry)) throw new Error(`--server: ${entry} does not exist - pass an abap2UI5/mcp-server checkout`);
+  }
   fs.cpSync(pluginDir, target, { recursive: true, filter: (src) => path.basename(src) !== 'results' });
   const manifestPath = path.join(target, '.claude-plugin', 'plugin.json');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-  if (!manifest.mcpServers?.[SERVER]) throw new Error(`${manifestPath} registers no server "${SERVER}"`);
-  manifest.mcpServers[SERVER] = { command: 'node', args: [entry] };
+  const server = manifest.mcpServers?.[SERVER];
+  if (!server) throw new Error(`${manifestPath} registers no server "${SERVER}"`);
+  const real = entry ? ['node', entry] : [server.command, ...(server.args ?? [])];
+  manifest.mcpServers[SERVER] = { ...server, command: 'node', args: [LAUNCHER, ...real] };
   fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   return entry;
 }
@@ -135,7 +171,7 @@ export function keptDirOf(tracePath, tmp = os.tmpdir()) {
 
 /* Every class file under `dir`, relative, at most MAX_CLASSES - without
  * following links and without node_modules or dot folders. */
-export function classFiles(dir, limit = MAX_CLASSES) {
+export function classFiles(dir, limit = MAX_CLASSES, pattern = /\.clas\.abap$/i) {
   const found = [];
   const walk = (rel, depth) => {
     let entries;
@@ -149,7 +185,7 @@ export function classFiles(dir, limit = MAX_CLASSES) {
       const next = rel ? `${rel}/${entry.name}` : entry.name;
       if (entry.isDirectory()) {
         if (depth < 6 && entry.name !== 'node_modules' && !entry.name.startsWith('.')) walk(next, depth + 1);
-      } else if (entry.isFile() && /\.clas\.abap$/i.test(entry.name)) {
+      } else if (entry.isFile() && pattern.test(entry.name)) {
         found.push(next);
       }
     }
@@ -190,11 +226,166 @@ export function lintRun(workspace, lintDir, linterCli) {
   return out;
 }
 
+/* The command that starts the MCP server: the plugin's own registration, or
+ * the checkout --server names. */
+export function serverCommand(pluginDir, serverEntry) {
+  if (serverEntry) return { command: process.execPath, args: [serverEntry] };
+  const manifest = JSON.parse(fs.readFileSync(path.join(pluginDir, '.claude-plugin', 'plugin.json'), 'utf8'));
+  const entry = manifest.mcpServers?.[SERVER];
+  if (!entry?.command) throw new Error(`${pluginDir}: plugin.json registers no server "${SERVER}"`);
+  return { command: entry.command, args: entry.args ?? [] };
+}
+
+/* A minimal MCP client over stdio: initialize, then tools/call. Messages are
+ * one JSON object per line; anything the server writes that is not an answer
+ * to a call of ours (notifications, logs) is ignored. */
+export function mcpClient({ command, args }, { cwd, env } = {}) {
+  const { spawn } = childProcess;
+  const proc = spawn(command, args, { cwd, env: { ...process.env, ...env }, stdio: ['pipe', 'pipe', 'ignore'] });
+  const pending = new Map();
+  let nextId = 1;
+  let buffer = '';
+  let closed = null;
+  proc.stdout.setEncoding('utf8');
+  proc.stdout.on('data', (chunk) => {
+    buffer += chunk;
+    let nl;
+    while ((nl = buffer.indexOf('\n')) >= 0) {
+      const line = buffer.slice(0, nl).trim();
+      buffer = buffer.slice(nl + 1);
+      if (!line) continue;
+      let msg;
+      try { msg = JSON.parse(line); } catch { continue; }
+      const waiter = pending.get(msg.id);
+      if (!waiter) continue;
+      pending.delete(msg.id);
+      if (msg.error) waiter.reject(new Error(msg.error.message ?? JSON.stringify(msg.error)));
+      else waiter.resolve(msg.result);
+    }
+  });
+  const fail = (why) => {
+    closed = why;
+    for (const w of pending.values()) w.reject(new Error(why));
+    pending.clear();
+  };
+  proc.on('error', (e) => fail(`the MCP server did not start: ${e.message}`));
+  proc.on('exit', (code) => fail(`the MCP server exited (${code})`));
+  const request = (method, params, timeoutMs) => new Promise((resolve, reject) => {
+    if (closed) { reject(new Error(closed)); return; }
+    const id = nextId;
+    nextId += 1;
+    const timer = setTimeout(() => { pending.delete(id); reject(new Error(`${method} timed out after ${timeoutMs} ms`)); }, timeoutMs);
+    pending.set(id, { resolve: (v) => { clearTimeout(timer); resolve(v); }, reject: (e) => { clearTimeout(timer); reject(e); } });
+    proc.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
+  });
+  let ready = null;
+  const start = () => {
+    ready ??= request('initialize', {
+      protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'abap2ui5-plugin-eval', version: '1' },
+    }, 300000).then(() => proc.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`));
+    return ready;
+  };
+  return {
+    async call(name, args, timeoutMs = 600000) {
+      await start();
+      const result = await request('tools/call', { name, arguments: args }, timeoutMs);
+      const text = (result?.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
+      let json = null;
+      try { json = JSON.parse(text); } catch { /* a text answer */ }
+      return { isError: Boolean(result?.isError), json, text };
+    },
+    close() { proc.stdin.end(); proc.kill(); },
+  };
+}
+
+/* A port nobody listens on right now. */
+export function freePort() {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.once('error', reject);
+    srv.listen(0, '127.0.0.1', () => {
+      const { port } = srv.address();
+      srv.close(() => resolve(port));
+    });
+  });
+}
+
+/* The environment of the boot pass's server. */
+export function bootEnv(port, home = os.homedir()) {
+  return { A2UI5_MCP_BACKEND: 'npm', A2UI5_MCP_PORT: String(port), A2UI5_MCP_WORKSPACE: path.join(home, '.abap2ui5-plugin-eval') };
+}
+
+/* The app a case boots: the first class its prompt names. */
+export function bootClass(prompt) {
+  return /`(zcl_[a-z0-9_]+)`/i.exec(String(prompt ?? ''))?.[1]?.toLowerCase() ?? null;
+}
+
+/* A UI5 module that failed to load - not a theme or a translation: the app's
+ * own view asked for something UI5 does not have, and the page shows an error
+ * dialog where the app should be. */
+export function missingModules(note) {
+  return [...String(note ?? '').matchAll(/https?:\/\/\S+?\/resources\/(?:~[^/]+~\/)?(\S+?\.js) - HTTP 4\d\d/g)].map((m) => m[1]);
+}
+
+/* What verify_project's answer says about one run: did the app start, did
+ * the run's own unit tests pass. */
+export function bootVerdict(answer) {
+  const stages = answer?.json?.stages;
+  if (!stages) return { boots: false, unit: 'none', stoppedAt: 'answer', reason: String(answer?.text ?? 'no answer').split('\n')[0].slice(0, 200) };
+  const unit = stages.unit?.skipped || !stages.unit ? 'none' : (stages.unit.ok ? 'passed' : 'failed');
+  const stoppedAt = answer.json.stoppedAt ?? null;
+  const boot = stages.boot;
+  if (!boot || boot.skipped) {
+    const why = stoppedAt ? stages[stoppedAt] : null;
+    const text = String(why?.error ?? why?.errors?.[0] ?? why?.text ?? why?.tail ?? (why ? JSON.stringify(why) : 'not booted'));
+    // a build log: its first error line, not its first line
+    const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+    const reason = lines.find((l) => /^Error:|\berror\b/i.test(l)) ?? lines[0] ?? '';
+    return { boots: false, unit, stoppedAt: stoppedAt ?? 'boot', reason: reason.slice(0, 200) };
+  }
+  const missing = missingModules(boot.ui5);
+  const errors = boot.errors ?? [];
+  if (!boot.booted || errors.length || missing.length) {
+    const reason = missing.length ? `UI5 has no ${missing.join(', ')}` : String(errors[0] ?? 'not booted');
+    return { boots: false, unit, stoppedAt: 'boot', reason: reason.split('\n')[0].slice(0, 200) };
+  }
+  return { boots: true, unit, stoppedAt: unit === 'failed' ? 'unit' : null, reason: null };
+}
+
+/* Copy a run's objects out and put them through verify_project, then take
+ * them out of the sandbox again so the next run starts from the same one. */
+export async function bootRun(client, workspace, bootDir, className) {
+  const files = classFiles(workspace, MAX_CLASSES * 4, OBJECT_FILE);
+  if (!files.some((f) => /\.clas\.abap$/i.test(f))) return { boots: false, unit: 'none', stoppedAt: 'files', reason: 'no class' };
+  const src = path.join(bootDir, 'src');
+  for (const rel of files) {
+    fs.mkdirSync(src, { recursive: true });
+    // flat, as deploy_folder takes it; a name twice keeps the first
+    const to = path.join(src, path.basename(rel).toLowerCase());
+    if (!fs.existsSync(to)) fs.copyFileSync(path.join(workspace, rel), to);
+  }
+  let answer;
+  try {
+    answer = await client.call('verify_project', {
+      path: src, lint: false, timeout_ms: BOOT_TIMEOUT_MS,
+      ...(className && fs.existsSync(path.join(src, `${className}.clas.abap`)) ? { class_name: className } : {}),
+    }, BOOT_TIMEOUT_MS + 600000);
+  } catch (e) {
+    return { boots: false, unit: 'none', stoppedAt: 'server', reason: e.message.slice(0, 200) };
+  }
+  const deployed = answer.json?.stages?.deploy?.deployed ?? [];
+  for (const obj of deployed) {
+    const m = /^(\w+)\.clas$/i.exec(obj);
+    if (m) await client.call('remove_app', { class_name: m[1].toLowerCase() }, 60000).catch(() => {});
+  }
+  return bootVerdict(answer);
+}
+
 const mean = (values) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : null);
 
-/* One row per case from the harness's result and the lint results
- * (`lint[case][arm]` = one entry per run). */
-export function summarize(result, lint = {}) {
+/* One row per case from the harness's result, the lint results and the boot
+ * results (`lint[case][arm]`, `boot[case][arm]` = one entry per run). */
+export function summarize(result, lint = {}, boot = {}) {
   const rows = [];
   for (const c of result.cases ?? []) {
     const row = { name: c.name, with: null, without: null, delta: c.aggregates?.delta ?? null };
@@ -202,6 +393,7 @@ export function summarize(result, lint = {}) {
       const runs = c.arms?.[arm] ?? [];
       if (!runs.length) continue;
       const linted = (lint[c.name]?.[arm] ?? []).filter((l) => l && !l.failed);
+      const booted = (boot[c.name]?.[arm] ?? []).filter(Boolean);
       row[arm] = {
         runs: runs.length,
         score: mean(runs.map((r) => r.score ?? 0)),
@@ -214,6 +406,10 @@ export function summarize(result, lint = {}) {
         lintRules: [...new Set(linted.flatMap((l) => l.rules))].sort(),
         // a plugin arm that never wrote a class is not "clean"
         lintFiles: linted.length ? mean(linted.map((l) => l.files)) : null,
+        // the share of runs whose app started in the local backend; null when not booted at all
+        boots: booted.length ? mean(booted.map((b) => (b.boots ? 1 : 0))) : null,
+        unitFailed: booted.filter((b) => b.unit === 'failed').length,
+        bootFailures: [...new Set(booted.filter((b) => !b.boots).map((b) => `${b.stoppedAt}: ${b.reason}`))],
         indicators: Object.fromEntries(
           [...new Set(runs.flatMap((r) => (r.graders ?? []).filter((g) => g.scored === false).map((g) => g.name)))]
             .map((name) => [name, mean(runs.map((r) => ((r.graders ?? []).find((g) => g.name === name)?.passed ? 1 : 0)))]),
@@ -235,6 +431,8 @@ export function summarize(result, lint = {}) {
       lintErrorsWithout: armMean('without', 'lintErrors'),
       lintWarningsWith: armMean('with', 'lintWarnings'),
       lintWarningsWithout: armMean('without', 'lintWarnings'),
+      bootsWith: armMean('with', 'boots'),
+      bootsWithout: armMean('without', 'boots'),
       turnsWith: armMean('with', 'turns'),
       costWith: armMean('with', 'costUsd'),
       costUsd: result.costUsd ?? null,
@@ -244,6 +442,7 @@ export function summarize(result, lint = {}) {
 }
 
 const num = (v, digits = 2) => (typeof v === 'number' ? v.toFixed(digits) : '-');
+const share = (v) => (typeof v === 'number' ? `${Math.round(v * 100)}%` : '-');
 const lintCell = (arm) => (arm && arm.lintErrors !== null ? `${num(arm.lintErrors, 1)} / ${num(arm.lintWarnings, 1)}` : '-');
 
 /* The summary as Markdown: what was run, the table, then per case what a
@@ -252,16 +451,17 @@ export function renderSummary(summary, meta) {
   const { rows, totals } = summary;
   const twoArms = rows.some((r) => r.without);
   const head = twoArms
-    ? ['case', 'with', 'without', 'delta', 'lint with (E / W)', 'lint without (E / W)', 'turns with', '$ with']
-    : ['case', 'score', 'lint (E / W)', 'turns', '$'];
+    ? ['case', 'with', 'without', 'delta', 'boots with', 'boots without', 'lint with (E / W)', 'lint without (E / W)', 'turns with', '$ with']
+    : ['case', 'score', 'boots', 'lint (E / W)', 'turns', '$'];
   const line = (r) => (twoArms
-    ? [r.name, num(r.with?.score), num(r.without?.score), num(r.delta), lintCell(r.with), lintCell(r.without), num(r.with?.turns, 0), num(r.with?.costUsd)]
-    : [r.name, num(r.with?.score), lintCell(r.with), num(r.with?.turns, 0), num(r.with?.costUsd)]);
+    ? [r.name, num(r.with?.score), num(r.without?.score), num(r.delta), share(r.with?.boots), share(r.without?.boots),
+      lintCell(r.with), lintCell(r.without), num(r.with?.turns, 0), num(r.with?.costUsd)]
+    : [r.name, num(r.with?.score), share(r.with?.boots), lintCell(r.with), num(r.with?.turns, 0), num(r.with?.costUsd)]);
   const total = twoArms
-    ? ['**mean**', num(totals.scoreWith), num(totals.scoreWithout), num(totals.meanDelta),
+    ? ['**mean**', num(totals.scoreWith), num(totals.scoreWithout), num(totals.meanDelta), share(totals.bootsWith), share(totals.bootsWithout),
       `${num(totals.lintErrorsWith, 1)} / ${num(totals.lintWarningsWith, 1)}`,
       `${num(totals.lintErrorsWithout, 1)} / ${num(totals.lintWarningsWithout, 1)}`, num(totals.turnsWith, 0), num(totals.costWith)]
-    : ['**mean**', num(totals.scoreWith), `${num(totals.lintErrorsWith, 1)} / ${num(totals.lintWarningsWith, 1)}`,
+    : ['**mean**', num(totals.scoreWith), share(totals.bootsWith), `${num(totals.lintErrorsWith, 1)} / ${num(totals.lintWarningsWith, 1)}`,
       num(totals.turnsWith, 0), num(totals.costWith)];
   const out = [
     '# abap2UI5 plugin eval',
@@ -271,7 +471,9 @@ export function renderSummary(summary, meta) {
     '',
     'Score: the share of a case\'s graders that passed, 0 to 1, mean over the runs. Lint: errors / warnings of the',
     'abap2UI5 linter\'s static check (default rules) over the classes a run left behind, mean over the runs;',
-    '`-` when a run left no class. Turns and $: one run of the plugin arm, the judge\'s share included.',
+    '`-` when a run left no class. Boots: the share of runs whose app started in the local backend (verify_project,',
+    'a UI5 module that failed to load counts as not started); `-` when the boot pass did not run. Turns and $: one',
+    'run of the plugin arm, the judge\'s share included.',
     `The whole run cost $${num(totals.costUsd)} (the harness's list-price estimate).`,
     '',
     `| ${head.join(' | ')} |`,
@@ -287,6 +489,8 @@ export function renderSummary(summary, meta) {
       if (!a) continue;
       if (a.failed.length) notes.push(`- ${arm}: graders not passed - ${a.failed.join(', ')}`);
       if (a.lintRules.length) notes.push(`- ${arm}: linter - ${a.lintRules.join(', ')}`);
+      for (const f of a.bootFailures ?? []) notes.push(`- ${arm}: did not boot - ${f}`);
+      if (a.unitFailed) notes.push(`- ${arm}: the run's own unit tests failed in ${a.unitFailed} run(s)`);
       if (a.errored) notes.push(`- ${arm}: ${a.errored} of ${a.runs} run(s) ended in an error or were aborted`);
       const fired = Object.entries(a.indicators).map(([name, share]) => `${name} ${num(share * 100, 0)}%`);
       if (arm === 'with' && fired.length) notes.push(`- with: ${fired.join(', ')}`);
@@ -296,13 +500,24 @@ export function renderSummary(summary, meta) {
   return `${out.join('\n').replace(/\n+$/, '')}\n`;
 }
 
+/* A case's prompt from its case.yaml, when the result does not carry it -
+ * read as text, the one `prompt: |` block. */
+function readPrompt(name) {
+  try {
+    const text = fs.readFileSync(path.join(PLUGIN, 'evals', name, 'case.yaml'), 'utf8');
+    return /\n {2}prompt: \|\n([\s\S]*?)(?:\n\S|$)/.exec(text)?.[1] ?? '';
+  } catch {
+    return '';
+  }
+}
+
 function removeKept(dir) {
   // the harness closes the modes of what the agent wrote; open them for the owner, then delete
   spawnSync('chmod', ['-R', 'u+rwX', dir], { stdio: 'ignore' });
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
-function main() {
+async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const linterCli = path.join(ROOT, 'node_modules', '@abap2ui5', 'linter', 'cli.mjs');
   if (!fs.existsSync(linterCli)) throw new Error('@abap2ui5/linter is not installed here - run npm ci first');
@@ -311,14 +526,11 @@ function main() {
   const outDir = path.resolve(opts.out ?? path.join(ROOT, 'test-results', 'plugin-eval', when.replace(/[:]/g, '-')));
   fs.mkdirSync(outDir, { recursive: true });
 
-  let pluginDir = PLUGIN;
-  let scratch = null;
-  let server = 'the published package (as the plugin ships it)';
-  if (opts.server) {
-    scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'abap2ui5-plugin-eval-'));
-    pluginDir = path.join(scratch, 'plugin');
-    server = `the checkout ${pluginWithServer(PLUGIN, opts.server, pluginDir)}`;
-  }
+  // always a copy: the server of every run gets a port of its own
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'abap2ui5-plugin-eval-'));
+  const pluginDir = path.join(scratch, 'plugin');
+  const serverEntry = pluginWithServer(PLUGIN, opts.server ?? null, pluginDir);
+  const server = serverEntry ? `the checkout ${serverEntry}` : 'the published package (as the plugin ships it)';
 
   console.log(`plugin-eval: ${pluginDir} - model ${opts.model}, MCP server: ${server}`);
   const run = spawnSync('claude', evalArgs(pluginDir, opts, outDir), { stdio: 'inherit', cwd: ROOT });
@@ -329,7 +541,7 @@ function main() {
   try {
     result = JSON.parse(fs.readFileSync(resultPath, 'utf8'));
   } catch {
-    if (scratch) fs.rmSync(scratch, { recursive: true, force: true });
+    fs.rmSync(scratch, { recursive: true, force: true });
     console.error(`plugin-eval: the harness wrote no result (exit ${run.status})`);
     process.exit(run.status || 1);
   }
@@ -351,11 +563,38 @@ function main() {
     }
   }
   fs.rmSync(lintRoot, { recursive: true, force: true });
-  if (scratch) fs.rmSync(scratch, { recursive: true, force: true });
 
-  const summary = summarize(result, lint);
+  const boot = {};
+  if (opts.boot) {
+    const bootRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'abap2ui5-plugin-eval-boot-'));
+    const client = mcpClient(serverCommand(PLUGIN, serverEntry), { cwd: bootRoot, env: bootEnv(await freePort()) });
+    const prompts = Object.fromEntries((result.cases ?? []).map((c) => [c.name, c.prompt ?? c.execution?.prompt]));
+    let m = 0;
+    try {
+      for (const c of result.cases ?? []) {
+        boot[c.name] = {};
+        const cls = bootClass(prompts[c.name] ?? readPrompt(c.name));
+        for (const arm of ['with', 'without']) {
+          boot[c.name][arm] = [];
+          for (const r of c.arms?.[arm] ?? []) {
+            const dir = keptDirOf(r.tracePath);
+            m += 1;
+            const verdict = dir ? await bootRun(client, path.join(dir, 'home', 'cwd'), path.join(bootRoot, String(m)), cls) : null;
+            if (verdict) console.log(`plugin-eval: boot ${c.name} ${arm}: ${verdict.boots ? 'started' : `NOT started (${verdict.stoppedAt}: ${verdict.reason})`}`);
+            boot[c.name][arm].push(verdict);
+          }
+        }
+      }
+    } finally {
+      client.close();
+      fs.rmSync(bootRoot, { recursive: true, force: true });
+    }
+  }
+  fs.rmSync(scratch, { recursive: true, force: true });
+
+  const summary = summarize(result, lint, boot);
   const text = renderSummary(summary, { when, model: opts.model, claudeVersion: result.claudeVersion, server });
-  fs.writeFileSync(path.join(outDir, 'summary.json'), `${JSON.stringify({ when, model: opts.model, server, ...summary, lint }, null, 2)}\n`);
+  fs.writeFileSync(path.join(outDir, 'summary.json'), `${JSON.stringify({ when, model: opts.model, server, ...summary, lint, boot }, null, 2)}\n`);
   fs.writeFileSync(path.join(outDir, 'summary.md'), text);
   console.log(`\n${text}`);
   console.log(`plugin-eval: results in ${outDir} (summary.md, summary.json, result.json, report.html)`);
@@ -370,10 +609,8 @@ function main() {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try {
-    main();
-  } catch (e) {
+  main().catch((e) => {
     console.error(`plugin-eval: ${e.message}`);
     process.exit(1);
-  }
+  });
 }

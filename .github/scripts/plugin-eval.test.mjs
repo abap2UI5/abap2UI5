@@ -18,6 +18,7 @@
  */
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -25,6 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { load as yamlLoad } from 'js-yaml';
 import {
   parseArgs, evalArgs, keptDirOf, classFiles, lintRun, summarize, renderSummary, pluginWithServer,
+  serverCommand, mcpClient, bootClass, missingModules, bootVerdict, bootRun, bootEnv, freePort,
 } from './plugin-eval.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -43,7 +45,11 @@ const GRADER = {
   baseline: new Set(['baseline_file', 'criteria']),
 };
 const COMMON = new Set(['name', 'type', 'weight', 'arm']);
-const TAGS = new Set(['smoke', 'build', 'fix', 'question', 'judgement']);
+const TAGS = new Set(['smoke', 'build', 'fix', 'question', 'judgement', 'hard']);
+// the first measurement's cases: a stable baseline, never tagged hard, so that
+// `--tag hard` and the rest can be compared with the earlier numbers
+const BASELINE = ['api-question', 'delete-confirm', 'fix-missing-button', 'form-save', 'hello-app', 'migrate-old-api',
+  'row-popup', 'table-search', 'two-apps', 'ui5-floor', 'value-help'];
 const GRANTED = new Set(['Read', 'Glob', 'Grep', 'Skill', 'Write', 'Edit', 'mcp__plugin_abap2ui5_abap2ui5__*']);
 
 const caseDirs = () => fs.readdirSync(EVALS, { withFileTypes: true })
@@ -62,6 +68,25 @@ test('there is a suite, with quick cases to try it on', () => {
   assert.ok(names.length >= 8, `expected a suite of cases, found ${names.length}`);
   const smoke = names.filter((n) => loadCase(n).tags.includes('smoke'));
   assert.ok(smoke.length >= 3 && smoke.length <= 5, `the smoke tag is for a handful of cases, found ${smoke.length}`);
+});
+
+test('the baseline cases stay as they were measured, the hard ones are tagged apart', () => {
+  const names = caseDirs();
+  for (const name of BASELINE) {
+    assert.ok(names.includes(name), `plugin/evals/${name}: a baseline case is gone`);
+    assert.ok(!loadCase(name).tags.includes('hard'), `plugin/evals/${name}: a baseline case is not tagged hard`);
+  }
+  const hard = names.filter((n) => !BASELINE.includes(n));
+  assert.ok(hard.length >= 8, `expected the hard cases beside the baseline, found ${hard.length}`);
+  for (const name of hard) assert.ok(loadCase(name).tags.includes('hard'), `plugin/evals/${name}: a case beside the baseline is tagged hard`);
+});
+
+test('a case boots the class its prompt names first', () => {
+  for (const name of caseDirs()) {
+    const c = loadCase(name);
+    if (c.tags.includes('question')) continue;
+    assert.ok(bootClass(c.execution.prompt), `plugin/evals/${name}: the prompt names no class in backticks - the boot pass has nothing to start`);
+  }
 });
 
 test('every case is a case.yaml of the documented schema', () => {
@@ -139,7 +164,7 @@ test('graders look at files the case is about, and what only the plugin can do i
     for (const g of c.graders) {
       for (const t of [g.target, g.focus, g.type === 'file_exists' ? { source: 'file', path: g.path } : null]) {
         if (!isFileTarget(t)) continue;
-        const cls = path.basename(t.path).replace(/\.clas\.(abap|xml)$/, '');
+        const cls = path.basename(t.path).replace(/\.clas\.(abap|xml|testclasses\.abap)$/, '');
         assert.ok(c.execution.prompt.includes(cls), `${at}: grader "${g.name}" reads ${t.path}, a class the prompt never names`);
         // the harness counts a file as created only when the run made it
         if (g.type === 'file_exists') assert.ok(!script.includes(t.path), `${at}: grader "${g.name}" checks for a file the scaffold already writes`);
@@ -177,6 +202,8 @@ before(() => { tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'abap2ui5-plugin-eval
 after(() => { fs.rmSync(tmp, { recursive: true, force: true }); });
 
 test('parseArgs: its own switches, the harness\'s passed on, anything else refused', () => {
+  assert.equal(parseArgs([]).boot, true);
+  assert.equal(parseArgs(['--no-boot']).boot, false);
   const o = parseArgs(['--tag', 'smoke', '--runs', '3', '--server', '../mcp-server', '--model', 'haiku', '--keep']);
   assert.deepEqual(o.pass, ['--tag', 'smoke', '--runs', '3']);
   assert.equal(o.server, '../mcp-server');
@@ -284,8 +311,22 @@ const LINT = {
   two: { with: [{ files: 0, errors: 0, warnings: 0, rules: [] }] },
 };
 
+const BOOT = {
+  one: {
+    with: [{ boots: true, unit: 'passed', stoppedAt: null, reason: null }, { boots: false, unit: 'none', stoppedAt: 'boot', reason: 'UI5 has no sap/m/Buton.js' }],
+    without: [{ boots: false, unit: 'failed', stoppedAt: 'unit', reason: 'x' }],
+  },
+  two: { with: [null] },
+};
+
 test('summarize: means over the runs, the linter beside the score, indicators apart', () => {
-  const s = summarize(RESULT, LINT);
+  const s = summarize(RESULT, LINT, BOOT);
+  assert.equal(s.rows[0].with.boots, 0.5);
+  assert.deepEqual(s.rows[0].with.bootFailures, ['boot: UI5 has no sap/m/Buton.js']);
+  assert.equal(s.rows[0].without.unitFailed, 1);
+  assert.equal(s.rows[1].with.boots, null, 'a run that was not booted is not counted');
+  assert.equal(s.totals.bootsWith, 0.5);
+  assert.equal(summarize(RESULT, LINT).rows[0].with.boots, null);
   const [one, two] = s.rows;
   assert.equal(one.with.score, 0.75);
   assert.equal(one.with.turns, 15);
@@ -314,20 +355,20 @@ test('summarize: means over the runs, the linter beside the score, indicators ap
 });
 
 test('renderSummary: a table per case with both arms, and what failed below it', () => {
-  const text = renderSummary(summarize(RESULT, LINT), { when: '2026-01-01T00:00:00Z', model: 'm', claudeVersion: '9.9.9', server: 'published' });
-  assert.match(text, /\| one \| 0\.75 \| 0\.25 \| 0\.50 \| 1\.0 \/ 0\.5 \| - \| 15 \| 0\.45 \|/);
-  assert.match(text, /\| two \| 1\.00 \| - \| - \| 0\.0 \/ 0\.0 \| - \| 3 \| 0\.20 \|/);
-  assert.match(text, /\| \*\*mean\*\* \| 0\.88 \| 0\.25 \| 0\.25 \| 0\.5 \/ 0\.3 \| - \/ - \| 9 \| 0\.33 \|/);
+  const text = renderSummary(summarize(RESULT, LINT, BOOT), { when: '2026-01-01T00:00:00Z', model: 'm', claudeVersion: '9.9.9', server: 'published' });
+  assert.match(text, /\| one \| 0\.75 \| 0\.25 \| 0\.50 \| 50% \| 0% \| 1\.0 \/ 0\.5 \| - \| 15 \| 0\.45 \|/);
+  assert.match(text, /\| two \| 1\.00 \| - \| - \| - \| - \| 0\.0 \/ 0\.0 \| - \| 3 \| 0\.20 \|/);
+  assert.match(text, /\| \*\*mean\*\* \| 0\.88 \| 0\.25 \| 0\.25 \| 50% \| 0% \| 0\.5 \/ 0\.3 \| - \/ - \| 9 \| 0\.33 \|/);
   assert.match(text, /The whole run cost \$1\.50/);
-  assert.match(text, /## one\n\n- with: graders not passed - a\n- with: linter - b-rule, unknown-control\n- with: fired 50%\n- without: graders not passed - a\n- without: 1 of 1 run\(s\) ended in an error/);
+  assert.match(text, /## one\n\n- with: graders not passed - a\n- with: linter - b-rule, unknown-control\n- with: did not boot - boot: UI5 has no sap\/m\/Buton\.js\n- with: fired 50%\n- without: graders not passed - a\n- without: did not boot - unit: x\n- without: the run's own unit tests failed in 1 run\(s\)\n- without: 1 of 1 run\(s\) ended in an error/);
   assert.doesNotMatch(text, /PARTIAL/);
   assert.match(renderSummary(summarize({ ...RESULT, partial: true }, LINT), { when: 'w', model: 'm', server: 's' }), /PARTIAL RUN/);
   // one arm only: no delta column
   const single = renderSummary(summarize({ cases: [RESULT.cases[1]] }, LINT), { when: 'w', model: 'm', server: 's' });
-  assert.match(single, /\| case \| score \| lint \(E \/ W\) \| turns \| \$ \|/);
+  assert.match(single, /\| case \| score \| boots \| lint \(E \/ W\) \| turns \| \$ \|/);
 });
 
-test('pluginWithServer: a copy whose server is the checkout, the plugin itself untouched', () => {
+test('pluginWithServer: a copy whose server starts through the launcher, from the checkout or as published', () => {
   const plugin = path.join(tmp, 'plugin');
   fs.mkdirSync(path.join(plugin, '.claude-plugin'), { recursive: true });
   fs.mkdirSync(path.join(plugin, 'evals', 'results', 'x'), { recursive: true });
@@ -335,6 +376,7 @@ test('pluginWithServer: a copy whose server is the checkout, the plugin itself u
   fs.writeFileSync(path.join(plugin, 'evals', 'a-case', 'case.yaml'), 'x');
   const manifest = { name: 'abap2ui5', mcpServers: { abap2ui5: { command: 'npx', args: ['--yes', '-p', '@abap2ui5/mcp-server', 'abap2ui5-mcp'] } } };
   fs.writeFileSync(path.join(plugin, '.claude-plugin', 'plugin.json'), JSON.stringify(manifest));
+  const launcher = path.join(ROOT, '.github', 'scripts', 'plugin-eval-launch.mjs');
   const server = path.join(tmp, 'server');
   fs.mkdirSync(server);
   assert.throws(() => pluginWithServer(plugin, server, path.join(tmp, 'copy-0')), /server\.mjs does not exist/);
@@ -344,14 +386,120 @@ test('pluginWithServer: a copy whose server is the checkout, the plugin itself u
   const entry = pluginWithServer(plugin, server, copy);
   assert.equal(entry, path.join(server, 'server.mjs'));
   const copied = JSON.parse(fs.readFileSync(path.join(copy, '.claude-plugin', 'plugin.json'), 'utf8'));
-  assert.deepEqual(copied.mcpServers.abap2ui5, { command: 'node', args: [entry] });
+  assert.deepEqual(copied.mcpServers.abap2ui5, { command: 'node', args: [launcher, 'node', entry] });
   assert.equal(copied.name, 'abap2ui5');
   assert.ok(fs.existsSync(path.join(copy, 'evals', 'a-case', 'case.yaml')));
   assert.ok(!fs.existsSync(path.join(copy, 'evals', 'results')), 'earlier results are not copied');
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(plugin, '.claude-plugin', 'plugin.json'), 'utf8')), manifest);
+
+  const published = path.join(tmp, 'copy-published');
+  assert.equal(pluginWithServer(plugin, null, published), null);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(published, '.claude-plugin', 'plugin.json'), 'utf8')).mcpServers.abap2ui5,
+    { command: 'node', args: [launcher, 'npx', '--yes', '-p', '@abap2ui5/mcp-server', 'abap2ui5-mcp'] });
+});
+
+test('plugin-eval-launch: the command runs with a port of its own, its exit code passed on', () => {
+  const launcher = path.join(ROOT, '.github', 'scripts', 'plugin-eval-launch.mjs');
+  const env = { ...process.env };
+  delete env.A2UI5_MCP_PORT;
+  const run = spawnSync(process.execPath, [launcher, process.execPath, '-e', 'process.stdout.write(process.env.A2UI5_MCP_PORT); process.exit(3)'], { encoding: 'utf8', env });
+  assert.equal(run.status, 3);
+  assert.match(run.stdout, /^\d+$/);
+  assert.notEqual(run.stdout, '3000');
+  const kept = spawnSync(process.execPath, [launcher, process.execPath, '-e', 'process.stdout.write(process.env.A2UI5_MCP_PORT)'], { encoding: 'utf8', env: { ...env, A2UI5_MCP_PORT: '4711' } });
+  assert.equal(kept.stdout, '4711');
 });
 
 test('the real plugin registers the server the runner replaces', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugin', '.claude-plugin', 'plugin.json'), 'utf8'));
   assert.ok(manifest.mcpServers?.abap2ui5, 'plugin.json registers no server "abap2ui5" - plugin-eval.mjs names it');
+});
+
+/* ---- the boot pass ---- */
+
+test('missingModules / bootVerdict: a module UI5 does not have is not a boot', () => {
+  const note = '2 UI5 request(s) failed: https://sdk.openui5.org/resources/~202610271306~/sap/m/Buton.js - HTTP 404, '
+    + 'https://sdk.openui5.org/resources/sap/ui/core/themes/x/library.css - HTTP 404. The app booted, but ...';
+  assert.deepEqual(missingModules(note), ['sap/m/Buton.js']);
+  assert.deepEqual(missingModules(undefined), []);
+  const stages = (boot, extra = {}) => ({ json: { ok: true, stages: { deploy: { ok: true }, build: { ok: true }, unit: { skipped: 'none' }, boot, ...extra } } });
+  assert.deepEqual(bootVerdict(stages({ ok: true, booted: true, errors: [], ui5: note })),
+    { boots: false, unit: 'none', stoppedAt: 'boot', reason: 'UI5 has no sap/m/Buton.js' });
+  assert.deepEqual(bootVerdict(stages({ ok: true, booted: true, errors: [] })), { boots: true, unit: 'none', stoppedAt: null, reason: null });
+  assert.equal(bootVerdict(stages({ ok: false, booted: true, errors: ['dump: CX_SY_ITAB_LINE_NOT_FOUND\nat line 3'] })).reason, 'dump: CX_SY_ITAB_LINE_NOT_FOUND');
+  assert.deepEqual(bootVerdict(stages({ ok: true, booted: true, errors: [] }, { unit: { ok: true } })).unit, 'passed');
+  const failedUnit = bootVerdict(stages({ ok: true, booted: true, errors: [] }, { unit: { ok: false } }));
+  assert.deepEqual([failedUnit.boots, failedUnit.unit, failedUnit.stoppedAt], [true, 'failed', 'unit']);
+  const stopped = bootVerdict({ json: { ok: false, stoppedAt: 'build', stages: { deploy: { ok: true }, build: { ok: false, error: 'transpile failed: zcl_x line 4\nmore' } } } });
+  assert.deepEqual(stopped, { boots: false, unit: 'none', stoppedAt: 'build', reason: 'transpile failed: zcl_x line 4' });
+  const log = 'build failed (exit 1, mode npm):\nruntime: x\nError: check_syntax, Method "_bind_edit" not found, zcl_a.clas.abap:56\n    at y';
+  assert.equal(bootVerdict({ json: { ok: false, stoppedAt: 'build', stages: { build: { ok: false, text: log } } } }).reason,
+    'Error: check_syntax, Method "_bind_edit" not found, zcl_a.clas.abap:56');
+  assert.equal(bootVerdict({ text: 'backend exited (1) before listening:\nport in use' }).reason, 'backend exited (1) before listening:');
+});
+
+test('bootClass: the first class in backticks', () => {
+  assert.equal(bootClass('Build two apps. The class `zcl_eval_list` ... `zcl_eval_detail`'), 'zcl_eval_list');
+  assert.equal(bootClass('How do I bind a field?'), null);
+});
+
+test('serverCommand / bootEnv: the plugin\'s own server, or the checkout; a port and a workspace of its own', () => {
+  assert.deepEqual(serverCommand(path.join(ROOT, 'plugin')), { command: 'npx', args: ['--yes', '-p', '@abap2ui5/mcp-server', 'abap2ui5-mcp'] });
+  assert.deepEqual(serverCommand('/nowhere', '/srv/server.mjs'), { command: process.execPath, args: ['/srv/server.mjs'] });
+  assert.deepEqual(bootEnv(4711, '/home/u'), { A2UI5_MCP_BACKEND: 'npm', A2UI5_MCP_PORT: '4711', A2UI5_MCP_WORKSPACE: '/home/u/.abap2ui5-plugin-eval' });
+});
+
+test('freePort: a port to listen on', async () => {
+  const port = await freePort();
+  assert.ok(Number.isInteger(port) && port > 0);
+});
+
+test('mcpClient + bootRun: the run\'s objects copied out flat, verify_project on them, then removed again', async () => {
+  // a stand-in server: answers initialize, records the tools/call it gets
+  const fake = path.join(tmp, 'fake-server.mjs');
+  const log = path.join(tmp, 'fake-calls.jsonl');
+  fs.writeFileSync(fake, `
+import fs from 'node:fs';
+import readline from 'node:readline';
+const rl = readline.createInterface({ input: process.stdin });
+const say = (m) => process.stdout.write(JSON.stringify(m) + '\\n');
+rl.on('line', (line) => {
+  const msg = JSON.parse(line);
+  if (msg.method === 'notifications/initialized') return;
+  say({ jsonrpc: '2.0', method: 'notifications/message', params: { level: 'info' } });
+  if (msg.method === 'initialize') { say({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: '2025-06-18', capabilities: {} } }); return; }
+  fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ name: msg.params.name, args: msg.params.arguments, files: msg.params.arguments.path ? fs.readdirSync(msg.params.arguments.path).sort() : null }) + '\\n');
+  const text = msg.params.name === 'verify_project'
+    ? JSON.stringify({ ok: true, stages: { deploy: { ok: true, deployed: ['zcl_eval_a.clas', 'zcl_eval_b.clas'] }, build: { ok: true }, unit: { ok: true }, boot: { ok: true, booted: true, errors: [] } } })
+    : '{}';
+  say({ jsonrpc: '2.0', id: msg.id, result: { content: [{ type: 'text', text }] } });
+});
+`);
+  const ws = path.join(tmp, 'boot-ws');
+  for (const rel of ['src/zcl_eval_a.clas.abap', 'src/zcl_eval_a.clas.xml', 'src/zcl_eval_a.clas.testclasses.abap', 'src/sub/zcl_eval_b.clas.abap',
+    'src/zif_eval.intf.abap', 'notes.md', 'node_modules/zcl_x.clas.abap']) {
+    fs.mkdirSync(path.dirname(path.join(ws, rel)), { recursive: true });
+    fs.writeFileSync(path.join(ws, rel), 'x');
+  }
+  const client = mcpClient({ command: process.execPath, args: [fake] }, { cwd: tmp });
+  try {
+    const verdict = await bootRun(client, ws, path.join(tmp, 'boot-1'), 'zcl_eval_a');
+    assert.deepEqual(verdict, { boots: true, unit: 'passed', stoppedAt: null, reason: null });
+    assert.deepEqual(await bootRun(client, path.join(tmp, 'missing'), path.join(tmp, 'boot-2'), null),
+      { boots: false, unit: 'none', stoppedAt: 'files', reason: 'no class' });
+  } finally {
+    client.close();
+  }
+  const calls = fs.readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  assert.equal(calls[0].name, 'verify_project');
+  assert.equal(calls[0].args.lint, false);
+  assert.equal(calls[0].args.class_name, 'zcl_eval_a');
+  assert.deepEqual(calls[0].files, ['zcl_eval_a.clas.abap', 'zcl_eval_a.clas.testclasses.abap', 'zcl_eval_a.clas.xml', 'zcl_eval_b.clas.abap', 'zif_eval.intf.abap']);
+  assert.deepEqual(calls.slice(1).map((c) => [c.name, c.args.class_name]), [['remove_app', 'zcl_eval_a'], ['remove_app', 'zcl_eval_b']]);
+});
+
+test('mcpClient: a server that is not there is an error, not a hang', async () => {
+  const client = mcpClient({ command: path.join(tmp, 'no-such-server'), args: [] }, { cwd: tmp });
+  await assert.rejects(client.call('verify_project', {}, 5000), /did not start|exited/);
+  client.close();
 });

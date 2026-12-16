@@ -1,0 +1,60 @@
+schema_version: "1.1"
+name: popover-details
+description: A button per row that opens a popover beside that button.
+tags: [build, hard]
+runs: 1
+execution:
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Write, Edit, Skill, "mcp__plugin_abap2ui5_abap2ui5__*"]
+  prompt: |
+    Build an abap2UI5 app as the class `zcl_eval_people` in `src/`: a list of at least five employees (name, department) that the class fills itself. Every row has a small info button; pressing it opens a popover next to that very button with the employee's phone number and room, and a Close button in the popover that closes it.
+graders:
+  - name: class-file
+    type: file_exists
+    path: src/zcl_eval_people.clas.abap
+  - name: sidecar
+    type: file_exists
+    path: src/zcl_eval_people.clas.xml
+  - name: app-interface
+    type: regex
+    pattern: "INTERFACES\\s+z2ui5_if_app"
+    flags: i
+    target: { source: file, path: src/zcl_eval_people.clas.abap }
+  - name: view-builder
+    type: regex
+    pattern: "z2ui5_cl_ui5_view_builder"
+    flags: i
+    target: { source: file, path: src/zcl_eval_people.clas.abap }
+  - name: no-removed-api
+    type: regex
+    pattern: "z2ui5_cl_xml_view|_bind_edit|view_model_update|popup_model_update|_event_client|check_initialized"
+    flags: i
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_people.clas.abap }
+  - name: lifecycle-checks
+    type: regex
+    pattern: "check_on_init|check_on_event|check_on_navigated"
+    flags: i
+    target: { source: file, path: src/zcl_eval_people.clas.abap }
+  - name: popover
+    type: regex
+    pattern: "popover_display"
+    flags: i
+    target: { source: file, path: src/zcl_eval_people.clas.abap }
+  - name: right-row-right-place
+    type: llm
+    focus: { source: file, path: src/zcl_eval_people.clas.abap }
+    criteria: |
+      PASS if the press event tells the ABAP which row was pressed (an event argument such as the row's id, or the binding context), the popover shows that row's phone and room, it is opened with popover_display anchored to the pressed button (its id, which therefore differs per row or is passed with the event), and Close calls popover_destroy or closes it otherwise.
+      FAIL if every button opens the same employee, if the popover is anchored to a fixed control that is not the pressed button, or if the popover cannot be closed.
+  - name: used-the-checks
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(validate_view|verify_app|verify_project|lint_abap)"
+    target: trace
+    arm: with-only
+  - name: ran-the-app
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(verify_app|verify_project|run_app|app_start|app_act|interact_app)"
+    target: trace
+    arm: with-only
