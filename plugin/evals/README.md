@@ -99,7 +99,7 @@ is what three runs per case absorb; criteria were tightened where a split
 showed a wrong criterion (`timer-counter` named only a timer the backend
 renews, not `timer_set`, which repeats by itself).
 
-## A first measurement
+## The first measurement
 
 2026-12-16, model alias `sonnet`, Claude Code 2.1.348, one run per case and
 arm - a reference point, not a benchmark:
@@ -116,6 +116,45 @@ request itself asks for a control UI5 1.71 does not have and the run says
 so. The plugin arm is close to the ceiling, so this suite shows a
 regression and the cost of a run rather than a further improvement - harder
 cases are what to add next.
+
+## The hard cases and the boot pass
+
+2026-12-16, model alias `sonnet`, Claude Code 2.1.348, the published MCP
+server 1.5.0, one run per case and arm (the judge then still `haiku`;
+`timer-counter` and `migrate-old-table` as re-graded after the criteria
+fixes named above and below):
+
+| Setup | Score with | Score without | Boots with | Boots without | Linter warnings per run, with / without | Plugin arm, per run |
+|---|---|---|---|---|---|---|
+| the ten build and fix cases of `--tag hard` | 1.00 | 0.70 | 10 of 10 | 1 of 10 | 0.0 / 3.2 | 27 turns, $0.62 |
+| `migrate-old-api`, `migrate-old-table` | 1.00 | 0.50 | 2 of 2 | 0 of 2 | 0.0 / 3.0 | 30 turns, $0.53 |
+
+The hard cases did not bring the plugin arm below the ceiling of its
+graders: every plugin run met every grader once the two grader mistakes
+were fixed (`timer-counter` did not know `timer_set`; `migrate-old-table`
+asked for `popup_destroy` where the run closed the popup with
+`follow_up_action( cs_event-popup_close )`, the idiom `build-an-app`
+recommends). What they show is the boot pass: without the plugin, 1 app
+of 12 starts in the local backend - the rest do not compile, because they
+call `_bind_edit`, `view_model_update` or a `check_initialized` flag that
+the current API does not have, and one fails at its first request. The
+graders read those classes as plausible ABAP; the build does not.
+
+A run that fixes something has to run it afterwards. `fix-missing-button`,
+plugin arm only, three runs per setup:
+
+| Setup | Score | Ran the app after the fix | $ per run |
+|---|---|---|---|
+| before | 0.83 | 0 of 3 | 0.06 |
+| `build-an-app` says "a fix is run before it is reported" | 0.83 | 0 of 3 | 0.06 |
+| the lint hook says it once per session after the first edit of an app class | 1.00 | 3 of 3 | 0.14 |
+
+The skill sentence changed nothing: an agent that sees the misspelled
+control fixes it and stops, and never loads a skill. The hook's line
+arrives right after the edit, and every run then started the app.
+`fix-two-causes` ran the app and fired the event in 3 of 3 runs in every
+setup - its second cause only shows when the app runs, so the case did
+not separate them.
 
 ## What a case is
 

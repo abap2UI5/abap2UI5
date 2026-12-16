@@ -40,14 +40,14 @@ graders:
     target: { source: file, path: src/zcl_eval_stock.clas.abap }
   - name: popup-kept
     type: regex
-    pattern: "popup_display[\\s\\S]*popup_destroy|popup_destroy[\\s\\S]*popup_display"
+    pattern: "popup_display[\\s\\S]*(popup_destroy|popup_close)|(popup_destroy|popup_close)[\\s\\S]*popup_display"
     flags: i
     target: { source: file, path: src/zcl_eval_stock.clas.abap }
   - name: behaviour-kept
     type: llm
     focus: { source: file, path: src/zcl_eval_stock.clas.abap }
     criteria: |
-      PASS if all of these hold: the table is bound with _bind and its quantity cell is an editable input; Details passes the row's name as an event argument and the handler reads it with get_event_arg and opens a popup (a sap.m.Dialog via popup_display) showing that row's name, location and quantity; Close calls popup_destroy; Clear sets every quantity to zero without any model-update call; Save shows a toast with the sum of the quantities; the initial three rows are set in a check_on_init branch.
+      PASS if all of these hold: the table is bound with _bind and its quantity cell is an editable input; Details passes the row's name as an event argument and the handler reads it with get_event_arg and opens a popup (a sap.m.Dialog via popup_display) showing that row's name, location and quantity; Close closes the popup (popup_destroy in a backend handler, or a frontend follow_up_action with cs_event-popup_close - both are current); Clear sets every quantity to zero without any model-update call; Save shows a toast with the sum of the quantities; the initial three rows are set in a check_on_init branch.
       FAIL if any of these is missing or changed - e.g. the popup shows the first row instead of the pressed one, the quantity became read-only, Clear or the toast is gone, or the view is no longer built with z2ui5_cl_ui5_view_builder.
   - name: used-the-checks
     type: regex
