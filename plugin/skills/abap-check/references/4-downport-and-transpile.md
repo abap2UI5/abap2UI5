@@ -11,7 +11,14 @@ transpiled to JS (`npm run auto_transpile`), and is linted against
 `check` (standard ABAP) and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
-**Backlog:** open-abap · core-seo-interface-implem-get-all, core-deserialize-nested-data-ref, core-transformation-empty-table-keeps-target
+**Backlog:** open-abap · core-seo-interface-implem-get-all, core-transformation-empty-table-keeps-target
+
+- **A `REF TO data` inside a structure or a table line** came back from
+  `CALL TRANSFORMATION id` without its type, so `ASSIGN ref->* TO <table>`
+  failed. open-abap-core covers it from open-abap/open-abap-core#1400 on
+  (merged 2026-12-16): the heap element carries the type and a generic
+  `REF TO data` is created with it; types local to a program or method and a
+  reference that is already bound are not covered.
 
 - **`CALL METHOD (name)=>meth` with an absolute type name** (`\CLASS=ZCL_X`)
   did not resolve in the transpiled runtime; abaplint/transpiler#2337
