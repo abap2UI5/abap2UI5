@@ -2,10 +2,10 @@
 target: abaplint
 title: 'Report SAP objects that are deprecated or missing in ABAP Cloud, with their successor'
 summary: 'IF_AUNIT_CONSTANTS is deprecated in ABAP Cloud (successor IF_ABAP_UNIT_CONSTANT) and CL_ABAP_CONV_IN_CE does not exist there - ATC reports the first, and the second is only found when the code runs; a curated list with successors would report both, including a class named in a literal for a dynamic call'
-priority: low
+priority: medium
 state: open
 first_seen: 2026-11-11
-checked_upstream: 2026-11-11
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'ATC on an ABAP Cloud trial system, 2026-11-10: "Interface IF_AUNIT_CONSTANTS is deprecated. Use Interface IF_ABAP_UNIT_CONSTANT instead." (check "usage of deprecated and decommissioned objects") on the test class of z2ui5_cl_ajson, `cl_abap_unit_assert=>fail( level = if_aunit_constants=>tolerable )`'
@@ -13,6 +13,7 @@ evidence:
   - 'ABAP Unit on the same system, 2026-11-11: z2ui5_cx_ui5_util_error out of z2ui5_cl_ui5_util_http=>client_create - a test reached `CL_HTTP_CLIENT`, named in a literal and called with CALL METHOD (name)=>create_by_url, a class ABAP Cloud does not have (successor CL_WEB_HTTP_CLIENT_MANAGER)'
   - 'probed 2026-11-11 against abaplint 2.120.92 with every default rule on (abaplint -d, v750 and Cloud): neither line is reported - the dynamic call draws no_dynamic_stuff, which says nothing about the class'
   - 'tracker search 2026-11-11: abaplint/abaplint#1547 "CL_AUNIT_ASSERT is obsolete" is open and asks for one object of this family; nothing covers the list or ABAP Cloud'
+  - 'checked 2026-12-14 against abaplint main bc7814cf3: forbidden_types (released 2.120.136) can forbid a static reference by pattern, without a successor or a curated list; a class named in a literal of a dynamic call is not checked'
 ---
 
 # Report SAP objects that are deprecated or missing in ABAP Cloud, with their successor

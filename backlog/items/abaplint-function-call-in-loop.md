@@ -5,7 +5,7 @@ summary: 'db_operation_in_loop sees only Open SQL statements; a function module 
 priority: medium
 state: open
 first_seen: 2026-11-24
-checked_upstream: 2026-11-24
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'a downstream app repository, review of 2026-11 - a stock list makes two reading function module calls per stock row: 1,000 calls for 500 rows, each with its own database reads, and no finding from db_operation_in_loop'

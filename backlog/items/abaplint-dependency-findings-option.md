@@ -2,8 +2,9 @@
 target: abaplint
 title: 'Dependencies: an option to report the syntax errors of a dependency'
 summary: 'findings in dependency objects are never reported, so a pinned dependency that does not compile against the other pinned one (a test double missing a method of an interface of the core) leaves the lint green - only a run that loads the clones as its own files sees it'
-priority: low
+priority: medium
 state: open
+checked_upstream: 2026-12-14
 first_seen: 2026-12-01
 evidence:
   - 'a downstream addon repository (2026-12-01): its pinned ui-toolkit commit holds a client double implementing z2ui5_if_client in full, against the abap2UI5 release 1.152.0, while the addon pinned the core to 1.151.0 (one method more in the interface). npm run lint with check_syntax and implement_methods on: 0 issues; the namespace rename, which lints the same clones as its own files: "Implement method _event_client from interface z2ui5_if_client (implement_methods)". Fixed by moving the core pin (abap-cloud-gui #107)'

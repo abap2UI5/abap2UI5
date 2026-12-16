@@ -5,7 +5,7 @@ summary: 'a SELECT SINGLE inside a LOOP nested in a LOOP over the same internal 
 priority: low
 state: open
 first_seen: 2026-11-24
-checked_upstream: 2026-11-24
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'a downstream app repository, review of 2026-11 - a shipment handler reads MARM with SELECT SINGLE inside a LOOP over its warehouse tasks nested in a LOOP over the same warehouse task table: N x N reads for N tasks'

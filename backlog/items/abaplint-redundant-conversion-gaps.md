@@ -2,10 +2,10 @@
 target: abaplint
 title: 'redundant_conversion: three shapes the extended check reports and the rule does not'
 summary: 'DATA(x) = CONV string( lr->comp ) with a string component, CONV #( xsdbool( ... ) ) for a string formal and CONV #( lr->comp ) for a clike formal - SLIN "Redundant conversion", redundant_conversion silent on all three'
-priority: low
+priority: medium
 state: open
 first_seen: 2026-11-24
-checked_upstream: 2026-11-30
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5/abap2UI5 1f85280c: a user''s pull (2026-11-24) warned "Redundant conversion for type STRING" on z2ui5_cl_ui5_http_handler->_bootstrap_attributes, `DATA(lv_name) = CONV string( lr_config->n ).` in a LOOP ... REFERENCE INTO, n TYPE string'

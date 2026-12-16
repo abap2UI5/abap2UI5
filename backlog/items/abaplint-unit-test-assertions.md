@@ -5,7 +5,7 @@ summary: 'assertions that cannot fail (act = exp, two literals), assert_equals w
 priority: medium
 state: open
 first_seen: 2026-10-11
-checked_upstream: 2026-11-17
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'ATC on an ABAP Cloud trial system, 2026-11-10: "Tolerable Assertion Error: Unicode_Characters: FAIL" on z2ui5_cl_ajson - the test called fail( level = tolerable ) in the CATCH of a class that does not exist there, a warning on every run; replaced by a fallback in abap2UI5/mirror-ajson#34. Probed 2026-11-11 against abaplint 2.120.92, every default rule on: not reported'
@@ -14,6 +14,7 @@ evidence:
   - 'abaplint/abaplint#874 "unit tests, assert true inside IF" (2020, open) asks for one narrow shape of an assertion that cannot fail; nothing upstream covers the rest of this item (upstream search 2026-11-14)'
   - 'filed 2026-11-17 as abaplint/abaplint#4583, the rule `unit_test_assertions` with the options cannotFail and assertStatement; the tolerable fail( ), exp before act, assert_equals where assert_true/assert_subrc says it and the expected exception without fail( ) are follow-ups'
   - 'the options cannotFail and assertStatement shipped in abaplint 2.120.109 as unit_test_assertions (abaplint/abaplint#4583), on in abaplint.jsonc. What is left: the tolerable fail( ), assert_equals where assert_true/assert_subrc says it, exp passed before act, and an expected exception without fail( )'
+  - 'checked 2026-12-14 against abaplint main bc7814cf3: unit_test_assertions (#4583) has cannotFail and assertStatement only; a tolerable fail( ), exp before act and an expected exception without fail( ) are open'
 ---
 
 # Unit-test assertions: pointless, imprecise or missing

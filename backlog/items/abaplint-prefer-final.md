@@ -6,7 +6,7 @@ priority: low
 state: filed
 filed: https://github.com/abaplint/abaplint/issues/2744
 first_seen: 2026-10-12
-checked_upstream: 2026-11-14
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'probed 2026-10-12 against abaplint main after v2.120.75 with every default rule on: no rule reports it'

@@ -374,7 +374,9 @@ protected and cannot be accessed"*. So the upstream shortlist entry above is
 closed for methods and attributes, and since 2.120.139 for a private or
 protected `TYPES` too (abaplint/abaplint#4990); the two visibility scripts
 read only what abaplint still misses - a private or protected `ALIASES`
-called through a reference (backlog abaplint-syntax-aliases-visibility). What is still nobody's upstream is in the `**Backlog:**`
+called through a reference. abaplint covers that one from abaplint/abaplint#5126
+on (merged 2026-12-16, in no release yet); the scripts keep deciding it until a
+release has it. What is still nobody's upstream is in the `**Backlog:**`
 lines below — each names an item under `backlog/items/`, written to be filed
 against abaplint, since a rule about ABAP as a language belongs there and not
 in the abap2UI5 linter (which keeps the abap2UI5-specific checks).
@@ -392,7 +394,6 @@ in the abap2UI5 linter (which keeps the abap2UI5-specific checks).
 | **A PRIVATE/PROTECTED member is out of reach for every OTHER class** | *Field "MV_SESSION_STICKY" is unknown* — four times on a user's system (2026-09-23): the attribute sat in the PRIVATE SECTION of `z2ui5_cl_ui5_handler` while `z2ui5_cl_ui5_http_handler` wrote it, `z2ui5_cl_ui5_action` read it and the action's test class set it. abaplint's `check_syntax` did not check attribute visibility then and the transpiler makes every member a JS property, so `npm run check`, `npm run unit` and every gate were green; `check_visibility` only compares a test class with its OWN class under test. Make the member PUBLIC (`READ-ONLY` where only the owner writes it) — `LOCAL FRIENDS` is no fix here, it only reaches local classes of the owner's own pool. Gated by abaplint, from 2.120.67 on (abaplint/abaplint#4362): `check_syntax` reports a PRIVATE/PROTECTED method, attribute or constant of another class, friends and subclasses honoured (measured on 2.120.125). `TYPES` it reports since 2.120.139 (measured 2026-12-14). `npm run check:members` keeps the `ALIASES` it does not report: `ref->member` resolved through a method-local declaration, a parameter or an attribute, and `class=>member`; friends, subclasses and friend interfaces are legal |
 | **A local type of the class pool types only the PRIVATE SECTION** | The types, classes and interfaces of `<class>.clas.locals_def.abap` (CCDEF) are read before the global class, but only its PRIVATE SECTION may use them - a PUBLIC or PROTECTED attribute, parameter or type built on one is a syntax error on the system. abaplint 2.120.75 resolves the type and reports nothing (measured 2026-10-24, v750 and ABAP Cloud), and the transpiled unit run is green. abap-cloud-gui's report2cloud met it with the globals of a report typed with its local classes - it makes them private attributes (`planLocalTypes( )`). Move the type into the public section of the global class, or the component into its PRIVATE SECTION. Upstream from abaplint 2.120.108 on (abaplint/abaplint#4572): `check_syntax` reports a type, class or interface of the class pool's locals in the PUBLIC or PROTECTED SECTION |
 
-**Backlog:** abaplint · abaplint-syntax-aliases-visibility
 
 
 ### Generic types on older releases — the recurring one
@@ -1793,7 +1794,14 @@ transpiled to JS (`npm run auto_transpile`), and is linted against
 `check` (standard ABAP) and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
-**Backlog:** open-abap · core-seo-interface-implem-get-all, core-deserialize-nested-data-ref, core-transformation-empty-table-keeps-target
+**Backlog:** open-abap · core-seo-interface-implem-get-all, core-transformation-empty-table-keeps-target
+
+- **A `REF TO data` inside a structure or a table line** came back from
+  `CALL TRANSFORMATION id` without its type, so `ASSIGN ref->* TO <table>`
+  failed. open-abap-core covers it from open-abap/open-abap-core#1400 on
+  (merged 2026-12-16): the heap element carries the type and a generic
+  `REF TO data` is created with it; types local to a program or method and a
+  reference that is already bound are not covered.
 
 - **`CALL METHOD (name)=>meth` with an absolute type name** (`\CLASS=ZCL_X`)
   did not resolve in the transpiled runtime; abaplint/transpiler#2337

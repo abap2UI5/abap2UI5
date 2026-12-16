@@ -5,7 +5,7 @@ summary: 'every rule carries a badExample; running it through the rule as config
 priority: medium
 state: open
 first_seen: 2026-12-05
-checked_upstream: 2026-12-05
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'measured 2026-12-05 on @abaplint/cli 2.120.125: "sequential_blank": { "severity": "Warning" } (no `lines`) reports nothing on a method with five blank lines, `true` reports it - the rule compares `blanks === this.conf.lines`, undefined. Configured that way in abap2UI5''s abaplint.jsonc and in 13 abap2UI5-addons configurations'

@@ -2,11 +2,11 @@
 target: abaplint
 title: 'Report dynamic SQL clauses built from input without cl_abap_dyn_prg'
 summary: 'a dynamic WHERE, table or field list concatenated from an importing parameter or selection-screen input without escape/check is a Code Vulnerability Analyzer finding'
-priority: low
+priority: medium
 state: filed
 filed: https://github.com/abaplint/abaplint/issues/167
 first_seen: 2026-10-11
-checked_upstream: 2026-10-11
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'abaplint/abaplint#167 asks for it'

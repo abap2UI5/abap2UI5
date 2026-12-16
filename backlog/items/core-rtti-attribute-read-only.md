@@ -3,11 +3,14 @@ target: open-abap
 title: 'core: RTTI leaves abap_attrdescr-is_read_only empty'
 summary: 'cl_abap_objectdescr=>attributes never fills is_read_only, so code that asks RTTI for READ-ONLY attributes before a dynamic write (a system ends that write with MOVE_TO_LIT_NOTALLOWED_NODATA) cannot be tested in the transpiled build; the transpiler emits the flag since abaplint/transpiler#2353, add_attributes does not copy it'
 priority: medium
-state: open
+state: filed
+filed: https://github.com/open-abap/open-abap-core/pull/1397
 first_seen: 2026-11-30
 checked_upstream: 2026-12-14
 upstream: open-abap/open-abap-core
 evidence:
+  - 'PR open-abap/open-abap-core#1397 (2026-12-14): add_attributes copies is_read_only; needs a transpiler release after 2.15.2 that contains abaplint/transpiler#2353 - verified with a CLI built from transpiler main (ef36edda), the new test fails with the released 2.15.2'
+  - 'measured 2026-12-14 with open-abap-core df18c48 and @abaplint/runtime 2.15.2: is_read_only of a READ-ONLY attribute of a global class is space; add_attributes still copies is_class only'
   - 'read 2026-11-30 in open-abap-core 370c4b5, src/rtti/cl_abap_objectdescr.clas.abap add_attributes: is_interface, is_constant and is_class are set from the kernel metadata, is_read_only is not (it is never written in the class)'
   - 'abap2UI5 2026-11-30, z2ui5_cl_ui5_srv_model=>check_attri_read_only (#3129): asks the app''s RTTI for READ-ONLY attributes so the model write-back traces an edit instead of writing through a write-protected field symbol (MOVE_TO_LIT_NOTALLOWED_NODATA on a system, not catchable). Its unit test read_only_traced returns early when the runtime answers is_read_only = space - the transpiled suite cannot exercise the guard'
   - 'abap2UI5-addons/abap-cloud-gui#115 (2026-12-10): a superclass that restores the public attributes of the object by name (`ASSIGN me->(name)`) ended on a consumer system on S/4HANA in MOVE_TO_LIT_NOTALLOWED_NODATA for a READ-ONLY attribute of a subclass; green transpiled. The fix skips what RTTI marks is_read_only - a guard the transpiled suite cannot exercise, as in abap-util/abap-pdf#14'

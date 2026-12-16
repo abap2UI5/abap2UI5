@@ -2,8 +2,9 @@
 target: abaplint
 title: 'Dependencies: report an object two dependencies define differently'
 summary: 'when two dependencies hold the same object, both files are added to it and the one loaded first is used - silently. Whether an API method or an exception attribute exists then depends on the order of the dependencies list; the namespace rename of the add-ons broke twice on it, in opposite orders'
-priority: low
+priority: medium
 state: open
+checked_upstream: 2026-12-14
 first_seen: 2026-12-12
 evidence:
   - '@abaplint/cli 2.120.145, Registry._addFiles: an object found again in a dependency gets the file added (AbstractObject.addFile pushes it, the filenames differ by folder), the main ABAP file is then the first one; errorOnDuplicateFilenames compares basenames and throws, which every pair of overlapping API dependencies would do for thousands of objects'

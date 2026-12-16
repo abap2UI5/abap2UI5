@@ -349,6 +349,9 @@ const SHARED = [
       'abap2UI5-addons/connector-http', 'abap2UI5-addons/lock-manager',
       'abap2UI5-addons/app-basis-tools', 'abap2UI5-addons/app-sql-console',
       'abap2UI5-addons/embed-teams', 'abap2UI5-addons/ui-toolkit',
+      // byte-identical copies since their rename went in on 2026-12-14
+      'abap2UI5-addons/config-management', 'abap2UI5-addons/connector-rfc',
+      'abap2UI5-addons/launchpad-kpi', 'abap2UI5-addons/rap-runtime',
     ],
     consumerFile: '.github/scripts/rename.mjs',
     why: 'the namespace rename of every addon and corpus - abaplint --rename with the'

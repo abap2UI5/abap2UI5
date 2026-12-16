@@ -1,13 +1,16 @@
 ---
 target: abap2ui5
 title: 'Namespace rename: the addons that do not have it yet, and why'
-summary: 'on branches claude/busy-maxwell-binlrr (2026-12-14, not merged) config-management, connector-rfc, launchpad-kpi and rap-runtime have the rename (green), config-management delivers its SUSO/AUTH unrenamed (10 characters, as the /Z2UI5/ variant did), launchpad-kpi shortened its sample class (maintainer: kept), connector-rfc and rap-runtime allow 9 characters (open); app-pdf-forms renames green but this session may not push there (patch); customer-frontend-extension keeps its BSP out for the frontend path z2ui5_ccc; the legacy-* are not pushable from here; the embed-* addons ship no ABAP package. What unblocks more: the shared rename.mjs TYPES'
+summary: 'every addon of the ecosystem with an ABAP package renames on main (config-management, connector-rfc, launchpad-kpi and rap-runtime merged 2026-12-14); rap-runtime renames without a skip once the shared rename.mjs hands DDLS to abaplint (2026-12-16). Left, none of it ours to do from here: connector-rfc and rap-runtime allow 9 characters (10 needs a breaking rename - a maintainer decision), app-pdf-forms waits as a patch (no push rights), the legacy-* are not pushable, customer-frontend-extension keeps its BSP for the frontend path z2ui5_ccc by design'
 priority: low
-state: open
+state: deferred
 first_seen: 2026-11-03
-checked_upstream: 2026-12-05
+checked_upstream: 2026-12-16
 upstream: abap2UI5-addons
 evidence:
+  - 'read 2026-12-16: the branches of config-management (#46), connector-rfc (#36), launchpad-kpi (#31) and rap-runtime (#70) were merged on 2026-12-14, each repository carries a byte-identical copy of the shared rename.mjs (now on the shared-file gate''s list)'
+  - 'measured 2026-12-16: with DDLS|BDEF|SRVD|SRVB|G4BA|SAPC|SAMC|SMIM in TYPES of the shared rename.mjs, rap-runtime renames all 61 files with 0 issues and no renameSkip, npm run check green (branch claude/busy-maxwell-binlrr); of the 22 other copies none has an object of those types'
+  - 'deferred 2026-12-16: what is left needs a maintainer decision (a 10-character name for connector-rfc and rap-runtime is breaking) or push rights this session does not have (app-pdf-forms, legacy-*)'
   - 'abap2UI5 and addons, 2026-12-12 - the /Z2UI5/ variants (build-namespace) of config-management, connector-rfc, connector-http, launchpad-kpi and rap-runtime: rename.mjs renames FUGR/FUNC (the module interface in the .fugr.xml by itself), IWPR/IWMO/IWSV, takes the lint''s skipGenerated* and noIssues over, puts the widest API dependency first, whoever lists it, leaves out the namespace''s ICF node and counts a namespace one less; config.renameLiteralsRewrite (abaplint rename.literals) for launchpad-kpi''s generated MPC and rap-runtime''s dynamic class names; connector-rfc''s handler shortened to the handler class of connector-rfc; SUSO/AUTH stay unrenamed (10 characters), SUSH skipped'
   - 'abap2UI5-addons, 2026-11-03 - namespace rename rolled out to admin-cockpit, http-connector, layout-management, lock-manager, open-source-libs, popups, range-filter, se16n, table-content-loader and table-maintenance (branch claude/addon-repo-namespaces-dnjqev): npm run rename green in all ten with the worst-case name of 10 characters (http-connector: 6), ZMYUI5 and /CA2UI5/ built for popups'
   - 'abap2UI5-addons, 2026-11-03 - headless-frontend (z2ui5_cl_frontend_sim and the example apps), abap-agent-runtime (z2ui5_cl_agent_llm_claude; names of at most 9 characters for its ICF node) and abap-cloud-gui (fifteen classes and interfaces) shortened to 25 characters and given the rename; abap2UI5''s developer tools generate the new simulator name'
