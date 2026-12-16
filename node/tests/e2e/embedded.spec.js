@@ -442,6 +442,87 @@ test.describe("an embedded app and the URL hash", () => {
     await page.goForward();
     await expect(page.getByText("detail-marker")).toBeVisible();
   });
+
+  // cs_event-hash_back is history.back( ) - on a host's page that is the
+  // host's history: it would take the host back to its previous route
+  // (here "#list") or off the page. The component refuses it and logs
+  // (core/Router.js navBack), as it refuses hash_set there.
+  test("an app's hash_back leaves the host's history alone", async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      window.location.hash = "#list";
+      window.location.hash = "#Customers('1001')";
+    });
+    const id = await startApp(page, "zcl_tst_nav_hub");
+    await waitForApp(page, id);
+    await page.getByRole("button", { name: "hash-back" }).click();
+    // a history.back( ) is asynchronous - give it the time it would take
+    await page.waitForTimeout(500);
+    expect(new URL(page.url()).hash).toBe("#Customers('1001')");
+    await expect(page.getByText("hub-marker")).toBeVisible();
+  });
+});
+
+// The page location. ORIGIN, PATHNAME and SEARCH describe the page, and on
+// a host's page that is the host's URL: the backend would read the start
+// app and the app's start parameters out of the host's query and the
+// launchpad flag out of its path. An embedded component sends none of the
+// three, as it sends no HASH; handed the page (ownsPage) it sends them as on
+// its own page. The roundtrips are read off the wire.
+test.describe("an embedded app and the page location", () => {
+  test.beforeEach(async ({ page, ui5Src, ui5Theme }) => {
+    test.skip(!ui5Src, "the host page boots the pinned UI5 build");
+    await openHost(page, ui5Src, ui5Theme);
+    // a host query that names an app and a parameter of its own
+    await page.evaluate(() =>
+      window.history.replaceState(null, "", "?app_start=zcl_tst_timer&lgn=1"),
+    );
+  });
+
+  function recordRoundtrips(page) {
+    const fronts = [];
+    page.on("request", (request) => {
+      if (
+        request.method() === "POST" &&
+        new URL(request.url()).pathname === ENDPOINT
+      ) {
+        // the roundtrip body is { value: { S_FRONT, MODEL } } (Server.js)
+        fronts.push(JSON.parse(request.postData() || "{}").value?.S_FRONT);
+      }
+    });
+    return fronts;
+  }
+
+  test("an embedded app does not send the host's URL", async ({ page }) => {
+    const fronts = recordRoundtrips(page);
+    const id = await startApp(page, "zcl_tst_nav_hub");
+    await waitForApp(page, id);
+    // the control's app, not the one the host's query names
+    await expect(page.getByText("hub-marker")).toBeVisible();
+    await page.getByRole("button", { name: "go-detail" }).click();
+    await expect(page.getByText("detail-marker")).toBeVisible();
+
+    // the bodies were read: the second roundtrip is the click
+    expect(fronts.map((front) => front?.EVENT)).toContain("GO_DETAIL");
+    for (const front of fronts) {
+      expect(front.ORIGIN).toBeUndefined();
+      expect(front.PATHNAME).toBeUndefined();
+      expect(front.SEARCH).toBeUndefined();
+    }
+  });
+
+  test("handed the page, the app sends the location", async ({ page }) => {
+    const fronts = recordRoundtrips(page);
+    const id = await startApp(page, "zcl_tst_nav_hub", {}, ENDPOINT, {
+      ownsPage: true,
+    });
+    await waitForApp(page, id);
+    await expect(page.getByText("hub-marker")).toBeVisible();
+
+    expect(fronts[0].PATHNAME).toBe(HOST_PATH);
+    expect(fronts[0].SEARCH).toBe("?app_start=zcl_tst_timer&lgn=1");
+  });
 });
 
 // What the control itself does for its host - the part that is not the

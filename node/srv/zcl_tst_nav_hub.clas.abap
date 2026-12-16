@@ -63,6 +63,11 @@ CLASS zcl_tst_nav_hub IMPLEMENTATION.
     page->tag( `Button`
         )->a( n = `text`  v = `go-detail`
         )->a( n = `press` v = client->_event( `GO_DETAIL` ) ).
+    " cs_event-hash_back wired in the view (no roundtrip): embedded on a
+    " host's page it must leave the host's history alone (embedded spec)
+    page->tag( `Button`
+        )->a( n = `text`  v = `hash-back`
+        )->a( n = `press` v = client->follow_up_action( val = client->cs_event-hash_back ) ).
 
     client->view_display( view->stringify( ) ).
   ENDMETHOD.

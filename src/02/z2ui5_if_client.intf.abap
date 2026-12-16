@@ -166,6 +166,9 @@ INTERFACE z2ui5_if_client
         id_prev_app       TYPE string,
         id_prev_app_stack TYPE string,
       END OF s_draft,
+      "! the page URL - empty in an app embedded in a page it does not own
+      "! (a host that did not hand it the page, ownsPage): the URL is the
+      "! host's, and the frontend sends nothing about it
       BEGIN OF s_config,
         origin   TYPE string,
         pathname TYPE string,
@@ -595,6 +598,9 @@ INTERFACE z2ui5_if_client
   "! source has the parameter. Meant for main( ) of the first app; it stays
   "! readable on every later roundtrip and in every app the user navigates
   "! to, since the parameters belong to the page.
+  "! An app embedded in a page it does not own (a host that did not hand it
+  "! the page, ownsPage) has no URL of its own: only the startupParameters
+  "! its host passes (the embed control's params) answer there.
   "!
   "! @parameter name | the parameter's name, in any case.
   METHODS get_start_param
