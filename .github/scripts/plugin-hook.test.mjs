@@ -10,12 +10,17 @@
  * the linter, for a payload it cannot read and when it is switched off - and
  * for a project that has the linter, exit 2 with the finding (rule id,
  * file:line, the pointer at /abap2ui5:check) for a typo'd control, nothing
- * for a clean class, and the project's abap2ui5lint.jsonc honoured.
+ * for a clean class, and the project's abap2ui5lint.jsonc honoured. A
+ * project that configures the linter and has not installed it is checked
+ * with a copy from npm's npx cache when one is there, and told once that it
+ * was not checked when none is.
  *
  * The projects are written into a temporary folder per run. "Has the linter"
  * is this repository's own devDependency @abap2ui5/linter, linked into the
  * fixture's node_modules - the same package an app-template project installs,
- * and no download.
+ * and no download. The npx cache is a folder of the run as well
+ * (`npm_config_cache`), empty unless a test puts a linter into it, so no
+ * test depends on what this machine has run with npx.
  *
  *   node .github/scripts/plugin-hook.test.mjs     (npm run check:plugin-hook)
  */
@@ -74,6 +79,28 @@ ENDCLASS.
 `;
 
 let tmp;
+let emptyCache;
+
+/* An npm cache folder holding the given linter packages the way `npx` leaves
+ * them: `_npx/<hash>/node_modules/@abap2ui5/linter`. `real` links this
+ * repository's linter; anything else is a package.json with that version and
+ * the given CLI script. */
+function npxCache(name, copies) {
+  const dir = path.join(tmp, name);
+  copies.forEach((copy, i) => {
+    const scope = path.join(dir, '_npx', `hash${i}`, 'node_modules', '@abap2ui5');
+    fs.mkdirSync(scope, { recursive: true });
+    if (copy === 'real') {
+      fs.symlinkSync(LINTER, path.join(scope, 'linter'), 'junction');
+    } else {
+      fs.mkdirSync(path.join(scope, 'linter'));
+      fs.writeFileSync(path.join(scope, 'linter', 'package.json'),
+        JSON.stringify({ name: '@abap2ui5/linter', version: copy.version, bin: { abap2ui5lint: 'cli.mjs' } }));
+      fs.writeFileSync(path.join(scope, 'linter', 'cli.mjs'), copy.cli);
+    }
+  });
+  return dir;
+}
 
 function project(name, { linter = 'package', config = null } = {}) {
   const dir = path.join(tmp, name);
@@ -101,7 +128,7 @@ function hook(payload, env = {}) {
     input,
     encoding: 'utf8',
     timeout: 60000,
-    env: { ...process.env, ABAP2UI5_LINT_HOOK: '', ...env },
+    env: { ...process.env, ABAP2UI5_LINT_HOOK: '', npm_config_cache: emptyCache, NPM_CONFIG_CACHE: '', ...env },
   });
   return { code: run.status, stderr: run.stderr, stdout: run.stdout };
 }
@@ -125,6 +152,8 @@ before(() => {
   assert.ok(fs.existsSync(path.join(LINTER, 'package.json')),
     '@abap2ui5/linter is not installed here - run npm ci first');
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'abap2ui5-plugin-hook-'));
+  emptyCache = path.join(tmp, 'npm-cache-empty');
+  fs.mkdirSync(emptyCache);
 });
 
 after(() => {
@@ -147,7 +176,7 @@ test('an ABAP class in a project without the linter: silent exit 0', () => {
   assertSilent(hook(edit(dir, path.join(dir, 'src/zcl_app.clas.abap'))));
 });
 
-test('a project that configures the linter and has not installed it: told once per session', () => {
+test('a project that configures the linter, has not installed it, and no copy in the npx cache: told once per session', () => {
   const dir = project('configured-not-installed', { linter: null, config: { rules: {} } });
   write(dir, 'src/zcl_app.clas.abap', appClass('zcl_app', 'Buton'));
   const session = `hint-${process.pid}-${Date.now()}`;
@@ -161,6 +190,63 @@ test('a project that configures the linter and has not installed it: told once p
     assertSilent(hook(payload));
     // no session id, nothing to key "once" on: not said at all
     assertSilent(hook({ ...payload, session_id: undefined }));
+  } finally {
+    fs.rmSync(marker, { force: true });
+  }
+});
+
+test('configured, not installed, a copy in the npx cache: checked with that copy, and the report says so', () => {
+  const dir = project('configured-borrowed', { linter: null, config: { rules: { 'unknown-control': 'warning' } } });
+  const cache = npxCache('npm-cache-real', ['real']);
+  const { version } = JSON.parse(fs.readFileSync(path.join(LINTER, 'package.json'), 'utf8'));
+  write(dir, 'src/zcl_app.clas.abap', appClass('zcl_app', 'Buton'));
+  const r = hook(edit(dir, 'src/zcl_app.clas.abap'), { npm_config_cache: cache });
+  assert.equal(r.code, 2, r.stderr);
+  // the project's config still decides: only it makes this a warning
+  assert.match(r.stderr, /0 error\(s\) and 1 warning\(s\)/);
+  assert.match(r.stderr, /unknown-control/);
+  assert.ok(r.stderr.includes(`@abap2ui5/linter ${version} from npm's npx cache`), r.stderr);
+  assert.doesNotMatch(r.stderr, /NOT checked/);
+
+  write(dir, 'src/zcl_clean.clas.abap', appClass('zcl_clean'));
+  assertSilent(hook(edit(dir, 'src/zcl_clean.clas.abap'), { npm_config_cache: cache }));
+});
+
+test('a project without an abap2ui5lint.jsonc is not checked with a borrowed copy', () => {
+  const dir = project('no-config-cache', { linter: null });
+  const cache = npxCache('npm-cache-unused', ['real']);
+  write(dir, 'src/zcl_app.clas.abap', appClass('zcl_app', 'Buton'));
+  assertSilent(hook(edit(dir, 'src/zcl_app.clas.abap'), { npm_config_cache: cache }));
+});
+
+test('several copies in the npx cache: the newest version runs', () => {
+  const dir = project('configured-newest', { linter: null, config: { rules: {} } });
+  const report = (type) => `console.log(JSON.stringify({ results: [{ file: process.argv[2], findings: [`
+    + `{ severity: 'error', type: '${type}', line: 1, message: 'm' }] }] }));\n`;
+  const cache = npxCache('npm-cache-many', [
+    { version: '0.9.12', cli: report('from-0-9-12') },
+    { version: '0.10.2', cli: report('from-0-10-2') },
+    { version: '0.10.1', cli: report('from-0-10-1') },
+  ]);
+  write(dir, 'src/zcl_app.clas.abap', appClass('zcl_app'));
+  const r = hook(edit(dir, 'src/zcl_app.clas.abap'), { npm_config_cache: cache });
+  assert.equal(r.code, 2, r.stderr);
+  assert.match(r.stderr, /from-0-10-2/);
+  assert.match(r.stderr, /linter 0\.10\.2 from npm's npx cache/);
+});
+
+test('a borrowed copy that gives no report (it cannot read the config, it crashes): NOT checked, once', () => {
+  const dir = project('configured-broken-copy', { linter: null, config: { rules: {} } });
+  const cache = npxCache('npm-cache-broken', [{ version: '0.1.0', cli: 'console.error("usage error"); process.exit(2);\n' }]);
+  write(dir, 'src/zcl_app.clas.abap', appClass('zcl_app', 'Buton'));
+  const session = `broken-${process.pid}-${Date.now()}`;
+  const marker = path.join(os.tmpdir(), `abap2ui5-lint-hook-${session}`);
+  try {
+    const payload = { ...edit(dir, 'src/zcl_app.clas.abap'), session_id: session };
+    const first = hook(payload, { npm_config_cache: cache });
+    assert.equal(first.code, 2);
+    assert.match(first.stderr, /NOT checked/);
+    assertSilent(hook(payload, { npm_config_cache: cache }));
   } finally {
     fs.rmSync(marker, { force: true });
   }

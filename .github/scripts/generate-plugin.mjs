@@ -12,7 +12,7 @@
  *                      /plugin install abap2ui5@abap2ui5
  *   plugin-copilot/  the same plugin for GitHub Copilot - the CLI's plugin
  *                    format (manifest, `agents/*.agent.md`, `skills/`,
- *                    `commands/*.md`, `.mcp.json`), plus the five commands as
+ *                    `commands/*.md`, `.mcp.json`), plus the six commands as
  *                    prompt files for VS Code (`prompts/*.prompt.md`):
  *                      copilot plugin install abap2UI5/abap2UI5:plugin-copilot
  *   skills/          the four skills in the open Agent Skills format
@@ -120,7 +120,7 @@ const CHECK = process.argv.includes('--check');
 const GUIDE = 'docs/agents/building-apps.md';
 const MANIFEST = `${PLUGIN}/.claude-plugin/plugin.json`;
 const AGENT = 'abap2ui5-reviewer';
-const COMMANDS = ['new-app', 'check', 'find-sample', 'explain', 'add-ai'];
+const COMMANDS = ['new-app', 'check', 'find-sample', 'explain', 'add-ai', 'show'];
 
 /* The one sentence of build-an-app that says where the guide is - it has a
  * different answer per copy. */
@@ -284,6 +284,7 @@ const COPILOT_DEVIATIONS = {
   [`${PLUGIN}/commands/check.md`]: [['- with the Edit tool; a', '- with the edit tool; a']],
   [`${PLUGIN}/commands/find-sample.md`]: [],
   [`${PLUGIN}/commands/add-ai.md`]: [],
+  [`${PLUGIN}/commands/show.md`]: [],
 };
 
 /* Claude Code's tool names, as Copilot's aliases (the custom-agents

@@ -121,7 +121,7 @@ test('the guide a portable skill points at is next to it', () => {
 
 test('every Copilot prompt file has description, agent and a tools list', () => {
   const files = list(`${COPILOT}/prompts`, /\.prompt\.md$/);
-  assert.equal(files.length, 5, `expected five prompt files, found ${files.length}`);
+  assert.equal(files.length, 6, `expected six prompt files, found ${files.length}`);
   for (const rel of files) {
     const { data, body } = frontmatter(rel);
     nonEmpty(rel, data, 'description');
@@ -135,7 +135,7 @@ test('every Copilot prompt file has description, agent and a tools list', () => 
 
 test('every Copilot CLI command has description and allowed-tools, and pre-approves no shell', () => {
   const files = list(`${COPILOT}/commands`, /\.md$/);
-  assert.equal(files.length, 5, `expected five commands, found ${files.length}`);
+  assert.equal(files.length, 6, `expected six commands, found ${files.length}`);
   for (const rel of files) {
     const { data, body } = frontmatter(rel);
     nonEmpty(rel, data, 'description');
@@ -149,7 +149,7 @@ test('every Copilot CLI command has description and allowed-tools, and pre-appro
 
 test('the Claude Code commands parse too (they are the source of the Copilot ones)', () => {
   const files = list('plugin/commands', /\.md$/);
-  assert.equal(files.length, 5, `expected five commands, found ${files.length}`);
+  assert.equal(files.length, 6, `expected six commands, found ${files.length}`);
   for (const rel of files) {
     const { data } = frontmatter(rel);
     nonEmpty(rel, data, 'description');

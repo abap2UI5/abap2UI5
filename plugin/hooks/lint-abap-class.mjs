@@ -19,12 +19,18 @@
  *     prints something this script cannot read: exit 0 without a word. No
  *     `npx`: a download inside a hook would cost every user of a project
  *     without the linter seconds per edit.
- *     One exception to "without a word": a project that HAS an
- *     `abap2ui5lint.jsonc` and no linter in `node_modules` declares the
- *     gate and has not installed it (a fresh clone before `npm ci`). There
- *     the agent would take the silence for a clean check, so it is told
- *     once per session - a marker in the temp folder keeps it to once -
- *     and never again.
+ *     One exception to "only when the project has it": a project that HAS
+ *     an `abap2ui5lint.jsonc` and no linter in `node_modules` declares the
+ *     gate and has not installed it (a fresh clone before `npm ci`, a cloud
+ *     session). There the agent would take the silence for a clean check.
+ *     So the hook borrows a copy that is ALREADY on the machine: the one in
+ *     npm's npx cache, where the plugin's MCP server (started with `npx`,
+ *     and depending on the linter) put it. Still no download - a folder
+ *     listing - and the report says which copy checked, because the project
+ *     may pin another version. No such copy, or one that cannot read the
+ *     project's config: the agent is told once per session that the class
+ *     was NOT checked - a marker in the temp folder keeps it to once - and
+ *     never again.
  *   - It is fast. The property gate alone takes well under a second for one
  *     class; the render gate (a headless browser) is left to /abap2ui5:check.
  *
@@ -114,8 +120,64 @@ function findLinter(root) {
   }
 }
 
+/* The package folder as a runnable linter - its CLI script and version - or
+ * null. */
+function linterAt(pkgDir) {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(pkgDir, 'package.json'), 'utf8'));
+    const bin = typeof pkg.bin === 'string' ? pkg.bin : pkg.bin?.abap2ui5lint;
+    if (bin && isFile(path.join(pkgDir, bin))) return { cli: path.join(pkgDir, bin), version: String(pkg.version ?? '') };
+  } catch {
+    // not a linter package
+  }
+  return null;
+}
+
+/* Where npm keeps its cache: the setting npm itself reads from the
+ * environment, else its documented default per platform. A cache moved in an
+ * .npmrc is not found - reading npm's config means starting npm, and that is
+ * the second this hook does not spend. */
+function npmCacheDir() {
+  const set = process.env.npm_config_cache || process.env.NPM_CONFIG_CACHE;
+  if (set) return set;
+  if (process.platform === 'win32' && process.env.LOCALAPPDATA) return path.join(process.env.LOCALAPPDATA, 'npm-cache');
+  return path.join(os.homedir(), '.npm');
+}
+
+/* Whether version `a` is newer than `b` - major, minor, patch as numbers. */
+function newer(a, b) {
+  const parts = (v) => String(v).split(/[.+-]/).slice(0, 3).map((n) => Number.parseInt(n, 10) || 0);
+  const [x, y] = [parts(a), parts(b)];
+  for (let i = 0; i < 3; i++) {
+    if (x[i] !== y[i]) return x[i] > y[i];
+  }
+  return false;
+}
+
+/* A linter that is already on this machine although the project has none:
+ * `npx` installs each package it runs into `<cache>/_npx/<hash>/node_modules`,
+ * so the plugin's MCP server (`npx -p @abap2ui5/mcp-server`, which depends on
+ * the linter) has left one there, and so has an `npx @abap2ui5/linter` run by
+ * hand. The newest version wins. Nothing is downloaded and nothing started -
+ * one folder listing, a package.json per entry. */
+function findCachedLinter() {
+  const npx = path.join(npmCacheDir(), '_npx');
+  let entries;
+  try {
+    entries = fs.readdirSync(npx);
+  } catch {
+    return null;
+  }
+  let best = null;
+  for (const entry of entries) {
+    const found = linterAt(path.join(npx, entry, 'node_modules', '@abap2ui5', 'linter'));
+    if (found && (!best || newer(found.version, best.version))) best = found;
+  }
+  return best;
+}
+
 /* The one message of a project that configures the linter and has not
- * installed it. Once per session: without a session id there is nothing to
+ * installed it, when no borrowed copy could check either. Once per session: without a session id there is nothing to
  * key the marker on, and saying it on every edit would break the promise in
  * the header, so then it is not said at all. */
 function hintNotInstalled(payload, root) {
@@ -156,14 +218,22 @@ function main() {
 
   const root = findUp(path.dirname(file), 'package.json');
   if (!root) quiet();
-  const cli = findLinter(root);
+  const configDir = findUp(path.dirname(file), 'abap2ui5lint.jsonc', root);
+  let cli = findLinter(root);
+  /* Set when the linter is a borrowed copy: the project configures the gate
+   * and has not installed it. A run of that copy that yields no report - an
+   * older version that does not know the config's preset, say - is "not
+   * checked", said once, rather than the silence of a project's own linter. */
+  let borrowed = null;
   if (!cli) {
-    if (findUp(path.dirname(file), 'abap2ui5lint.jsonc', root)) hintNotInstalled(payload, root);
-    quiet();
+    if (!configDir) quiet();
+    borrowed = findCachedLinter();
+    if (!borrowed) hintNotInstalled(payload, root);
+    cli = borrowed.cli;
   }
+  const unreadable = () => (borrowed ? hintNotInstalled(payload, root) : quiet());
 
   const args = [cli, file, '--no-render', '--format', 'json', '--fail-on', 'never'];
-  const configDir = findUp(path.dirname(file), 'abap2ui5lint.jsonc', root);
   if (configDir) args.push('--config', path.join(configDir, 'abap2ui5lint.jsonc'));
 
   const run = spawnSync(process.execPath, args, {
@@ -172,14 +242,15 @@ function main() {
     timeout: LINT_TIMEOUT_MS,
     maxBuffer: 16 * 1024 * 1024,
   });
-  if (run.error || run.signal || !run.stdout) quiet();
+  if (run.error || run.signal || !run.stdout) unreadable();
 
   let report;
   try {
     report = JSON.parse(run.stdout);
   } catch {
-    quiet();
+    unreadable();
   }
+  if (!Array.isArray(report?.results)) unreadable();
 
   const shown = path.relative(root, file).split(path.sep).join('/') || file;
   const findings = [];
@@ -198,6 +269,10 @@ function main() {
   const out = [
     `abap2UI5 linter (static check) found ${errors} error(s) and ${warnings} warning(s) in ${shown}:`,
   ];
+  if (borrowed) {
+    out.push(`  (checked with @abap2ui5/linter ${borrowed.version} from npm's npx cache - this project has not installed`
+      + ' its own; `npm ci` there makes the pinned version decide)');
+  }
   for (const f of findings.slice(0, MAX_FINDINGS)) {
     const where = f.line ? `${shown}:${f.line}` : shown;
     out.push(`  ${where}  ${f.severity}  ${f.type}  ${oneLine(f.message)}`);

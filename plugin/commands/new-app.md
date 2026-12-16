@@ -1,7 +1,7 @@
 ---
 description: Build a new abap2UI5 app from a plain-language description - one class implementing z2ui5_if_app plus its abapGit sidecar, sample catalogue checked first, validated and looked at before it is handed over.
 argument-hint: <what the app should do>
-allowed-tools: Read, Grep, Glob, mcp__plugin_abap2ui5_abap2ui5__examples, mcp__plugin_abap2ui5_abap2ui5__read_example, mcp__plugin_abap2ui5_abap2ui5__capabilities, mcp__plugin_abap2ui5_abap2ui5__app_guide, mcp__plugin_abap2ui5_abap2ui5__api_reference, mcp__plugin_abap2ui5_abap2ui5__validate_view, mcp__plugin_abap2ui5_abap2ui5__fix_view, mcp__plugin_abap2ui5_abap2ui5__screenshot_view, mcp__plugin_abap2ui5_abap2ui5__pitfalls
+allowed-tools: Read, Grep, Glob, mcp__plugin_abap2ui5_abap2ui5__examples, mcp__plugin_abap2ui5_abap2ui5__read_example, mcp__plugin_abap2ui5_abap2ui5__capabilities, mcp__plugin_abap2ui5_abap2ui5__app_guide, mcp__plugin_abap2ui5_abap2ui5__api_reference, mcp__plugin_abap2ui5_abap2ui5__validate_view, mcp__plugin_abap2ui5_abap2ui5__fix_view, mcp__plugin_abap2ui5_abap2ui5__screenshot_view, mcp__plugin_abap2ui5_abap2ui5__pitfalls, mcp__plugin_abap2ui5_abap2ui5__playground_link
 ---
 
 Build an abap2UI5 app that does this: **$ARGUMENTS**
@@ -61,8 +61,11 @@ MCP `app_guide` serves the same text). Keep the
 
 - Name: what the user asked for, else `zcl_<short_name>` (max 30 characters,
   lower case in the file name). Put it where the project keeps its classes
-  (`src/` in a project made from abap2UI5/app-template); if that is unclear,
-  ask.
+  (`src/` in a project made from abap2UI5/app-template). A checkout of the
+  abap2UI5 framework itself is the exception: its `src/` is the framework,
+  installed on every system that pulls it, and an app does not belong
+  there - write the class to a folder beside it (`apps/`). If the place is
+  still unclear, ask.
 - `<name>.clas.abap` - one class, `INTERFACES z2ui5_if_app`, and `main` as
   ONE `IF`/`ELSEIF` chain, the guide's template:
   `IF check_on_init( ). model_init( ). view_display( ). ELSEIF
@@ -92,7 +95,10 @@ Repeat until clean:
   warning (`fix_view` applies the mechanical ones and returns the source; you
   write it back). Then `screenshot_view { abap_source, sizes: ["1280x900",
   "390x844"] }`, passing `model` with a few preview rows when a table or list
-  would otherwise photograph empty.
+  would otherwise photograph empty. Where the server's tools list a `file`
+  parameter, pass the class file's path in place of `abap_source` - the
+  server reads the file, and `fix_view { file, write: true }` writes the
+  fixes back itself.
 - Without MCP: `npx --yes @abap2ui5/linter <file>` (`npm run check:abap2ui5`
   in an app-template project). For a picture:
   `npx --yes -p @abap2ui5/linter -p @abap2ui5/linter-render abap2ui5lint <file> --screenshot <tmp>/<name>.png --screenshot-size 1280x900,390x844`.
@@ -130,7 +136,17 @@ step 4 say nothing about what an event does.
 Without the MCP server, or when the build fails for a reason outside the
 class, skip the step and say so in the report, with the events nobody fired.
 
-## 6. Finish with the gates
+## 6. Show it
+
+The checks above showed the app to you. Now the person:
+`/abap2ui5:show <class>` has the three ways - a link that runs the class in
+the browser playground (MCP `playground_link { file }`, or the Node line in
+that command when the server does not have the tool), pictures of the
+running app, a static page. One class that reads no table of the system:
+give the link. Anything else: pictures of the start screen and of each
+screen an event opens, saved where the person can open them.
+
+## 7. Finish with the gates
 
 - Run `/abap2ui5:check` on the new class (abaplint + the linter, or
   `npm run check` in an app-template project) and get it green.
@@ -139,6 +155,6 @@ class, skip the step and say so in the report, with the events nobody fired.
   are unsure about on 1.71. MCP `pitfalls` lists both catalogues.
 
 Report: the files written, the sample it was based on, the gate result, what
-the screenshot shows, which events were fired in the running app and which
-were not, and anything the request asked for that the app does
-not do yet.
+the screenshot shows, the link or the pictures from step 6, which events
+were fired in the running app and which were not, and anything the request
+asked for that the app does not do yet.
