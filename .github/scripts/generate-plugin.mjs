@@ -233,6 +233,7 @@ const HAND_WRITTEN = new Set([
   `${PLUGIN}/agents/${AGENT}.md`,
   `${PLUGIN}/hooks/hooks.json`,
   `${PLUGIN}/hooks/lint-abap-class.mjs`,
+  `${PLUGIN}/hooks/preview-state.mjs`,
   `${COPILOT}/README.md`,
   `${PORTABLE}/README.md`,
 ]);
@@ -284,7 +285,21 @@ const COPILOT_DEVIATIONS = {
   [`${PLUGIN}/commands/check.md`]: [['- with the Edit tool; a', '- with the edit tool; a']],
   [`${PLUGIN}/commands/find-sample.md`]: [],
   [`${PLUGIN}/commands/add-ai.md`]: [],
-  [`${PLUGIN}/commands/show.md`]: [],
+  [`${PLUGIN}/commands/show.md`]: [
+    [
+      'to follow the work, register it after publishing:\n\n'
+      + '    node "${CLAUDE_PLUGIN_ROOT}/hooks/preview-state.mjs" watch --project <path> --out <out> --class <class> --url <published link>\n\n'
+      + 'From then on the plugin\'s hook says once, at the first edit of a class in\n'
+      + 'that folder, that the page is stale and how to renew it. Renew it when the',
+      'to follow the work, renew it yourself after each change - this plugin has\n'
+      + 'no hook that notices the edit. Renew it when the',
+    ],
+    [
+      'server: publish the folder whole. Then run the script with `fresh --project\n'
+      + '<path>`, which arms the notice again; `forget --project <path>` stops it.',
+      'server: publish the folder whole.',
+    ],
+  ],
 };
 
 /* Claude Code's tool names, as Copilot's aliases (the custom-agents

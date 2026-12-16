@@ -51,6 +51,12 @@
  * Switched off for one project or machine with the environment variable
  * ABAP2UI5_LINT_HOOK=off (settings.json "env"); README.md says how else.
  *
+ * The same process says when the edit made a published preview stale
+ * (preview-state.mjs, registered by /abap2ui5:show): once, until the agent
+ * has republished it - on stdout as additionalContext, or after the lint
+ * report. Without a watched preview that costs one stat of a temp file, and
+ * the lint switch does not silence it.
+ *
  * Node 22, no dependencies. Tested by .github/scripts/plugin-hook.test.mjs
  * (npm run test:plugin).
  */
@@ -58,12 +64,29 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { previewNotice } from './preview-state.mjs';
 
 const MAX_FINDINGS = 15;
 const MAX_LINE = 220;
 const LINT_TIMEOUT_MS = 25000;
 
-const quiet = () => process.exit(0);
+/* The preview notice of this edit (preview-state.mjs), or null. It rides on
+ * whatever this hook says: on stdout as the PostToolUse additionalContext
+ * when the lint has nothing to say, after the report on stderr when it has. */
+let notice = null;
+
+const quiet = () => {
+  if (notice) {
+    fs.writeSync(1, JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: notice } }));
+  }
+  process.exit(0);
+};
+
+/* The report to the agent: stderr and exit code 2, the notice after it. */
+const report2 = (text) => {
+  fs.writeSync(2, notice ? `${text}\n${notice}\n` : text);
+  process.exit(2);
+};
 
 function readStdin() {
   try {
@@ -189,10 +212,9 @@ function hintNotInstalled(payload, root) {
   } catch {
     quiet();
   }
-  process.stderr.write('abap2UI5 lint hook: this project has an abap2ui5lint.jsonc, but @abap2ui5/linter is not'
+  report2('abap2UI5 lint hook: this project has an abap2ui5lint.jsonc, but @abap2ui5/linter is not'
     + ` installed in ${root} - the class you just edited was NOT checked. Run \`npm ci\` (or \`npm install\`)`
     + ' there, or check by hand with `npx --yes @abap2ui5/linter <file>`. This is said once per session.\n');
-  process.exit(2);
 }
 
 function oneLine(text) {
@@ -201,8 +223,6 @@ function oneLine(text) {
 }
 
 function main() {
-  if (/^(off|0|false|no)$/i.test(process.env.ABAP2UI5_LINT_HOOK ?? '')) quiet();
-
   let payload;
   try {
     payload = JSON.parse(readStdin());
@@ -215,6 +235,10 @@ function main() {
   const base = typeof payload.cwd === 'string' ? payload.cwd : process.cwd();
   const file = path.resolve(base, filePath);
   if (!isFile(file)) quiet();
+
+  // a published preview of this project is stale now (preview-state.mjs) - one stat when there is none
+  notice = previewNotice(file);
+  if (/^(off|0|false|no)$/i.test(process.env.ABAP2UI5_LINT_HOOK ?? '')) quiet();
 
   const root = findUp(path.dirname(file), 'package.json');
   if (!root) quiet();
@@ -281,8 +305,7 @@ function main() {
   out.push('Fix them now. `npx abap2ui5lint --explain <rule-id>` explains a rule;'
     + ' run /abap2ui5:check for the full gates (abaplint and the render gate).');
 
-  process.stderr.write(`${out.join('\n')}\n`);
-  process.exit(2);
+  report2(`${out.join('\n')}\n`);
 }
 
 main();

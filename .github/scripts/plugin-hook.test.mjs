@@ -15,6 +15,12 @@
  * with a copy from npm's npx cache when one is there, and told once that it
  * was not checked when none is.
  *
+ * The same process says, once, that an edit made a published preview stale
+ * (plugin/hooks/preview-state.mjs): with the lint silent on stdout as the
+ * PostToolUse additionalContext, after a lint report on stderr; never again
+ * until the preview is fresh; and never for a file outside the watched
+ * project. Its state file is a file of the run (ABAP2UI5_PREVIEW_STATE).
+ *
  * The projects are written into a temporary folder per run. "Has the linter"
  * is this repository's own devDependency @abap2ui5/linter, linked into the
  * fixture's node_modules - the same package an app-template project installs,
@@ -34,6 +40,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HOOK = path.join(ROOT, 'plugin', 'hooks', 'lint-abap-class.mjs');
+const PREVIEW = path.join(ROOT, 'plugin', 'hooks', 'preview-state.mjs');
 const LINTER = path.join(ROOT, 'node_modules', '@abap2ui5', 'linter');
 
 /* A minimal app class building a view with the builder; `control` is the
@@ -128,7 +135,10 @@ function hook(payload, env = {}) {
     input,
     encoding: 'utf8',
     timeout: 60000,
-    env: { ...process.env, ABAP2UI5_LINT_HOOK: '', npm_config_cache: emptyCache, NPM_CONFIG_CACHE: '', ...env },
+    env: {
+      ...process.env, ABAP2UI5_LINT_HOOK: '', npm_config_cache: emptyCache, NPM_CONFIG_CACHE: '',
+      ABAP2UI5_PREVIEW_STATE: path.join(tmp, 'no-preview.json'), ...env,
+    },
   });
   return { code: run.status, stderr: run.stderr, stdout: run.stdout };
 }
@@ -307,4 +317,68 @@ test('switched off with ABAP2UI5_LINT_HOOK=off: silent exit 0 despite the defect
   const dir = project('off');
   write(dir, 'src/zcl_app.clas.abap', appClass('zcl_app', 'Buton'));
   assertSilent(hook(edit(dir, 'src/zcl_app.clas.abap'), { ABAP2UI5_LINT_HOOK: 'off' }));
+});
+
+/* The preview state CLI, on a state file of the test. */
+function preview(state, ...argv) {
+  const run = spawnSync(process.execPath, [PREVIEW, ...argv], { encoding: 'utf8', env: { ...process.env, ABAP2UI5_PREVIEW_STATE: state } });
+  return { code: run.status, stdout: run.stdout, stderr: run.stderr };
+}
+
+test('a watched preview: the first edit of a class says once that it is stale, with the rebuild; fresh re-arms it', () => {
+  const dir = project('preview-clean');
+  write(dir, 'src/zcl_app.clas.abap', appClass('zcl_app'));
+  write(dir, 'other/zcl_other.clas.abap', appClass('zcl_other'));
+  const state = path.join(tmp, 'preview-clean.json');
+  const env = { ABAP2UI5_PREVIEW_STATE: state };
+  assert.equal(preview(state, 'watch', '--project', path.join(dir, 'src'), '--out', path.join(dir, 'site'),
+    '--class', 'zcl_app', '--url', 'https://claude.ai/code/artifact/x').code, 0);
+
+  assertSilent(hook(edit(dir, 'other/zcl_other.clas.abap'), env));
+  const first = hook(edit(dir, 'src/zcl_app.clas.abap'), env);
+  assert.equal(first.code, 0, first.stderr);
+  assert.equal(first.stderr, '');
+  const context = JSON.parse(first.stdout).hookSpecificOutput;
+  assert.equal(context.hookEventName, 'PostToolUse');
+  assert.match(context.additionalContext, /zcl_app is published at https:\/\/claude\.ai\/code\/artifact\/x/);
+  assert.match(context.additionalContext, /build_static \{ "path": ".*src", "class_name": "zcl_app", "out": ".*site", "self_contained": true \}/);
+  assert.match(context.additionalContext, /`changes`/);
+  assert.match(context.additionalContext, /preview-state\.mjs" fresh --project/);
+
+  assertSilent(hook(edit(dir, 'src/zcl_app.clas.abap'), env));
+  assert.equal(preview(state, 'fresh', '--project', path.join(dir, 'src')).code, 0);
+  assert.match(hook(edit(dir, 'src/zcl_app.clas.abap'), env).stdout, /stale/);
+  assert.equal(preview(state, 'forget', '--project', path.join(dir, 'src')).code, 0);
+  assert.equal(preview(state, 'fresh', '--project', path.join(dir, 'src')).code, 1, 'a forgotten preview is not watched');
+  assertSilent(hook(edit(dir, 'src/zcl_app.clas.abap'), env));
+});
+
+test('a watched preview and a lint finding: the report on stderr, the notice after it', () => {
+  const dir = project('preview-typo');
+  write(dir, 'src/zcl_app.clas.abap', appClass('zcl_app', 'Buton'));
+  const state = path.join(tmp, 'preview-typo.json');
+  preview(state, 'watch', '--project', path.join(dir, 'src'), '--out', path.join(dir, 'site'), '--class', 'zcl_app');
+  const r = hook(edit(dir, 'src/zcl_app.clas.abap'), { ABAP2UI5_PREVIEW_STATE: state });
+  assert.equal(r.code, 2);
+  assert.match(r.stderr, /found \d+ error/);
+  assert.match(r.stderr, /abap2UI5 preview: zcl_app is published, built from/);
+  assert.equal(r.stdout, '');
+});
+
+test('the lint switched off still says the preview is stale', () => {
+  const dir = project('preview-off');
+  write(dir, 'src/zcl_app.clas.abap', appClass('zcl_app', 'Buton'));
+  const state = path.join(tmp, 'preview-off.json');
+  preview(state, 'watch', '--project', path.join(dir, 'src'), '--out', path.join(dir, 'site'));
+  const r = hook(edit(dir, 'src/zcl_app.clas.abap'), { ABAP2UI5_PREVIEW_STATE: state, ABAP2UI5_LINT_HOOK: 'off' });
+  assert.equal(r.code, 0);
+  assert.match(JSON.parse(r.stdout).hookSpecificOutput.additionalContext, /stale/);
+});
+
+test('the preview CLI refuses what it cannot record', () => {
+  const state = path.join(tmp, 'preview-cli.json');
+  assert.equal(preview(state, 'watch', '--project', tmp).code, 1, 'watch without --out');
+  assert.equal(preview(state, 'nonsense', '--project', tmp).code, 1);
+  assert.equal(preview(state, 'fresh').code, 1, 'no project');
+  assert.equal(preview(state, 'list').code, 0);
 });

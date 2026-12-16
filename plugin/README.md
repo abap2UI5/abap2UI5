@@ -71,6 +71,16 @@ It brings:
   off, set `"env": { "ABAP2UI5_LINT_HOOK": "off" }` in `.claude/settings.json`
   (one project) or `~/.claude/settings.json` (everywhere); `"disableAllHooks":
   true` turns off every hook, `/plugin` disables the whole plugin.
+  The same hook keeps a **published preview** honest: once `/abap2ui5:show`
+  has published a self-contained page and registered it
+  (`hooks/preview-state.mjs watch`), the first edit of a class in that
+  project tells the agent - once, not on every edit - that the page is
+  stale, with the `build_static` call that renews it and the instruction to
+  republish only the files its answer lists under `changes`. The hook does
+  not rebuild itself: publishing is the agent's tool anyway, and a build per
+  edit would run beside the agent's own server and on code in the middle of
+  a change. Without a registered preview this costs one file lookup in the
+  same process; the lint switch above does not silence it.
 - **The [MCP server](https://github.com/abap2UI5/mcp-server)** - search the
   sample catalogues, validate and fix a view, deploy, run headless and take a
   screenshot, no SAP system needed. It starts through
@@ -114,8 +124,8 @@ that agent by hand.
 `npm run check:plugin` fails a pull request whose copy is stale. Edit the
 source, never the copy, and run `npm run plugin`. Written by hand:
 `.claude-plugin/plugin.json`, this README, `commands/*.md`,
-`agents/abap2ui5-reviewer.md` and `hooks/` (`hooks.json` and the Node
-script it runs, no dependencies) - each one is named in the generator's
+`agents/abap2ui5-reviewer.md` and `hooks/` (`hooks.json`, the Node script
+it runs and the preview state it imports, no dependencies) - each one is named in the generator's
 `HAND_WRITTEN` set, and any other file under `plugin/` fails the check, so a
 new command, agent or hook script is added there too. The hook script is
 tested with hook payloads by `.github/scripts/plugin-hook.test.mjs`

@@ -93,6 +93,17 @@ unless asked.
 - Open the built page once before handing it over (a headless browser, or
   the client's own preview): the first screen is there and an event works.
 
+### Keeping a published page current
+
+A published page shows the class as it was built. When the person wants it
+to follow the work, renew it yourself after each change - this plugin has
+no hook that notices the edit. Renew it when the
+change is done, not after every edit: the same `build_static` call again
+(seconds - the server keeps the UI5 between builds), then publish to the same
+link only the files its answer lists under `changes` (changed and added; a
+removed one as null) - an answer without `changes` comes from an older
+server: publish the folder whole.
+
 ## Report
 
 What the person can open now - the link, the picture files, the folder or

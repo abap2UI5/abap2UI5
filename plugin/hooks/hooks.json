@@ -1,5 +1,5 @@
 {
-  "description": "abap2UI5: after an edit of a *.clas.abap file, the abap2UI5 linter's static check on that file - only in a project that has @abap2ui5/linter installed, silent otherwise.",
+  "description": "abap2UI5: after an edit of a *.clas.abap file, the abap2UI5 linter's static check on that file - only in a project that has @abap2ui5/linter installed, silent otherwise; and, once, that a preview /abap2ui5:show published from that project is stale.",
   "hooks": {
     "PostToolUse": [
       {
