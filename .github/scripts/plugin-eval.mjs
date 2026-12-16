@@ -309,6 +309,14 @@ export function mcpClient({ command, args }, { cwd, env } = {}) {
       const text = (result?.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
       let json = null;
       try { json = JSON.parse(text); } catch { /* a text answer */ }
+      // an error answer carries a pointer to tool_help after its JSON
+      // (whose own text holds braces): drop lines from the end until the rest parses
+      if (!json && text.trimStart().startsWith('{')) {
+        const lines = text.split('\n');
+        for (let k = lines.length - 1; k > 0 && !json; k -= 1) {
+          try { json = JSON.parse(lines.slice(0, k).join('\n')); } catch { /* one line more */ }
+        }
+      }
       return { isError: Boolean(result?.isError), json, text };
     },
     close() { proc.stdin.end(); proc.kill(); },

@@ -125,9 +125,12 @@ step 4 say nothing about what an event does.
 - An app that reads a table of the project (a `.tabl.xml` beside the
   class) starts with that table empty, and an empty list proves nothing.
   Where the server lists `test_data`: `test_data { path }` writes plausible
-  rows beside each table (`<table>.tabu.json`), and `verify_project { path }`
-  deploys the folder with them. A table only the system has (a standard
-  table) cannot be filled here - say so.
+  rows, and `verify_project { path }` deploys the folder with them. Do it
+  without asking: the rows are test data, not the app - the server writes
+  them to `data/<table>.tabu.json` beside the project folder (an older one
+  beside the table: then say that the file is test data the person may keep
+  out of the package). The class never writes them. A table only the
+  system has (a standard table) cannot be filled here - say so.
 - Then fire **every event the class handles** once and check the result:
   `app_start { app }` answers with the screen as data (fields, actions,
   tables, messages), `app_act { session, values, event, args, row }` fills

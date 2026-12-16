@@ -479,6 +479,7 @@ rl.on('line', (line) => {
     ? JSON.stringify({ devApps: ['zcl_left_over'] })
     : msg.params.name === 'verify_project'
     ? JSON.stringify({ ok: true, stages: { deploy: { ok: true, deployed: ['zcl_eval_a.clas', 'zcl_eval_b.clas'] }, build: { ok: true }, unit: { ok: true }, boot: { ok: true, booted: true, errors: [] } } })
+      + '\\nThe full description of verify_project and its arguments: tool_help { "tool": "verify_project" }'
     : '{}';
   say({ jsonrpc: '2.0', id: msg.id, result: { content: [{ type: 'text', text }] } });
 });

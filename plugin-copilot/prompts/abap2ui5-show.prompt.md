@@ -55,7 +55,8 @@ Give the URL on a line of its own, unshortened. Say with it:
 - A table of the PROJECT (a `.tabl.xml` in the folder) is in the link with
   `path`, but empty unless its rows are: where the server lists
   `test_data`, run `test_data { path }` first - it writes
-  `<table>.tabu.json` beside each table, and `playground_link { path }`,
+  `data/<table>.tabu.json` beside the project folder, outside the package,
+  and `playground_link { path }`,
   the pictures (after `verify_project { path }`) and `build_static` all
   carry those rows. Say that the rows are made up.
 
