@@ -15,13 +15,13 @@ that nobody stands behind. See [README](README.md) for the mechanism.
 
 ---
 
-## Ready to file
+## Filed upstream
 
-_nothing exists upstream yet — this is the stock_
+_an issue or PR exists; when it merges the item moves to done_
 
 | Item | What | Priority | In stock since | Upstream |
 |---|---|---|---|---|
-| [`linter-reconstructor-onto-abap-model`](items/linter-reconstructor-onto-abap-model.md) | 'lib/reconstruct.mjs is 3,302 lines with about 200 lines that build or apply a regular expression, next to lib/abap-model.mjs (tokens, statements, methods, attributes), which every rule is asked to prefer. The roadmap names the move as the measurement for "the rest of the reconstructor''s regex readers" and lists it under no candidate, so it happens when a defect forces it' | low | 2026-12-10 | abap2UI5/linter |
+| [`linter-reconstructor-onto-abap-model`](items/linter-reconstructor-onto-abap-model.md) | 'lib/reconstruct.mjs is 3,302 lines with about 200 lines that build or apply a regular expression, next to lib/abap-model.mjs (tokens, statements, methods, attributes), which every rule is asked to prefer. The roadmap names the move as the measurement for "the rest of the reconstructor''s regex readers" and lists it under no candidate, so it happens when a defect forces it'<br><sub>https://github.com/abap2UI5/linter/pull/271</sub> | low | 2026-12-10 | abap2UI5/linter |
 
 ---
 
