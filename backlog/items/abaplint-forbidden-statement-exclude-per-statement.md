@@ -5,7 +5,7 @@ summary: 'abap2UI5 allows READ TABLE ... WITH TABLE KEY in seven hot-path files;
 priority: low
 state: open
 first_seen: 2026-12-05
-checked_upstream: 2026-12-05
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5 abaplint.jsonc (2026-12-05): forbidden_statement lists 21 statements and excludes seven files for ReadTable alone; the comment above it says "A file listed here is exempt from every statement below, so the list stays these seven"'

@@ -3,12 +3,17 @@ target: abaplint
 title: 'check_syntax does not report a private or protected ALIASES called from outside its class'
 summary: 'lo->alias( ) where alias is declared in the PRIVATE or PROTECTED SECTION is refused on a system; check_syntax reports private methods, attributes, constants and (since #4990) types, not an alias - abap2UI5 keeps two gates for it alone'
 priority: low
-state: open
+state: done
+filed: https://github.com/abaplint/abaplint/pull/5126
 first_seen: 2026-12-14
 upstream: abaplint/abaplint
+done: 2026-12-16
+checked_upstream: 2026-12-16
 evidence:
+  - 'merged 2026-12-16 as abaplint/abaplint#5126'
   - 'probed 2026-11-29 with abaplint 2.120.125: a protected ALIASES called through a reference (lo->alias( )) from a test class or another class is not reported'
   - 'probed 2026-12-14 with @abaplint/cli 2.120.144, check_syntax only, v750: zcl_x with INTERFACES zif_x, ALIASES stop FOR zif_x~stop in the PROTECTED SECTION and ALIASES run FOR zif_x~run in the PRIVATE SECTION; a local test class of zcl_x without LOCAL FRIENDS calling lo->run( ) and lo->stop( ), and an unrelated global class zcl_y calling lo->run( ) - 0 issues. The same probe with a private TYPES is reported since 2.120.139 (#4990)'
+  - 'PR abaplint/abaplint#5126 (2026-12-14): an alias in the PROTECTED or PRIVATE SECTION is checked with its own visibility for method calls (-> and =>) and attributes; 8 new tests, the 5 error cases fail without the change; full core suite 25003 passing'
   - 'abap2UI5 main: .github/scripts/member-visibility-gate.mjs and testclass-visibility-gate.mjs record ALIASES only since 2026-12-14 (docs/agents/decisions.md, "The visibility gates keep ALIASES only")'
 ---
 

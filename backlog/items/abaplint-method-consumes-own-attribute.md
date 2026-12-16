@@ -5,7 +5,7 @@ summary: 'a getter like get_data( ) that DELETEs rows from the attribute holding
 priority: low
 state: open
 first_seen: 2026-11-24
-checked_upstream: 2026-11-24
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'a downstream app repository, review of 2026-11 - two selection classes (011, 014): get_data( ) reads its filter values from the attribute t_var_val and DELETEs from it, so a second get_data( ) on the same instance (a refresh) selects with fewer filters'

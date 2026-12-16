@@ -6,7 +6,7 @@ priority: low
 state: filed
 filed: https://github.com/abaplint/abaplint/issues/661
 first_seen: 2026-10-11
-checked_upstream: 2026-10-11
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'abaplint/abaplint#661 (comparing wrong types)'

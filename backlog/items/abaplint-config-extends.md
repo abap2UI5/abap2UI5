@@ -5,7 +5,7 @@ summary: 'the abap2UI5 ecosystem keeps one app rule set in abap2UI5 (.github/aba
 priority: medium
 state: open
 first_seen: 2026-12-05
-checked_upstream: 2026-12-05
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5 .github/abaplint/app-rules.json (2026-12-05): "samples, samples-controls and samples-stack carry it as the rule block of their abaplint.jsonc, held to it by .github/scripts/shared-file-gate.mjs here and scripts/check-app-rules.mjs there; abap2UI5/protocol carries it the same way" - five files, two gates, one rule set'

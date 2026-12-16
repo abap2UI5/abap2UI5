@@ -2,8 +2,9 @@
 target: abaplint
 title: 'Report an object whose XML carries another ABAP language version than the configuration'
 summary: 'five .clas.xml of one addon had UNICODE 5 (ABAP for Cloud Development), eleven had X - CI green, the 702 branch shipped five Cloud classes to standard systems; abaplint takes the version from the configuration and never looks at the object'
-priority: low
+priority: medium
 state: open
+checked_upstream: 2026-12-14
 first_seen: 2026-11-27
 upstream: abaplint/abaplint
 evidence:

@@ -2,8 +2,9 @@
 target: abaplint
 title: 'Report an index read itab[ 1 ] / itab[ lines( itab ) ] on a table filled by SPLIT, without a guard'
 summary: 'SPLIT of an empty string gives an empty table, so lt[ 1 ] directly after it raises CX_SY_ITAB_LINE_NOT_FOUND on empty input - three such fixes in one week, after READ TABLE was replaced by table expressions across the repositories'
-priority: low
+priority: medium
 state: open
+checked_upstream: 2026-12-14
 first_seen: 2026-11-27
 upstream: abaplint/abaplint
 evidence:

@@ -5,12 +5,13 @@ summary: 'a TRY around a down cast whose CATCH cx_sy_move_cast_error only sets a
 priority: low
 state: open
 first_seen: 2026-11-24
-checked_upstream: 2026-11-24
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'a downstream app repository, review of 2026-11 - 74 sites use CATCH cx_sy_move_cast_error to find out which class an object is'
   - 'abaplint 2.120.118, rules/try_cast_empty_catch.ts: reports TRY. a ?= b. CATCH cx_sy_move_cast_error. ENDTRY. only when the cast is the only statement of the TRY, there is exactly one CATCH, without INTO, and its block is EMPTY - with a quick fix to IS INSTANCE OF'
   - 'searched abaplint/abaplint issues 2026-11-24 (move_cast_error, instance of cast): nothing beyond the rule above'
+  - 'checked 2026-12-14 on 2.120.145: try_cast_empty_catch fires only for an empty CATCH around the cast alone; the flag / RETURN / CONTINUE shapes give no finding'
 ---
 
 # try_cast_empty_catch: also report a CATCH cx_sy_move_cast_error that only records the outcome

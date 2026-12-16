@@ -5,7 +5,7 @@ summary: 'a method that leaves through an early RETURN (or falls off the end of 
 priority: medium
 state: open
 first_seen: 2026-11-24
-checked_upstream: 2026-11-24
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'a downstream app repository, review of 2026-11 - a selection class leaves a method through an early RETURN without setting its result object, so the caller works on initial data'

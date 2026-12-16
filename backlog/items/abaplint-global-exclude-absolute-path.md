@@ -2,8 +2,9 @@
 target: abaplint
 title: 'global.exclude is matched against the absolute file name, global.files against the configuration folder'
 summary: 'a global.exclude pattern written like global.files ("^/src/x/") matches nothing - the pattern is tested against the absolute path of the checkout, so a working exclude is either unanchored (and also hits a dependency clone with the same sub path) or holds the machine-specific checkout path'
-priority: low
+priority: medium
 state: open
+checked_upstream: 2026-12-14
 first_seen: 2026-11-30
 evidence:
   - 'probed 2026-11-30 with @abaplint/cli 2.120.125: "files": "/src/**/*.*" and an object with a parser error in src/a/ - exclude "^src/a/" and "^/src/a/" leave the issue, "src/a/zif_bad" and "^<absolute checkout path>/src/a/" remove it'

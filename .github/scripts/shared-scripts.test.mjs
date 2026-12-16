@@ -20,7 +20,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { objectOf, outRefusal, parseJsonc, pinnedRef, prefixOf, renameFunctionInterface, renamedSource, runConfig, skipPattern, width } from "../shared/rename.mjs";
+import { objectOf, outRefusal, parseJsonc, pinnedRef, prefixOf, renameFunctionInterface, renamedSource, runConfig, skipPattern, tooLongNames, width } from "../shared/rename.mjs";
 import { formatLike, nextSpec, pinActions, transpilerOf, withoutSecrets } from "../shared/update-deps.mjs";
 
 test("JSONC: comments, trailing commas, // inside a string", () => {
@@ -192,6 +192,23 @@ test("rename: a dependency is cloned at the commit .github/deps.json pins, on th
   assert.equal(pinnedRef({ "abap2UI5-addons/ui-toolkit": { branch: "main", sha: "main; rm -rf /" } }, "https://github.com/abap2UI5-addons/ui-toolkit", "main"), undefined);
   // a short sha cannot be fetched by name
   assert.equal(pinnedRef({ "abap2UI5-addons/ui-toolkit": { branch: "main", sha: "a8e7a78" } }, "https://github.com/abap2UI5-addons/ui-toolkit", "main"), undefined);
+});
+
+test("rename: the names abaplint refuses as too long, in its current and its older log", () => {
+  const now = [
+    "Error: Name not allowed, 2 new name(s) too long:",
+    "  TABL Z2UI5_T_SMPS_FIL -> zxxxxxxxxx_T_SMPS_FIL, 21 characters, at most 16",
+    "  TABL Z2UI5_T_SMPS_REQ -> zxxxxxxxxx_T_SMPS_REQ, 21 characters, at most 16",
+    "an entry in rename.names gives an object a name of its own",
+    "    at Rename.checkLengths (cli.js:1:1)",
+  ].join("\n");
+  assert.deepEqual(tooLongNames(now), [
+    "TABL Z2UI5_T_SMPS_FIL -> zxxxxxxxxx_T_SMPS_FIL, 21 characters, at most 16",
+    "TABL Z2UI5_T_SMPS_REQ -> zxxxxxxxxx_T_SMPS_REQ, 21 characters, at most 16",
+  ]);
+  const before = ["Renaming CLAS Z2UI5_CL_A -> ZX_CL_A", "Renaming TABL Z2UI5_T_SMPS_LLM ->  zxxxxxxxxx_T_SMPS_LLM", "Error: Name not allowed", "    at x (cli.js:1:1)"].join("\n");
+  assert.deepEqual(tooLongNames(before), ["TABL Z2UI5_T_SMPS_LLM -> zxxxxxxxxx_T_SMPS_LLM"]);
+  assert.deepEqual(tooLongNames("nothing"), []);
 });
 
 test("update-deps: the transpiler a runtime package records", () => {

@@ -5,7 +5,7 @@ summary: 'a misspelled or misplaced rule option is ignored silently, cloud_types
 priority: medium
 state: open
 first_seen: 2026-12-05
-checked_upstream: 2026-12-05
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'read 2026-12-05: app-admin-cockpit, embed-excel, headless-frontend and mcp-app-endpoint (abap2UI5-addons, abap2UI5) configure avoid_use with endselect, execSQL, kernelCall, communication and systemCall - options of dangerous_statement and obsolete_statement, unknown to avoid_use; abaplint ignores them without a word and the statements are not checked'

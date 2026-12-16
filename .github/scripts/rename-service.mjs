@@ -20,6 +20,14 @@
  * <prefix>cl_ui5_http_handler, and that call has to resolve in the tree that
  * is about to be pushed.
  *
+ * The UI5 identity goes with the name: the generated frontend (src/01/03)
+ * is regenerated under the installation's own UI5 namespace
+ * (rename-frontend.mjs), and the BSP gets the same one (rename-bsp
+ * --with-namespace) - component, sap.app.id, inbound and semantic object,
+ * module names. Nothing of the original's identity may be left in either
+ * (ORIGINAL_LEFT): two installations of different versions in one Fiori
+ * launchpad session would share a module otherwise.
+ *
  * Used by `npm run rename` (the pull-request gate, against the placeholder
  * name) and by build-rename.yaml (the real branches) - one way to build it.
  */
@@ -27,6 +35,7 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { originalLeftIn } from "./rename-frontend.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const OUTPUT = join(ROOT, ".github/abaplint/output");
@@ -68,7 +77,15 @@ rmSync(target, { recursive: true, force: true });
 cpSync(join(ROOT, "src", SERVICE), target, { recursive: true });
 
 const run = (cmd, args) => execFileSync(cmd, args, { cwd: ROOT, stdio: ["ignore", "pipe", "inherit"], encoding: "utf8" });
-run(process.execPath, ["tools/bsp_rename/rename-bsp.mjs", name, "--dir", target, "--backend", prefix, "--yes"]);
+// the frontend the renamed handler serves, under the installation's own
+// UI5 namespace - before the BSP, which is given the same one
+run(process.execPath, [".github/scripts/rename-frontend.mjs", name, src]);
+run(process.execPath, ["tools/bsp_rename/rename-bsp.mjs", name, "--dir", target, "--backend", prefix, "--with-namespace", "--yes"]);
+const identityLeft = originalLeftIn(join(target, "02"));
+if (identityLeft.length) {
+  console.error("rename-service: the BSP still carries the original's UI5 identity:\n  " + identityLeft.join("\n  "));
+  process.exit(1);
+}
 
 // nothing of the original identity may be left in a file NAME: a file that
 // kept it is an object that kept it, and collides with the installation the

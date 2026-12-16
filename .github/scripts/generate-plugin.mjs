@@ -12,7 +12,7 @@
  *                      /plugin install abap2ui5@abap2ui5
  *   plugin-copilot/  the same plugin for GitHub Copilot - the CLI's plugin
  *                    format (manifest, `agents/*.agent.md`, `skills/`,
- *                    `commands/*.md`, `.mcp.json`), plus the five commands as
+ *                    `commands/*.md`, `.mcp.json`), plus the eight commands as
  *                    prompt files for VS Code (`prompts/*.prompt.md`):
  *                      copilot plugin install abap2UI5/abap2UI5:plugin-copilot
  *   skills/          the four skills in the open Agent Skills format
@@ -65,7 +65,8 @@
  * (the manifest, with the MCP server inline - see the repository map for why
  * not a `.mcp.json`), the three READMEs, the slash commands under
  * `plugin/commands/`, the subagent under `plugin/agents/` and the hook under
- * `plugin/hooks/`. The commands, the agent and the hook have no source in
+ * `plugin/hooks/`, and the eval suite under `plugin/evals/` (run with
+ * `npm run eval:plugin`). The commands, the agent and the hook have no source in
  * this repository to be copied from - they are written for the plugin user
  * and exist nowhere else - so they are listed in HAND_WRITTEN one by one,
  * which keeps the rule below: a file under one of the three output folders
@@ -120,7 +121,7 @@ const CHECK = process.argv.includes('--check');
 const GUIDE = 'docs/agents/building-apps.md';
 const MANIFEST = `${PLUGIN}/.claude-plugin/plugin.json`;
 const AGENT = 'abap2ui5-reviewer';
-const COMMANDS = ['new-app', 'check', 'find-sample', 'explain', 'add-ai'];
+const COMMANDS = ['new-app', 'check', 'find-sample', 'explain', 'add-ai', 'show', 'from-mockup', 'debug'];
 
 /* The one sentence of build-an-app that says where the guide is - it has a
  * different answer per copy. */
@@ -233,9 +234,20 @@ const HAND_WRITTEN = new Set([
   `${PLUGIN}/agents/${AGENT}.md`,
   `${PLUGIN}/hooks/hooks.json`,
   `${PLUGIN}/hooks/lint-abap-class.mjs`,
+  `${PLUGIN}/hooks/preview-state.mjs`,
   `${COPILOT}/README.md`,
   `${PORTABLE}/README.md`,
 ]);
+
+/* A folder that is hand-written as a whole: the eval suite `claude plugin
+ * eval` looks for below the plugin (cases, their scaffold scripts, a README).
+ * It is named by prefix rather than file by file because a case is added by
+ * adding a folder, and its shape has a gate of its own
+ * (.github/scripts/plugin-eval.test.mjs). Results of a run started by hand
+ * land in `evals/results/`, which .gitignore keeps out of the repository -
+ * and which this script therefore must not delete as an orphan either. */
+const HAND_WRITTEN_UNDER = [`${PLUGIN}/evals/`];
+const handWritten = (rel) => HAND_WRITTEN.has(rel) || HAND_WRITTEN_UNDER.some((dir) => rel.startsWith(dir));
 
 /* What the Copilot copies say instead of the Claude-only sentences. Keyed by
  * the source file under plugin/. Everything else in those files goes through
@@ -284,6 +296,23 @@ const COPILOT_DEVIATIONS = {
   [`${PLUGIN}/commands/check.md`]: [['- with the Edit tool; a', '- with the edit tool; a']],
   [`${PLUGIN}/commands/find-sample.md`]: [],
   [`${PLUGIN}/commands/add-ai.md`]: [],
+  [`${PLUGIN}/commands/from-mockup.md`]: [],
+  [`${PLUGIN}/commands/debug.md`]: [],
+  [`${PLUGIN}/commands/show.md`]: [
+    [
+      'to follow the work, register it after publishing:\n\n'
+      + '    node "${CLAUDE_PLUGIN_ROOT}/hooks/preview-state.mjs" watch --project <path> --out <out> --class <class> --url <published link>\n\n'
+      + 'From then on the plugin\'s hook says once, at the first edit of a class in\n'
+      + 'that folder, that the page is stale and how to renew it. Renew it when the',
+      'to follow the work, renew it yourself after each change - this plugin has\n'
+      + 'no hook that notices the edit. Renew it when the',
+    ],
+    [
+      'server: publish the folder whole. Then run the script with `fresh --project\n'
+      + '<path>`, which arms the notice again; `forget --project <path>` stops it.',
+      'server: publish the folder whole.',
+    ],
+  ],
 };
 
 /* Claude Code's tool names, as Copilot's aliases (the custom-agents
@@ -603,7 +632,7 @@ if (!problems.length) {
     }
   }
 
-  const orphans = OUTPUTS.flatMap((dir) => listFiles(dir)).filter((rel) => !expected.has(rel) && !HAND_WRITTEN.has(rel));
+  const orphans = OUTPUTS.flatMap((dir) => listFiles(dir)).filter((rel) => !expected.has(rel) && !handWritten(rel));
   for (const rel of orphans) {
     if (CHECK) {
       stale.push(`${rel} (nothing generates it)`);

@@ -5,7 +5,7 @@ summary: 'abapOpenChecks 058 "Method is only referenced locally. Should be chang
 priority: low
 state: open
 first_seen: 2026-11-24
-checked_upstream: 2026-11-24
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'ATC export of a consumer system on S/4HANA (2026-11-24), abapOpenChecks 058: 143 findings "Method is only referenced locally. Should be changed to private or protected." - 120 in Z2UI5_ classes (Z2UI5_CL_POPUP_CONTEXT 16, Z2UI5_CL_TM_CONTEXT 14, Z2UI5_CL_UI5_APP_START 10, Z2UI5_CL_UI5_UTIL_CONTEXT 10), 22 in consumer classes'

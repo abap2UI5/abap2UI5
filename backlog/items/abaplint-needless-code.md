@@ -5,10 +5,11 @@ summary: 'four ''needless'' clean-ups - each removes code that does nothing, eac
 priority: low
 state: open
 first_seen: 2026-10-12
-checked_upstream: 2026-11-14
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'probed 2026-10-12 against abaplint main after v2.120.75 with every default rule on (Config.getDefault, v750): no rule reports the bad example'
+  - 'checked 2026-12-14 against abaplint main bc7814cf3: clear_after_declaration covers check 1, prefix_is_current_class.omitMeInstanceCalls covers me-> on method calls only; me-> on attributes, empty sections and ABAP Doc lang= are open'
 ---
 
 # Needless code: CLEAR right after DATA, me->, empty class sections, lang="en" in ABAP Doc

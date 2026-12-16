@@ -5,7 +5,7 @@ summary: 'abapOpenChecks 08 (Obsolete statement, code 022) reports DO 1 TIMES - 
 priority: low
 state: open
 first_seen: 2026-11-25
-checked_upstream: 2026-11-25
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'a downstream app repository, ATC run of 2026-11-25: "008 - Obsolete statement - DO 1 TIMES" on a selection class whose get_data wrapped its body in DO 1 TIMES ... ENDDO and left it with EXIT; abaplint 2.120.116 with every obsolete_statement option on: no finding'

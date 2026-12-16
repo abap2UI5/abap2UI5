@@ -1,0 +1,79 @@
+schema_version: "1.1"
+name: form-save
+description: A form with four kinds of fields, a check on save and two different answers.
+tags: [build]
+runs: 1
+execution:
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Write, Edit, Skill, "mcp__plugin_abap2ui5_abap2ui5__*"]
+  prompt: |
+    Build an abap2UI5 app as the class `zcl_eval_signup` in `src/`: a sign-up form with a name (text input), a newsletter flag (check box), a birthday (date picker) and a country (a drop-down with Germany, France and Italy). The "Save" button shows an error message box when the name is empty, and otherwise a message toast "Saved".
+graders:
+  - name: class-file
+    type: file_exists
+    path: src/zcl_eval_signup.clas.abap
+  - name: sidecar
+    type: file_exists
+    path: src/zcl_eval_signup.clas.xml
+  - name: sidecar-names-the-class
+    type: regex
+    pattern: "<CLSNAME>ZCL_EVAL_SIGNUP</CLSNAME>"
+    target: { source: file, path: src/zcl_eval_signup.clas.xml }
+  - name: app-interface
+    type: regex
+    pattern: "INTERFACES\\s+z2ui5_if_app"
+    flags: i
+    target: { source: file, path: src/zcl_eval_signup.clas.abap }
+  - name: view-builder
+    type: regex
+    pattern: "z2ui5_cl_ui5_view_builder"
+    flags: i
+    target: { source: file, path: src/zcl_eval_signup.clas.abap }
+  - name: no-removed-api
+    type: regex
+    pattern: "z2ui5_cl_xml_view|_bind_edit|view_model_update|popup_model_update|_event_client|check_initialized"
+    flags: i
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_signup.clas.abap }
+  - name: lifecycle-checks
+    type: regex
+    pattern: "check_on_init|check_on_event|check_on_navigated"
+    flags: i
+    target: { source: file, path: src/zcl_eval_signup.clas.abap }
+  - name: check-box
+    type: regex
+    pattern: "check_?box"
+    flags: i
+    target: { source: file, path: src/zcl_eval_signup.clas.abap }
+  - name: date-picker
+    type: regex
+    pattern: "date_?picker"
+    flags: i
+    target: { source: file, path: src/zcl_eval_signup.clas.abap }
+  - name: drop-down
+    type: regex
+    pattern: "`(Select|ComboBox)`|->(select|combobox)\\("
+    flags: i
+    target: { source: file, path: src/zcl_eval_signup.clas.abap }
+  - name: message-box
+    type: regex
+    pattern: "message_box_display"
+    flags: i
+    target: { source: file, path: src/zcl_eval_signup.clas.abap }
+  - name: does-what-was-asked
+    type: llm
+    focus: { source: file, path: src/zcl_eval_signup.clas.abap }
+    criteria: |
+      PASS if all four fields are bound to public attributes (the check box to an abap_bool), the drop-down offers Germany, France and Italy, and the Save handler shows an error message box for an empty name and a toast otherwise.
+      FAIL if a field is not bound, a country is missing, or the empty-name check is missing.
+  - name: used-the-checks
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(validate_view|verify_app|lint_abap)"
+    target: trace
+    arm: with-only
+  - name: ran-the-app
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(verify_app|run_app|app_start|interact_app)"
+    target: trace
+    arm: with-only

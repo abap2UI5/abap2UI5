@@ -21,10 +21,8 @@ _nothing exists upstream yet — this is the stock_
 
 | Item | What | Priority | In stock since | Upstream |
 |---|---|---|---|---|
-| [`abap2ui5-addon-rename-gaps`](items/abap2ui5-addon-rename-gaps.md) | 'on branches claude/busy-maxwell-binlrr (2026-12-14, not merged) config-management, connector-rfc, launchpad-kpi and rap-runtime have the rename (green), config-management delivers its SUSO/AUTH unrenamed (10 characters, as the /Z2UI5/ variant did), launchpad-kpi shortened its sample class (maintainer: kept), connector-rfc and rap-runtime allow 9 characters (open); app-pdf-forms renames green but this session may not push there (patch); customer-frontend-extension keeps its BSP out for the frontend path z2ui5_ccc; the legacy-* are not pushable from here; the embed-* addons ship no ABAP package. What unblocks more: the shared rename.mjs TYPES' | low | 2026-11-03 | abap2UI5-addons |
 | [`joule-frontend-actions`](items/joule-frontend-actions.md) | 'SAP announced that SAPUI5 registers generic actions with Joule by itself (describeUI, describeUIElement, setFields, executeAction) and plans a unified API for an app''s own actions. An abap2UI5 app is a UI5 app at runtime, so the generic ones may work unchanged; the own ones would fit the frontend''s model - the backend names an event, the frontend fires it. Nothing to build until the API is published.' | low | 2026-11-14 | abap2UI5/abap2UI5 |
 | [`rename-bsp-ui5-identity`](items/rename-bsp-ui5-identity.md) | A renamed BSP keeps the UI5 identity of the original - component z2ui5.Component, sap.app.id z2ui5, the inbound z2ui5-display and the frontend modules z2ui5/core/* - so two installations of different versions in one launchpad session may share one module cache; the docs say so since 2026-12 and advise one installation per launchpad (or an iframe); the launchpad test is still open | low | 2026-11-26 | abap2UI5/abap2UI5 |
-| [`samples-rename-semantics`](items/samples-rename-semantics.md) | every sample corpus renames with the framework; samples rewrites its class-name literals with abaplint (branch claude/busy-maxwell-binlrr, 2026-12-14) and the docs say what stays behind (abap2UI5/docs, same branch); left is samples-stack - its RAP, APC/AMC and MIME packages wait for the shared rename.mjs to hand DDLS, BDEF, SRVD, SRVB, G4BA, SAPC, SAMC and SMIM to abaplint, and their RAP tables keep their 16 characters (maintainer, 2026-12-14), so the RAP packages stay out after that as well | low | 2026-11-26 | abap2UI5/samples |
 
 ---
 
@@ -44,6 +42,7 @@ _a decision was made not to do this now, and why_
 
 | Item | What | Priority | In stock since | Upstream |
 |---|---|---|---|---|
+| [`abap2ui5-addon-rename-gaps`](items/abap2ui5-addon-rename-gaps.md) | 'every addon of the ecosystem with an ABAP package renames on main (config-management, connector-rfc, launchpad-kpi and rap-runtime merged 2026-12-14); rap-runtime renames without a skip once the shared rename.mjs hands DDLS to abaplint (2026-12-16). Left, none of it ours to do from here: connector-rfc and rap-runtime allow 9 characters (10 needs a breaking rename - a maintainer decision), app-pdf-forms waits as a patch (no push rights), the legacy-* are not pushable, customer-frontend-extension keeps its BSP for the frontend path z2ui5_ccc by design' | low | 2026-11-03 | abap2UI5-addons |
 | [`dev-optimizations-2026-11`](items/dev-optimizations-2026-11.md) | A review of the JavaScript and ABAP code on DEV found the hot paths already tuned; one finding with a measured effect (the load order of the first page) and a handful of small ones are implemented, and two - dropping stale bindings, skipping the rebuild of an identical MAIN view - are not, because apps can see them; both would need an option on the client API | low | 2026-11-23 | abap2UI5/abap2UI5 |
 | [`frontend-action-named-api`](items/frontend-action-named-api.md) | 425 + 99 calls across 130 ports go through a positional argument table — deferred to a future dedicated ACTION OBJECT (maintainer decision 2026-08-11), and this item is the collected requirement for it | low | 2026-08-11 | abap2UI5/abap2UI5 |
 
@@ -53,6 +52,7 @@ _a decision was made not to do this now, and why_
 
 _merged or fixed upstream - it may not be in a release yet_
 
+- 2026-12-16 [`samples-rename-semantics`](items/samples-rename-semantics.md) — abap2UI5/samples-stack#142
 - 2026-12-12 [`rename-variants-cloud`](items/rename-variants-cloud.md) — abap2UI5/abap2UI5#3203
 - 2026-12-11 [`addon-rename-behind-core-1-151`](items/addon-rename-behind-core-1-151.md) — abap2UI5-addons/abap-agent-runtime#24
 - 2026-11-26 [`abap-util-stale-rename-script`](items/abap-util-stale-rename-script.md) — abap-util/technical-api#84

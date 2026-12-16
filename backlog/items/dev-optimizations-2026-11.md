@@ -14,6 +14,7 @@ evidence:
   - 'corpus (742 app classes in samples-controls and samples-stack): 31 re-display MAIN from their event path, 14 of them with identical XML; samples-controls 351 and 289 and samples-stack 016 / 021 / 028 rely on the rebuild (a closed MessageStrip comes back, a FileUploader forgets its file); no class stores view XML, a builder or a bind path in an attribute'
   - 'after the round: 1,051 ABAP unit test methods, 1,926 JS specs, e2e 97 (OpenUI5 1.144.0) and 54 (1.71.80) in two cold runs, abap2UI5/protocol DEV backend suite 91 of 91 and frontend suite 88 passed / 4 skipped'
   - 'read 2026-12-14: the preload link and data-sap-ui-libs are written by z2ui5_cl_ui5_http_get now (no longer by z2ui5_cl_ui5_http_handler); view_display( ) has no opt-in parameter for either idea - deferred until an app asks for one'
+  - 'maintainer decision 2026-12-16: the two opt-ins (view_display( unbind_unused ) / ( keep_if_unchanged )) are not built - the gain is small for apps that follow the pattern (view_display in check_on_navigated( ), events send the model without a rebuild; 731 B average response) and the API would grow for no asking app; stays deferred until an app with a measured case asks'
 ---
 
 # Optimization round 2026-11: what went in, and the two ideas that need an opt-in

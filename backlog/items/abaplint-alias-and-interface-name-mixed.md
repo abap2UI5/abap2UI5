@@ -4,6 +4,7 @@ title: 'Report a component addressed under its alias and under intf~name in one 
 summary: 'mo_app->mv_shared and mo_app->lif~mv_shared in one method - SLIN "The component addressed here under the name ... is accessed in the current context under a different name"; the method half shipped with abaplint#4788, the attribute half is silent'
 priority: low
 state: open
+checked_upstream: 2026-12-14
 first_seen: 2026-11-27
 upstream: abaplint/abaplint
 evidence:

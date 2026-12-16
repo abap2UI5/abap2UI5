@@ -2,10 +2,10 @@
 target: abaplint
 title: 'CLI: a baseline file - fail only on findings that are not in it'
 summary: 'a rule with existing findings can only be switched on after every finding is fixed; a baseline (findings recorded once, matched by rule, file and statement text) lets a repository switch it on today and stop new ones - ui-toolkit would take clear_after_declaration (130) and unit_test_assertions (121) that way'
-priority: low
+priority: medium
 state: open
 first_seen: 2026-12-05
-checked_upstream: 2026-12-05
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'measured 2026-12-05 on 2.120.125 with the correctness rules of abap2UI5''s abaplint.jsonc added: abap2UI5-addons/ui-toolkit 301 findings (clear_after_declaration 130, unit_test_assertions 121, unhandled_classic_exception 23, sequential_read_sorted 11, ...), abap-cloud-gui 93 unhandled_classic_exception - too many for the pull request that switches the rule on, so the rule stays off and new findings keep coming'

@@ -37,6 +37,13 @@ Pick the first that applies:
    `validate_view { abap_source, project_dir }` per class. That covers the
    linter, not abaplint - say so.
 
+When the project has a `flows/` folder (recorded walks through its apps,
+`*.flow.json`) and the MCP server lists `flow_run`: `verify_project { path }`
+replays them with everything else, or `deploy_folder`, `build_backend` and
+`flow_run { path: "flows" }`. A failing step names what the screen showed
+instead of what was recorded - a changed behaviour, or a recording that
+asserts noise (then add that path to the flow's `ignore` list, say which).
+
 ## 3. Explain
 
 For every finding: `file:line`, the rule id, what it means in one sentence,

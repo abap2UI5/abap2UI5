@@ -5,7 +5,7 @@ summary: 'SLIN "The primary key of LT_X is ignored because it is generic or is t
 priority: low
 state: open
 first_seen: 2026-11-24
-checked_upstream: 2026-11-24
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'one activation of a consumer system on S/4HANA (2026-11-24) warned "The primary key of LT_... is ignored because it is generic or is the standard key" and "The SELECT command is executed on the database" - SELECT over a host table with the standard key, and an aggregate such as SELECT SUM( quan ) FROM @mt_stock'

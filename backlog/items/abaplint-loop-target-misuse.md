@@ -2,10 +2,10 @@
 target: abaplint
 title: 'LOOP and READ targets used wrongly: after the loop, reused by an inner loop, INTO <fs>, not typed as the line'
 summary: 'four checks on the work area or field symbol of a LOOP/READ - read after ENDLOOP, reused by a nested LOOP/READ, an INTO <fs> that overwrites the row (ASSIGNING was meant), and a target not typed as the line type'
-priority: medium
+priority: low
 state: open
 first_seen: 2026-10-11
-checked_upstream: 2026-11-21
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'abapGit/abapGit d68e4e6 (#2157, dump)'
@@ -16,6 +16,7 @@ evidence:
   - 'checks 2 (an inner LOOP reusing the outer target) and 3 (INTO <fs> where ASSIGNING was meant) shipped in abaplint 2.120.109 as loop_target_misuse (abaplint/abaplint#4585), on in abaplint.jsonc. Check 1 is written as the option usedAfterLoop on oblomov-dev/fork-abaplint branch loop-target-after-loop (reports abapGit f603147 and d68e4e6, no false positive over abap2UI5, abapGit, abap2xlsx; the abap2xlsx converter site it reports is safe through its caller) but not filed; check 4 is open'
   - 'check 1 shipped as the option usedAfterLoop of loop_target_misuse (abaplint/abaplint#4595, merged 2026-11-19, in the release after 2.120.111); check 4 is the one left'
   - 'check 1 ships in abaplint 2.120.112 as the option usedAfterLoop and is on with loop_target_misuse in abaplint.jsonc (0 findings over src, control probe fired); check 4 (a target typed with another structure than the line) is what is left'
+  - 'checked 2026-12-14 against abaplint main bc7814cf3: loop_target_misuse has nestedLoop, intoFieldSymbol, usedAfterLoop (#4595) and reassignedInLoop (#5058); a target typed differently from the line type is not checked'
 ---
 
 # LOOP and READ targets used wrongly: after the loop, reused by an inner loop, INTO <fs>, not typed as the line

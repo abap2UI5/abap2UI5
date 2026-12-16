@@ -2,8 +2,9 @@
 target: abaplint
 title: 'Report / between integers where a whole-number quotient is meant (the ceiling idiom needs DIV)'
 summary: '( total + size - 1 ) / size with all operands TYPE i rounds commercially - 4 rows of page size 2 gave 3 pages; DIV was meant, nothing reports it'
-priority: low
+priority: medium
 state: open
+checked_upstream: 2026-12-14
 first_seen: 2026-11-27
 upstream: abaplint/abaplint
 evidence:

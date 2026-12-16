@@ -5,7 +5,7 @@ summary: 'DELETE mt_prop WHERE n = n with n TYPE clike and the sorted key compon
 priority: low
 state: open
 first_seen: 2026-11-30
-checked_upstream: 2026-11-30
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'abap-util/technical-api#147: a user''s pull (2026-11-30) warned on zabaputil_cl_util_xml->prop_set ("N = N", n IMPORTING TYPE clike, mt_prop SORTED ... WITH NON-UNIQUE KEY n, n TYPE string) and on zabaputil_cl_util_context->lock_call_function (DELETE lt_extra WHERE name = `_WAIT`, name TYPE abap_parmname): "To optimize the loop, the value on the right side ... should be typed in the same way as the component on the left"'

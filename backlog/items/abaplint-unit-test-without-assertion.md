@@ -2,10 +2,10 @@
 target: abaplint
 title: 'unit_test_assertions: report a FOR TESTING method that asserts nothing'
 summary: 'a test method that only calls the code under test passes for as long as nothing dumps - 1,071 test methods ran green in abap2UI5 while one of them proved nothing; unit_test_assertions (2.120.109) reports assertions that cannot fail, not the method without any; abap2UI5 checks it with a gate script'
-priority: low
+priority: medium
 state: open
 first_seen: 2026-12-05
-checked_upstream: 2026-12-05
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5 .github/scripts/assertion-gate.mjs (119 lines): z2ui5_cl_ui5_app_start''s test_first called factory( ) into a ##NEEDED variable and asserted nothing, for as long as the class existed; the gate asks whether the method names cl_abap_unit_assert, raises, or calls a helper of its own test class'

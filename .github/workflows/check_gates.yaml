@@ -287,6 +287,14 @@ jobs:
         if: ${{ !cancelled() }}
         run: node .github/scripts/plugin-formats.test.mjs # npm run check:plugin-formats
 
+      # plugin/evals/ is the suite `npm run eval:plugin` runs with a model,
+      # for money, by hand. A case with a misspelled key is a load error
+      # there, found by whoever pays for the next run - so the cases' shape
+      # and the runner's arithmetic are checked here, without a model
+      - name: the plugin's eval cases load and the runner adds up
+        if: ${{ !cancelled() }}
+        run: node .github/scripts/plugin-eval.test.mjs # npm run check:plugin-eval
+
       - name: the two version numbers agree
         if: ${{ !cancelled() }}
         run: node .github/scripts/version-sync-gate.mjs # npm run check:version

@@ -2,10 +2,10 @@
 target: abaplint
 title: 'Report a direct assignment of TIMESTAMPL to TIMESTAMP'
 summary: 'the assignment rounds and can produce second 60; SLIN warns'
-priority: low
+priority: medium
 state: open
 first_seen: 2026-10-11
-checked_upstream: 2026-11-24
+checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'sbcgua/ajson 5e8de3f, 33d6180 (#128), 075a09b'
