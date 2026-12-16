@@ -453,6 +453,39 @@ sap.ui.define(
       return XML_TEMPLATING.test(String(xml ?? ""));
     }
 
+    // The UI5 namespace this frontend's modules and classes are registered
+    // under: "z2ui5" in the original installation. A renamed installation
+    // (npm run rename) is generated with a namespace of its own - every
+    // quoted "z2ui5/..." / "z2ui5.X" / "z2ui5" of the frontend, this one
+    // included, is rewritten at build time (tools/app2abap/ui5-namespace.js),
+    // so two installations of different versions can run on one page (a
+    // Fiori launchpad session) without sharing a module.
+    const NAMESPACE = "z2ui5";
+
+    // The names an APP's view uses for the frontend: the custom controls
+    // (xmlns:z2ui5="z2ui5.cc", z2ui5/cc/<Name>) and the modules a view
+    // requires (z2ui5/model/formatter, z2ui5/model/clipboard). They are the
+    // apps' contract (AGENTS.md rule 7) and keep their name in a renamed
+    // installation - its apps are the same code - so a view's text is mapped
+    // onto NAMESPACE before it is built (actions/Slots, the one entry point
+    // of every build). Text replacement and not a loader `map`: a map is
+    // page-wide, and on a page with two installations it would send the
+    // other installation's controls to this one's. A regex LITERAL on
+    // purpose: the build-time rename rewrites quoted names, never this, so
+    // the renamed frontend still recognises what its apps write. Only a
+    // quoted value counts (an xmlns, a core:require entry, a module id), and
+    // a longer name of somebody else's (z2ui5.ccx, z2ui5_cci) is left alone.
+    // In the original installation the mapping is the identity.
+    const APP_NAMES = /(["'])z2ui5([./])(cc|model)(?=[./"'])/g;
+    function mapAppNamespace(xml) {
+      if (xml === undefined || xml === null) return xml;
+      return String(xml).replace(
+        APP_NAMES,
+        (m, quote, separator, area) =>
+          `${quote}${NAMESPACE}${separator}${area}`,
+      );
+    }
+
     // Join a control's own text with its ancestors' texts, outermost first
     // ("Create New Site > Official Store"), the `while (oItem instanceof
     // MenuItem)` loop UI5 samples write in a controller. A control-tree walk
@@ -1325,6 +1358,8 @@ sap.ui.define(
       whenRendered,
       onNextRendering,
       usesXmlTemplating,
+      NAMESPACE,
+      mapAppNamespace,
       getTextPath,
       copyToClipboard,
       showBusy,

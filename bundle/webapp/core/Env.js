@@ -288,10 +288,26 @@ sap.ui.define(
     // name. The frontend's own custom controls (xmlns:z2ui5="z2ui5.cc") are
     // in no library and are left out up front - they are a bundle of the
     // backend's, which core/CustomControls.js brings in for the same views.
+    //
+    // "Our own" is the namespace this frontend runs under (Lib.NAMESPACE -
+    // a renamed installation has a name of its own, and its views name the
+    // controls under it once actions/Slots has mapped them) and every name
+    // that starts with z2ui5 (the controls as an app writes them, the
+    // sibling BSPs z2ui5_cci and z2ui5_ccc) - a regex literal, which the
+    // build-time rename leaves alone (tools/app2abap/ui5-namespace.js).
+    const ORIGINAL_NAMES = /^z2ui5/;
+    function isOwnNamespace(namespace) {
+      return (
+        ORIGINAL_NAMES.test(namespace) ||
+        namespace === Lib.NAMESPACE ||
+        namespace.startsWith(`${Lib.NAMESPACE}.`)
+      );
+    }
+
     function viewNamespaces(xml) {
       const result = new Set();
       for (const [, , namespace] of String(xml ?? "").matchAll(XMLNS)) {
-        if (LIBRARY_NAME.test(namespace) && !namespace.startsWith("z2ui5")) {
+        if (LIBRARY_NAME.test(namespace) && !isOwnNamespace(namespace)) {
           result.add(namespace);
         }
       }
@@ -457,7 +473,8 @@ sap.ui.define(
     const ownClasses = [];
     let hostPage = false;
 
-    // The namespace objects a host page had under window.z2ui5 before the
+    // The namespace objects a host page had under window.z2ui5 (the
+    // installation's own name in a renamed one, Lib.NAMESPACE) before the
     // frontend defined anything - Env loads before every class module, which
     // all depend on it. Emptied of our classes, they stay: they are the
     // host's.
@@ -472,7 +489,7 @@ sap.ui.define(
     /* ui5lint-disable no-project-globals --
      read, never written: what the HOST had under the name before the
      frontend defined anything, so dropClassGlobals leaves it standing. */
-    collectHostNamespaces(/** @type {any} */ (window).z2ui5, 0);
+    collectHostNamespaces(/** @type {any} */ (window)[Lib.NAMESPACE], 0);
     /* ui5lint-enable no-project-globals */
 
     // Delete window.<name> when it holds `value` - never a value someone

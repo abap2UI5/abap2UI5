@@ -5,6 +5,7 @@ const crypto = require("crypto");
 const { execFileSync } = require("child_process");
 const terser = require("terser");
 const xmlTemplate = require("./abapXMLTemplate");
+const { ORIGINAL, renameUi5Text, findOriginalIdentity } = require("./ui5-namespace");
 
 // Define source and target directories
 const sourceDir = path.join(__dirname, "../../bundle/webapp");
@@ -692,13 +693,17 @@ function bundleScript(entries, open = BUNDLE_OPEN, close = BUNDLE_CLOSE) {
 // `z2ui5` for a namespace of up to 10 characters, so the budget is 25, not
 // ABAP's 30.
 const MAX_CLASS_NAME_LENGTH = 25;
-const CLASSES = {
-  bundle: "z2ui5_cl_ui5f_bundle",
-  cc: "z2ui5_cl_ui5f_cc",
-  devtools: "z2ui5_cl_ui5f_devtools",
-  page: "z2ui5_cl_ui5f_page",
-  preload: "z2ui5_cl_ui5f_preload",
-};
+// ...and the names under the prefix of a renamed installation
+// (generateFrontend's classPrefix, zmyui5_ or /ca2ui5/ - what the abaplint
+// rename made of z2ui5_), held to ABAP's own limit
+const MAX_ABAP_CLASS_NAME_LENGTH = 30;
+const classNames = (prefix) => ({
+  bundle: `${prefix}cl_ui5f_bundle`,
+  cc: `${prefix}cl_ui5f_cc`,
+  devtools: `${prefix}cl_ui5f_devtools`,
+  page: `${prefix}cl_ui5f_page`,
+  preload: `${prefix}cl_ui5f_preload`,
+});
 
 // Builds z2ui5_cl_ui5f_preload, the one class z2ui5_cl_ui5_http_handler asks:
 // it hands out the generated texts and the constants taken over them at
@@ -716,7 +721,21 @@ const CLASSES = {
 //                  the frontend asks for it by (CC_VERSION_TOKEN)
 // Nothing configurable may enter a text: an exit value in it would make the
 // digests a runtime question.
-function buildPreloadClass(buildHash, scriptHash, devtoolsHash, ccHash) {
+//   ui5_namespace  the UI5 namespace the texts were generated for - z2ui5,
+//                  or a renamed installation's own (ui5-namespace.js);
+//                  z2ui5_cl_ui5_http_get=>_http_get names the page's
+//                  component and resource roots by it
+//   page_namespace the namespace of the page's own view, under the same
+//                  rule (abap2ui5.page in the original)
+function buildPreloadClass(
+  buildHash,
+  scriptHash,
+  devtoolsHash,
+  ccHash,
+  CLASSES,
+  ui5Namespace = ORIGINAL,
+) {
+  const pageNamespace = renameUi5Text(`"abap2ui5.page"`, ui5Namespace).slice(1, -1);
   return `* =====================================================================
 * GENERATED FILE - DO NOT EDIT (AGENTS.md rule 2)
 * The texts the HTTP service serves, generated from bundle/webapp/ and
@@ -751,16 +770,26 @@ CLASS ${CLASSES.preload} DEFINITION
     CONSTANTS devtools_hash TYPE string VALUE '${devtoolsHash}'.
 
     " a digest of the custom controls bundle get_cc( ) returns. The
-    " frontend bundle carries it too (the ccBundle of its z2ui5/embed
+    " frontend bundle carries it too (the ccBundle of its embed
     " module) and asks for the controls by it - as ?z2ui5-bundle=cc with
     " this value as z2ui5-version, which lets a browser keep the answer
     " (z2ui5_cl_ui5_http_get=>_is_bundle_versioned). The ETag of that
     " bundle carries it as well
     CONSTANTS cc_hash TYPE string VALUE '${ccHash}'.
 
+    " the UI5 namespace the texts were generated for: z2ui5 in the original
+    " installation, the installation's own name in a renamed one
+    " (tools/app2abap/ui5-namespace.js) - the page names its component and
+    " resource root by it (z2ui5_cl_ui5_http_get=>_http_get)
+    CONSTANTS ui5_namespace TYPE string VALUE '${ui5Namespace}'.
+
+    " the namespace of the page's own view (app_source/webapp), under the
+    " same rule - its resource root on the page
+    CONSTANTS page_namespace TYPE string VALUE '${pageNamespace}'.
+
     " the one inline script of the GET page: the page's minimal app (a
     " component with one view) and the embed control that view holds
-    " (z2ui5.embed.Container) as a preload, and the call that starts it.
+    " (the embed Container) as a preload, and the call that starts it.
     " Nothing of the frontend - the control loads it from the node, as
     " get_bundle( )
     CLASS-METHODS get
@@ -780,7 +809,7 @@ CLASS ${CLASSES.preload} DEFINITION
     " bundle does not carry (tools/app2abap/trans2abap.js, DEVTOOLS_EAGER).
     " Served on ?z2ui5-bundle=devtools
     " (z2ui5_cl_ui5_http_get=>_http_get_devtools) and loaded by
-    " z2ui5/devtools/DevTools.js when the tools are opened
+    " devtools/DevTools.js when the tools are opened
     CLASS-METHODS get_devtools
       RETURNING
         VALUE(result) TYPE string.
@@ -789,7 +818,7 @@ CLASS ${CLASSES.preload} DEFINITION
     " bundle/webapp/cc/, which the frontend bundle does not carry.
     " Served on ?z2ui5-bundle=cc
     " (z2ui5_cl_ui5_http_get=>_http_get_cc) and loaded by
-    " z2ui5/core/CustomControls before the first view that names a
+    " core/CustomControls before the first view that names a
     " control is built
     CLASS-METHODS get_cc
       RETURNING
@@ -934,7 +963,13 @@ function frontendFiles(dir = sourceDir, root = repoDir) {
 // the live dev server (node/srv/live.mjs) answers a bundle request with them
 // straight from the working tree - with `strip: false`, the comments stay
 // and no Prettier is needed.
-async function buildTexts({ strip = true } = {}) {
+//
+// `ui5Namespace` is the UI5 identity the texts are generated for: "z2ui5",
+// the original installation's, or the name of a renamed one
+// (tools/app2abap/ui5-namespace.js) - the finished texts are rewritten to it
+// before any digest is taken over them, so the hashes are the renamed
+// texts' own.
+async function buildTexts({ strip = true, ui5Namespace = ORIGINAL } = {}) {
   // The frontend: every file of bundle/webapp (frontendFiles), sorted so the generation
   // order (and the output) does not depend on the filesystem's readdir
   // order.
@@ -970,6 +1005,16 @@ async function buildTexts({ strip = true } = {}) {
     pageEntries.push({ urlPath, isJs, value });
   }
 
+  // A renamed installation: the finished texts under its own namespace
+  // (below), and the entries' names with them - the class headers list
+  // them. The identity for the original.
+  const rename = (text) => renameUi5Text(text, ui5Namespace);
+  for (const entries of [preloadEntries, pageEntries, devtoolsEntries, ccEntries]) {
+    for (const entry of entries) {
+      entry.urlPath = rename(`"${entry.urlPath}"`).slice(1, -1);
+    }
+  }
+
   // Sorted for a stable output. Plain code-unit comparison, not
   // localeCompare: the collation of localeCompare depends on the host
   // locale/ICU build, and the sort order is committed output (src/01/03).
@@ -982,11 +1027,11 @@ async function buildTexts({ strip = true } = {}) {
   assertNoEagerDependencyOnDeferred(jsSources);
 
   // The texts, as the node serves them
-  const pageText = inlineScript(pageEntries);
+  const pageText = rename(inlineScript(pageEntries));
   // ... the custom controls bundle first: the frontend bundle names it by
   // its digest. 16 hex characters like the other two validators - it is a
   // cache key, not a security digest
-  const ccText = bundleScript(ccEntries, CC_OPEN, CC_CLOSE);
+  const ccText = rename(bundleScript(ccEntries, CC_OPEN, CC_CLOSE));
   const ccHash = crypto
     .createHash("sha256")
     .update(ccText, "utf8")
@@ -999,6 +1044,7 @@ async function buildTexts({ strip = true } = {}) {
     BUNDLE_TAIL,
     strip,
   );
+  tail.value = rename(tail.value);
   if (!tail.value.includes(NODE_PATH_TOKEN)) {
     throw new Error(
       `${BUNDLE_TAIL}: ${NODE_PATH_TOKEN} not found - the handler writes the node's path there`,
@@ -1010,13 +1056,24 @@ async function buildTexts({ strip = true } = {}) {
     );
   }
   const bundleText =
-    bundleScript(preloadEntries) +
+    rename(bundleScript(preloadEntries)) +
     tail.value.replace(CC_VERSION_TOKEN, () => ccHash);
-  const devtoolsText = bundleScript(
-    devtoolsEntries,
-    DEVTOOLS_OPEN,
-    DEVTOOLS_CLOSE,
+  const devtoolsText = rename(
+    bundleScript(devtoolsEntries, DEVTOOLS_OPEN, DEVTOOLS_CLOSE),
   );
+  // a renamed text that still names the original's identity would share
+  // its module with an original installation on the same page
+  if (ui5Namespace !== ORIGINAL) {
+    for (const [label, text] of Object.entries({ pageText, bundleText, devtoolsText, ccText })) {
+      const left = findOriginalIdentity(text);
+      if (left) {
+        throw new Error(
+          `${label} generated for ${ui5Namespace} still names the original z2ui5: ...${left}... - ` +
+            "write the name as a quoted literal (tools/app2abap/ui5-namespace.js)",
+        );
+      }
+    }
+  }
   return {
     pageText,
     bundleText,
@@ -1042,8 +1099,30 @@ async function readSource(file, label, strip = true) {
   return { isJs, content, value: embeddedValue(content, !isJs) };
 }
 
-// Main function to read the source files and create new target files
-async function main() {
+// abapGit spells the "/" of a namespaced object name as "#" in a file name
+const toFileName = (name) => name.replace(/\//g, "#");
+
+// Generates the package src/01/03 (and the BSP src/03/02) - `npm run
+// app2abap` with no options. The options are the namespace rename's
+// (.github/scripts/rename-frontend.mjs): a renamed installation gets the
+// same texts under a UI5 identity of its own, so it can share a page - a
+// Fiori launchpad session - with another installation of another version.
+//   ui5Namespace  the UI5 namespace (tools/app2abap/ui5-namespace.js)
+//   classPrefix   the ABAP prefix the abaplint rename gave the classes
+//                 (zmyui5_, /ca2ui5/) - the classes are written under it
+//   targetDir     where the classes go (default src/01/03)
+//   bspDir        where the BSP goes (default src/03/02); null: no BSP -
+//                 the rename renames the committed one (tools/bsp_rename)
+// Throws on a refused generation; nothing is written then.
+async function generateFrontend({
+  ui5Namespace = ORIGINAL,
+  classPrefix = "z2ui5_",
+  targetDir: outDir = targetDir,
+  bspDir: bspOut = bspDir,
+} = {}) {
+  const CLASSES = classNames(classPrefix);
+  const maxClassName =
+    classPrefix === "z2ui5_" ? MAX_CLASS_NAME_LENGTH : MAX_ABAP_CLASS_NAME_LENGTH;
   // the BSP's scratch folder (below) - removed on every way out, a refused
   // generation included: a failed run used to leave one z2ui5-bsp-* folder
   // in the temp directory per try
@@ -1063,20 +1142,20 @@ async function main() {
     const outputs = [];
     const emit = (filePath, content) => outputs.push({ filePath, content });
     const emitClass = (className, abap, text) => {
-      if (className.length > MAX_CLASS_NAME_LENGTH) {
+      if (className.length > maxClassName) {
         throw new Error(
-          `class name '${className}' is ${className.length} chars (max ${MAX_CLASS_NAME_LENGTH})`,
+          `class name '${className}' is ${className.length} chars (max ${maxClassName})`,
         );
       }
-      emit(path.join(targetDir, `${className}.clas.abap`), abap);
+      emit(path.join(outDir, `${toFileName(className)}.clas.abap`), abap);
       emit(
-        path.join(targetDir, `${className}.clas.xml`),
+        path.join(outDir, `${toFileName(className)}.clas.xml`),
         `\uFEFF${xmlTemplate(className, text)}`,
       );
     };
 
     // The initial XML file with BOM
-    emit(path.join(targetDir, "package.devc.xml"), initialXMLContent);
+    emit(path.join(outDir, "package.devc.xml"), initialXMLContent);
 
     const {
       pageText,
@@ -1088,7 +1167,7 @@ async function main() {
       preloadEntries,
       devtoolsEntries,
       ccEntries,
-    } = await buildTexts();
+    } = await buildTexts({ ui5Namespace });
 
     // One SHA-256 over the script text the page will carry, UTF-8 like the
     // page (the text is 7-bit ASCII anyway, see assertSevenBitAscii) - the
@@ -1161,7 +1240,14 @@ async function main() {
     );
     emitClass(
       CLASSES.preload,
-      buildPreloadClass(buildHash, scriptHash, devtoolsHash, ccHash),
+      buildPreloadClass(
+        buildHash,
+        scriptHash,
+        devtoolsHash,
+        ccHash,
+        CLASSES,
+        ui5Namespace,
+      ),
       "abap2UI5 - preload mapping",
     );
 
@@ -1172,57 +1258,70 @@ async function main() {
     // in the write phase below - app2bsp writes into an empty folder only.
     // The app as git has it plus the control where the manifest registers
     // it - what `ui5 build` makes of app_source with the control from npm.
-    const { app2bsp, checkBspFolder } = await import("../bsp/index.mjs");
-    bspWork = fs.mkdtempSync(path.join(os.tmpdir(), "z2ui5-bsp-"));
-    const manifest = fs.readFileSync(
-      path.join(repoDir, pageDir, "manifest.json"),
-      "utf8",
-    );
-    if (!manifest.includes(`"z2ui5.embed": "./${CONTROL_PATH}"`)) {
-      throw new Error(
-        `${pageDir}/manifest.json registers z2ui5.embed elsewhere than ./${CONTROL_PATH} - the BSP carries the control there`,
+    let bsp = null;
+    if (bspOut) {
+      const { app2bsp, checkBspFolder } = await import("../bsp/index.mjs");
+      bspWork = fs.mkdtempSync(path.join(os.tmpdir(), "z2ui5-bsp-"));
+      const manifest = fs.readFileSync(
+        path.join(repoDir, pageDir, "manifest.json"),
+        "utf8",
       );
-    }
-    const bspApp = path.join(bspWork, "webapp");
-    fs.cpSync(path.join(repoDir, pageDir), bspApp, { recursive: true });
-    fs.mkdirSync(path.join(bspApp, CONTROL_PATH), { recursive: true });
-    fs.copyFileSync(
-      path.join(repoDir, CONTROL),
-      path.join(bspApp, CONTROL_PATH, "Container.js"),
-    );
-    const bsp = app2bsp({
-      webapp: bspApp,
-      target: path.join(bspWork, "bsp"),
-      ...BSP,
-    });
-    // ... and what it wrote is checked as stored - the page format pads
-    // every line, and a .js page has to parse with the padding in it
-    const stored = checkBspFolder(path.join(bspWork, "bsp"));
-    if (stored.problems.length) {
-      throw new Error(`BSP ${BSP.name}:\n  ${stored.problems.join("\n  ")}`);
+      if (!manifest.includes(`"z2ui5.embed": "./${CONTROL_PATH}"`)) {
+        throw new Error(
+          `${pageDir}/manifest.json registers z2ui5.embed elsewhere than ./${CONTROL_PATH} - the BSP carries the control there`,
+        );
+      }
+      const bspApp = path.join(bspWork, "webapp");
+      fs.cpSync(path.join(repoDir, pageDir), bspApp, { recursive: true });
+      fs.mkdirSync(path.join(bspApp, CONTROL_PATH), { recursive: true });
+      fs.copyFileSync(
+        path.join(repoDir, CONTROL),
+        path.join(bspApp, CONTROL_PATH, "Container.js"),
+      );
+      bsp = app2bsp({
+        webapp: bspApp,
+        target: path.join(bspWork, "bsp"),
+        ...BSP,
+      });
+      // ... and what it wrote is checked as stored - the page format pads
+      // every line, and a .js page has to parse with the padding in it
+      const stored = checkBspFolder(path.join(bspWork, "bsp"));
+      if (stored.problems.length) {
+        throw new Error(`BSP ${BSP.name}:\n  ${stored.problems.join("\n  ")}`);
+      }
     }
 
     // Every guard has passed and every byte is in hand - only now is the
     // committed tree replaced.
-    fs.rmSync(targetDir, { recursive: true, force: true });
-    fs.mkdirSync(targetDir, { recursive: true });
+    fs.rmSync(outDir, { recursive: true, force: true });
+    fs.mkdirSync(outDir, { recursive: true });
     for (const { filePath, content } of outputs) {
       await createFileInTargetDir(filePath, content);
     }
-    fs.rmSync(bspDir, { recursive: true, force: true });
-    fs.cpSync(path.join(bspWork, "bsp"), bspDir, { recursive: true });
-    console.log(`${outputs.length} file(s) written to ${targetDir}`);
-    console.log(`BSP ${BSP.name}: ${bsp.pages.length} page(s) written to ${bspDir}`);
+    console.log(`${outputs.length} file(s) written to ${outDir}`);
+    if (bsp) {
+      fs.rmSync(bspOut, { recursive: true, force: true });
+      fs.cpSync(path.join(bspWork, "bsp"), bspOut, { recursive: true });
+      console.log(`BSP ${BSP.name}: ${bsp.pages.length} page(s) written to ${bspOut}`);
+    }
+  } finally {
+    if (bspWork) fs.rmSync(bspWork, { recursive: true, force: true });
+  }
+}
+
+// npm run auto_app2abap: the original installation into src/01/03 and
+// src/03/02.
+async function main() {
+  try {
+    await generateFrontend();
   } catch (error) {
     // Signal failure so CI (check_app2abap.yaml, autofix.yaml) does not
     // treat a broken generation run as success and commit a partial
-    // src/01/03. Since the write phase above is the last thing main( )
+    // src/01/03. Since the write phase is the last thing generateFrontend
     // does, a failure reported here also means the committed tree was
     // never touched.
     console.error("Error:", error.message);
     process.exitCode = 1;
-  } finally {
-    if (bspWork) fs.rmSync(bspWork, { recursive: true, force: true });
   }
 }
 
@@ -1235,6 +1334,7 @@ if (require.main === module) {
 
 module.exports = {
   buildTexts,
+  generateFrontend,
   NODE_PATH_TOKEN,
   abapTextClass,
   embeddedValue,

@@ -43,7 +43,7 @@ node tools/bsp_rename/rename-bsp.mjs /abapgit/         # rename into a registere
 | --- | --- |
 | `--dir <paths>` | Comma-separated roots to process (default `src`). |
 | `--backend <prefix>` | The handler calls `<prefix>cl_ui5_http_handler` — for a backend renamed with `build-rename`, see below. |
-| `--with-namespace` | Also rewrite the UI5 namespace — advanced, see below. |
+| `--with-namespace` | Also give the BSP the UI5 identity of the `--backend` (required with it), see below. |
 | `--dry-run` | Show what would change, write nothing. |
 | `--yes`, `-y` | Skip the confirmation prompt. |
 | `-h`, `--help` | Show help. |
@@ -84,8 +84,8 @@ characters including the slashes. What happens on top of a plain rename:
 Prerequisite: the `/NS/` namespace must exist in the target system
 (transaction SE03 → Display/Change Namespaces, with a developer/changeable
 license) before the abapGit pull — otherwise the objects cannot be created.
-`--with-namespace` is not available for `/NS/` names (UI5 module ids cannot
-carry a SAP namespace; the `z2ui5` UI5 namespace is kept as usual).
+With `--with-namespace` the UI5 namespace is derived from the `--backend`,
+not from the BSP name: `/CA2UI5/` becomes `nsca2ui5` (see below).
 
 ## A renamed backend (`--backend`)
 
@@ -106,13 +106,14 @@ node tools/bsp_rename/rename-bsp.mjs ZMYUI5 --backend zmyui5           # handler
 Accepted: a customer name with or without its trailing `_` (max. 10
 characters without it, the limit `build-rename` puts on the name) or a
 namespace with both slashes (max. 10 characters, `#abap2ui5#` works too).
-`z2ui5` itself is refused — leave the option out for an unrenamed backend. Nothing else changes: the UI5 namespace `z2ui5` is
-a frontend module id, not an ABAP object, and the backend rename does not
-touch it either.
+`z2ui5` itself is refused — leave the option out for an unrenamed backend.
+On its own the option changes nothing else; the UI5 identity follows with
+`--with-namespace`.
 
-`build-rename` passes the same name for both: the BSP becomes `<NAME>` and
-the handler calls `<prefix>cl_ui5_http_handler` of the framework renamed in
-the same run.
+`build-rename` passes the same name for both, and `--with-namespace`: the BSP
+becomes `<NAME>`, the handler calls `<prefix>cl_ui5_http_handler` of the
+framework renamed in the same run, and the BSP and the frontend that framework
+serves share one UI5 namespace of the installation's own.
 
 ## What it renames (the "deployment identity")
 
@@ -131,27 +132,36 @@ system:
   keeping the old hash would make abapGit re-serialize the service under a
   different file name after the pull, i.e. a permanent diff)
 
-## What it deliberately keeps
-
-These are **protocol contracts with the abap2UI5 backend** (which lives in a
-different repository). Renaming them breaks the app unless the backend is
-rebranded too:
+## What it keeps
 
 - `z2ui5_cl_ui5_http_handler` — the backend framework class the handler calls
   (unless `--backend` names a renamed one, see above)
-- the `z2ui5-xapp-state` cross-app-state key
-- the **UI5 framework namespace `z2ui5`** — module paths `z2ui5/core/*`,
-  `z2ui5/cc/*` and the custom controls `z2ui5.cc.*`. The backend-generated
-  view XML references this namespace.
+- the `z2ui5-xapp-state` cross-app-state key, the URL parameters of the
+  node (`?z2ui5-bundle`, ...) and the BSP folder `thirdparty/z2ui5/embed/`
+- without `--with-namespace`: the **UI5 identity `z2ui5`** — the component
+  `z2ui5.Component`, `sap.app.id` `z2ui5`, the inbound `z2ui5-display`, the
+  embed control `z2ui5.embed.Container`
 
-> Every renamed branch proves this split: `standard_v2_zmyui5` renames the
-> BSP to `ZMYUI5` but keeps the custom controls as `z2ui5.*` and maps
-> `resourceroots {"z2ui5": "./cc/"}`.
+## `--with-namespace`
 
-## `--with-namespace` (advanced)
+Gives the BSP the UI5 identity of the renamed backend named with `--backend`
+(required with it): the component `<ns>.Component`, `sap.app.id` `<ns>`, the
+inbound `<ns>-display` with the semantic object `<ns>`, the resource roots
+and the embed control `<ns>.embed.Container`. `<ns>` is derived from the
+backend's name by `tools/app2abap/ui5-namespace.js`: a customer name is its
+own namespace (`zmyui5_` → `zmyui5`), a registered namespace gets `ns` in
+front (`/ca2ui5/` → `nsca2ui5` — a UI5 name has no slashes, and abap2UI5's own
+`/z2ui5/` must not come out as the original's `z2ui5`).
 
-Also rewrites the UI5 namespace (resourceroots, module paths, `.extend(...)`,
-`controllerName`, custom controls `z2ui5.cc.*`, manifest `id`/`viewPath`/
-`viewName`). Only use it when rebranding the whole stack **including the
-backend** — otherwise custom controls and backend-generated views stop working.
-Even in this mode `z2ui5_cl_ui5_http_handler` is still preserved.
+It is what lets two installations of different versions run in one Fiori
+launchpad session without sharing a module: each loads its own component and
+its own frontend modules (`<ns>/core/*`). The backend has to be one the
+rename built under the same name (`npm run rename`, the `build-rename`
+workflow): it serves its frontend under that namespace
+(`.github/scripts/rename-frontend.mjs`). An unrenamed backend serves the
+`z2ui5` frontend, which a BSP renamed this way does not find.
+
+The apps need no change. They keep writing `xmlns:z2ui5="z2ui5.cc"` and
+`z2ui5/model/formatter` (AGENTS.md rule 7); the renamed frontend maps those
+names onto its own namespace before it builds a view
+(`Lib.mapAppNamespace`).
