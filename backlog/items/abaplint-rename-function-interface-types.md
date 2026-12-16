@@ -3,15 +3,17 @@ target: abaplint
 title: 'rename: the parameter types of a function module interface'
 summary: 'the FUNC renamer (abaplint/abaplint#4969) renames the module, its file and the CALL FUNCTION literals, but not the types of its parameters - TYP and DBFIELD in the .fugr.xml and the *" interface comment of the module keep the old name, so the renamed group refers to structures that no longer exist; the namespace rename of an RFC add-on patches them by hand'
 priority: medium
-state: filed
+state: done
 first_seen: 2026-12-12
 filed: https://github.com/abaplint/abaplint/pull/5159
 checked_upstream: 2026-12-16
+done: 2026-12-16
 evidence:
   - 'abaplint 2.120.145, an RFC add-on renamed to /Z2UI5/ with the workaround below turned off: the renamed .fugr.xml still holds <TYP>Z2UI5_S_RFC_REQ</TYP> (and the other parameter types) next to the renamed table /Z2UI5/S_RFC_REQ; the module file keeps *"     VALUE(IS_REQ) TYPE  Z2UI5_S_RFC_REQ in its interface comment. abaplint itself reports nothing - the renamed group names types the renamed package no longer has'
   - 'abap2UI5 9a20a1e (#3207), .github/shared/rename.mjs renameFunctionInterface: after the abaplint run, every renamed name is replaced as a whole word in the .fugr.xml and in the *" lines of the function group files - a workaround every repository with a function group carries through the shared script'
   - 'gh search 2026-12-12 (repo:abaplint/abaplint, issues and pull requests: "rename function module parameter type"): nothing'
   - 'filed 2026-12-16 as abaplint/abaplint#5159 on main f615702d0: RenamerHelper.renameDDICFUGRReferences( ), called by the TABL, DTEL and TTYP renamers - TYP, DBSTRUCT and DBFIELD (whole name or <name>-<field>) in the .fugr.xml and the name after TYPE/LIKE/STRUCTURE in the *" comment, whole names only; 3 new tests fail without it, core suite 21169 passing. Once released, renameFunctionInterface in .github/shared/rename.mjs can go'
+  - 'merged 2026-12-16 18:40 as abaplint/abaplint#5159, in no release yet (latest 2.120.146); renameFunctionInterface in .github/shared/rename.mjs stays until a release has it'
 ---
 
 # rename: the parameter types of a function module interface

@@ -9,13 +9,13 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | | backlog | open | done |
 |---|---|---|---|
 | abaplint: downport to 7.02 | 0 | 0 | 23 |
-| abaplint: rename | 0 | 3 | 12 |
+| abaplint: rename | 0 | 2 | 13 |
 | abaplint: syntax check / parser | 0 | 0 | 36 |
 | abaplint: rule ideas | 79 | 12 | 36 |
 | transpiler | 0 | 3 | 11 |
 | transpiler runtime | 0 | 3 | 21 |
 | open-abap (core library, shim) | 0 | 1 | 10 |
-| **total** | **79** | **22** | **149** |
+| **total** | **79** | **21** | **150** |
 
 ### abaplint: downport to 7.02 (0, 23 done)
 
@@ -43,11 +43,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] The 702 downport does not outline a built-in function used as CASE operand – abaplint/abaplint#4818 · found 2026-11-27, fixed 2026-11-27
 - [x] The 702 downport drops the not-found case: REF #( itab[ ... ] OPTIONAL ) and a bare line_index( ) – abaplint/abaplint#4820 · found 2026-11-25, fixed 2026-11-27
 
-### abaplint: rename (3, 12 done)
+### abaplint: rename (2, 13 done)
 
 - [ ] 🟠 rename: optionally rename references to objects of dependencies as well – abaplint/abaplint#5040 · found 2026-11-27
-- [ ] 🟠 rename: the parameter types of a function module interface – abaplint/abaplint#5159 · found 2026-12-12
 - [ ] ⚪ rename: method parameters and macros (known upstream) – abaplint/abaplint#3134 · found 2026-11-26
+- [x] rename: the parameter types of a function module interface – abaplint/abaplint#5159 · found 2026-12-12, fixed 2026-12-16
 - [x] rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM) – abaplint/abaplint#5041 · found 2026-11-26, fixed 2026-12-10
 - [x] rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB) – abaplint/abaplint#5036 · found 2026-11-26, fixed 2026-12-10
 - [x] rename: SAP Gateway objects (IWPR, IWSV, IWMO, IWOM, IWSG, G4BA) – abaplint/abaplint#5042 · found 2026-11-26, fixed 2026-12-10
