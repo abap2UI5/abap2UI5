@@ -2,6 +2,7 @@
 const { test, expect } = require("@playwright/test");
 const path = require("path");
 const vm = require("vm");
+const { execFileSync } = require("child_process");
 
 // A renamed installation's UI5 identity (tools/app2abap/ui5-namespace.js):
 // the rename (npm run rename, build-rename.yaml) regenerates the frontend
@@ -24,14 +25,37 @@ const { loadLib } = require("./loadLibModule");
 
 const RENAMED = "zmyui5";
 
+// buildTexts reads the embed control from its pinned checkout (tools/deps,
+// node/setup/fetch-deps.mjs), which generateFrontend materialises itself
+// and buildTexts does not - a job without `npm run deps` (test_unit_js)
+// has none. The same call the generator makes: a no-op of a few
+// milliseconds where the checkout is at its pin.
+const FETCH_DEPS = path.join(__dirname, "..", "setup", "fetch-deps.mjs");
+// ...and once per run: the file's tests stay in one worker, so no two
+// processes reset the same checkout at the same time
+test.describe.configure({ mode: "default" });
+let depsFetched = false;
+function ensureDeps() {
+  if (depsFetched) return;
+  execFileSync(process.execPath, [FETCH_DEPS], {
+    stdio: ["ignore", "ignore", "inherit"],
+  });
+  depsFetched = true;
+}
+
 // the texts once per worker - minifying the frontend takes a few seconds
 /** @type {Promise<any> | undefined} */
 let renamedTexts;
 /** @type {Promise<any> | undefined} */
 let originalTexts;
-const renamed = () =>
-  (renamedTexts ??= GEN.buildTexts({ ui5Namespace: RENAMED }));
-const original = () => (originalTexts ??= GEN.buildTexts());
+const renamed = () => {
+  ensureDeps();
+  return (renamedTexts ??= GEN.buildTexts({ ui5Namespace: RENAMED }));
+};
+const original = () => {
+  ensureDeps();
+  return (originalTexts ??= GEN.buildTexts());
+};
 
 // Runs a bundle script as the browser would and answers what it
 // registered: the preload entries by module id, and the modules it DEFINED
