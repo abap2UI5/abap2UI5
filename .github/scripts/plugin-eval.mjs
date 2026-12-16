@@ -92,8 +92,8 @@ const MCP_TOOLS = `mcp__plugin_abap2ui5_${SERVER}__*`;
 const KEPT_PREFIX = 'claude-eval-';
 const MAX_CLASSES = 20;
 const BOOT_TIMEOUT_MS = 90000;
-// every file of a class or an interface the way abapGit stores it
-const OBJECT_FILE = /\.(clas|intf)\.(abap|xml|testclasses\.abap|locals_(def|imp)\.abap|macros\.abap)$/i;
+// every file of a class, an interface, a table or a data element the way abapGit stores it
+const OBJECT_FILE = /\.(clas|intf|tabl|dtel)\.(abap|xml|testclasses\.abap|locals_(def|imp)\.abap|macros\.abap)$/i;
 
 /* The switches of this script, and what is left for the harness. */
 export function parseArgs(argv) {

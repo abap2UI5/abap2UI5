@@ -477,7 +477,7 @@ rl.on('line', (line) => {
 `);
   const ws = path.join(tmp, 'boot-ws');
   for (const rel of ['src/zcl_eval_a.clas.abap', 'src/zcl_eval_a.clas.xml', 'src/zcl_eval_a.clas.testclasses.abap', 'src/sub/zcl_eval_b.clas.abap',
-    'src/zif_eval.intf.abap', 'notes.md', 'node_modules/zcl_x.clas.abap']) {
+    'src/zif_eval.intf.abap', 'src/zeval_t.tabl.xml', 'notes.md', 'node_modules/zcl_x.clas.abap']) {
     fs.mkdirSync(path.dirname(path.join(ws, rel)), { recursive: true });
     fs.writeFileSync(path.join(ws, rel), 'x');
   }
@@ -494,7 +494,7 @@ rl.on('line', (line) => {
   assert.equal(calls[0].name, 'verify_project');
   assert.equal(calls[0].args.lint, false);
   assert.equal(calls[0].args.class_name, 'zcl_eval_a');
-  assert.deepEqual(calls[0].files, ['zcl_eval_a.clas.abap', 'zcl_eval_a.clas.testclasses.abap', 'zcl_eval_a.clas.xml', 'zcl_eval_b.clas.abap', 'zif_eval.intf.abap']);
+  assert.deepEqual(calls[0].files, ['zcl_eval_a.clas.abap', 'zcl_eval_a.clas.testclasses.abap', 'zcl_eval_a.clas.xml', 'zcl_eval_b.clas.abap', 'zeval_t.tabl.xml', 'zif_eval.intf.abap']);
   assert.deepEqual(calls.slice(1).map((c) => [c.name, c.args.class_name]), [['remove_app', 'zcl_eval_a'], ['remove_app', 'zcl_eval_b']]);
 });
 
@@ -502,4 +502,53 @@ test('mcpClient: a server that is not there is an error, not a hang', async () =
   const client = mcpClient({ command: path.join(tmp, 'no-such-server'), args: [] }, { cwd: tmp });
   await assert.rejects(client.call('verify_project', {}, 5000), /did not start|exited/);
   client.close();
+});
+
+/* ---- re-judging kept runs ---- */
+
+test('rejudge: arguments, the material a grader reads, the prompt, the verdict, the agreement', async () => {
+  const rj = await import('./plugin-eval-rejudge.mjs');
+  assert.deepEqual(rj.parseArgs(['out/x']).models, ['haiku', 'sonnet']);
+  assert.equal(rj.parseArgs(['out/x', '--repeat', '5', '--models', 'opus']).repeat, 5);
+  assert.throws(() => rj.parseArgs([]), /results directory/);
+  assert.throws(() => rj.parseArgs(['x', '--repeat', '0']), /--repeat/);
+  assert.throws(() => rj.parseArgs(['x', '--bogus']), /unknown option/);
+
+  const trace = [
+    JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'first' }] } }),
+    'not json',
+    JSON.stringify({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use' }, { type: 'text', text: 'second' }] } }),
+  ].join('\n');
+  assert.equal(rj.lastMessage(trace), 'second');
+  assert.equal(rj.lastMessage(`${trace}\n${JSON.stringify({ type: 'result', result: 'the answer' })}`), 'the answer');
+
+  const kept = path.join(tmp, 'claude-eval-rj');
+  fs.mkdirSync(path.join(kept, 'out'), { recursive: true });
+  fs.mkdirSync(path.join(kept, 'home', 'cwd', 'src'), { recursive: true });
+  fs.writeFileSync(path.join(kept, 'out', 'trace.jsonl'), trace);
+  fs.writeFileSync(path.join(kept, 'home', 'cwd', 'src', 'zcl_a.clas.abap'), 'CLASS zcl_a.');
+  assert.deepEqual(rj.material({ criteria: 'x' }, kept), { label: 'the agent\'s final answer', text: 'second' });
+  assert.deepEqual(rj.material({ focus: { source: 'file', path: 'src/zcl_a.clas.abap' } }, kept), { label: 'the file src/zcl_a.clas.abap', text: 'CLASS zcl_a.' });
+  assert.equal(rj.material({ focus: { source: 'file', path: '../../etc/passwd' } }, kept), null);
+  assert.match(rj.material({ focus: { source: 'file', path: 'src/zcl_b.clas.abap' } }, kept).text, /does not exist/);
+
+  const prompt = rj.judgePrompt('PASS if a. FAIL if b.', { label: 'L', text: 'T' });
+  assert.match(prompt, /<criteria>\nPASS if a\. FAIL if b\.\n<\/criteria>/);
+  assert.match(prompt, /<material description="L">\nT\n<\/material>/);
+  assert.equal(rj.parseVerdict('FAIL: the rows are lost'), 'FAIL');
+  assert.equal(rj.parseVerdict('**PASS** - fine'), 'PASS');
+  assert.equal(rj.parseVerdict('cannot tell'), null);
+
+  const items = [
+    { harness: true, votes: { h: ['PASS', 'FAIL', 'PASS'], s: ['PASS', 'PASS', 'PASS'] } },
+    { harness: false, votes: { h: ['FAIL', 'FAIL', 'FAIL'], s: ['PASS', 'PASS', null] } },
+    { harness: null, votes: { h: ['PASS'], s: [] } },
+  ];
+  assert.deepEqual(rj.agreement(items, ['h', 's']), {
+    h: { judged: 3, stable: 2, withHarness: 2, compared: 2 },
+    s: { judged: 2, stable: 2, withHarness: 1, compared: 2 },
+  });
+  const text = rj.renderRejudge([{ case: 'c', arm: 'with', grader: 'g', ...items[0] }], ['h', 's'], { when: 'w', results: 'r', repeat: 3, cost: 0.5 });
+  assert.match(text, /\| c \| with \| g \| PASS \| PASS FAIL PASS \| PASS PASS PASS \|/);
+  assert.match(text, /\| h \| 1 \| 0 \| 1 of 1 \|/);
 });
