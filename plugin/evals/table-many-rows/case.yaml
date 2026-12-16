@@ -1,0 +1,68 @@
+schema_version: "1.1"
+name: table-many-rows
+description: Five hundred generated rows with sorting, a filter, a count and paging.
+tags: [build, hard]
+runs: 1
+execution:
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Write, Edit, Skill, "mcp__plugin_abap2ui5_abap2ui5__*"]
+  prompt: |
+    Build an abap2UI5 app as the class `zcl_eval_sales` in `src/`: a table of 500 sales rows that the class generates itself (id, region, product, amount, date), with four regions.
+    The user can sort by amount and by date, both ascending and descending, and filter by region with a dropdown that also offers "All".
+    Above the table a text says how many rows are shown out of how many, e.g. "120 of 500".
+    The table shows 50 rows at a time and loads more on demand.
+graders:
+  - name: class-file
+    type: file_exists
+    path: src/zcl_eval_sales.clas.abap
+  - name: sidecar
+    type: file_exists
+    path: src/zcl_eval_sales.clas.xml
+  - name: app-interface
+    type: regex
+    pattern: "INTERFACES\\s+z2ui5_if_app"
+    flags: i
+    target: { source: file, path: src/zcl_eval_sales.clas.abap }
+  - name: view-builder
+    type: regex
+    pattern: "z2ui5_cl_ui5_view_builder"
+    flags: i
+    target: { source: file, path: src/zcl_eval_sales.clas.abap }
+  - name: no-removed-api
+    type: regex
+    pattern: "z2ui5_cl_xml_view|_bind_edit|view_model_update|popup_model_update|_event_client|check_initialized"
+    flags: i
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_sales.clas.abap }
+  - name: lifecycle-checks
+    type: regex
+    pattern: "check_on_init|check_on_event|check_on_navigated"
+    flags: i
+    target: { source: file, path: src/zcl_eval_sales.clas.abap }
+  - name: paging
+    type: regex
+    pattern: "growing"
+    flags: i
+    target: { source: file, path: src/zcl_eval_sales.clas.abap }
+  - name: dropdown
+    type: regex
+    pattern: "`(Select|ComboBox)`|->(select|combobox|combo_box)\\("
+    flags: i
+    target: { source: file, path: src/zcl_eval_sales.clas.abap }
+  - name: sort-filter-count
+    type: llm
+    focus: { source: file, path: src/zcl_eval_sales.clas.abap }
+    criteria: |
+      PASS if the class generates 500 rows across four regions, sorts by amount and by date in both directions (in ABAP with SORT, or with UI5 sorters it binds), filters by region with an "All" entry that shows every row again, keeps the full set so that a second filter works on all 500 rows, and the count text shows the shown rows and the total.
+      FAIL if fewer than 500 rows are generated, if one of the four sort orders is missing, if filtering destroys the full set, or if the count is missing or always shows 500.
+  - name: used-the-checks
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(validate_view|verify_app|verify_project|lint_abap)"
+    target: trace
+    arm: with-only
+  - name: ran-the-app
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(verify_app|verify_project|run_app|app_start|app_act|interact_app)"
+    target: trace
+    arm: with-only

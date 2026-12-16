@@ -137,7 +137,7 @@ function hook(payload, env = {}) {
     timeout: 60000,
     env: {
       ...process.env, ABAP2UI5_LINT_HOOK: '', npm_config_cache: emptyCache, NPM_CONFIG_CACHE: '',
-      ABAP2UI5_PREVIEW_STATE: path.join(tmp, 'no-preview.json'), ...env,
+      ABAP2UI5_PREVIEW_STATE: path.join(tmp, 'no-preview.json'), ABAP2UI5_RUN_HINT: 'off', ...env,
     },
   });
   return { code: run.status, stderr: run.stderr, stdout: run.stdout };
@@ -381,4 +381,29 @@ test('the preview CLI refuses what it cannot record', () => {
   assert.equal(preview(state, 'nonsense', '--project', tmp).code, 1);
   assert.equal(preview(state, 'fresh').code, 1, 'no project');
   assert.equal(preview(state, 'list').code, 0);
+});
+
+test('the first edit of an app class in a session says once to run it; not for other classes, not twice, not when off', () => {
+  const dir = project('run-hint', { linter: 'none' });
+  write(dir, 'src/zcl_app.clas.abap', 'CLASS zcl_app DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    INTERFACES z2ui5_if_app.\nENDCLASS.\nCLASS zcl_app IMPLEMENTATION.\nENDCLASS.\n');
+  write(dir, 'src/zcl_util.clas.abap', 'CLASS zcl_util DEFINITION PUBLIC.\nENDCLASS.\nCLASS zcl_util IMPLEMENTATION.\nENDCLASS.\n');
+  const session = `run-hint-${process.pid}-${Date.now()}`;
+  const marker = path.join(os.tmpdir(), `abap2ui5-run-hint-${session}`);
+  try {
+    const on = { ABAP2UI5_RUN_HINT: '' };
+    assertSilent(hook({ ...edit(dir, 'src/zcl_util.clas.abap'), session_id: session }, on));
+    assertSilent(hook({ ...edit(dir, 'src/zcl_app.clas.abap'), session_id: undefined }, on));
+    assertSilent(hook({ ...edit(dir, 'src/zcl_app.clas.abap'), session_id: session }, { ABAP2UI5_RUN_HINT: 'off' }));
+    const first = hook({ ...edit(dir, 'src/zcl_app.clas.abap'), session_id: session }, on);
+    assert.equal(first.code, 0, first.stderr);
+    const context = JSON.parse(first.stdout).hookSpecificOutput;
+    assert.equal(context.hookEventName, 'PostToolUse');
+    assert.match(context.additionalContext, /RUN it/);
+    assert.match(context.additionalContext, /verify_app/);
+    assert.match(context.additionalContext, /app_start and app_act/);
+    assert.match(context.additionalContext, /once per session/);
+    assertSilent(hook({ ...edit(dir, 'src/zcl_app.clas.abap'), session_id: session }, on));
+  } finally {
+    fs.rmSync(marker, { force: true });
+  }
 });
