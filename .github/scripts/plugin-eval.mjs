@@ -383,7 +383,8 @@ export async function clearSandbox(client) {
  * sandbox, then take them out again. */
 export async function bootRun(client, workspace, bootDir, className) {
   const files = classFiles(workspace, MAX_CLASSES * 4, OBJECT_FILE);
-  if (!files.some((f) => /\.clas\.abap$/i.test(f))) return { boots: false, unit: 'none', stoppedAt: 'files', reason: 'no class' };
+  // a run that wrote no class (a question) has nothing to boot - no verdict, not a failed boot
+  if (!files.some((f) => /\.clas\.abap$/i.test(f))) return null;
   const src = path.join(bootDir, 'src');
   for (const rel of files) {
     fs.mkdirSync(src, { recursive: true });
@@ -617,6 +618,7 @@ async function main() {
             m += 1;
             const verdict = dir ? await bootRun(client, path.join(dir, 'home', 'cwd'), path.join(bootRoot, String(m)), cls) : null;
             if (verdict) console.log(`plugin-eval: boot ${c.name} ${arm}: ${verdict.boots ? 'started' : `NOT started (${verdict.stoppedAt}: ${verdict.reason})`}`);
+            else if (dir) console.log(`plugin-eval: boot ${c.name} ${arm}: no class written - nothing to boot`);
             boot[c.name][arm].push(verdict);
           }
         }

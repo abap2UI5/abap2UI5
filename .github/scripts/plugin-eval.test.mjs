@@ -492,8 +492,7 @@ rl.on('line', (line) => {
   try {
     const verdict = await bootRun(client, ws, path.join(tmp, 'boot-1'), 'zcl_eval_a');
     assert.deepEqual(verdict, { boots: true, unit: 'passed', stoppedAt: null, reason: null });
-    assert.deepEqual(await bootRun(client, path.join(tmp, 'missing'), path.join(tmp, 'boot-2'), null),
-      { boots: false, unit: 'none', stoppedAt: 'files', reason: 'no class' });
+    assert.equal(await bootRun(client, path.join(tmp, 'missing'), path.join(tmp, 'boot-2'), null), null, 'no class: no verdict');
   } finally {
     client.close();
   }
