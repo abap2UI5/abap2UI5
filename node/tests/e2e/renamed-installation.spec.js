@@ -23,6 +23,7 @@
 // What it does not cover: a real launchpad (two BSPs, two target mappings,
 // two backends of different versions) - that needs a system.
 const path = require("path");
+const { execFileSync } = require("child_process");
 const { test, expect } = require("./fixtures");
 const { appSettled } = require("./pageComponent");
 
@@ -36,8 +37,20 @@ const APP = "zcl_tst_cc";
 
 /** @type {Promise<any> | undefined} */
 let texts;
-const renamedTexts = () =>
-  (texts ??= GEN.buildTexts({ ui5Namespace: RENAMED }));
+// buildTexts reads the embed control from its pinned checkout, which only
+// the generator materialises itself (node/setup/fetch-deps.mjs - a no-op
+// where it is at its pin)
+const renamedTexts = () => {
+  if (!texts) {
+    execFileSync(
+      process.execPath,
+      [path.join(__dirname, "..", "..", "setup", "fetch-deps.mjs")],
+      { stdio: ["ignore", "ignore", "inherit"] },
+    );
+    texts = GEN.buildTexts({ ui5Namespace: RENAMED });
+  }
+  return texts;
+};
 
 // the renamed installation's node, on this origin: its bundle, and its
 // custom controls bundle (core/CustomControls asks the URL the bundle came
