@@ -228,7 +228,6 @@ is a change to that file; the table below is the prose for people.
 | File | Purpose |
 |---|---|
 | `README.md` | Project intro, the example class, quick start, when it fits, references. The example class is the one behind its playground link and in `docs/readme/playground.webp` - change the three together (playground: Export, Copy share link) |
-| `CREDITS.md` | The open-source projects abap2UI5 is built on and the people behind them - the README names a few and links here |
 | `AGENTS.md` | This file — the agent briefing for working on the framework |
 | `llms.txt` | Index of the agent entry points (framework work vs. app building) |
 | `CONTRIBUTING.md` | Contribution workflow and setup instructions |
