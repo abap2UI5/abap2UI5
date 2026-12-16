@@ -3,12 +3,12 @@ target: open-abap
 title: 'CALL TRANSFORMATION id numbers <asx:heap> entries from 1 on every call - a system uses ids that change after a parse and re-serialize'
 summary: 'the runtime writes `href="#d1"`/`id="d1"` (and o1, ...) counted per call, so serializing, parsing back and serializing again gives the identical string; a system writes internal object and data-box ids (o29, d120) that differ after the round trip, so code that compares two serializations of the same state with = passes transpiled and fails on a system'
 priority: low
-state: filed
+state: deferred
 first_seen: 2026-12-08
 checked_upstream: 2026-12-16
 upstream: open-abap/open-abap-core
-filed: https://github.com/open-abap/open-abap-core/pull/1403
 evidence:
+  - 'open-abap/open-abap-core#1403 merged 2026-12-16: reading accepts any heap key (object vs data reference by the type of the target). The numbering from 1 per call is unchanged and stays unchanged - SAP leaves the key values unspecified - so abap2UI5 keeps comparing through xml_norm_heap_ids; deferred: nothing left to file'
   - '2026-12-16: #1403 merged with main after #1400 (larshp: "check conflicts"), both new tests fail on main cdba45b and pass with it, full suite no failure, abaplint 0'
   - 'filed 2026-12-15 as open-abap/open-abap-core#1403'
   - 'deferred 2026-12-15: nothing to change in open-abap-core for the id values (SAP leaves them unspecified); abap2UI5 keeps normalizing them (xml_norm_heap_ids); the reading-side fix (any key) waits on branch transformation-heap-ids until the PR is opened'
