@@ -3,11 +3,12 @@ target: open-abap
 title: 'core: RTTI leaves abap_attrdescr-is_read_only empty'
 summary: 'cl_abap_objectdescr=>attributes never fills is_read_only, so code that asks RTTI for READ-ONLY attributes before a dynamic write (a system ends that write with MOVE_TO_LIT_NOTALLOWED_NODATA) cannot be tested in the transpiled build; the transpiler emits the flag since abaplint/transpiler#2353, add_attributes does not copy it'
 priority: medium
-state: filed
+state: done
 filed: https://github.com/open-abap/open-abap-core/pull/1397
 first_seen: 2026-11-30
 checked_upstream: 2026-12-14
 upstream: open-abap/open-abap-core
+done: 2026-12-16
 evidence:
   - 'PR open-abap/open-abap-core#1397 (2026-12-14): add_attributes copies is_read_only; needs a transpiler release after 2.15.2 that contains abaplint/transpiler#2353 - verified with a CLI built from transpiler main (ef36edda), the new test fails with the released 2.15.2'
   - 'measured 2026-12-14 with open-abap-core df18c48 and @abaplint/runtime 2.15.2: is_read_only of a READ-ONLY attribute of a global class is space; add_attributes still copies is_class only'
@@ -21,6 +22,7 @@ evidence:
   - 'split 2026-12-14: the write side (a dynamic ASSIGN of a READ-ONLY attribute from outside is writable) is the transpiler runtime item runtime-read-only-attribute-dynamic-assign; this item keeps the RTTI flag'
   - 'read 2026-12-14 in open-abap-core a64d0f8, add_attributes: is_read_only is still not copied. The remark of 2026-12-11 that inherited attributes are read from the wrong entry does not hold: allAttributes is the same object as p_object.ATTRIBUTES, the inherited entries are merged into it and read from there (the merge writes into the class metadata, a side effect, not a wrong flag)'
   - 'the transpiler with #2353 is not released yet (latest 2.15.2, published before the merge); add_attributes can copy the flag now, it falls back to space where the metadata has none, a test that expects X needs the release'
+  - 'merged 2026-12-16 15:08 as open-abap/open-abap-core#1397'
 ---
 
 # core: `is_read_only` of an attribute is never filled
