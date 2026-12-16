@@ -47,7 +47,8 @@ npm run eval:plugin -- --server ../mcp-server
 
 The last one runs the plugin with a checkout of the MCP server instead of
 the published package: what a change to the server does to the score, before
-it is released. The script (`.github/scripts/plugin-eval.mjs`, its header
+it is released (on the npm backend: a checkout beside this one would
+otherwise take this checkout as its backend, a full build per run). The script (`.github/scripts/plugin-eval.mjs`, its header
 has every switch) starts the harness with the switches the cases need, then
 does what the harness cannot - it has no grader that runs a program - to
 every class a run left behind, from a copy outside the run's folder:

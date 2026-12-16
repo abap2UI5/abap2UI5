@@ -391,7 +391,7 @@ test('pluginWithServer: a copy whose server starts through the launcher, from th
   const entry = pluginWithServer(plugin, server, copy);
   assert.equal(entry, path.join(server, 'server.mjs'));
   const copied = JSON.parse(fs.readFileSync(path.join(copy, '.claude-plugin', 'plugin.json'), 'utf8'));
-  assert.deepEqual(copied.mcpServers.abap2ui5, { command: 'node', args: [launcher, 'node', entry] });
+  assert.deepEqual(copied.mcpServers.abap2ui5, { command: 'node', args: [launcher, 'node', entry], env: { A2UI5_MCP_BACKEND: 'npm' } });
   assert.equal(copied.name, 'abap2ui5');
   assert.ok(fs.existsSync(path.join(copy, 'evals', 'a-case', 'case.yaml')));
   assert.ok(!fs.existsSync(path.join(copy, 'evals', 'results')), 'earlier results are not copied');

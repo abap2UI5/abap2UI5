@@ -144,7 +144,14 @@ export function pluginWithServer(pluginDir, serverDir, target) {
   const server = manifest.mcpServers?.[SERVER];
   if (!server) throw new Error(`${manifestPath} registers no server "${SERVER}"`);
   const real = entry ? ['node', entry] : [server.command, ...(server.args ?? [])];
-  manifest.mcpServers[SERVER] = { ...server, command: 'node', args: [LAUNCHER, ...real] };
+  manifest.mcpServers[SERVER] = {
+    ...server,
+    command: 'node',
+    args: [LAUNCHER, ...real],
+    // a checkout beside this framework checkout would take it as its backend - a full build, minutes per run;
+    // the published package has no such sibling, so this is the backend both setups run on
+    ...(entry ? { env: { ...(server.env ?? {}), A2UI5_MCP_BACKEND: 'npm' } } : {}),
+  };
   fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   return entry;
 }
