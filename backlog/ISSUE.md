@@ -8,18 +8,18 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 | | backlog | open | done |
 |---|---|---|---|
-| abaplint: downport to 7.02 | 1 | 1 | 21 |
+| abaplint: downport to 7.02 | 0 | 2 | 21 |
 | abaplint: rename | 1 | 2 | 12 |
 | abaplint: syntax check / parser | 0 | 0 | 36 |
 | transpiler | 0 | 3 | 11 |
 | transpiler runtime | 0 | 3 | 21 |
 | open-abap (core library, shim) | 0 | 4 | 8 |
-| **total** | **2** | **13** | **109** |
+| **total** | **1** | **14** | **109** |
 
 ### abaplint: downport to 7.02 (2, 21 done)
 
 - [ ] 🔴 The 702 downport drops the call or the NEW that is the positional argument of NEW #( ... ) and passes its named arguments instead – abaplint/abaplint#5145 · found 2026-12-12
-- [ ] 🔴 The 702 downport stops rewriting a class when one statement of its test classes cannot be downported · found 2026-12-14
+- [ ] 🔴 The 702 downport stops rewriting a class when one statement of its test classes cannot be downported – abaplint/abaplint#5148 · found 2026-12-14
 - [x] The 702 downport does not know the type of CONV #( ) for a decfloat16 or decfloat34 parameter – abaplint/abaplint#5146 · found 2026-12-14, fixed 2026-12-16
 - [x] downport: report the objects and statements that have no 7.02 form (EML, behavior pools, CDS, RAP) – abaplint/abaplint#5069 · found 2026-11-26, fixed 2026-12-11
 - [x] downport: VALUE #( ) for a parameter typed REF TO object is left as it is - the statement is a parser error at v702, and the rule says nothing – abaplint/abaplint#5048 · found 2026-12-01, fixed 2026-12-11

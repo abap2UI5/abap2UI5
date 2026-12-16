@@ -3,10 +3,13 @@ target: abaplint
 title: 'The 702 downport stops rewriting a class when one statement of its test classes cannot be downported'
 summary: 'Downport.run collects the issues of all files of an object in one list and runs its later phases (xsdbool( ), CASE operand, chained call, MOVE-CORRESPONDING tables, INTO after WHERE) only while that list is empty - the test classes come first, so one unfixable statement there leaves every xsdbool( ) of the class as it is'
 priority: high
-state: open
+state: filed
 first_seen: 2026-12-14
 upstream: abaplint/abaplint
+filed: https://github.com/abaplint/abaplint/pull/5148
+checked_upstream: 2026-12-16
 evidence:
+  - 'filed 2026-12-16 as abaplint/abaplint#5148 on main 8f37bd43f: Downport.run keeps the issues per file (fileIssues), the later phases wait only for the issues of their own file; new test (ALPHA = IN with WIDTH in the test classes, xsdbool( ) in the class) fails without it, core suite 20992 passing'
   - 'abap-util/technical-api a16ea01 (2026-12): two CONV #( ... ) to a decfloat34 parameter in the test classes of the context class were reported as "Downport CONV, type of # not known" - and after --fix the class itself kept 98 xsdbool( ), three CASE to_upper( ), a chained call with EXPORTING and the test classes a MOVE-CORRESPONDING between tables: 213 issues at v702 (parser_error, check_syntax, parser_702_chaining). Writing the type of the two CONV (abap-util/technical-api#191) took it to 0, with no other change of the source'
   - 'probed 2026-12-14 with abaplint 2.120.125 and 2.120.145 (latest on npm), syntax v702, rules downport, check_syntax, parser_error: a class with result = xsdbool( val = 1 ). and a test class with lv = zcl_repro=>round2( CONV #( `1` ) ). where the parameter is TYPE decfloat34 - after --fix xsdbool( ) is unchanged ("xsdbool( ) requires 7.40 SP08"); with CONV decfloat34( ... ) in the test the same run writes boolc( ) and reports 0 issues'
   - 'a debug print in Downport.run (2.120.125): the files of the class come as testclasses, then the class; FILE ...testclasses.abap ret=2, FILE ...clas.abap ret=2 - the list carries the two issues of the first file into the second'
