@@ -15,14 +15,26 @@ It brings:
   for a `z2ui5_cl_ui5_view_builder` chain), `abap-check` and `ui5-check` (the
   ABAP and UI5 problems a green lint does not catch). Claude Code lists them
   as `abap2ui5:build-an-app` and so on.
-- **Six slash commands** -
+- **Eight slash commands** -
   - `/abap2ui5:new-app <what it should do>` - checks the sample catalogues,
     writes one class implementing `z2ui5_if_app` plus its `.clas.xml`,
     validates it, looks at a screenshot of the view, iterates, shows the
     result the way `/abap2ui5:show` does, and ends with the gates;
+  - `/abap2ui5:from-mockup <picture> [class]` - builds the app from a
+    picture of a screen (a mockup, a sketch, a screenshot of another app):
+    reads the picture into a list of parts, writes the class, then renders
+    the view at the picture's size with `screenshot_view` and compares, fix
+    by fix, until the structure, labels and order match - colours and fonts
+    stay the UI5 theme's;
   - `/abap2ui5:check [path]` - abaplint and the abap2UI5 linter over the
     changed classes (`npm run check` in an app-template project), every
     finding explained, the mechanical ones fixed;
+  - `/abap2ui5:debug <dump, error text or console log>` - finds the cause
+    in the app class: reads what the evidence names (the dump's method and
+    line, the exception chain of abap2UI5's error page, the console's UI5
+    error), checks it against the API reference and the pitfalls, reproduces
+    it on the local backend with `verify_app` / `app_start` / `app_act`
+    before changing anything, fixes it and runs the reproduction again;
   - `/abap2ui5:show <class> [link | pictures | page]` - shows the app
     running, to the person rather than to the agent: a link that runs the
     class in the [browser playground](https://abap2ui5.github.io/browser-playground/)
