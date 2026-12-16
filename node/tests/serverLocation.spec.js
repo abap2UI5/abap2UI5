@@ -114,9 +114,29 @@ test("an embedded component does not report the host's hash", () => {
 
   expect(bodies[0].S_FRONT.HASH).toBeUndefined();
   expect(bodies[1].S_FRONT.HASH).toBeUndefined();
-  // the location is not the hash - it still travels on its own cadence
-  expect(bodies[0].S_FRONT.ORIGIN).toBe("https://host");
-  expect(bodies[1].S_FRONT.ORIGIN).toBeUndefined();
+});
+
+// The location is the host's too. The backend reads the start app and the
+// app's start parameters out of SEARCH (request_app_start,
+// client->get_start_param) and check_launchpad_active out of PATHNAME and
+// SEARCH, so a host page "?app_start=Z_MY_APP" - or a launchpad path - would
+// reach the embedded app as its own. Nothing of the page URL travels: not on
+// the first roundtrip, not on an app-start-shaped one (the area's app comes
+// from the component data), and no latch is left behind that a later
+// roundtrip would have to clear.
+test("an embedded component does not report the host's location", () => {
+  const { Server, bodies, ctx } = loadServer({ ownsPage: false });
+
+  Server.roundtrip({});
+  Server.roundtrip({ ID: "DRAFT1" });
+  Server.roundtrip({});
+
+  for (const body of bodies) {
+    expect(body.S_FRONT.ORIGIN).toBeUndefined();
+    expect(body.S_FRONT.PATHNAME).toBeUndefined();
+    expect(body.S_FRONT.SEARCH).toBeUndefined();
+  }
+  expect(ctx.session.locationSent).toBeFalsy();
 });
 
 // A host that handed the hash back (state.ownsPage) routes by nothing - a
@@ -129,6 +149,10 @@ test("an embedded component the host handed the hash to reports it", () => {
 
   expect(bodies[0].S_FRONT.HASH).toBe("#/route");
   expect(bodies[1].S_FRONT.HASH).toBe("#/route");
+  // and the location with it - the page is the app's
+  expect(bodies[0].S_FRONT.ORIGIN).toBe("https://host");
+  expect(bodies[0].S_FRONT.PATHNAME).toBe("/sap/bc/z2ui5");
+  expect(bodies[0].S_FRONT.SEARCH).toBe("?app_start=Z_MY_APP");
 });
 
 test("an app-start-shaped request re-sends the location (route restore)", () => {

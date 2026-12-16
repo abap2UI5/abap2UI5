@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
+! Embedding: an app embedded in a page it does not own (the embed control without ownsPage) no longer sends the host page's URL - ORIGIN, PATHNAME and SEARCH travel only with ownsPage, like HASH. get( )-s_config is empty there, get_start_param( ) answers from the startup parameters the host passes (the control's params) and check_launchpad_active is abap_false; a host query no longer reaches the app as its start parameters
 * Messages: a message type in lower case or with blanks around it (`e`, ` w `) shows as its UI5 type - it showed as Information
 ! Routing: the app state is KEEP routing - app_state_set_active( ) switches cs_nav_mode-keep on, the URL and the link app_state_get_href( ) hands out are the route #/app/<CLASS>/<DRAFT> instead of #/z2ui5-xapp-state=<DRAFT>; the drafts of such an app are still kept until they expire. A link of the former format starts the app fresh: ROUTE.APP_STATE and NAV.setAppStateActive are gone (protocol)
 * Frontend: a click on the screen being replaced while the next view is built is dropped - a MAIN rebuild emptied its slot first, the click was taken for one on the new view and sent after the swap, so the second click of a double-click ran its event again (a page skipped, a post sent twice)

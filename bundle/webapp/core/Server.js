@@ -115,7 +115,9 @@ sap.ui.define(
     //         "ORIGIN": "https://host", "PATHNAME": "/sap/...", "SEARCH": "?p=1",
     //                                      // session-constant location: only on
     //                                      // app-start-shaped requests and the
-    //                                      // page load's first roundtrip
+    //                                      // page load's first roundtrip - and
+    //                                      // only on a page the component owns
+    //                                      // (state.ownsPage), like HASH
     //         "CONFIG": { "S_UI5": {...}, "S_DEVICE": {...},
     //                     "S_FOCUS": {...}, "S_SCROLL": {...},
     //                     "ComponentData": {...} }
@@ -378,7 +380,22 @@ sap.ui.define(
         // lives with the rest of the once-per-page-load state in
         // core/Session.js. An event roundtrip gets null, and Object.assign
         // with null adds nothing.
-        Object.assign(sFront, Session.location(ctx, oBody.ID));
+        //
+        // Not on a host's page, for the reason HASH is not: ORIGIN,
+        // PATHNAME and SEARCH describe the page, and the page is the host's.
+        // The backend reads the start app (?app_start=) and the app's start
+        // parameters (client->get_start_param) out of SEARCH and derives
+        // check_launchpad_active from PATHNAME/SEARCH, so the host's query
+        // would reach the app as its own - the parameters of the host are
+        // not its area's (core/Embed.js withHostStart says the same). The
+        // app gets its class and parameters from the component data
+        // (startupParameters) instead. On a page handed to the app
+        // (state.ownsPage) the location is the app's again and travels as
+        // before. The backend has always accepted a request without the
+        // three (z2ui5_cl_ui5_handler=>session_merge).
+        if (state.ownsPage) {
+          Object.assign(sFront, Session.location(ctx, oBody.ID));
+        }
 
         // The first argument was the event name (already stored as EVENT),
         // the remaining entries are the actual event arguments.
