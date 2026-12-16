@@ -35,10 +35,10 @@
  *          counts as NOT booted. The server is the one the plugin starts
  *          (the published package, or the --server checkout), started once
  *          for the whole pass with A2UI5_MCP_BACKEND=npm, a free port of its
- *          own (A2UI5_MCP_PORT) and a workspace of its own
- *          (~/.abap2ui5-plugin-eval, A2UI5_MCP_WORKSPACE) - an MCP server of
- *          an interactive session on the same machine holds port 3000 and
- *          ~/.abap2ui5-mcp. `--no-boot` skips it.
+ *          own (A2UI5_MCP_PORT) and a fresh workspace (A2UI5_MCP_WORKSPACE) -
+ *          an MCP server of an interactive session, or another pass, on the
+ *          same machine holds port 3000 and ~/.abap2ui5-mcp. Its sandbox is
+ *          emptied again before every run. `--no-boot` skips it.
  *
  * The classes are copied out first and linted and booted from a folder of
  * their own: a run's folder is written by the agent under test, and nothing
@@ -65,6 +65,9 @@
  *   --out <dir>          where the results go (default test-results/plugin-eval/<time>)
  *   --keep               leave the runs' folders in the temp folder
  *   --no-boot            skip the boot pass (lint only)
+ *   --again --out <dir>  no model run: lint and boot once more over the runs
+ *                        of an earlier --keep run in <dir> (its result.json
+ *                        and kept folders), and write its summary anew
  *
  * Comparing two setups (a skill change, a server checkout, a judge): run
  * BOTH with `--runs 3` and the same --case/--tag, and read the means - one
@@ -106,6 +109,8 @@ export function parseArgs(argv) {
       opts.keep = true;
     } else if (arg === '--no-boot') {
       opts.boot = false;
+    } else if (arg === '--again') {
+      opts.again = true;
     } else if (arg in own || passed.has(arg)) {
       const value = argv[i + 1];
       if (value === undefined || value.startsWith('--')) throw new Error(`${arg} needs a value`);
@@ -310,9 +315,10 @@ export function freePort() {
   });
 }
 
-/* The environment of the boot pass's server. */
-export function bootEnv(port, home = os.homedir()) {
-  return { A2UI5_MCP_BACKEND: 'npm', A2UI5_MCP_PORT: String(port), A2UI5_MCP_WORKSPACE: path.join(home, '.abap2ui5-plugin-eval') };
+/* The environment of the boot pass's server: a port and a workspace of its
+ * own (the runtime install comes from npm's cache after the first time). */
+export function bootEnv(port, workspace) {
+  return { A2UI5_MCP_BACKEND: 'npm', A2UI5_MCP_PORT: String(port), A2UI5_MCP_WORKSPACE: workspace };
 }
 
 /* The app a case boots: the first class its prompt names. */
@@ -352,8 +358,18 @@ export function bootVerdict(answer) {
   return { boots: true, unit, stoppedAt: unit === 'failed' ? 'unit' : null, reason: null };
 }
 
-/* Copy a run's objects out and put them through verify_project, then take
- * them out of the sandbox again so the next run starts from the same one. */
+/* Take every dev app out of the server's sandbox - what an earlier run, or
+ * an earlier pass, left there would be built with the next run's classes,
+ * and one that does not compile fails every build after it. */
+export async function clearSandbox(client) {
+  const listed = await client.call('remove_app', {}, 60000).catch(() => null);
+  for (const app of listed?.json?.devApps ?? []) {
+    if (/^\w+$/.test(app)) await client.call('remove_app', { class_name: app.toLowerCase() }, 60000).catch(() => {});
+  }
+}
+
+/* Copy a run's objects out and put them through verify_project on an empty
+ * sandbox, then take them out again. */
 export async function bootRun(client, workspace, bootDir, className) {
   const files = classFiles(workspace, MAX_CLASSES * 4, OBJECT_FILE);
   if (!files.some((f) => /\.clas\.abap$/i.test(f))) return { boots: false, unit: 'none', stoppedAt: 'files', reason: 'no class' };
@@ -366,6 +382,7 @@ export async function bootRun(client, workspace, bootDir, className) {
   }
   let answer;
   try {
+    await clearSandbox(client);
     answer = await client.call('verify_project', {
       path: src, lint: false, timeout_ms: BOOT_TIMEOUT_MS,
       ...(className && fs.existsSync(path.join(src, `${className}.clas.abap`)) ? { class_name: className } : {}),
@@ -523,6 +540,7 @@ async function main() {
   if (!fs.existsSync(linterCli)) throw new Error('@abap2ui5/linter is not installed here - run npm ci first');
 
   const when = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  if (opts.again && !opts.out) throw new Error('--again needs --out <the results directory of an earlier --keep run>');
   const outDir = path.resolve(opts.out ?? path.join(ROOT, 'test-results', 'plugin-eval', when.replace(/[:]/g, '-')));
   fs.mkdirSync(outDir, { recursive: true });
 
@@ -532,9 +550,14 @@ async function main() {
   const serverEntry = pluginWithServer(PLUGIN, opts.server ?? null, pluginDir);
   const server = serverEntry ? `the checkout ${serverEntry}` : 'the published package (as the plugin ships it)';
 
-  console.log(`plugin-eval: ${pluginDir} - model ${opts.model}, MCP server: ${server}`);
-  const run = spawnSync('claude', evalArgs(pluginDir, opts, outDir), { stdio: 'inherit', cwd: ROOT });
-  if (run.error) throw new Error(`could not start claude: ${run.error.message}`);
+  let run = { status: 0 };
+  if (opts.again) {
+    console.log(`plugin-eval: lint and boot again over ${outDir} - no model is run`);
+  } else {
+    console.log(`plugin-eval: ${pluginDir} - model ${opts.model}, MCP server: ${server}`);
+    run = spawnSync('claude', evalArgs(pluginDir, opts, outDir), { stdio: 'inherit', cwd: ROOT });
+    if (run.error) throw new Error(`could not start claude: ${run.error.message}`);
+  }
 
   const resultPath = path.join(outDir, 'result.json');
   let result;
@@ -567,7 +590,9 @@ async function main() {
   const boot = {};
   if (opts.boot) {
     const bootRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'abap2ui5-plugin-eval-boot-'));
-    const client = mcpClient(serverCommand(PLUGIN, serverEntry), { cwd: bootRoot, env: bootEnv(await freePort()) });
+    // the pass's own workspace, removed with it: its sandbox starts empty
+    const env = bootEnv(await freePort(), path.join(bootRoot, 'workspace'));
+    const client = mcpClient(serverCommand(PLUGIN, serverEntry), { cwd: bootRoot, env });
     const prompts = Object.fromEntries((result.cases ?? []).map((c) => [c.name, c.prompt ?? c.execution?.prompt]));
     let m = 0;
     try {
@@ -599,7 +624,7 @@ async function main() {
   console.log(`\n${text}`);
   console.log(`plugin-eval: results in ${outDir} (summary.md, summary.json, result.json, report.html)`);
 
-  if (opts.keep) {
+  if (opts.keep || opts.again) {
     console.log(`plugin-eval: the runs' folders are kept: ${[...kept].join(', ')}`);
   } else {
     for (const dir of kept) removeKept(dir);

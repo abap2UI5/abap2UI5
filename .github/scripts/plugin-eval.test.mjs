@@ -204,6 +204,7 @@ after(() => { fs.rmSync(tmp, { recursive: true, force: true }); });
 test('parseArgs: its own switches, the harness\'s passed on, anything else refused', () => {
   assert.equal(parseArgs([]).boot, true);
   assert.equal(parseArgs(['--no-boot']).boot, false);
+  assert.equal(parseArgs(['--again', '--out', 'x']).again, true);
   const o = parseArgs(['--tag', 'smoke', '--runs', '3', '--server', '../mcp-server', '--model', 'haiku', '--keep']);
   assert.deepEqual(o.pass, ['--tag', 'smoke', '--runs', '3']);
   assert.equal(o.server, '../mcp-server');
@@ -446,7 +447,7 @@ test('bootClass: the first class in backticks', () => {
 test('serverCommand / bootEnv: the plugin\'s own server, or the checkout; a port and a workspace of its own', () => {
   assert.deepEqual(serverCommand(path.join(ROOT, 'plugin')), { command: 'npx', args: ['--yes', '-p', '@abap2ui5/mcp-server', 'abap2ui5-mcp'] });
   assert.deepEqual(serverCommand('/nowhere', '/srv/server.mjs'), { command: process.execPath, args: ['/srv/server.mjs'] });
-  assert.deepEqual(bootEnv(4711, '/home/u'), { A2UI5_MCP_BACKEND: 'npm', A2UI5_MCP_PORT: '4711', A2UI5_MCP_WORKSPACE: '/home/u/.abap2ui5-plugin-eval' });
+  assert.deepEqual(bootEnv(4711, '/t/ws'), { A2UI5_MCP_BACKEND: 'npm', A2UI5_MCP_PORT: '4711', A2UI5_MCP_WORKSPACE: '/t/ws' });
 });
 
 test('freePort: a port to listen on', async () => {
@@ -469,7 +470,9 @@ rl.on('line', (line) => {
   say({ jsonrpc: '2.0', method: 'notifications/message', params: { level: 'info' } });
   if (msg.method === 'initialize') { say({ jsonrpc: '2.0', id: msg.id, result: { protocolVersion: '2025-06-18', capabilities: {} } }); return; }
   fs.appendFileSync(${JSON.stringify(log)}, JSON.stringify({ name: msg.params.name, args: msg.params.arguments, files: msg.params.arguments.path ? fs.readdirSync(msg.params.arguments.path).sort() : null }) + '\\n');
-  const text = msg.params.name === 'verify_project'
+  const text = msg.params.name === 'remove_app' && !msg.params.arguments.class_name
+    ? JSON.stringify({ devApps: ['zcl_left_over'] })
+    : msg.params.name === 'verify_project'
     ? JSON.stringify({ ok: true, stages: { deploy: { ok: true, deployed: ['zcl_eval_a.clas', 'zcl_eval_b.clas'] }, build: { ok: true }, unit: { ok: true }, boot: { ok: true, booted: true, errors: [] } } })
     : '{}';
   say({ jsonrpc: '2.0', id: msg.id, result: { content: [{ type: 'text', text }] } });
@@ -491,6 +494,9 @@ rl.on('line', (line) => {
     client.close();
   }
   const calls = fs.readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  // the sandbox is emptied first: what an earlier run left is listed and removed
+  assert.deepEqual(calls.slice(0, 2).map((c) => [c.name, c.args.class_name]), [['remove_app', undefined], ['remove_app', 'zcl_left_over']]);
+  calls.splice(0, 2);
   assert.equal(calls[0].name, 'verify_project');
   assert.equal(calls[0].args.lint, false);
   assert.equal(calls[0].args.class_name, 'zcl_eval_a');
