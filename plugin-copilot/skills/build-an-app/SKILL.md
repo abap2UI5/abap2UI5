@@ -109,6 +109,16 @@ the guide — read the section before you rely on the line.
   (guide §9 has the tooling and the double). If the run cannot be done -
   no server, a build that fails for a reason outside the class - say so in
   the report and name the events nobody fired.
+- **A fix is run before it is reported.** When the task is to repair an app
+  (a symptom, an error, a screen that does not do what it should), a fixed
+  lint or a clean `validate_view` is not the proof: start the app again
+  after the edit (`verify_app`, then a NEW `app_start` - not the session
+  from before the edit) and repeat the step that failed - fill the same
+  fields, fire the same event - and read what comes back. The report says
+  what that run showed (the toast, the next screen, the row that is now
+  there). A symptom can have more than one cause, and the run after the
+  first fix is what finds the second. Not runnable here: say "not run" and
+  why, and do not call it fixed.
 - Before you finish, go through sections 1 and 2 of the `abap-check` skill —
   the abapGit round trip and activation. They catch what a green lint does
   not; its other sections are for the cases their headings name.
