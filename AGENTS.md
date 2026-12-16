@@ -414,4 +414,5 @@ again:
   and the parts are not merged again.
 - **No app base class and no lifecycle hooks on `z2ui5_if_app`**; the repeated dispatcher is not duplication.
 - **No named frontend-action wrappers on `z2ui5_if_client`** — `follow_up_action` stays the only API.
-- **Embedding as a reuse component goes as far as demand asked** — do not re-propose the rest as cleanup.
+- **Embedding as a reuse component is finished** (stages 1 and 2, 2026-12-16): on a host's page the URL, the title and
+  the rest of the page are the host's unless it hands them over (`ownsPage`) — do not re-propose more of it as cleanup.

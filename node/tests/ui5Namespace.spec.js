@@ -2,6 +2,7 @@
 const { test, expect } = require("@playwright/test");
 const path = require("path");
 const vm = require("vm");
+const { execFileSync } = require("child_process");
 
 // A renamed installation's UI5 identity (tools/app2abap/ui5-namespace.js):
 // the rename (npm run rename, build-rename.yaml) regenerates the frontend
@@ -24,14 +25,37 @@ const { loadLib } = require("./loadLibModule");
 
 const RENAMED = "zmyui5";
 
+// buildTexts reads the embed control from its pinned checkout (tools/deps,
+// node/setup/fetch-deps.mjs), which generateFrontend materialises itself
+// and buildTexts does not - a job without `npm run deps` (test_unit_js)
+// has none. The same call the generator makes: a no-op of a few
+// milliseconds where the checkout is at its pin.
+const FETCH_DEPS = path.join(__dirname, "..", "setup", "fetch-deps.mjs");
+// ...and once per run: the file's tests stay in one worker, so no two
+// processes reset the same checkout at the same time
+test.describe.configure({ mode: "default" });
+let depsFetched = false;
+function ensureDeps() {
+  if (depsFetched) return;
+  execFileSync(process.execPath, [FETCH_DEPS], {
+    stdio: ["ignore", "ignore", "inherit"],
+  });
+  depsFetched = true;
+}
+
 // the texts once per worker - minifying the frontend takes a few seconds
 /** @type {Promise<any> | undefined} */
 let renamedTexts;
 /** @type {Promise<any> | undefined} */
 let originalTexts;
-const renamed = () =>
-  (renamedTexts ??= GEN.buildTexts({ ui5Namespace: RENAMED }));
-const original = () => (originalTexts ??= GEN.buildTexts());
+const renamed = () => {
+  ensureDeps();
+  return (renamedTexts ??= GEN.buildTexts({ ui5Namespace: RENAMED }));
+};
+const original = () => {
+  ensureDeps();
+  return (originalTexts ??= GEN.buildTexts());
+};
 
 // Runs a bundle script as the browser would and answers what it
 // registered: the preload entries by module id, and the modules it DEFINED
@@ -274,5 +298,70 @@ test.describe("the original installation", () => {
     const view = `<View xmlns:z2ui5="z2ui5.cc" core:require="{F:'z2ui5/model/formatter'}"/>`;
     expect(Lib.mapAppNamespace(view)).toBe(view);
     expect(Lib.mapAppNamespace(undefined)).toBeUndefined();
+  });
+});
+
+// abap2UI5's own registered namespace: build-rename builds /z2ui5/ on every
+// push to main. Its UI5 namespace nsz2ui5 holds the original's name as a
+// suffix (nsz2ui5/core/, nsz2ui5.Component), and the rename's final check
+// (ORIGINAL_LEFT in .github/scripts/rename-frontend.mjs) took that for the
+// original and failed every /z2ui5/ build (2026-12-16).
+test.describe("the installation /z2ui5/", () => {
+  test.describe.configure({ timeout: 120_000 });
+
+  const RENAME_FRONTEND = path.join(
+    __dirname,
+    "..",
+    "..",
+    ".github",
+    "scripts",
+    "rename-frontend.mjs",
+  );
+  /** @type {Promise<any> | undefined} */
+  let check;
+  const loadCheck = () =>
+    (check ??= import(require("url").pathToFileURL(RENAME_FRONTEND).href));
+
+  test("is generated under nsz2ui5, and the rename's check finds nothing of the original in it", async () => {
+    const { ORIGINAL_LEFT } = await loadCheck();
+    const ns = NS.deriveUi5Namespace("/z2ui5/");
+    expect(ns).toBe("nsz2ui5");
+    ensureDeps();
+    const texts = await GEN.buildTexts({ ui5Namespace: ns });
+    for (const key of ["pageText", "bundleText", "devtoolsText", "ccText"]) {
+      expect(NS.findOriginalIdentity(texts[key]), key).toBeNull();
+      expect(ORIGINAL_LEFT.exec(texts[key])?.[0], key).toBeUndefined();
+    }
+    expect(texts.pageText).toContain(`UIComponent.extend("nsz2ui5.Component"`);
+    expect(texts.bundleText).toContain(`"nsz2ui5/core/Lib.js"`);
+  });
+
+  test("the check still finds the original's names, also inside a longer text", async () => {
+    const { ORIGINAL_LEFT } = await loadCheck();
+    for (const text of [
+      `UIComponent.extend("z2ui5.Component"`,
+      `sap.ui.define(["z2ui5/core/Lib"]`,
+      `{"z2ui5-display": {}}`,
+      `"id": "z2ui5"`,
+      `"semanticObject": "z2ui5"`,
+    ]) {
+      expect(ORIGINAL_LEFT.test(text), text).toBe(true);
+    }
+    for (const text of [
+      `UIComponent.extend("nsz2ui5.Component"`,
+      `sap.ui.define(["nsz2ui5/core/Lib"]`,
+      `{"nsz2ui5-display": {}}`,
+      `"id": "nsz2ui5"`,
+      `"semanticObject": "nsz2ui5"`,
+    ]) {
+      expect(ORIGINAL_LEFT.test(text), text).toBe(false);
+    }
+  });
+
+  test("the check fails the original's own texts - it is no check that passes everything", async () => {
+    const { ORIGINAL_LEFT } = await loadCheck();
+    const texts = await original();
+    expect(ORIGINAL_LEFT.test(texts.bundleText)).toBe(true);
+    expect(ORIGINAL_LEFT.test(texts.pageText)).toBe(true);
   });
 });

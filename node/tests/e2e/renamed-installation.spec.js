@@ -23,6 +23,7 @@
 // What it does not cover: a real launchpad (two BSPs, two target mappings,
 // two backends of different versions) - that needs a system.
 const path = require("path");
+const { execFileSync } = require("child_process");
 const { test, expect } = require("./fixtures");
 const { appSettled } = require("./pageComponent");
 
@@ -36,8 +37,20 @@ const APP = "zcl_tst_cc";
 
 /** @type {Promise<any> | undefined} */
 let texts;
-const renamedTexts = () =>
-  (texts ??= GEN.buildTexts({ ui5Namespace: RENAMED }));
+// buildTexts reads the embed control from its pinned checkout, which only
+// the generator materialises itself (node/setup/fetch-deps.mjs - a no-op
+// where it is at its pin)
+const renamedTexts = () => {
+  if (!texts) {
+    execFileSync(
+      process.execPath,
+      [path.join(__dirname, "..", "..", "setup", "fetch-deps.mjs")],
+      { stdio: ["ignore", "ignore", "inherit"] },
+    );
+    texts = GEN.buildTexts({ ui5Namespace: RENAMED });
+  }
+  return texts;
+};
 
 // the renamed installation's node, on this origin: its bundle, and its
 // custom controls bundle (core/CustomControls asks the URL the bundle came
@@ -84,7 +97,10 @@ test("an original and a renamed installation run side by side on one page, each 
   const nodePath = /nodePath:"([^"]*)"/.exec(original)?.[1] ?? "/";
   const asked = await serveRenamed(page, nodePath);
 
-  // cc=main: the app's first MAIN view carries the control
+  // cc=main: the app's first MAIN view carries the control. The app reads
+  // it from the page's location, which only a component that owns the page
+  // sends (core/Server) - the original's here; the renamed one, embedded,
+  // gets its control through the app's button below
   await page.goto(`/?app_start=${APP}&cc=main`);
   await appSettled(page);
 
@@ -106,7 +122,7 @@ test("an original and a renamed installation run side by side on one page, each 
             const embed = sap.ui.require("zmyui5/embed");
             if (!embed) return reject(new Error("no zmyui5/embed module"));
             embed
-              .create({ endpoint: "/", app, params: { cc: "main" } })
+              .create({ endpoint: "/", app })
               .then((/** @type {any} */ container) => {
                 container.placeAt(host);
                 resolve(container.getComponent());
@@ -128,6 +144,13 @@ test("an original and a renamed installation run side by side on one page, each 
     const state = component?.ctx?.state;
     return Boolean(state?.oView) && !state.isBusy;
   }, renamedId);
+
+  // the renamed installation's app: a roundtrip event of the renamed
+  // frontend, and a MAIN view with the control in answer
+  await page
+    .locator("#renamed-host")
+    .getByRole("button", { name: "main view with a control" })
+    .click();
 
   // both MAIN views carry the custom control - one per installation
   await expect(page.locator('input[inputmode="numeric"]')).toHaveCount(2, {

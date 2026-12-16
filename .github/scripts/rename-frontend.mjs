@@ -18,7 +18,7 @@
  * on the first one's frontend. This regenerates the package from
  * bundle/webapp and app_source/webapp with the namespace
  * tools/app2abap/ui5-namespace.js derives from <name> (zmyui5 -> zmyui5,
- * /ca2ui5/ -> nsca2ui5) and the class names under the renamed prefix,
+ * /ca2ui5/ -> nsca2ui5, /z2ui5/ -> nsz2ui5) and the class names under the renamed prefix,
  * through the same generator as `npm run app2abap` (generateFrontend), so
  * the hashes are the renamed texts' own. tools/bsp_rename (--with-namespace)
  * gives the BSP the same namespace (rename-service.mjs).
@@ -38,8 +38,14 @@ const { deriveUi5Namespace } = require("../../tools/app2abap/ui5-namespace.js");
 
 // what a renamed installation must not carry any more - the check the
 // rename pipeline runs over the generated package and the BSP alike
-// (rename-service.mjs imports it)
-export const ORIGINAL_LEFT = /z2ui5\.Component|"id"\s*:\s*"z2ui5"|z2ui5\/core\/|z2ui5-display|"semanticObject"\s*:\s*"z2ui5"/;
+// (rename-service.mjs imports it). A name counts only where it is not the
+// tail of a longer one: abap2UI5's own registered namespace /z2ui5/ is
+// renamed to nsz2ui5 (tools/app2abap/ui5-namespace.js), whose
+// nsz2ui5/core/ and nsz2ui5.Component hold the original's names as a
+// suffix - without the boundary every /z2ui5/ build failed here
+// (build-rename on main, 2026-12-16).
+export const ORIGINAL_LEFT =
+  /(?<![A-Za-z0-9_])(?:z2ui5\.Component|z2ui5\/core\/|z2ui5-display)|"id"\s*:\s*"z2ui5"|"semanticObject"\s*:\s*"z2ui5"/;
 
 export function originalLeftIn(dir) {
   const found = [];

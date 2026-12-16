@@ -1,31 +1,37 @@
 ---
 target: abap2ui5
 title: 'Embed abap2UI5 in other UI5 apps as a reuse component (freestyle views, Fiori elements extensions)'
-summary: Stage 2 is done - the frontend state is per component (core/Context.js) and several z2ui5.Component instances run side by side on one page - and the control that wraps it exists (z2ui5.embed.Container, abap2UI5-addons/embed-ui5-control, loading the frontend through ?z2ui5-bundle); of stage 1 the embedded flag leaves the page to the host - the URL, the title, the favicon, the global busy indicator and the leave-page prompt - and ownsPage hands it back to a host that is the component and nothing else (the control's ownsPage property too, abap2UI5-addons/embed-ui5-control#29); an embedded component's root is a sap.m.NavContainer instead of the full-screen sap.m.App (2026-10-13), and its messages stay in the page-wide messaging by decision (2026-10-13); the rest of the wire (HASH_BACK, PATHNAME/SEARCH) waits for real demand
+summary: Stage 2 is done - the frontend state is per component (core/Context.js) and several z2ui5.Component instances run side by side on one page - and the control that wraps it exists (z2ui5.embed.Container, abap2UI5-addons/embed-ui5-control, loading the frontend through ?z2ui5-bundle); of stage 1 the embedded flag leaves the page to the host - the URL, the title, the favicon, the global busy indicator and the leave-page prompt - and ownsPage hands it back to a host that is the component and nothing else (the control's ownsPage property too, abap2UI5-addons/embed-ui5-control#29); an embedded component's root is a sap.m.NavContainer instead of the full-screen sap.m.App (2026-10-13), and its messages stay in the page-wide messaging by decision (2026-10-13); the rest of the wire is decided (2026-12-16) - an app's HASH_BACK is refused and logged and the page location (ORIGIN/PATHNAME/SEARCH) is not sent unless the host hands the page over (ownsPage), as for HASH
 priority: low
-state: deferred
+state: filed
+filed: https://github.com/abap2UI5/abap2UI5/pull/3229
 first_seen: 2026-09-23
-checked_upstream: 2026-10-23
 upstream: abap2UI5/abap2UI5
-checked_upstream: 2026-10-23
+checked_upstream: 2026-12-16
 evidence:
   - frontend audit 2026-09-23 after the z2ui5 global was removed - findings and file references below
   - the framework ids are component-prefixed since the same day (ViewSlots.ownId), the one part that needed no embedding mode
   - 'searched abap2UI5/abap2UI5 issues 2026-10-23 for embed / reuse component / Fiori elements extension: no open issue; the closest, #1985 "Using sap.ui.core.ComponentContainer inside Fiori app" (closed 2025), is the use case this item generalises'
   - 'read 2026-12-14: abap2UI5-addons/embed-ui5-control merged ownsPage (#29, release 0.3.0) and bundle/webapp reads componentData.ownsPage; the rest of the wire (HASH_BACK, PATHNAME/SEARCH) has no user asking for it - deferred until one does'
+  - 'maintainer decision 2026-12-16: finish stage 1. HASH_BACK: core/Router.js navBack already refused it on a host''s page and logged (since #3170, 2026-12-07), pinned by router.spec.js "navBack leaves a host''s history alone"; the browser proof is embedded.spec.js "an app''s hash_back leaves the host''s history alone" (zcl_tst_nav_hub, a view-wired hash_back), which fails with the guard removed (the host''s hash goes back to #list)'
+  - 'PATHNAME/SEARCH, 2026-12-16: core/Server.js sent ORIGIN/PATHNAME/SEARCH of the host''s page on the first and every app-start-shaped roundtrip of an embedded component; the backend reads app_start and get_start_param out of SEARCH and check_launchpad_active out of PATHNAME/SEARCH. Now sent only with state.ownsPage; pinned by serverLocation.spec.js "an embedded component does not report the host''s location" and embedded.spec.js "an embedded app does not send the host''s URL" / "handed the page, the app sends the location" - the first two fail without the change'
+  - 'searched abap2UI5/abap2UI5 issues 2026-12-16 for embed / HASH_BACK / PATHNAME: no open issue'
 ---
 
 # Embed abap2UI5 in other UI5 apps as a reuse component
 
-**Deferred (2026-12-14):** what is open is the rest of the wire (`HASH_BACK`,
-`PATHNAME` / `SEARCH`), and no host has asked for it. `ownsPage` is merged in
-the control (abap2UI5-addons/embed-ui5-control#29, release 0.3.0).
+**Stage 1 finished (2026-12-16, maintainer decision):** the rest of the
+wire is decided - an app's `HASH_BACK` is refused and logged on a host's
+page, and the page location (`ORIGIN` / `PATHNAME` / `SEARCH`) travels only
+when the host hands the page over (`ownsPage`), as `HASH` does. Section
+"Done 2026-12-16" below. (It was deferred on 2026-12-14 for want of a host
+asking for it.)
 
 **Status: stage 2 done (2026-09-23, maintainer decision to build it after
 all), the custom control exists, stage 1 in part: the embedded flag and the
 URL (2026-09-28, for the Fiori elements example of abap2UI5/embed-control),
 the rest of the page (2026-10-12), the root and the messaging decision
-(2026-10-13); open is the rest of the wire.** abap2UI5 is built for the
+(2026-10-13), the rest of the wire (2026-12-16) - stage 1 is finished.** abap2UI5 is built for the
 whole page: a stateful roundtrip per event, and the backend drives routing,
 popups, title and favicon. Embedding it as one area of a host app (a
 freestyle view, a Fiori elements V4 custom section or V2 reuse component)
@@ -78,10 +84,10 @@ object page's route away - and `core/Server.js` sends no `HASH`, whose
 `#/app/<CLASS>` route would win over the host's `app_start`. What drove it:
 the Fiori elements example of abap2UI5/embed-control (an object page custom
 section), which the cleanup sent back to its list after every click.
-Still open of the URL item: an app's explicit HASH_BACK (it still acts on
-the host's history, as asked), and `PATHNAME`/`SEARCH` on the wire
-(`cc/History.js`, which was open here too, left with the obsolete
-invisible controls on 2026-10-23).
+What was still open of the URL item then - an app's explicit HASH_BACK and
+`PATHNAME`/`SEARCH` on the wire - is done 2026-12-16 (below);
+`cc/History.js`, which was open here too, left with the obsolete invisible
+controls on 2026-10-23.
 
 **Done 2026-10-10 - the hash handed back.** A host whose page is the one
 component and nothing else - the abap2UI5/frontend branches `standard_new`
@@ -117,6 +123,46 @@ keep what they had. `state.ownsHash` is now always equal to
 `serverReadHttp.spec.js`. What an app calls on the BusyIndicator itself
 (`GLOBAL_TARGETS` in `core/actions/ControlCall.js`) is the app's explicit
 choice and still reaches the global one.
+
+**Done 2026-12-16 - the rest of the wire.** Maintainer decision: finish
+it. Both follow the reasoning of 2026-09-28 and 2026-10-10: on a host's page
+the URL is the host's, and the component neither acts on it nor reports it;
+`ownsPage` (and its older name `ownsHash`) hands all of it back together.
+
+- *HASH_BACK.* `cs_event-hash_back` is `history.back( )`, or a fallback
+  hash written in place - on a host's page that is the host's history: it
+  takes a Fiori elements object page back to its list, or the user off the
+  page. Of the three choices - step back inside the component, refuse and
+  log, hand it to the host as an event - the component refuses and logs
+  (`Router.navBack`, "hash_back needs the page"), as it refuses hash
+  routing, `hash_set` and `hash_replace` there (`Router.sync`). Inside the
+  component an app moves with `nav_app_call( )` / `nav_app_leave( )`, which
+  need no URL and run in the `sap.m.NavContainer` root (2026-10-13); an
+  event to the host would be a second channel next to the control's events
+  that no host asked for. The guard went in with #3170 (2026-12-07) and
+  the interface already says so (`z2ui5_if_client`, cs_event-hash_back);
+  this change adds the browser proof (`embedded.spec.js`, a view-wired
+  `hash_back` in `zcl_tst_nav_hub`).
+- *PATHNAME / SEARCH.* The location trio described the host's page: the
+  backend read the start app (`?app_start=`, `request_app_start` - after the
+  component data, so the control's `app` still won), the app's start
+  parameters (`get_start_param`) and `check_launchpad_active`
+  (`launchpad_derive`: an FLP path or `scenario=LAUNCHPAD`) out of it, and
+  composed `app_state_get_href` from it - the host's query reached the
+  embedded app as its own, which `core/Embed.js` (`withHostStart`) already
+  ruled out for a host's startup parameters. `core/Server.js` now sends
+  `ORIGIN`, `PATHNAME` and `SEARCH` only with `state.ownsPage`, like `HASH`;
+  `ORIGIN` goes with the other two because a link built from it alone
+  points at nothing either. The protocol is unchanged: the backend has
+  always taken a request without them (`session_merge` keeps what the draft
+  has, empty for an embedded session), so no `PROTOCOL` raise and no ABAP
+  change. An embedded app sees `get( )-s_config` empty, gets its start
+  parameters from the component data (the control's `params`), and reads
+  `check_launchpad_active = abap_false` - its shell is the host's.
+
+Pinned by `router.spec.js`, `serverLocation.spec.js` and
+`node/tests/e2e/embedded.spec.js`; documented on `z2ui5_if_client`
+(`s_config`, `get_start_param`, `cs_event-hash_back`).
 
 **Done 2026-09-29 - the focus.** An embedded app no longer takes the focus
 from the host page: `sap.m.App` holds its autofocus off until its first page
@@ -163,8 +209,8 @@ What else stage 1 needs:
    to the page, not to an area of it:
    - URL ownership: `core/Router.js` (HashChanger writes, `pushState`,
      `replaceState`) and `HASH`/`PATHNAME`/`SEARCH` on
-     the wire (`core/Server.js`, `core/Session.js`). The backend then has to
-     tolerate a request without them.
+     the wire (`core/Server.js`, `core/Session.js`): done 2026-09-28 (the
+     hash), 2026-12-16 (HASH_BACK and the location).
    - Document title and favicon: done 2026-10-12 (`state.ownsPage`).
    - `window.onbeforeunload` (`cc/Dirty.js`): done 2026-10-12 (the
      prompt, `state.ownsPage`). The unload listener in `Component.js` is
@@ -272,9 +318,9 @@ npm package `@abap2ui5/embed-control`, with `app`, `endpoint` and `params`
 properties. It ships no frontend - it loads the bundle above from the
 backend it talks to, so it needs abap2UI5 1.145.0 or later - and it is what
 asked for `componentData.endpoint` and the bundle. The stage 1 items above
-are done except for the rest of the wire: the URL (2026-09-28), the title,
-the favicon, the busy indicator and the prompt (2026-10-12), and the root,
-a `sap.m.NavContainer` (2026-10-13). Its `ownsPage` property
+are done: the URL (2026-09-28), the title, the favicon, the busy indicator
+and the prompt (2026-10-12), the root, a `sap.m.NavContainer` (2026-10-13),
+and the rest of the wire (2026-12-16). Its `ownsPage` property
 (abap2UI5-addons/embed-ui5-control#29) hands the whole page back, `ownsHash` is its
 older name.
 
