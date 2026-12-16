@@ -205,8 +205,13 @@ export function renamedSource(output, root, source) {
 // FUGR and FUNC: a function group, and its modules - abaplint renames a
 // module as FUNC, in its group (@abaplint/cli 2.120.144). IWPR, IWMO and
 // IWSV: a Gateway project, model and service; the model's registration
-// (IWOM) and the service's (IWSG) are renamed with them
-const TYPES = "CLAS|INTF|TABL|DTEL|DOMA|TTYP|PROG|MSAG|SICF|FUGR|FUNC|IWPR|IWMO|IWSV";
+// (IWOM) and the service's (IWSG) are renamed with them. DDLS, BDEF, SRVD,
+// SRVB, G4BA, SAPC, SAMC and SMIM: CDS entities, behavior definitions,
+// service definitions and bindings, event bindings, APC applications, AMC
+// channels and MIME objects (@abaplint/cli 2.120.141) - abaplint checks the
+// length of their new names itself. SUSO and AUTH are left out: an
+// authorization object or field has 10 characters, no prefix fits in front
+const TYPES = "CLAS|INTF|TABL|DTEL|DOMA|TTYP|PROG|MSAG|SICF|FUGR|FUNC|IWPR|IWMO|IWSV|DDLS|BDEF|SRVD|SRVB|G4BA|SAPC|SAMC|SMIM";
 
 // the global.exclude pattern of one renameSkip path (below the root; a folder
 // ends with "/"). abaplint tests it against the ABSOLUTE file name, so a
@@ -278,6 +283,24 @@ export function width(url) {
   const key = String(url ?? "").toLowerCase().replace(/\.git$/, "").replace(/\/$/, "").replace(/^.*github\.com[/:]/, "");
   const at = WIDTH.indexOf(key);
   return at === -1 ? WIDTH.length : at;
+}
+
+// the new names abaplint refused as too long for their object type: it lists
+// every one, indented below "Error: Name not allowed"; an older one stopped
+// at the first, after a "Renaming <type> <old> -> <new>" line
+export function tooLongNames(log) {
+  const lines = log.split("\n");
+  const at = lines.findIndex((l) => l.includes("Error: Name not allowed"));
+  const names = [];
+  if (at >= 0) {
+    for (const l of lines.slice(at + 1)) {
+      if (!/^\s+\S/.test(l) || /^\s+at /.test(l)) break;
+      names.push(l.trim().replace(/\s+/g, " "));
+    }
+  }
+  if (names.length > 0) return names;
+  const last = lines.filter((l) => l.startsWith("Renaming ")).at(-1);
+  return last ? [last.replace(/^Renaming /, "").replace(/\s+/g, " ")] : [];
 }
 
 export function runConfig({ source, deps = [], skipped = [], others = [], prefix, renameOwn, own = {}, output, literals = false }) {
@@ -557,9 +580,8 @@ function main() {
   const issues = log.split("\n").filter((l) => /\[E\]|\[W\]/.test(l));
   for (const l of issues) console.error(l);
   if (log.includes("Error: Name not allowed")) {
-    // abaplint stops at the first new name over its object type's limit
-    const last = log.split("\n").filter((l) => l.startsWith("Renaming ")).at(-1) ?? "";
-    fail(`a new name is too long for its object type: ${last.replace(/^Renaming /, "").replace(/\s+/g, " ")} - keep object names at 25 characters (30 minus the 5 a 10-character name adds)`);
+    const names = tooLongNames(log);
+    fail(`a new name is too long for its object type: ${names.join("; ")} - keep object names at 25 characters (30 minus the 5 a 10-character name adds)`);
   }
   if (issues.length > 0) fail(`abaplint found ${issues.length} issue(s) - it renames nothing while one is open`);
   if (run.status !== 0) {

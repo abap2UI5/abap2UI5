@@ -1,13 +1,15 @@
 ---
 target: abap2ui5
 title: 'Sample corpora rename with the framework: what is left in samples and samples-stack, and the docs'
-summary: every sample corpus renames with the framework; samples rewrites its class-name literals with abaplint (branch claude/busy-maxwell-binlrr, 2026-12-14) and the docs say what stays behind (abap2UI5/docs, same branch); left is samples-stack - its RAP, APC/AMC and MIME packages wait for the shared rename.mjs to hand DDLS, BDEF, SRVD, SRVB, G4BA, SAPC, SAMC and SMIM to abaplint, and their RAP tables keep their 16 characters (maintainer, 2026-12-14), so the RAP packages stay out after that as well
+summary: 'every sample corpus renames with the framework - samples and samples-controls whole, samples-stack 98 files; with DDLS|BDEF|SRVD|SRVB|G4BA|SAPC|SAMC|SMIM in the shared rename.mjs (2026-12-16) MIME (src/08) is renamed as well; left out stay the RAP packages (16-character tables, kept by decision) and APC/AMC (a handler base class the lint dependency does not know); the docs paragraph is on main (abap2UI5/docs #496)'
 priority: low
 state: open
 first_seen: 2026-11-26
-checked_upstream: 2026-12-11
+checked_upstream: 2026-12-16
 upstream: abap2UI5/samples
 evidence:
+  - 'read 2026-12-16: samples #935, samples-stack #141 and docs #496 merged 2026-12-14 - the literal rewrite of samples and the docs paragraph (point 4) are on main'
+  - 'measured 2026-12-16, samples-stack main efcf321 with the extended TYPES: without the skip of src/08 npm run rename 98 files, 0 issues (the two SMIM renamed); src/03-05, 11, 12 stop at the 16-character tables (Z2UI5_T_SMPS_FIL -> 21, at most 16), src/07 at the handler z2ui5_cl_smps_app_489_ws (INHERITING FROM cl_apc_wsp_ext_stateless_base, unknown to the lint dependency); branch claude/busy-maxwell-binlrr drops the src/08 skip and gives the others these reasons, npm run check green'
   - 'samples origin/main a3b0c03, npm run rename (.github/abaplint/rename_test.jsonc) 2026-11-26: 0 issues, 294 files - pattern ^z2ui5(.*)$ -> zabap2ui5$1 over src/*.* only, abap2UI5 main a plain dependency (not renamed), no literal check; 140 literals of the form ''z2ui5_cl_smp_...'' in src (z2ui5_cl_smp_app_000 and others)'
   - 'samples-controls origin/main 415b255, the shared addon rename.mjs on a copy with the core narrowed to src/0[0-2]: "zxxxxxxxxx_cl_smpc_app_000.clas.abap:15184: the literal ''z2ui5_cl_smpc_app_599'' names Z2UI5_CL_SMPC_APP_599 - the rename does not rewrite a literal" ... "rename: 676 problem(s) in the renamed src/"; names fit (longest 24, all CLAS)'
   - 'samples-stack origin/main 7538290: BDEF, DDLS, SRVD, SRVB, SAPC, SAMC, SUSH, G4BA, SMIM objects and the SICF z2ui5_apc_smp_202689da8c04c25e7370ed1ba2 (40); 58 class-name literals'
