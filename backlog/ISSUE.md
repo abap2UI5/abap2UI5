@@ -11,10 +11,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | abaplint: downport to 7.02 | 0 | 0 | 23 |
 | abaplint: rename | 1 | 2 | 12 |
 | abaplint: syntax check / parser | 0 | 0 | 36 |
+| abaplint: rule ideas | 79 | 12 | 36 |
 | transpiler | 0 | 3 | 11 |
 | transpiler runtime | 0 | 3 | 21 |
 | open-abap (core library, shim) | 0 | 1 | 10 |
-| **total** | **1** | **9** | **113** |
+| **total** | **80** | **21** | **149** |
 
 ### abaplint: downport to 7.02 (0, 23 done)
 
@@ -98,6 +99,136 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] Report a text literal joined with the literal operator & that is longer than 255 characters – abaplint/abaplint#4823 · found 2026-11-24, fixed 2026-11-27
 - [x] SELECT FROM @itab: an unknown column in ORDER BY is not reported – abaplint/abaplint#4791 · found 2026-11-25, fixed 2026-11-27
 - [x] check_syntax: RAISE EXCEPTION (and a RAISING clause) in a method or function module that declares classic EXCEPTIONS – abaplint/abaplint#4547 · found 2026-10-24, fixed 2026-11-20
+
+### abaplint: rule ideas (91, 36 done)
+
+- [ ] 🔴 Check the actual parameters of a dynamic method call whose class and method are literals – abaplint/abaplint#5081 · found 2026-12-10
+- [ ] 🔴 Design: merge the default options into a rule configured as a partial object, or warn about the omitted ones – abaplint/abaplint#4917 · found 2026-11-24
+- [ ] 🔴 Report a literal object name in a dynamic position that names no object of the error namespace · found 2026-12-05
+- [ ] 🔴 Report database writes and COMMIT WORK in a test class · found 2026-11-25
+- [ ] 🟠 Report dynamic SQL clauses built from input without cl_abap_dyn_prg – abaplint/abaplint#167 · found 2026-10-11
+- [ ] 🟠 A sy-subrc or sy-tabix that is stale where it is read · found 2026-10-11
+- [ ] 🟠 CLI: a baseline file - fail only on findings that are not in it · found 2026-12-05
+- [ ] 🟠 CLI: verify that every enabled rule can fire under the configuration (run its badExample) · found 2026-12-05
+- [ ] 🟠 Configuration diagnostics: unknown options, rules that do nothing at the configured version, excludes that match no file · found 2026-12-05
+- [ ] 🟠 Configuration: "extends" - take the rules from a shared file or URL and override locally · found 2026-12-05
+- [ ] 🟠 db_operation_in_loop: report configured expensive function modules called in a loop · found 2026-11-24
+- [ ] 🟠 Dependencies: a commit next to the branch, so a config can pin what it reads · found 2026-12-01
+- [ ] 🟠 Dependencies: an option to report the syntax errors of a dependency · found 2026-12-01
+- [ ] 🟠 Dependencies: report an object two dependencies define differently · found 2026-12-12
+- [ ] 🟠 global.exclude is matched against the absolute file name, global.files against the configuration folder · found 2026-11-30
+- [ ] 🟠 no_dynamic_stuff assignOldVariantCloud: also a variable whose path is built in the same method (a string template) · found 2026-11-11
+- [ ] 🟠 prefer_abap_bool: read method signatures, a configurable type list and a pseudo comment · found 2026-12-03
+- [ ] 🟠 redundant_conversion: three shapes the extended check reports and the rule does not · found 2026-11-24
+- [ ] 🟠 Report / between integers where a whole-number quotient is meant (the ceiling idiom needs DIV) · found 2026-11-27
+- [ ] 🟠 Report a character variable assigned to a shorter character target (silent truncation) · found 2026-11-24
+- [ ] 🟠 Report a constant offset/length on a string without a length guard · found 2026-10-11
+- [ ] 🟠 Report a direct assignment of TIMESTAMPL to TIMESTAMP · found 2026-10-11
+- [ ] 🟠 Report a RAISE in a CATCH that puts the caught exception's text into the message instead of passing it as previous · found 2026-12-05
+- [ ] 🟠 Report a RETURNING parameter that is not assigned on some path · found 2026-11-24
+- [ ] 🟠 Report an index read itab[ 1 ] / itab[ lines( itab ) ] on a table filled by SPLIT, without a guard · found 2026-11-27
+- [ ] 🟠 Report an object whose XML carries another ABAP language version than the configuration · found 2026-11-27
+- [ ] 🟠 Report ASSERT in non-test code (configurable) · found 2026-10-11
+- [ ] 🟠 Report dereferencing a reference that can be initial · found 2026-10-11
+- [ ] 🟠 Report SAP APIs and additions not available in the configured release · found 2026-10-11
+- [ ] 🟠 Report SAP objects that are deprecated or missing in ABAP Cloud, with their successor · found 2026-11-11
+- [ ] 🟠 single_use_expression_temp inlines a data reference as a method receiver and a RETURNING value into a converting target · found 2026-12-14
+- [ ] 🟠 unit_test_assertions: report a FOR TESTING method that asserts nothing · found 2026-12-05
+- [ ] 🟠 Unit-test assertions: pointless, imprecise or missing · found 2026-10-11
+- [ ] 🟠 unsecure_fae: the IS NOT INITIAL guard it asks for changes the result - say so, and report the guard that leaves the target stale · found 2026-11-24
+- [ ] ⚪ Comment style: * comments, indentation, TODO markers, a space after the quote – abaplint/abaplint#633 · found 2026-10-12
+- [ ] ⚪ Duplicate code: identical WHEN bodies, copied statement blocks – abaplint/abaplint#432 · found 2026-10-12
+- [ ] ⚪ Report CATCH of an exception nothing in the TRY can raise – abaplint/abaplint#1612 · found 2026-10-11
+- [ ] ⚪ Report comparisons of character fields with numbers and of d/t fields with formatted literals – abaplint/abaplint#661 · found 2026-10-11
+- [ ] ⚪ Report method parameters no caller supplies – abaplint/abaplint#2066 · found 2026-10-11
+- [ ] ⚪ Report numeric literals in comparisons and control flow (magic numbers) – abaplint/abaplint#3296 · found 2026-10-12
+- [ ] ⚪ Report transactions whose program, class or screen does not exist – abaplint/abaplint#723 · found 2026-10-12
+- [ ] ⚪ Use FINAL( ) for inline declarations that are never changed – abaplint/abaplint#2744 · found 2026-10-12
+- [ ] ⚪ Variable scope: shadowed names, a block-local declaration used after the block – abaplint/abaplint#603 · found 2026-10-12
+- [ ] ⚪ avoid_use options: the implicit default key, COLLECT · found 2026-09-19
+- [ ] ⚪ CATCH handling: cx_root, empty CATCHes that can merge, RAISE without previous · found 2026-10-11
+- [ ] ⚪ Class design: static-only classes, constant interfaces, public methods outside an interface · found 2026-10-12
+- [ ] ⚪ CLI: an opt-in threshold that makes warnings fail the run (--fail-on warning) · found 2026-12-05
+- [ ] ⚪ db_operation_in_loop: a pseudo comment to accept one statement · found 2026-11-29
+- [ ] ⚪ db_operation_in_loop: say when the loop is a nest over the same table (N x N) · found 2026-11-24
+- [ ] ⚪ forbidden_statement: an exclude per statement, not only per rule · found 2026-12-05
+- [ ] ⚪ forbidden_types: a mode that refuses every dictionary type except the ones named · found 2026-12-03
+- [ ] ⚪ generic_regex: do not report a regex pattern inside a comment or a text literal that is not a regex argument · found 2026-11-29
+- [ ] ⚪ Guard clauses: CHECK in loops, long IF blocks at the end of a loop or method · found 2026-10-12
+- [ ] ⚪ Hardcoded values: system fields compared with literals, icon codes as literals · found 2026-10-11
+- [ ] ⚪ LOOP and READ targets used wrongly: after the loop, reused by an inner loop, INTO <fs>, not typed as the line · found 2026-10-11
+- [ ] ⚪ MESSAGE usage: dialog messages in global classes, messages passed through the sy-msg fields · found 2026-10-11
+- [ ] ⚪ Method signature style: boolean IMPORTING, OPTIONAL parameters, boolean methods without is_/has_ · found 2026-10-12
+- [ ] ⚪ Modern statements: += instead of x = x + …, condense( ) instead of CONDENSE · found 2026-10-12
+- [ ] ⚪ modify_only_own_db_tables: judge a dynamic table name that is a literal or a constant by its value · found 2026-12-01
+- [ ] ⚪ Needless code: CLEAR right after DATA, me->, empty class sections, lang="en" in ABAP Doc · found 2026-10-12
+- [ ] ⚪ Report "#EC CI_SUBRC where sy-subrc is checked right after the statement · found 2026-10-12
+- [ ] ⚪ Report `DO 1 TIMES` used as a block to leave with EXIT · found 2026-11-25
+- [ ] ⚪ Report a component addressed under its alias and under intf~name in one procedure · found 2026-11-27
+- [ ] ⚪ Report a method that deletes from or clears the instance attribute it reads as its input · found 2026-11-24
+- [ ] ⚪ Report a public method that is only called inside its own class · found 2026-11-24
+- [ ] ⚪ Report a UTF-8 BOM at the start of a .abap file · found 2026-10-11
+- [ ] ⚪ Report a WHERE operand of a key component that is typed differently from the component · found 2026-11-30
+- [ ] ⚪ Report append-structure fields without ZZ/YY prefix · found 2026-10-12
+- [ ] ⚪ Report AT NEW/END OF/FIRST/LAST inside LOOP … WHERE or FROM/TO · found 2026-10-11
+- [ ] ⚪ Report COMMIT/ROLLBACK WORK, IN UPDATE TASK and SUBMIT in RAP behavior handlers and savers · found 2026-10-11
+- [ ] ⚪ Report database writes, COMMIT, SUBMIT and RFC in FOR TESTING classes · found 2026-10-11
+- [ ] ⚪ Report functional calls whose RETURNING value is discarded · found 2026-10-11
+- [ ] ⚪ Report global classes without a local test class (configurable) · found 2026-10-12
+- [ ] ⚪ Report INNER JOIN on a text table · found 2026-10-12
+- [ ] ⚪ Report literal rows with duplicate keys in VALUE for a unique-key table · found 2026-10-11
+- [ ] ⚪ Report literals assigned to or passed as password/secret/token · found 2026-10-11
+- [ ] ⚪ Report messages and message-based exception texts that nothing in the repository uses · found 2026-10-12
+- [ ] ⚪ Report objects whose original language differs from the configured one · found 2026-10-12
+- [ ] ⚪ Report PROG/FUGR/CLAS XML without fixed point arithmetic · found 2026-10-11
+- [ ] ⚪ Report SELECT … FOR ALL ENTRIES whose field list lacks the full primary key · found 2026-10-11
+- [ ] ⚪ Report SORT … BY without ASCENDING or DESCENDING (configurable) · found 2026-10-12
+- [ ] ⚪ Report SQL wildcards in CP/NP and ABAP wildcards in SQL LIKE · found 2026-10-11
+- [ ] ⚪ Report statements with an implicit or explicit database commit inside SELECT … ENDSELECT or an open cursor · found 2026-10-11
+- [ ] ⚪ Report tables that have a replacement object on S/4HANA (MARD, MSEG, MBEW ...) · found 2026-11-24
+- [ ] ⚪ Report text symbols of a class or program that no code references · found 2026-11-30
+- [ ] ⚪ SELECT FROM @itab: report a standard-key host table and a statement that goes to the database · found 2026-11-24
+- [ ] ⚪ Size metrics: methods, attributes, events, interfaces, output parameters per class, statements per WHEN · found 2026-10-12
+- [ ] ⚪ SQL without WHERE: DELETE/UPDATE on a whole table, SELECT without WHERE or pseudo comment · found 2026-10-11
+- [ ] ⚪ The file information of a class has no exceptions of its methods - `exceptions: [], // todo` · found 2026-10-24
+- [ ] ⚪ try_cast_empty_catch: also report a CATCH cx_sy_move_cast_error that only records the outcome · found 2026-11-24
+- [ ] ⚪ unused_variables reports a variable used only as a dynamic WHERE of DELETE on an internal table · found 2026-11-29
+- [x] Report a CATCH that is meant to stop a duplicate key of a table assignment - ITAB_DUPLICATE_KEY is not catchable there – abaplint/abaplint#5062 · found 2026-11-30, fixed 2026-12-15
+- [x] Report a reference to an IMPORTING parameter that leaves its method – abaplint/abaplint#5110 · found 2026-12-10, fixed 2026-12-13
+- [x] Report an XML file that abapGit would serialize differently - indentation first – abaplint/abaplint#5107 · found 2026-12-09, fixed 2026-12-13
+- [x] Report sy-tabix read after a READ TABLE without a sy-subrc check – abaplint/abaplint#5063 · found 2026-11-30, fixed 2026-12-12
+- [x] UnknownType.toABAP( ) throws - and a table type of an unknown row throws through it, with nothing to check first – abaplint/abaplint#5092 · found 2026-10-24, fixed 2026-12-12
+- [x] range_row_values: judge the built-in constant SPACE like the literal ' ' – abaplint/abaplint#5054 · found 2026-12-09, fixed 2026-12-11
+- [x] Report a statement that reassigns the field symbol or reference of the LOOP it is in – abaplint/abaplint#5058 · found 2026-12-10, fixed 2026-12-11
+- [x] Report a test class that has no test method – abaplint/abaplint#5075 · found 2026-12-11, fixed 2026-12-11
+- [x] Report an ABAP Doc shorttext synchronized that differs from the description in the XML – abaplint/abaplint#5061 · found 2026-12-09, fixed 2026-12-11
+- [x] Statement too long: the 28 KB limit of a 7.40 kernel is applied at every syntax version, and stops the downport – abaplint/abaplint#5079 · found 2026-12-11, fixed 2026-12-11
+- [x] abapdoc_html_tag: report a namespaced tag such as <html:style> – abaplint/abaplint#5044 · found 2026-11-24, fixed 2026-12-10
+- [x] check_subrc asks for a sy-subrc check after INSERT dbtab FROM TABLE, which raises on a duplicate key – abaplint/abaplint#5034 · found 2026-11-27, fixed 2026-12-10
+- [x] Report a literal that is no valid date where a TYPE d is built from it – abaplint/abaplint#5060 · found 2026-11-30, fixed 2026-12-10
+- [x] Report a POSIX regex in the built-in functions (regex = ) - deprecated – abaplint/abaplint#5049 · found 2026-11-30, fixed 2026-12-10
+- [x] Report CONTINUE as the last statement of a loop body – abaplint/abaplint#5059 · found 2026-11-24, fixed 2026-12-10
+- [x] strict_sql: a dynamic SELECT with INTO in front of WHERE below syntax v750 – abaplint/abaplint#5046 · found 2026-12-09, fixed 2026-12-10
+- [x] wrong_abapdoc_position: ABAP Doc in front of CLASS ... DEFINITION DEFERRED and LOCAL FRIENDS – abaplint/abaplint#5039 · found 2026-12-09, fixed 2026-12-10
+- [x] abapdoc_html_tag: check the ABAP Doc block in front of CLASS ... DEFINITION – abaplint/abaplint#5015 · found 2026-12-01, fixed 2026-12-08
+- [x] Report empty ABAP Doc - a @parameter without text, a lone "! before the declaration – abaplint/abaplint#5003 · found 2026-11-24, fixed 2026-12-08
+- [x] Report MODIFY/UPDATE on a database table whose fields are all key fields – abaplint/abaplint#5004 · found 2026-11-24, fixed 2026-12-08
+- [x] inline_generic_source: DATA( ) as the actual parameter of a generic EXPORTING formal – abaplint/abaplint#5001 · found 2026-12-01, fixed 2026-12-07
+- [x] Report CONV #( ) of a non-character operand into a generic formal - the fixed type STRING is used – abaplint/abaplint#5001 · found 2026-11-24, fixed 2026-12-07
+- [x] wrong_abapdoc_position: ABAP Doc in front of INTERFACES (and other statements that take none) – abaplint/abaplint#5000 · found 2026-12-01, fixed 2026-12-07
+- [x] wrong_abapdoc_position: an ABAP Doc block inside a chain, separated from its declaration by a comment – abaplint/abaplint#5000 · found 2026-12-01, fixed 2026-12-07
+- [x] allowed_object_types: accept named objects of a type that is otherwise not allowed – abaplint/abaplint#4929 · found 2026-12-03, fixed 2026-12-06
+- [x] forbidden_types: refuse configured type names, known or void – abaplint/abaplint#4928 · found 2026-12-03, fixed 2026-12-06
+- [x] Report INTERFACES ... PARTIALLY IMPLEMENTED (an option to forbid it) – abaplint/abaplint#4931 · found 2026-11-30, fixed 2026-12-04
+- [x] New rule: a statement longer than the 28 kilobytes a system accepts – abaplint/abaplint#4815 · found 2026-11-27, fixed 2026-12-01
+- [x] obsolete_statement: report the deprecated GET REFERENCE under the Cloud language version – abaplint/abaplint#4827 · found 2026-09-19, fixed 2026-11-30
+- [x] Report RAISE EXCEPTION of a cx_root-typed variable in a method without RAISING – abaplint/abaplint#4824 · found 2026-10-11, fixed 2026-11-30
+- [x] implement_methods: a REDEFINITION implemented under the superclass alias is reported as missing – abaplint/abaplint#4788 · found 2026-11-24, fixed 2026-11-27
+- [x] inline_packed_computation: a parenthesised right-hand side and a VALUE operand are not reported – abaplint/abaplint#4792 · found 2026-11-24, fixed 2026-11-27
+- [x] Report a dynamic WHERE (lv_where) whose string can be empty – abaplint/abaplint#4794 · found 2026-11-24, fixed 2026-11-27
+- [x] strict_sql: BYPASSING BUFFER in front of a trailing INTO is not reported – abaplint/abaplint#4787 · found 2026-11-25, fixed 2026-11-27
+- [x] suspicious_loop: a WHILE whose counter is advanced through an inline-declared variable is reported as unchanged – abaplint/abaplint#4707 · found 2026-11-24, fixed 2026-11-24
+- [x] Replace READ TABLE with a table expression – abaplint/abaplint#3333 · found 2026-10-12, fixed 2026-11-21
 
 ### transpiler (3, 11 done)
 
