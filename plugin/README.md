@@ -15,7 +15,7 @@ It brings:
   for a `z2ui5_cl_ui5_view_builder` chain), `abap-check` and `ui5-check` (the
   ABAP and UI5 problems a green lint does not catch). Claude Code lists them
   as `abap2ui5:build-an-app` and so on.
-- **Eight slash commands** -
+- **Nine slash commands** -
   - `/abap2ui5:new-app <what it should do>` - checks the sample catalogues,
     writes one class implementing `z2ui5_if_app` plus its `.clas.xml`,
     validates it, looks at a screenshot of the view, iterates, shows the
@@ -34,7 +34,16 @@ It brings:
     line, the exception chain of abap2UI5's error page, the console's UI5
     error), checks it against the API reference and the pitfalls, reproduces
     it on the local backend with `verify_app` / `app_start` / `app_act`
-    before changing anything, fixes it and runs the reproduction again;
+    before changing anything, fixes it, and does not report it fixed until
+    the app was started again and the failing step repeated;
+  - `/abap2ui5:migrate <class>` - brings an app written against the removed
+    API (`z2ui5_cl_xml_view`, `_bind_edit`, `view_model_update`, a
+    `check_initialized` flag, `client->get( )-event`) to the current one:
+    writes down what the app does first (which fields can be changed, every
+    event and what it shows), replaces the old calls line by line, then
+    boots it on the local backend and walks every event against that list -
+    recorded as a flow where the MCP server has `flow_record`. A classic
+    `REPORT` goes to the server's `migrate_report` instead;
   - `/abap2ui5:show <class> [link | pictures | page]` - shows the app
     running, to the person rather than to the agent: a link that runs the
     class in the [browser playground](https://abap2ui5.github.io/browser-playground/)

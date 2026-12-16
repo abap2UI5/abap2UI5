@@ -121,7 +121,7 @@ const CHECK = process.argv.includes('--check');
 const GUIDE = 'docs/agents/building-apps.md';
 const MANIFEST = `${PLUGIN}/.claude-plugin/plugin.json`;
 const AGENT = 'abap2ui5-reviewer';
-const COMMANDS = ['new-app', 'check', 'find-sample', 'explain', 'add-ai', 'show', 'from-mockup', 'debug'];
+const COMMANDS = ['new-app', 'check', 'find-sample', 'explain', 'add-ai', 'show', 'from-mockup', 'debug', 'migrate'];
 
 /* The one sentence of build-an-app that says where the guide is - it has a
  * different answer per copy. */
@@ -298,6 +298,7 @@ const COPILOT_DEVIATIONS = {
   [`${PLUGIN}/commands/add-ai.md`]: [],
   [`${PLUGIN}/commands/from-mockup.md`]: [],
   [`${PLUGIN}/commands/debug.md`]: [],
+  [`${PLUGIN}/commands/migrate.md`]: [],
   [`${PLUGIN}/commands/show.md`]: [
     [
       'to follow the work, register it after publishing:\n\n'
