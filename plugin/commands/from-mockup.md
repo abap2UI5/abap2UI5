@@ -61,7 +61,7 @@ mechanical ones). Then render the view at the picture's size:
   has none left that the theme does not explain - at the latest after five
   rounds; then report what is still different and why.
 
-Without the MCP server: `npx --yes -p @abap2ui5/linter -p @abap2ui5/linter-render abap2ui5lint <file> --screenshot <folder>/view.png`
+Without the MCP server: `npx --yes -p @abap2ui5/linter -p @abap2ui5/linter-render abap2ui5lint <file> --screenshot <folder>/view.png --screenshot-size <width>x<height>`
 renders the view the same way (no preview data beyond what the class sets).
 
 ## 4. Run it
