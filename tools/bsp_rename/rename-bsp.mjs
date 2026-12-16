@@ -36,8 +36,8 @@
 // The /NS/ namespace itself must exist in the target system (SE03,
 // changeable/with developer license) before pulling.
 //
-// WHAT IS DELIBERATELY KEPT (these are protocol contracts with the abap2UI5
-// *backend*; renaming them breaks the app unless you also rebrand the backend):
+// WHAT IS KEPT unless --with-namespace (these are contracts with the abap2UI5
+// *backend*; renaming them breaks the app unless the backend is renamed too):
 //   * z2ui5_cl_ui5_http_handler ............... the backend framework class the handler calls
 //     - unless --backend <prefix> names a backend renamed with the
 //       build-rename workflow of abap2UI5/abap2UI5 (prefix zmyui5_ or
@@ -49,12 +49,20 @@
 //      controls as `z2ui5.*` and mapped resourceroots `"z2ui5": "./cc/"`,
 //      because the backend-generated view XML references the z2ui5 namespace.)
 //
-// The optional --with-namespace flag ALSO rewrites the UI5 namespace
-// (resourceroots, module paths, .extend(...), controllerName, custom controls,
-// manifest id/viewPath/viewName). Only use it if you are rebranding the whole
-// stack including the backend - otherwise custom controls and backend-generated
-// views stop working. It is not available for /NS/ names (UI5 module ids
-// cannot carry a SAP namespace).
+// The optional --with-namespace flag ALSO gives the BSP the UI5 identity of
+// the renamed backend named with --backend (required with it): the
+// component <ns>.Component, sap.app.id <ns>, the inbound <ns>-display with
+// the semantic object <ns>, the resource roots and the embed control
+// <ns>.embed.Container - <ns> derived from the backend's name
+// (tools/app2abap/ui5-namespace.js: zmyui5_ -> zmyui5, /ca2ui5/ -> nsca2ui5).
+// It is what lets two installations of different versions share one Fiori
+// launchpad session without sharing a module. The backend has to be one the
+// rename built with the same name (`npm run rename`, build-rename.yaml): its
+// frontend bundle is generated under that namespace
+// (.github/scripts/rename-frontend.mjs) - an unrenamed backend serves the
+// z2ui5 bundle, which a renamed BSP does not find. The apps need no change:
+// the frontend maps the names they write (z2ui5.cc, z2ui5/model/...) onto
+// its own namespace (Lib.mapAppNamespace).
 //
 // Usage:
 //   node rename-bsp.mjs [NEW_NAME] [options]
@@ -63,7 +71,7 @@
 //   --dir <paths>        comma-separated roots to process (default: "src")
 //   --backend <prefix>   the handler calls <prefix>cl_ui5_http_handler, the backend
 //                        renamed to that prefix (zmyui5_, /ca2ui5/ or #ca2ui5#)
-//   --with-namespace     also rewrite the UI5 namespace (advanced, see above)
+//   --with-namespace     also give the BSP the UI5 identity of the --backend (see above)
 //   --dry-run            show what would change, write nothing
 //   --yes                skip the confirmation prompt
 //   -h, --help           show this help
@@ -71,7 +79,7 @@
 // Examples:
 //   node rename-bsp.mjs ZMYUI5
 //   node rename-bsp.mjs /abapgit/ --dry-run
-//   node rename-bsp.mjs ZMYUI5 --with-namespace --yes
+//   node rename-bsp.mjs ZMYUI5 --backend zmyui5 --with-namespace --yes
 //   node rename-bsp.mjs /abap2ui5/ --backend /abap2ui5/ --yes
 //
 
@@ -80,7 +88,14 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { join, basename, dirname, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
+import { createRequire } from "node:module";
 import { stdin, stdout, argv, exit } from "node:process";
+
+// The UI5 identity of a renamed installation - one rule for the BSP (here)
+// and the frontend the backend serves (tools/app2abap/trans2abap.js).
+const { deriveUi5Namespace, renameUi5Text } = createRequire(import.meta.url)(
+  "../app2abap/ui5-namespace.js",
+);
 
 // ---------------------------------------------------------------------------
 // The name that is currently baked into the repo.
@@ -156,7 +171,9 @@ Options:
   --backend <prefix>   the handler calls <prefix>cl_ui5_http_handler - for a backend
                        renamed with abap2UI5's build-rename workflow to the same
                        prefix (zmyui5_, /ca2ui5/; #ca2ui5# is accepted as well)
-  --with-namespace     also rewrite the UI5 namespace (advanced; not for /NS/ names)
+  --with-namespace     also give the BSP the UI5 identity of the --backend (required
+                       with it): component, sap.app.id, inbound and semantic object,
+                       module names - for a backend renamed by abap2UI5's rename
   --dry-run            show what would change, write nothing
   --yes                skip the confirmation prompt
   -h, --help           show this help
@@ -166,9 +183,9 @@ class, file names, manifest data source). For /NS/ names the SICF nodes move
 to /sap/bc/<ns>/<name> etc. and the missing namespace-level ICF nodes are
 generated; "/" becomes "#" in file names like abapGit serializes it. The UI5
 framework namespace "z2ui5" and the backend class z2ui5_cl_ui5_http_handler are
-KEPT, because they are protocol contracts with the abap2UI5 backend. A backend
-renamed with the build-rename workflow is named with --backend; use
---with-namespace only when you are rebranding the backend as well.`;
+KEPT, because they are contracts with the abap2UI5 backend. A backend renamed
+with the build-rename workflow is named with --backend; --with-namespace then
+gives the BSP that backend's UI5 identity as well.`;
 
 // ---------------------------------------------------------------------------
 // Validation / name derivation
@@ -247,6 +264,8 @@ export function deriveNames(input) {
 // workflow publishes that backend on (rename_<name>: the prefix without its
 // underscore or slashes, the way build-rename.yaml derives it) - or null
 // when no backend is named.
+export { deriveUi5Namespace };
+
 export function deriveBackend(input) {
   if (input === null || input === undefined) return null;
   let prefix = input.trim().toLowerCase().replace(/#/g, "/");
@@ -376,34 +395,23 @@ function transformClass(content, N, backend) {
 }
 
 // manifest.json: always repoint the data source at the renamed handler node.
-// Under --with-namespace also rewrite the UI5 app namespace / FLP identifiers.
-function transformManifest(content, N, withNamespace) {
+// Under --with-namespace (ui5Ns) also the UI5 identity: sap.app.id, the
+// inbound and its semantic object, the resource roots. The two never touch
+// the same text - the identity rule rewrites quoted names, the data source
+// is a quoted PATH ("/sap/bc/z2ui5") - so one after the other is safe.
+function transformManifest(content, N, ui5Ns) {
   const target = N.ns ? `"/sap/bc/${N.nsLo}/${N.leafLo}"` : `"/sap/bc/${N.lo}"`;
-  let out = content;
-  if (withNamespace) {
-    // every z2ui5 in the manifest is a namespace / FLP identifier - the data
-    // source's `/sap/bc/z2ui5` included, which the next line then repoints.
-    // This pass used to run AFTER the repoint and walked over what it had
-    // just written: a name that keeps the prefix (Z2UI5_V2, the one the
-    // README hands out) came out as `/sap/bc/z2ui5_v2_v2` - the two-pass bug
-    // replaceTokens was written to end.
-    out = out.split(OLD_LO).join(N.lo);
-    out = out.replace(new RegExp(`"/sap/bc/${escapeRe(N.lo)}"`, "g"), target);
-    return out;
-  }
+  const out = ui5Ns ? renameUi5Text(content, ui5Ns) : content;
   return out.replace(new RegExp(`"/sap/bc/${escapeRe(OLD_LO)}"`, "g"), target);
 }
 
-// JS / view XML / fragment XML / index.html / css: only touched with
-// --with-namespace. We rewrite the UI5 namespace strictly inside quoted
-// module/namespace literals so bare identifiers and keys like
-// `z2ui5-xapp-state` are never affected.
-function transformNamespace(content, NEW_LO) {
-  return content
-    .replace(new RegExp(`(["'])${escapeRe(OLD_LO)}/`, "g"), `$1${NEW_LO}/`) // "z2ui5/core/Lib"
-    .replace(new RegExp(`(["'])${escapeRe(OLD_LO)}\\.`, "g"), `$1${NEW_LO}.`) // "z2ui5.cc.X", controllerName="z2ui5.controller.App"
-    .replace(new RegExp(`(["'])${escapeRe(OLD_LO)}\\1`, "g"), `$1${NEW_LO}$1`) // "z2ui5"
-    .replace(new RegExp(`module:${escapeRe(OLD_LO)}/`, "g"), `module:${NEW_LO}/`); // data-sap-ui-oninit="module:z2ui5/preload"
+// JS / view XML / index.html: only touched with --with-namespace - the UI5
+// identity rule of tools/app2abap/ui5-namespace.js, the same the backend's
+// frontend is generated with. It rewrites quoted names only ("z2ui5/...",
+// "z2ui5.X", "z2ui5"), so keys like `z2ui5-xapp-state`, the folder
+// thirdparty/z2ui5/embed and the sibling BSPs z2ui5_cci/_ccc stay.
+function transformNamespace(content, ui5Ns) {
+  return renameUi5Text(content, ui5Ns);
 }
 
 // A BSP page content file (fixed-width format, see BSP_LINE_WIDTH). The page
@@ -433,19 +441,19 @@ function renormalizeBspPage(content) {
 }
 
 // Decide how a file's CONTENT must be transformed, based on its name.
-function contentTransformFor(name, N, withNamespace, backend) {
-  const tf = rawTransformFor(name, N, withNamespace, backend);
+function contentTransformFor(name, N, ui5Ns, backend) {
+  const tf = rawTransformFor(name, N, ui5Ns, backend);
   if (tf && isBspPageFile(name)) return (c) => renormalizeBspPage(tf(c));
   return tf;
 }
 
-function rawTransformFor(name, N, withNamespace, backend) {
+function rawTransformFor(name, N, ui5Ns, backend) {
   if (name.endsWith(".sicf.xml")) return (c) => transformSicf(c, N);
   if (name.endsWith(".smim.xml")) return (c) => transformSmim(c, N);
   if (name.endsWith(".wapa.xml")) return (c) => transformWapa(c, N); // BSP descriptor only
   if (name.endsWith(".clas.abap") || name.endsWith(".clas.xml")) return (c) => transformClass(c, N, backend);
-  if (name.endsWith("manifest.json")) return (c) => transformManifest(c, N, withNamespace);
-  if (withNamespace && /\.(js|xml|html|css|json)$/.test(name)) return (c) => transformNamespace(c, N.lo);
+  if (name.endsWith("manifest.json")) return (c) => transformManifest(c, N, ui5Ns);
+  if (ui5Ns && /\.(js|xml|html|css|json)$/.test(name)) return (c) => transformNamespace(c, ui5Ns);
   return null; // no content change
 }
 
@@ -549,9 +557,15 @@ async function main() {
     console.error(`\n  ${err.message}\n`);
     exit(1);
   }
-  if (opts.withNamespace && N.ns) {
-    console.error(`\n  --with-namespace cannot be combined with a /NS/ name: UI5 module ids cannot carry a SAP namespace.\n`);
-    exit(1);
+  // the UI5 identity is the backend's: its frontend bundle is generated
+  // under it, and the BSP has to find that bundle's modules
+  let ui5Ns = null;
+  if (opts.withNamespace) {
+    if (!backend) {
+      console.error(`\n  --with-namespace needs --backend: the UI5 namespace is the renamed backend's (its frontend is generated under it).\n`);
+      exit(1);
+    }
+    ui5Ns = deriveUi5Namespace(backend.prefix);
   }
 
   // Collect work.
@@ -568,7 +582,7 @@ async function main() {
   const nsParentUrls = new Set();
   for (const path of files) {
     const name = basename(path);
-    const tf = contentTransformFor(name, N, opts.withNamespace, backend);
+    const tf = contentTransformFor(name, N, ui5Ns, backend);
     let after = null;
     if (tf) {
       const before = await readFile(path, "utf8");
@@ -593,7 +607,7 @@ async function main() {
   console.log(`ICF handler class:   ${OLD_HANDLER_LO.toUpperCase()}  ->  ${N.handlerUp}`);
   console.log(`Backend class:       ${backend ? `${OLD_BACKEND_LO.toUpperCase()}  ->  ${backend.up}   (--backend)` : `${OLD_BACKEND_LO} kept (unrenamed backend)`}`);
   console.log(`Roots:               ${opts.dirs.join(", ")}`);
-  console.log(`UI5 namespace:       ${opts.withNamespace ? `ALSO renamed (--with-namespace)` : "kept as z2ui5 (backend contract)"}`);
+  console.log(`UI5 namespace:       ${ui5Ns ? `${ui5Ns} (--with-namespace, the backend's)` : "kept as z2ui5 (backend contract)"}`);
   for (const w of N.warnings) console.log(`  ! ${w}`);
   console.log(`\nContent edits (${contentChanges.length}):`);
   for (const c of contentChanges) console.log(`  ~ ${c.path}`);
@@ -604,10 +618,10 @@ async function main() {
     for (const f of fileCreates) console.log(`  + ${basename(f.path)}   (${f.url})`);
   }
 
-  if (opts.withNamespace) {
-    console.log(`\n  WARNING: --with-namespace rewrites the z2ui5 UI5 namespace (incl. custom`);
-    console.log(`  controls z2ui5.cc.*). The abap2UI5 backend references that namespace in the`);
-    console.log(`  view XML it generates - only use this if the backend is rebranded too.`);
+  if (ui5Ns) {
+    console.log(`\n  Note: --with-namespace needs the backend ${backend.lo} built by the rename`);
+    console.log(`  under the same name (npm run rename, build-rename.yaml) - its frontend is`);
+    console.log(`  generated under ${ui5Ns}. An unrenamed backend serves the z2ui5 frontend.`);
   }
 
   if (contentChanges.length === 0 && fileRenames.length === 0 && fileCreates.length === 0) {

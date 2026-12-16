@@ -118,6 +118,14 @@ sap.ui.define([], () => {
   // boundary keeps a longer name of somebody else's (z2ui5.ccx) out.
   const NAMES_CONTROLS = /z2ui5(?:[./]cc|_cc[ci])\b/;
 
+  // ...and the same controls under the namespace this frontend runs under,
+  // the first segment of EMBED_MODULE: "z2ui5" in the original installation,
+  // a name of its own in a renamed one (tools/app2abap/ui5-namespace.js),
+  // where actions/Slots has mapped the app's z2ui5.cc onto it before the
+  // view reaches ensure( ) (Lib.mapAppNamespace)
+  const OWN_NAMESPACE = EMBED_MODULE.split("/")[0];
+  const NAMES_OWN_CONTROLS = new RegExp(`\\b${OWN_NAMESPACE}[./]cc\\b`);
+
   // The community controls a view names, three ways - the same three the
   // header lists for our own: an xmlns of their namespace (under whatever
   // prefix, the elements of that prefix are the controls), a module id, a
@@ -138,7 +146,8 @@ sap.ui.define([], () => {
   let communityOff = false;
 
   function namesControls(xml) {
-    return NAMES_CONTROLS.test(String(xml ?? ""));
+    const text = String(xml ?? "");
+    return NAMES_CONTROLS.test(text) || NAMES_OWN_CONTROLS.test(text);
   }
 
   // The names of the community controls in a view, sorted - the value of
