@@ -146,6 +146,7 @@ function load() {
   const Lib = {
     logError: (m) => errors.push(m),
     usesXmlTemplating: () => false,
+    mapAppNamespace: (xml) => xml,
     isAlive: (o) => Boolean(o) && !o.destroyed,
     isRootModelSlot: (key) => ["MAIN", "NEST", "NEST2"].includes(key),
     effectiveSizeLimit: () => undefined,

@@ -724,7 +724,11 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " bundle is the version the control asks the frontend by (its
     " bundleVersion), so the browser keeps the bundle without asking again -
     " see the cache policy in set_response.
-    DATA(lv_settings) = |\{"id" : "z2ui5", "componentData" : \{"checkLocal" : true, | &&
+    " The component's name and the resource roots are the UI5 namespace the
+    " texts of z2ui5_cl_ui5f_preload were generated for - z2ui5, or the
+    " name of a renamed installation (tools/app2abap/ui5-namespace.js), whose
+    " page script defines its component under that name.
+    DATA(lv_settings) = |\{"id" : "{ z2ui5_cl_ui5f_preload=>ui5_namespace }", "componentData" : \{"checkLocal" : true, | &&
                         |"bundle" : "{ z2ui5_cl_ui5f_preload=>build_hash }"\}\}|.
 
     " The one inline script of the page - onInitComponent with the preload of
@@ -786,7 +790,7 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
                   |        \}</style> \n| &&
                   lv_style_exit &&
                   |<script>{ z2ui5_cl_ui5f_preload=>get( ) }</script>\n| &&
-                  |<script id="sap-ui-bootstrap" data-sap-ui-resourceroots='\{ "z2ui5": "./", "abap2ui5.page": "./" \}' data-sap-ui-oninit="onInitComponent" \n| &&
+                  |<script id="sap-ui-bootstrap" data-sap-ui-resourceroots='\{ "{ z2ui5_cl_ui5f_preload=>ui5_namespace }": "./", "{ z2ui5_cl_ui5f_preload=>page_namespace }": "./" \}' data-sap-ui-oninit="onInitComponent" \n| &&
                   |data-sap-ui-compatVersion="edge" data-sap-ui-async="true" data-sap-ui-frameOptions="trusted" data-sap-ui-bindingSyntax="complex"{ lv_libs }\n| &&
                   |data-sap-ui-theme="{ z2ui5_cl_ui5_util_context=>c_escape_html( ls_config-theme ) }" src="{ z2ui5_cl_ui5_util_context=>c_escape_html( ls_config-src ) }"|.
 
@@ -800,7 +804,7 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     result-body = result-body && lv_add_config &&
                   | ></script></head>\n| &&
                   |<body class="sapUiBody sapUiSizeCompact" id="content">\n| &&
-                  |    <div data-sap-ui-component data-name="z2ui5" data-id="container" data-settings='{ lv_settings }' data-handle-validation="true"></div>\n| &&
+                  |    <div data-sap-ui-component data-name="{ z2ui5_cl_ui5f_preload=>ui5_namespace }" data-id="container" data-settings='{ lv_settings }' data-handle-validation="true"></div>\n| &&
                   | </body></html>|.
 
     result-status_code   = 200.
