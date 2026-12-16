@@ -102,6 +102,13 @@ It brings:
   edit would run beside the agent's own server and on code in the middle of
   a change. Without a registered preview this costs one file lookup in the
   same process; the lint switch above does not silence it.
+  And once per session, at the first edit of a class that implements
+  `z2ui5_if_app`, it tells the agent to **run the app before reporting it**
+  fixed or done - `verify_app`, then `app_start` / `app_act` through the
+  step that matters. An agent that fixed the obvious cause of a symptom
+  stops there without loading a skill; the eval suite's
+  `fix-missing-button` ran the app in none of its runs until this was said
+  after the edit. `"env": { "ABAP2UI5_RUN_HINT": "off" }` silences it.
 - **The [MCP server](https://github.com/abap2UI5/mcp-server)** - search the
   sample catalogues, validate and fix a view, deploy, run headless and take a
   screenshot, no SAP system needed. It starts through

@@ -51,6 +51,11 @@
  * Switched off for one project or machine with the environment variable
  * ABAP2UI5_LINT_HOOK=off (settings.json "env"); README.md says how else.
  *
+ * Once per session, at the first edit of a class that implements
+ * z2ui5_if_app, it also says to RUN the app before reporting it (runHint
+ * below; ABAP2UI5_RUN_HINT=off silences it) - on the same channel as the
+ * preview notice.
+ *
  * The same process says when the edit made a published preview stale
  * (preview-state.mjs, registered by /abap2ui5:show): once, until the agent
  * has republished it - on stdout as additionalContext, or after the lint
@@ -217,6 +222,37 @@ function hintNotInstalled(payload, root) {
     + ' there, or check by hand with `npx --yes @abap2ui5/linter <file>`. This is said once per session.\n');
 }
 
+/* Once per session, at the first edit of an app class: run it before you
+ * report it. A clean lint says the source is right, not that the app does
+ * what was asked - and an agent that fixed the obvious cause of a symptom
+ * stops there, without loading a skill that would tell it so (the plugin's
+ * eval suite showed it: fix-missing-button ran the app in none of its runs,
+ * with or without that sentence in build-an-app). Only for a class that
+ * implements z2ui5_if_app, never without a session id to key the marker on,
+ * and switched off with ABAP2UI5_RUN_HINT=off. */
+function runHint(payload, file) {
+  if (/^(off|0|false|no)$/i.test(process.env.ABAP2UI5_RUN_HINT ?? '')) return null;
+  const session = String(payload.session_id ?? '').replace(/[^A-Za-z0-9_-]/g, '');
+  if (!session) return null;
+  let source;
+  try {
+    source = fs.readFileSync(file, 'utf8');
+  } catch {
+    return null;
+  }
+  if (!/\bINTERFACES\s+z2ui5_if_app\b/i.test(source)) return null;
+  try {
+    fs.writeFileSync(path.join(os.tmpdir(), `abap2ui5-run-hint-${session}`), '', { flag: 'wx' });
+  } catch {
+    return null;
+  }
+  return 'abap2UI5: you changed an app class. Before you report it fixed or done, RUN it - with the abap2UI5 MCP'
+    + ' server\'s tools: verify_app on the class (it builds and boots it), then app_start and app_act through the step'
+    + ' that matters (fill the fields, fire the event that failed or that was asked for) and read what comes back.'
+    + ' A clean lint or validate_view is a check of the source, not of the behaviour, and a symptom can have a second'
+    + ' cause that only the run shows. No server: say the app was not run. This is said once per session.';
+}
+
 function oneLine(text) {
   const line = String(text ?? '').split('\n')[0].trim();
   return line.length > MAX_LINE ? `${line.slice(0, MAX_LINE - 3)}...` : line;
@@ -236,8 +272,9 @@ function main() {
   const file = path.resolve(base, filePath);
   if (!isFile(file)) quiet();
 
-  // a published preview of this project is stale now (preview-state.mjs) - one stat when there is none
-  notice = previewNotice(file);
+  // a published preview of this project is stale now (preview-state.mjs) - one stat when there is none;
+  // and, once per session, that a changed app is run before it is reported
+  notice = [previewNotice(file), runHint(payload, file)].filter(Boolean).join('\n\n') || null;
   if (/^(off|0|false|no)$/i.test(process.env.ABAP2UI5_LINT_HOOK ?? '')) quiet();
 
   const root = findUp(path.dirname(file), 'package.json');
