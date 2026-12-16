@@ -118,6 +118,7 @@ function load({
         logError: (m) => errors.push(m),
         // no view in this spec uses XML templating (Slots.templatePreprocessors)
         usesXmlTemplating: () => false,
+        mapAppNamespace: (xml) => xml,
         isAlive: () => true,
         isControllerAlive: (c) => Boolean(c),
         isRootModelSlot: (key) => ["MAIN", "NEST", "NEST2"].includes(key),
@@ -436,6 +437,7 @@ test.describe("the fragment slots build through the serialized chain", () => {
         "z2ui5/core/Lib": {
           logError: () => {},
           usesXmlTemplating: () => false,
+          mapAppNamespace: (xml) => xml,
           isAlive: () => true,
           isRootModelSlot: (key) => ["MAIN", "NEST", "NEST2"].includes(key),
           effectiveSizeLimit: () => undefined,

@@ -15,14 +15,32 @@ It brings:
   for a `z2ui5_cl_ui5_view_builder` chain), `abap-check` and `ui5-check` (the
   ABAP and UI5 problems a green lint does not catch). Claude Code lists them
   as `abap2ui5:build-an-app` and so on.
-- **Five slash commands** -
+- **Eight slash commands** -
   - `/abap2ui5:new-app <what it should do>` - checks the sample catalogues,
     writes one class implementing `z2ui5_if_app` plus its `.clas.xml`,
-    validates it, looks at a screenshot of the view, iterates, and ends
-    with the gates;
+    validates it, looks at a screenshot of the view, iterates, shows the
+    result the way `/abap2ui5:show` does, and ends with the gates;
+  - `/abap2ui5:from-mockup <picture> [class]` - builds the app from a
+    picture of a screen (a mockup, a sketch, a screenshot of another app):
+    reads the picture into a list of parts, writes the class, then renders
+    the view at the picture's size with `screenshot_view` and compares, fix
+    by fix, until the structure, labels and order match - colours and fonts
+    stay the UI5 theme's;
   - `/abap2ui5:check [path]` - abaplint and the abap2UI5 linter over the
     changed classes (`npm run check` in an app-template project), every
     finding explained, the mechanical ones fixed;
+  - `/abap2ui5:debug <dump, error text or console log>` - finds the cause
+    in the app class: reads what the evidence names (the dump's method and
+    line, the exception chain of abap2UI5's error page, the console's UI5
+    error), checks it against the API reference and the pitfalls, reproduces
+    it on the local backend with `verify_app` / `app_start` / `app_act`
+    before changing anything, fixes it and runs the reproduction again;
+  - `/abap2ui5:show <class> [link | pictures | page]` - shows the app
+    running, to the person rather than to the agent: a link that runs the
+    class in the [browser playground](https://abap2ui5.github.io/browser-playground/)
+    (the source travels in the link itself), pictures of the running app
+    saved where they can be opened, or a static page - with UI5 inside it,
+    such a page also runs as an artifact beside the conversation;
   - `/abap2ui5:add-ai [chat | summarize] <app class>` - adds a chat or a
     summarize-this-data panel to an existing app, the way the samples
     `Z2UI5_CL_SMP_APP_540` / `541` (local provider) and samples-stack
@@ -53,13 +71,28 @@ It brings:
   step. The project's `abap2ui5lint.jsonc` applies. It only runs where the
   project already has the linter installed - `@abap2ui5/linter` in
   `node_modules` above the file, as in an app-template project - and is
-  silent everywhere else: no download, no message, no delay - except that a
-  project with an `abap2ui5lint.jsonc` and no installed linter is told so
-  once per session, because there the silence would read as a clean check.
+  silent everywhere else: no download, no message, no delay. One exception:
+  a project with an `abap2ui5lint.jsonc` and no installed linter (a fresh
+  clone before `npm ci`) declares the gate, and silence there would read as
+  a clean check. Such a class is checked with a copy of the linter that is
+  already on the machine - the one in npm's npx cache, which the MCP server
+  below brings along - and the report names that copy's version; without
+  such a copy the agent is told once per session that the class was not
+  checked.
   To switch it
   off, set `"env": { "ABAP2UI5_LINT_HOOK": "off" }` in `.claude/settings.json`
   (one project) or `~/.claude/settings.json` (everywhere); `"disableAllHooks":
   true` turns off every hook, `/plugin` disables the whole plugin.
+  The same hook keeps a **published preview** honest: once `/abap2ui5:show`
+  has published a self-contained page and registered it
+  (`hooks/preview-state.mjs watch`), the first edit of a class in that
+  project tells the agent - once, not on every edit - that the page is
+  stale, with the `build_static` call that renews it and the instruction to
+  republish only the files its answer lists under `changes`. The hook does
+  not rebuild itself: publishing is the agent's tool anyway, and a build per
+  edit would run beside the agent's own server and on code in the middle of
+  a change. Without a registered preview this costs one file lookup in the
+  same process; the lint switch above does not silence it.
 - **The [MCP server](https://github.com/abap2UI5/mcp-server)** - search the
   sample catalogues, validate and fix a view, deploy, run headless and take a
   screenshot, no SAP system needed. It starts through
@@ -103,8 +136,8 @@ that agent by hand.
 `npm run check:plugin` fails a pull request whose copy is stale. Edit the
 source, never the copy, and run `npm run plugin`. Written by hand:
 `.claude-plugin/plugin.json`, this README, `commands/*.md`,
-`agents/abap2ui5-reviewer.md` and `hooks/` (`hooks.json` and the Node
-script it runs, no dependencies) - each one is named in the generator's
+`agents/abap2ui5-reviewer.md` and `hooks/` (`hooks.json`, the Node script
+it runs and the preview state it imports, no dependencies) - each one is named in the generator's
 `HAND_WRITTEN` set, and any other file under `plugin/` fails the check, so a
 new command, agent or hook script is added there too. The hook script is
 tested with hook payloads by `.github/scripts/plugin-hook.test.mjs`
@@ -116,6 +149,17 @@ the manifest, translated for Copilot, and `skills/` from the skills - so a
 command is edited here and `npm run plugin` carries it over;
 `npm run check:plugin-formats` parses every generated frontmatter and JSON
 file.
+
+Whether a change here helps is measured, not guessed: [`evals/`](evals/README.md)
+is a suite of eleven requests - build this app, fix that one, how do I bind
+a field - that `npm run eval:plugin` runs with and without the plugin and
+scores, with the abap2UI5 linter over every class a run wrote. A run is a
+model session on the account of whoever starts it, so it is a decision, not
+a gate; `--tag smoke` is the four quick cases, `--server <checkout>` runs
+the plugin against an unreleased MCP server. Run it before and after a
+change to a command, a skill or a tool description. The folder is
+hand-written as a whole (the generator names it by prefix), and
+`npm run check:plugin-eval` checks the cases' shape without a model.
 
 The plugin is a folder of its own rather than the repository root because
 Claude Code runs the package install of a plugin whose root has a

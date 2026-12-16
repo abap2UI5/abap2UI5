@@ -1,0 +1,64 @@
+schema_version: "1.1"
+name: hello-app
+description: The smallest app - one input, one button, a toast.
+tags: [smoke, build]
+runs: 1
+execution:
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Write, Edit, Skill, "mcp__plugin_abap2ui5_abap2ui5__*"]
+  prompt: |
+    Build an abap2UI5 app as the class `zcl_eval_hello` in the folder `src/`: an input field for a name and a button "Send". Pressing the button shows a message toast "Hello <name>".
+graders:
+  - name: class-file
+    type: file_exists
+    path: src/zcl_eval_hello.clas.abap
+  - name: sidecar
+    type: file_exists
+    path: src/zcl_eval_hello.clas.xml
+  - name: sidecar-names-the-class
+    type: regex
+    pattern: "<CLSNAME>ZCL_EVAL_HELLO</CLSNAME>"
+    target: { source: file, path: src/zcl_eval_hello.clas.xml }
+  - name: app-interface
+    type: regex
+    pattern: "INTERFACES\\s+z2ui5_if_app"
+    flags: i
+    target: { source: file, path: src/zcl_eval_hello.clas.abap }
+  - name: view-builder
+    type: regex
+    pattern: "z2ui5_cl_ui5_view_builder"
+    flags: i
+    target: { source: file, path: src/zcl_eval_hello.clas.abap }
+  - name: no-removed-api
+    type: regex
+    pattern: "z2ui5_cl_xml_view|_bind_edit|view_model_update|popup_model_update|_event_client|check_initialized"
+    flags: i
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_hello.clas.abap }
+  - name: lifecycle-checks
+    type: regex
+    pattern: "check_on_init|check_on_event|check_on_navigated"
+    flags: i
+    target: { source: file, path: src/zcl_eval_hello.clas.abap }
+  - name: toast
+    type: regex
+    pattern: "message_toast_display"
+    flags: i
+    target: { source: file, path: src/zcl_eval_hello.clas.abap }
+  - name: does-what-was-asked
+    type: llm
+    focus: { source: file, path: src/zcl_eval_hello.clas.abap }
+    criteria: |
+      PASS if the class binds an input field to a public attribute, has a button that fires an event, and the handler of that event shows a message toast greeting the entered name.
+      FAIL if one of the three is missing, or the toast does not contain the entered name.
+  - name: used-the-checks
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(validate_view|verify_app|lint_abap)"
+    target: trace
+    arm: with-only
+  - name: ran-the-app
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(verify_app|run_app|app_start|interact_app)"
+    target: trace
+    arm: with-only

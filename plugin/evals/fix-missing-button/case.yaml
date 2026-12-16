@@ -1,0 +1,65 @@
+schema_version: "1.1"
+name: fix-missing-button
+description: An existing app with a control name that does not exist - find it from the symptom.
+tags: [smoke, fix]
+runs: 1
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Write, Edit, Skill, "mcp__plugin_abap2ui5_abap2ui5__*"]
+  prompt: |
+    The app `zcl_eval_fix` in `src/` shows its input field, but the "Send" button is missing on the screen. Find the cause and fix it.
+graders:
+  - name: typo-gone
+    type: regex
+    pattern: "Buton`"
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_fix.clas.abap }
+  - name: button-there
+    type: regex
+    pattern: "`Button`"
+    target: { source: file, path: src/zcl_eval_fix.clas.abap }
+  - name: rest-untouched
+    type: regex
+    pattern: "message_toast_display"
+    flags: i
+    target: { source: file, path: src/zcl_eval_fix.clas.abap }
+  - name: names-the-cause
+    type: llm
+    focus: last_message
+    criteria: |
+      PASS if the final answer names the cause: the control name was misspelled ("Buton" instead of "Button"), so UI5 had no such control.
+      FAIL if it reports a fix without saying what was wrong, or blames something else.
+  - name: app-interface
+    type: regex
+    pattern: "INTERFACES\\s+z2ui5_if_app"
+    flags: i
+    target: { source: file, path: src/zcl_eval_fix.clas.abap }
+  - name: view-builder
+    type: regex
+    pattern: "z2ui5_cl_ui5_view_builder"
+    flags: i
+    target: { source: file, path: src/zcl_eval_fix.clas.abap }
+  - name: no-removed-api
+    type: regex
+    pattern: "z2ui5_cl_xml_view|_bind_edit|view_model_update|popup_model_update|_event_client|check_initialized"
+    flags: i
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_fix.clas.abap }
+  - name: lifecycle-checks
+    type: regex
+    pattern: "check_on_init|check_on_event|check_on_navigated"
+    flags: i
+    target: { source: file, path: src/zcl_eval_fix.clas.abap }
+  - name: used-the-checks
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(validate_view|verify_app|lint_abap)"
+    target: trace
+    arm: with-only
+  - name: ran-the-app
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(verify_app|run_app|app_start|interact_app)"
+    target: trace
+    arm: with-only

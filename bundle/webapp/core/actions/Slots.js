@@ -1049,6 +1049,12 @@ sap.ui.define(
       // fragment slots load under FIXED ids - a stale Fragment.load next to
       // the newer response's live fragment would die on a duplicate id).
       if (isSuperseded(ctx, seq)) return undefined;
+      // The app's names for the frontend (z2ui5.cc, z2ui5/model/...) onto
+      // the namespace this frontend runs under - the identity in the
+      // original installation, see Lib.mapAppNamespace. Here, the one
+      // entry point of all three builds, so every display sees the
+      // mapped text (the custom controls' load in loadViewResources too).
+      xml = Lib.mapAppNamespace(xml);
       // A display REPLACES the slot, so tear down whatever it holds first -
       // implicitly, the backend sends no destroy action with a display
       // (destroying an empty slot is a no-op). The slots built under a

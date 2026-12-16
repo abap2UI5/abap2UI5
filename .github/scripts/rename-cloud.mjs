@@ -28,7 +28,9 @@
  *     assignment): it names that hash and the deployed Fiori app of the
  *     original (Z2UI5_UI5R), neither of which exists renamed
  * The result runs as an HTTP service; a launchpad tile is set up in the
- * system.
+ * system. Its generated frontend (src/01/03) is regenerated under the
+ * installation's own UI5 namespace, as for the other branches
+ * (rename-frontend.mjs).
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -143,6 +145,9 @@ for (const file of files) {
   if (left) fail(`src/03/01/${file}: still names ${body.slice(left.index, left.index + 40).split("\n")[0]}`);
   writeFileSync(path, body);
 }
+// the frontend under the installation's own UI5 namespace (rename-frontend.mjs)
+const frontend = spawnSync(process.execPath, [join(ROOT, ".github/scripts/rename-frontend.mjs"), name, src], { cwd: ROOT, stdio: "inherit" });
+if (frontend.status !== 0) fail("the frontend could not be generated under the installation's UI5 namespace");
 const kept = readdirSync(src, { recursive: true }).map(String).filter((f) => /(^|[\\/])z2ui5[ ._]/i.test(f));
 if (kept.length) fail(`still named after the original:\n  ${kept.join("\n  ")}`);
 console.log(`rename-cloud: tools/out/cloud renamed to ${name} - HTTP service ${S}, handler ${handler.toLowerCase()} - OK`);

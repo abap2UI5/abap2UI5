@@ -1,0 +1,69 @@
+schema_version: "1.1"
+name: row-popup
+description: A click on a row opens a popup with the details of that row.
+tags: [build]
+runs: 1
+execution:
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Write, Edit, Skill, "mcp__plugin_abap2ui5_abap2ui5__*"]
+  prompt: |
+    Build an abap2UI5 app as the class `zcl_eval_customers` in `src/`: a list of customers (name, city) that the class fills itself. A click on a customer opens a popup that shows the customer's name, city, e-mail address and phone number, with a "Close" button that closes the popup.
+graders:
+  - name: class-file
+    type: file_exists
+    path: src/zcl_eval_customers.clas.abap
+  - name: sidecar
+    type: file_exists
+    path: src/zcl_eval_customers.clas.xml
+  - name: sidecar-names-the-class
+    type: regex
+    pattern: "<CLSNAME>ZCL_EVAL_CUSTOMERS</CLSNAME>"
+    target: { source: file, path: src/zcl_eval_customers.clas.xml }
+  - name: app-interface
+    type: regex
+    pattern: "INTERFACES\\s+z2ui5_if_app"
+    flags: i
+    target: { source: file, path: src/zcl_eval_customers.clas.abap }
+  - name: view-builder
+    type: regex
+    pattern: "z2ui5_cl_ui5_view_builder"
+    flags: i
+    target: { source: file, path: src/zcl_eval_customers.clas.abap }
+  - name: no-removed-api
+    type: regex
+    pattern: "z2ui5_cl_xml_view|_bind_edit|view_model_update|popup_model_update|_event_client|check_initialized"
+    flags: i
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_customers.clas.abap }
+  - name: lifecycle-checks
+    type: regex
+    pattern: "check_on_init|check_on_event|check_on_navigated"
+    flags: i
+    target: { source: file, path: src/zcl_eval_customers.clas.abap }
+  - name: popup
+    type: regex
+    pattern: "popup_display"
+    flags: i
+    target: { source: file, path: src/zcl_eval_customers.clas.abap }
+  - name: dialog
+    type: regex
+    pattern: "dialog"
+    flags: i
+    target: { source: file, path: src/zcl_eval_customers.clas.abap }
+  - name: does-what-was-asked
+    type: llm
+    focus: { source: file, path: src/zcl_eval_customers.clas.abap }
+    criteria: |
+      PASS if a click on a list entry fires an event that tells the ABAP WHICH customer was clicked, the class then shows a dialog with that customer's name, city, e-mail and phone, and the dialog has a Close button whose event closes it.
+      FAIL if the popup always shows the same customer, if the clicked row is not identified, or if nothing closes the popup.
+  - name: used-the-checks
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(validate_view|verify_app|lint_abap)"
+    target: trace
+    arm: with-only
+  - name: ran-the-app
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(verify_app|run_app|app_start|interact_app)"
+    target: trace
+    arm: with-only

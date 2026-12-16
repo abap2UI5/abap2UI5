@@ -38,6 +38,8 @@
     "check:client-api": "node .github/scripts/generate-client-api.mjs --check",
     "check:plugin-hook": "node .github/scripts/plugin-hook.test.mjs",
     "check:plugin-formats": "node .github/scripts/plugin-formats.test.mjs",
+    "check:plugin-eval": "node .github/scripts/plugin-eval.test.mjs",
+    "eval:plugin": "node .github/scripts/plugin-eval.mjs",
     "check:version": "node .github/scripts/version-sync-gate.mjs",
     "check:icons": "node .github/scripts/ui5-icon-gate.mjs",
     "check:modules": "node .github/scripts/frontend-module-gate.mjs",
