@@ -26,16 +26,6 @@ _nothing exists upstream yet — this is the stock_
 
 ---
 
-## Filed upstream
-
-_an issue or PR exists; when it merges the item moves to done_
-
-| Item | What | Priority | In stock since | Upstream |
-|---|---|---|---|---|
-| [`embed-as-reuse-component`](items/embed-as-reuse-component.md) | Stage 2 is done - the frontend state is per component (core/Context.js) and several z2ui5.Component instances run side by side on one page - and the control that wraps it exists (z2ui5.embed.Container, abap2UI5-addons/embed-ui5-control, loading the frontend through ?z2ui5-bundle); of stage 1 the embedded flag leaves the page to the host - the URL, the title, the favicon, the global busy indicator and the leave-page prompt - and ownsPage hands it back to a host that is the component and nothing else (the control's ownsPage property too, abap2UI5-addons/embed-ui5-control#29); an embedded component's root is a sap.m.NavContainer instead of the full-screen sap.m.App (2026-10-13), and its messages stay in the page-wide messaging by decision (2026-10-13); the rest of the wire is decided (2026-12-16) - an app's HASH_BACK is refused and logged and the page location (ORIGIN/PATHNAME/SEARCH) is not sent unless the host hands the page over (ownsPage), as for HASH<br><sub>https://github.com/abap2UI5/abap2UI5/pull/3229</sub> | low | 2026-09-23 | abap2UI5/abap2UI5 |
-
----
-
 ## Deferred
 
 _a decision was made not to do this now, and why_
@@ -52,6 +42,7 @@ _a decision was made not to do this now, and why_
 
 _merged or fixed upstream - it may not be in a release yet_
 
+- 2026-12-16 [`embed-as-reuse-component`](items/embed-as-reuse-component.md) — abap2UI5/abap2UI5#3229
 - 2026-12-16 [`samples-rename-semantics`](items/samples-rename-semantics.md) — abap2UI5/samples-stack#142
 - 2026-12-12 [`rename-variants-cloud`](items/rename-variants-cloud.md) — abap2UI5/abap2UI5#3203
 - 2026-12-11 [`addon-rename-behind-core-1-151`](items/addon-rename-behind-core-1-151.md) — abap2UI5-addons/abap-agent-runtime#24
