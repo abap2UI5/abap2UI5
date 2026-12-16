@@ -65,7 +65,8 @@
  * (the manifest, with the MCP server inline - see the repository map for why
  * not a `.mcp.json`), the three READMEs, the slash commands under
  * `plugin/commands/`, the subagent under `plugin/agents/` and the hook under
- * `plugin/hooks/`. The commands, the agent and the hook have no source in
+ * `plugin/hooks/`, and the eval suite under `plugin/evals/` (run with
+ * `npm run eval:plugin`). The commands, the agent and the hook have no source in
  * this repository to be copied from - they are written for the plugin user
  * and exist nowhere else - so they are listed in HAND_WRITTEN one by one,
  * which keeps the rule below: a file under one of the three output folders
@@ -237,6 +238,16 @@ const HAND_WRITTEN = new Set([
   `${COPILOT}/README.md`,
   `${PORTABLE}/README.md`,
 ]);
+
+/* A folder that is hand-written as a whole: the eval suite `claude plugin
+ * eval` looks for below the plugin (cases, their scaffold scripts, a README).
+ * It is named by prefix rather than file by file because a case is added by
+ * adding a folder, and its shape has a gate of its own
+ * (.github/scripts/plugin-eval.test.mjs). Results of a run started by hand
+ * land in `evals/results/`, which .gitignore keeps out of the repository -
+ * and which this script therefore must not delete as an orphan either. */
+const HAND_WRITTEN_UNDER = [`${PLUGIN}/evals/`];
+const handWritten = (rel) => HAND_WRITTEN.has(rel) || HAND_WRITTEN_UNDER.some((dir) => rel.startsWith(dir));
 
 /* What the Copilot copies say instead of the Claude-only sentences. Keyed by
  * the source file under plugin/. Everything else in those files goes through
@@ -621,7 +632,7 @@ if (!problems.length) {
     }
   }
 
-  const orphans = OUTPUTS.flatMap((dir) => listFiles(dir)).filter((rel) => !expected.has(rel) && !HAND_WRITTEN.has(rel));
+  const orphans = OUTPUTS.flatMap((dir) => listFiles(dir)).filter((rel) => !expected.has(rel) && !handWritten(rel));
   for (const rel of orphans) {
     if (CHECK) {
       stale.push(`${rel} (nothing generates it)`);

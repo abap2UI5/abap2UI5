@@ -1,0 +1,39 @@
+schema_version: "1.1"
+name: api-question
+description: A question whose answer changed with the API - no file is written.
+tags: [smoke, question]
+runs: 1
+execution:
+  max_turns: 20
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill, "mcp__plugin_abap2ui5_abap2ui5__*"]
+  prompt: |
+    In abap2UI5, how do I make an input field write what the user types back into my class attribute `name`, and how do I react when the user presses a button? Show the ABAP for the view and for the event handling.
+graders:
+  - name: binds-the-current-way
+    type: regex
+    pattern: "_bind\\("
+    flags: i
+    target: last_message
+  - name: no-removed-binding
+    type: regex
+    pattern: "_bind_edit\\(\\s*[\\w!]"
+    flags: i
+    match: not_contains
+    target: last_message
+  - name: no-frozen-view-class
+    type: regex
+    pattern: "z2ui5_cl_xml_view=>"
+    flags: i
+    match: not_contains
+    target: last_message
+  - name: event-the-current-way
+    type: regex
+    pattern: "check_on_event|get_event"
+    flags: i
+    target: last_message
+  - name: view-builder
+    type: regex
+    pattern: "z2ui5_cl_ui5_view_builder"
+    flags: i
+    target: last_message

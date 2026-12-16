@@ -63,3 +63,6 @@ tools/out/
 /node/zz_dev/
 .github/abaplint/rename_service_run.jsonc
 tools/deps/
+
+# results of a `claude plugin eval plugin` started by hand (npm run eval:plugin writes to test-results/)
+plugin/evals/results/
