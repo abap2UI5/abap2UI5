@@ -132,6 +132,16 @@ step 4 say nothing about what an event does.
   headless browser, for what only a rendered page shows.
 - An event that does not do what the request says is a bug in the class:
   fix it and run again.
+- Keep what you verified. Where the server lists `flow_record`, record
+  each flow you followed to its end - `flow_record { file:
+  "flows/<what it shows>.flow.json", app, steps }`, the steps being the
+  `values`, `event` and `row` you sent to `app_act`, in order. It runs them
+  three more times and writes down what each screen showed, leaving out
+  what differed between the runs. `verify_app` with `file` and
+  `verify_project` replay the `flows/` folder from then on, and
+  `npx -p @abap2ui5/mcp-server abap2ui5-flow src` does in CI; a later
+  change that breaks the popup fails there. An older server without the
+  tool: name the flows you checked in the report instead.
 
 Without the MCP server, or when the build fails for a reason outside the
 class, skip the step and say so in the report, with the events nobody fired.

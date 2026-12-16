@@ -152,4 +152,10 @@ function cli(argv) {
   return 1;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === SELF) process.exit(cli(process.argv.slice(2)));
+let isMain = false;
+try {
+  isMain = Boolean(process.argv[1]) && fs.realpathSync(path.resolve(process.argv[1])) === fs.realpathSync(SELF);
+} catch {
+  // not run as a program
+}
+if (isMain) process.exit(cli(process.argv.slice(2)));
