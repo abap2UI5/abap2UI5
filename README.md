@@ -149,11 +149,20 @@ floor. The companies that say so publicly are on
 - **Sponsoring** – [support the people building it](https://abap2ui5.github.io/docs/resources/sponsor.html)
 
 ## Credits
+This project thrives thanks to its [contributors](https://github.com/abap2UI5/abap2UI5/graphs/contributors) and these outstanding open-source projects:
+* Code versioning & distribution via [abapGit](https://abapgit.org/) [(contributors)](https://abapgit.org/sponsor.html)
+* Static Code Checks via [abaplint](https://abaplint.org/) [(contributors)](https://github.com/abaplint/abaplint/graphs/contributors)
+* Unit Testing via [open-abap](https://github.com/open-abap) [(contributors)](https://github.com/open-abap/open-abap-core/graphs/contributors)
+* JSON handling through [ajson](https://github.com/sbcgua/ajson) [(sbcgua)](https://github.com/sbcgua)
+* Runtime serialization using [S-RTTI](https://github.com/sandraros/S-RTTI) [(sandrarossi)](https://github.com/sandraros)
+* ABAP Cloud & Standard compatibility with [Steampunkification](https://github.com/heliconialabs/steampunkification) [(contributors)](https://github.com/heliconialabs/steampunkification/graphs/contributors)
+* Syntax downporting via the [downport branch](https://github.com/abap2UI5/abap2UI5/tree/702) by [abaplint](https://abaplint.org/) [(larshp)](https://github.com/larshp)
+* Namespace renaming with [abaplint](https://abaplint.org/) [(larshp)](https://github.com/larshp)
+* Browser testing with [Playwright](https://playwright.dev/) [(contributors)](https://github.com/microsoft/playwright/graphs/contributors)
+* [Live demo](https://abap2ui5.github.io/browser-demo/) built from [browser-demo](https://github.com/abap2UI5/browser-demo) [(larshp)](https://github.com/larshp)
+* Code cleanup with [ABAP Cleaner](https://github.com/SAP/abap-cleaner) [(contributors)](https://github.com/SAP/abap-cleaner/graphs/contributors)
+* Documentation created with [VitePress](https://vitepress.dev/) [(contributors)](https://github.com/vuejs/vitepress/graphs/contributors)
 
-abap2UI5 thrives thanks to its [contributors](https://github.com/abap2UI5/abap2UI5/graphs/contributors)
-and to the open-source projects it is built on – abapGit, abaplint, open-abap,
-ajson, S-RTTI and more. Each of them, with the people behind it:
-[CREDITS.md](CREDITS.md). The notices and licences of the code that is copied
-into this repository: [LICENSES-THIRD-PARTY.txt](LICENSES-THIRD-PARTY.txt).
+ajson, S-RTTI and the utility classes of abap-util are part of the repository - copied in and renamed, because ABAP has no dependency management. Their notices and licences are in [LICENSES-THIRD-PARTY.txt](LICENSES-THIRD-PARTY.txt).
 
 [example]: https://abap2ui5.github.io/browser-playground/#2jZNdb5swFIb_yhlXIC1cTNpNpUSi4ChIhESDTqqWCRxwqDVjEDa09GO_fTKQD1qmhhv88Z7zvLbP-fWicZwT7UZ7TliUtxEuSzNhWJh4j0vtqyaKukrUvu1ZQQBnFTho6fpu6G582N7deq5t7jgMQwiQrXa6JQDXD9GPpWWjAJ6_1fR7RA8dqN91rNAC5QLC-y0CISvKM3PHke90UHPHd_wD3l1vPbRGfmidQGsUrjbOCPE3x5R3CTofS0gYJVzOFskDSf5EBY84bmiGJUl1ME7C3pTeUPJowHzImLBI_dRitK8pS0k1XxxwIouq1Y9x6jNmC8KIDhzmEP-k5DEGLtQ4b5L4UjiI8SB9yhkXcbfaqLnApZl_GnCjsp4DamomRUXMnjUR3FmLgwfC2IfcI8kWZ2RS8c6FpJKRwcG6hQOthARcltfEqlITZ_d31C64JFxucZpSnk2c4CKJxJkOscvLWv6X9Y7XYFYPXo-VEO0pT_W-AI1Pabe1lAW_FifJk4yH1wxwC-rSi2uDy4oc7-bklTSES_V81n20Qp63icEY1e1R2VVpSkXJcKuDms0WfWfRQ6uPgpAXoKnOmGJNkHIiBM5IJAss5Bn5ulJnhZf-Yt--vF4SfcddDjPkO33fjjtee_v9Dw
