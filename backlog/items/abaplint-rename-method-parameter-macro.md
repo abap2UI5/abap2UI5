@@ -1,7 +1,7 @@
 ---
 target: abaplint
 title: 'rename: method parameters and macros (known upstream)'
-summary: the renamer's open bugs for interface methods (#3246, open PR #5103 by another contributor; our #5135 closed as its duplicate), method parameters (#3134) and macros (#1466) - not hit by us, since the namespace rename renames objects only (CLAS, INTF, TABL) and src/ has no macro; recorded so the three are checked before a rename of members is ever planned
+summary: the renamer's open bugs for method parameters (#3134) and macros (#1466) - not hit by us, since the namespace rename renames objects only (CLAS, INTF, TABL) and src/ has no macro; recorded so the three are checked before a rename of members is ever planned
 priority: low
 state: filed
 filed: https://github.com/abaplint/abaplint/issues/3134
