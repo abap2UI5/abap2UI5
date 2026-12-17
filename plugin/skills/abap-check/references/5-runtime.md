@@ -520,7 +520,9 @@ errors, with every transpiled suite green.
   the object by name ran into `MOVE_TO_LIT_NOTALLOWED_NODATA` for a
   `READ-ONLY` attribute of a subclass - a runtime error, no exception. The
   transpiled runtime knows no write protection. Leave out what the
-  description of the attribute marks with `is_read_only`. Gate: open.
+  description of the attribute marks with `is_read_only` - which the
+  transpiled RTTI fills from open-abap/open-abap-core#1397 on (merged
+  2026-12-16, with transpiler 2.15.3). Gate: open.
 - **A screen number through a `TYPE n` field.** `lv_dynnr = condense( dynnr )`
   with `lv_dynnr TYPE n LENGTH 4` is the whole method a test read `1000` from
   for `100` on the system; the transpiled runtime answers `0100`. Which of the
@@ -537,7 +539,7 @@ errors, with every transpiled suite green.
   uncaught and names the step in the message. Gate: open.
 
 **Backlog:** abaplint · abaplint-test-class-writes-database, abaplint-possibly-unbound-reference
-**Backlog:** open-abap · core-rtti-attribute-read-only, runtime-read-only-attribute-dynamic-assign
+**Backlog:** open-abap · runtime-read-only-attribute-dynamic-assign
 **Backlog:** open-abap · TODO: a screen number written through a `TYPE n LENGTH 4` field from `condense( )` read `1000` on a system and `0100` transpiled - which of the two steps differs is not measured
 
 ### Five the same run found one level down, in the catalog the addons vendor (2026-12-10)
