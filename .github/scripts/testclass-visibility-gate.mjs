@@ -16,7 +16,11 @@
 // reports a private or protected TYPE too, in a method body and in the test
 // class's definition part (abaplint/abaplint#4990, measured on 2.120.144,
 // 2026-12-14, at v750 and v702), so TYPES left the gate that day. A private or
-// protected ALIASES called through a reference it still does not report.
+// protected ALIASES called through a reference it reports since 2.120.147
+// (abaplint/abaplint#5126) - except in CALL METHOD ref->alias, where
+// check_syntax checks no visibility at all, not even of a plain private
+// method (measured on 2.120.147, 2026-12-17, v750 and v702). That form is
+// why the ALIASES stay here.
 //
 // Deliberately limited to what can be decided from the source text alone:
 // static access (`zcl_x=>member`) and instance access through a variable that
