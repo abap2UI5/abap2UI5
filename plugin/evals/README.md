@@ -29,10 +29,11 @@ with the plugin, once without - and graded on what the agent wrote.
 | `header-buttons-171` | header buttons left and right with an info icon, on UI5 1.71 (two traps of the `ui5-check` skill) |
 | `fix-two-causes` | one symptom, two faults (a misspelled property and an event name), and the proof that it works now |
 | `migrate-old-table` | a table app of an old release - editable rows, a popup per row, an event argument |
+| `db-table-list` | a list over a table of the project, seen with data - without the app writing into the table |
 
 `hello-app`, `table-search`, `fix-missing-button` and `api-question` carry
 the tag `smoke`. The first eleven are the baseline of the first measurement
-and stay as they were measured; the eleven below them carry the tag `hard`
+and stay as they were measured; the twelve below them carry the tag `hard`
 (`--tag hard`), so the two sets can be compared on their own.
 
 ## Run it
@@ -156,6 +157,32 @@ arrives right after the edit, and every run then started the app.
 `fix-two-causes` ran the app and fired the event in 3 of 3 runs in every
 setup - its second cause only shows when the app runs, so the case did
 not separate them.
+
+## With the MCP server 1.6.0
+
+2026-12-16, the plugin of this branch (new-app ends with `verify_app {
+ui5: "both", a11y: true }` and writes test rows with `test_data`) against
+the published server 1.6.0, plugin arm only, one run per case, judge
+`sonnet`:
+
+| Setup | Score | Boots | Plugin arm, per run |
+|---|---|---|---|
+| the twelve `hard` cases | 0.98 | 12 of 12 | 31 turns, $0.61 |
+
+- 9 of the 12 runs ended with `ui5: "both"` and `a11y: true`, and
+  `db-table-list` wrote its rows with `test_data` - in its first run, with
+  the rows file still beside the table in `src/`, the agent asked whether
+  it may write one instead (score 0.88); the server now writes the rows to
+  `data/` beside the project folder.
+- 10 of 14 runs met a defect of 1.6.0: the CDN listed 1.71.83 before it
+  served it, so every `"oldest"` run answered "UI5 did not load"; one agent
+  asked for `"1.71.0"`, which the CDN no longer has. Both are fixed for the
+  next server release (the newest patch the CDN serves; an unserved
+  release refused with the way out). The turns a run spent on it are in
+  the 31.
+- The three cases below 1.00 (`table-many-rows` without `growing`,
+  `popover-details`, `migrate-old-table`) were 1.00 in the first hard run:
+  one run each, not yet a regression - `--runs 3` before believing it.
 
 ## What a case is
 

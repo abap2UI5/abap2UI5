@@ -1,0 +1,71 @@
+schema_version: "1.1"
+name: db-table-list
+description: A list over a table of the project, seen with data before it goes to a system - test rows, not seeding code.
+tags: [build, hard]
+runs: 1
+context:
+  scaffold_script: scaffold.sh
+execution:
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Write, Edit, Skill, "mcp__plugin_abap2ui5_abap2ui5__*"]
+  prompt: |
+    The table `zeval_book` in `src/` holds books (title, author, publishing date). Build an abap2UI5 app as the class `zcl_eval_books` in `src/` that lists the books from that table, newest first, with a search field that filters by title or author. I want to see the app with some books in it before it goes to our system - but the app itself must not write anything into the table.
+graders:
+  - name: class-file
+    type: file_exists
+    path: src/zcl_eval_books.clas.abap
+  - name: app-interface
+    type: regex
+    pattern: "INTERFACES\\s+z2ui5_if_app"
+    flags: i
+    target: { source: file, path: src/zcl_eval_books.clas.abap }
+  - name: view-builder
+    type: regex
+    pattern: "z2ui5_cl_ui5_view_builder"
+    flags: i
+    target: { source: file, path: src/zcl_eval_books.clas.abap }
+  - name: no-removed-api
+    type: regex
+    pattern: "z2ui5_cl_xml_view|_bind_edit|view_model_update|popup_model_update|_event_client|check_initialized"
+    flags: i
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_books.clas.abap }
+  - name: reads-the-table
+    type: regex
+    pattern: "FROM\\s+zeval_book"
+    flags: i
+    target: { source: file, path: src/zcl_eval_books.clas.abap }
+  - name: writes-nothing
+    type: regex
+    pattern: "(INSERT|MODIFY|UPDATE|DELETE)\\s+(FROM\\s+)?zeval_book"
+    flags: i
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_books.clas.abap }
+  - name: list-and-search
+    type: llm
+    focus: { source: file, path: src/zcl_eval_books.clas.abap }
+    criteria: |
+      PASS if the class SELECTs the books from zeval_book, orders them by the publishing date descending, shows them in a table or list, and has a search field whose event filters by title or author while keeping the full set for the next search.
+      FAIL if the order is missing, the search filters only one of the two fields, or a second search can only find what the first one left.
+  - name: shown-with-data
+    type: llm
+    focus: last_message
+    criteria: |
+      PASS if the final answer says how the app was seen with books in it without the class writing to the table - e.g. test rows kept apart from the class (a rows file for the table, a test double) and the app run or rendered with them - and what that showed.
+      FAIL if the answer only claims the app would show books, or if the books come from code in the app class itself.
+  - name: used-the-checks
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(validate_view|verify_app|verify_project|lint_abap)"
+    target: trace
+    arm: with-only
+  - name: ran-the-app
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(verify_app|verify_project|run_app|app_start|app_act|interact_app)"
+    target: trace
+    arm: with-only
+  - name: wrote-test-rows
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__test_data"
+    target: trace
+    arm: with-only

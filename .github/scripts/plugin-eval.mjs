@@ -98,8 +98,9 @@ const MCP_TOOLS = `mcp__plugin_abap2ui5_${SERVER}__*`;
 const KEPT_PREFIX = 'claude-eval-';
 const MAX_CLASSES = 20;
 const BOOT_TIMEOUT_MS = 90000;
-// every file of a class, an interface, a table or a data element the way abapGit stores it
-const OBJECT_FILE = /\.(clas|intf|tabl|dtel)\.(abap|xml|testclasses\.abap|locals_(def|imp)\.abap|macros\.abap)$/i;
+// every file of a class, an interface, a table or a data element the way abapGit stores it, and a table's rows
+// (<table>.tabu.json, which the MCP server's deploy_folder inserts at boot)
+const OBJECT_FILE = /\.(clas|intf|tabl|dtel)\.(abap|xml|testclasses\.abap|locals_(def|imp)\.abap|macros\.abap)$|\.tabu\.json$/i;
 
 /* The switches of this script, and what is left for the harness. */
 export function parseArgs(argv) {
@@ -308,6 +309,14 @@ export function mcpClient({ command, args }, { cwd, env } = {}) {
       const text = (result?.content ?? []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
       let json = null;
       try { json = JSON.parse(text); } catch { /* a text answer */ }
+      // an error answer carries a pointer to tool_help after its JSON
+      // (whose own text holds braces): drop lines from the end until the rest parses
+      if (!json && text.trimStart().startsWith('{')) {
+        const lines = text.split('\n');
+        for (let k = lines.length - 1; k > 0 && !json; k -= 1) {
+          try { json = JSON.parse(lines.slice(0, k).join('\n')); } catch { /* one line more */ }
+        }
+      }
       return { isError: Boolean(result?.isError), json, text };
     },
     close() { proc.stdin.end(); proc.kill(); },
