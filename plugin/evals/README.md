@@ -184,6 +184,31 @@ the published server 1.6.0, plugin arm only, one run per case, judge
   `popover-details`, `migrate-old-table`) were 1.00 in the first hard run:
   one run each, not yet a regression - `--runs 3` before believing it.
 
+## Three runs per case, MCP server 1.6.1
+
+2026-12-17, the plugin of `main` against the published server 1.6.1, plugin
+arm only, three runs per case, judge `sonnet`, $21.47 for the 36 runs:
+
+| Setup | Score | Boots | Plugin arm, per run |
+|---|---|---|---|
+| the twelve `hard` cases, 3 runs each | 0.98 | 36 of 36 | 28 turns, $0.62 |
+
+- 30 of 36 runs ended with `ui5` and `a11y`; none met "UI5 did not load"
+  (the 1.71 defect of 1.6.0, 10 of 14 runs the day before). The release
+  that ran as `"oldest"` was 1.71.83 - the CDN served it by then.
+- `db-table-list`: 1.00 in all three runs (0.88 in the first measurement,
+  when the rows file would have gone into `src/`).
+- The two cases that stayed below 1.00 in all runs were the graders, not
+  the agent: `migrate-old-table`'s llm grader failed 3 of 3 runs that a
+  judge reading the whole class passes (the harness itself warns that
+  judges are noisy on long inputs - this class is some 8,000 characters),
+  and `table-many-rows` asked for `growing` where two runs paged in the
+  backend with a More button, which the request allows. Both are regex
+  graders now - checked against these six runs (all pass) and the old-API
+  fixture (still fails) without a model; their scores from before are not
+  comparable with the next run.
+- `popover-details` split one vote of three (`right-row-right-place`).
+
 ## What a case is
 
 One `case.yaml`: the prompt, the tools the run may use, the graders.
