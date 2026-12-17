@@ -492,7 +492,8 @@
     "fm_global_parameters_obsolete": true,
     "form_tables_obsolete": true,
     "fully_type_constants": {
-      "checkData": true
+      "checkData": true,
+      "checkTypes": false
     },
     "function_module_recommendations": true,
     "functional_writing": {
