@@ -227,6 +227,7 @@
     "form_tables_obsolete": true,
     "fully_type_constants": {
       "checkData": true,
+      "checkTypes": false,
       "exclude": [
         "z2ui5_cl_smps_app_(007|010)\\.clas\\."
       ]
