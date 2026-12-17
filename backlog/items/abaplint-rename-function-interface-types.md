@@ -14,6 +14,7 @@ evidence:
   - 'gh search 2026-12-12 (repo:abaplint/abaplint, issues and pull requests: "rename function module parameter type"): nothing'
   - 'filed 2026-12-16 as abaplint/abaplint#5159 on main f615702d0: RenamerHelper.renameDDICFUGRReferences( ), called by the TABL, DTEL and TTYP renamers - TYP, DBSTRUCT and DBFIELD (whole name or <name>-<field>) in the .fugr.xml and the name after TYPE/LIKE/STRUCTURE in the *" comment, whole names only; 3 new tests fail without it, core suite 21169 passing. Once released, renameFunctionInterface in .github/shared/rename.mjs can go'
   - 'merged 2026-12-16 18:40 as abaplint/abaplint#5159, in no release yet (latest 2.120.146); renameFunctionInterface in .github/shared/rename.mjs stays until a release has it'
+  - 'released 2026-12-17 in @abaplint/core and @abaplint/cli 2.120.147 (git tag --contains of the merge commit)'
 ---
 
 # rename: the parameter types of a function module interface

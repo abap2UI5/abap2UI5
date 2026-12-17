@@ -15,6 +15,7 @@ evidence:
   - 'probed 2026-12-14 with abaplint 2.120.125 and 2.120.145 (latest on npm), syntax v702, rules downport, check_syntax, parser_error: a class with result = xsdbool( val = 1 ). and a test class with lv = zcl_repro=>round2( CONV #( `1` ) ). where the parameter is TYPE decfloat34 - after --fix xsdbool( ) is unchanged ("xsdbool( ) requires 7.40 SP08"); with CONV decfloat34( ... ) in the test the same run writes boolc( ) and reports 0 issues'
   - 'a debug print in Downport.run (2.120.125): the files of the class come as testclasses, then the class; FILE ...testclasses.abap ret=2, FILE ...clas.abap ret=2 - the list carries the two issues of the first file into the second'
   - 'merged 2026-12-16 16:27 as abaplint/abaplint#5148, in no release yet (latest 2.120.146)'
+  - 'released 2026-12-17 in @abaplint/core and @abaplint/cli 2.120.147 (git tag --contains of the merge commit)'
 ---
 
 # The 702 downport: an open issue in one file stops the rewrite of the others

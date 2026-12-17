@@ -375,8 +375,8 @@ closed for methods and attributes, and since 2.120.139 for a private or
 protected `TYPES` too (abaplint/abaplint#4990); the two visibility scripts
 read only what abaplint still misses - a private or protected `ALIASES`
 called through a reference. abaplint covers that one from abaplint/abaplint#5126
-on (merged 2026-12-16, in no release yet); the scripts keep deciding it until a
-release has it. What is still nobody's upstream is in the `**Backlog:**`
+on, released in 2.120.147 (2026-12-17); the scripts keep deciding it until
+this repository's pin of @abaplint/cli has that release. What is still nobody's upstream is in the `**Backlog:**`
 lines below — each names an item under `backlog/items/`, written to be filed
 against abaplint, since a rule about ABAP as a language belongs there and not
 in the abap2UI5 linter (which keeps the abap2UI5-specific checks).
