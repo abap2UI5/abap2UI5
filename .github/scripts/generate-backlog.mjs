@@ -518,8 +518,9 @@ _Generated from \`backlog/items/*.md\` and the \`**Backlog:**\` lines in
  * `--check`. It lists the `open` and `filed` items whose upstream is
  * abaplint/* or open-abap/* as unticked lines, and the `done` ones (merged
  * upstream - see README) as ticked lines after them, so what got fixed stays
- * visible in the issue instead of disappearing from it. Rule ideas stay out:
- * the issue lists defects of the tools, not wishes for new rules. */
+ * visible in the issue instead of disappearing from it. Rule ideas have a
+ * section of their own (maintainer, 2026-12-16), after the defects of the
+ * tools. */
 const ISSUE = path.join(BACKLOG, 'ISSUE.md');
 const unquote = (s) => {
   const v = String(s ?? '').trim();
@@ -541,6 +542,7 @@ const ISSUE_SECTIONS = [
   ['downport', 'abaplint: downport to 7.02'],
   ['rename', 'abaplint: rename'],
   ['syntax', 'abaplint: syntax check / parser'],
+  ['rules', 'abaplint: rule ideas'],
   ['transpiler', 'transpiler'],
   ['runtime', 'transpiler runtime'],
   ['core', 'open-abap (core library, shim)'],
@@ -548,8 +550,7 @@ const ISSUE_SECTIONS = [
 const ISSUE_ICON = { high: '🔴', medium: '🟠', low: '⚪' };
 {
   const tracked = items.filter((i) => ['open', 'filed', 'done'].includes(i.meta.state)
-    && /^(abaplint\/|open-abap\/)/.test(i.meta.upstream || targets.get(i.meta.target)?.upstream || '')
-    && issueGroup(i) !== 'rules');
+    && /^(abaplint\/|open-abap\/)/.test(i.meta.upstream || targets.get(i.meta.target)?.upstream || ''));
   const link = (u) => (shortLink(u) ? ` – ${shortLink(u)}` : '');
   const count = (list, state) => list.filter((i) => i.meta.state === state).length;
   const filedFirst = (i) => (i.meta.state === 'filed' ? -1 : 1);

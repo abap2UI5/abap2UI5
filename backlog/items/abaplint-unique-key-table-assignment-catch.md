@@ -18,6 +18,7 @@ evidence:
   - 'abaplint/abaplint#5062 closed unmerged 2026-12-10 to free a slot for the downport items; the branch stays on the fork'
   - 'abaplint/abaplint#5062 reopened 2026-12-12 with main merged; full core suite 20087 passing, lint and api-extractor clean'
   - 'checked 2026-12-14: abaplint/abaplint#5062 (uncatchable_duplicate_key) still open'
+  - 'released 2026-12-17 in @abaplint/core and @abaplint/cli 2.120.147 (git tag --contains of the merge commit)'
 ---
 
 # A `CATCH` around a table assignment that can duplicate a unique key

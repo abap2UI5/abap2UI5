@@ -21,10 +21,13 @@
 // method body, an attribute, a method signature, VALUE, TABLE OF and REF TO,
 // from a class and from a local test class, at v750 and v702, with GLOBAL
 // FRIENDS, LOCAL FRIENDS and a subclass honoured - so TYPES left this gate
-// that day. It still reports no private or protected ALIASES called through a
-// reference, from another class or from a test class: that one member is all
-// this gate records; methods, attributes, constants and events are read only
-// for what they say about a reference's type.
+// that day. A private or protected ALIASES called through a reference, from
+// another class or from a test class, it reports since 2.120.147
+// (abaplint/abaplint#5126) - except in CALL METHOD ref->alias, where
+// check_syntax checks no visibility at all, not even of a plain private method
+// (measured on 2.120.147, 2026-12-17, v750 and v702). That form keeps ALIASES
+// here: it is all this gate records; methods, attributes, constants and events
+// are read only for what they say about a reference's type.
 //
 // What is decided, from the source text alone:
 //   member    an ALIASES declaration of the PRIVATE or PROTECTED SECTION
