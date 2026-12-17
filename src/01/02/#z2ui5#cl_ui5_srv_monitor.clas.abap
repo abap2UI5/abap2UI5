@@ -109,11 +109,11 @@ CLASS /z2ui5/cl_ui5_srv_monitor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD set_monitor.
-    DATA temp1 TYPE xsdboolean.
+    DATA temp10 TYPE xsdboolean.
 
     gi_monitor = monitor.
-    temp1 = boolc( monitor IS BOUND ).
-    gv_installed = temp1.
+    temp10 = boolc( monitor IS BOUND ).
+    gv_installed = temp10.
     gv_known = gv_installed.
 
   ENDMETHOD.

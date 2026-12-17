@@ -249,9 +249,9 @@ CLASS /z2ui5/cl_ui5_view_builder IMPLEMENTATION.
 
   METHOD a.
     DATA val TYPE string.
+    DATA temp17 TYPE xsdboolean.
     DATA temp1 TYPE xsdboolean.
     DATA temp2 TYPE xsdboolean.
-    DATA temp3 TYPE xsdboolean.
     DATA target LIKE me.
       FIELD-SYMBOLS <temp8> LIKE LINE OF t_child.
       DATA temp9 LIKE sy-tabix.
@@ -276,16 +276,16 @@ CLASS /z2ui5/cl_ui5_view_builder IMPLEMENTATION.
                 what = `attribute name` ).
     " v, b and t are mutually exclusive, and one of them is required - the
     " check and the resolution sit in attr_value, see there
-    temp1 = boolc( v IS SUPPLIED ).
-    temp2 = boolc( b IS SUPPLIED ).
-    temp3 = boolc( t IS SUPPLIED ).
+    temp17 = boolc( v IS SUPPLIED ).
+    temp1 = boolc( b IS SUPPLIED ).
+    temp2 = boolc( t IS SUPPLIED ).
     val = attr_value( n       = n
                             v       = v
                             b       = b
                             t       = t
-                            check_v = temp1
-                            check_b = temp2
-                            check_t = temp3 ).
+                            check_v = temp17
+                            check_b = temp1
+                            check_t = temp2 ).
 
     " the attribute goes on the element opened last - the root itself as
     " long as it has no child

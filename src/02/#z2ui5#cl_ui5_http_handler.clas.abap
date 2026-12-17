@@ -364,7 +364,7 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
   METHOD _check_csrf_rejected.
     DATA temp76 TYPE string.
     DATA lv_source LIKE temp76.
-    DATA temp1 TYPE xsdboolean.
+    DATA temp3 TYPE xsdboolean.
 
     IF active = abap_false.
       RETURN.
@@ -385,8 +385,8 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
       RETURN.
     ENDIF.
 
-    temp1 = boolc( /z2ui5/cl_ui5_util_context=>url_get_authority( lv_source ) <> /z2ui5/cl_ui5_util_context=>url_get_authority( host ) ).
-    result = temp1.
+    temp3 = boolc( /z2ui5/cl_ui5_util_context=>url_get_authority( lv_source ) <> /z2ui5/cl_ui5_util_context=>url_get_authority( host ) ).
+    result = temp3.
 
   ENDMETHOD.
 
@@ -470,15 +470,15 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
     " revalidate the same way, each under its own tag - and so does a file
     " of the community controls (?z2ui5-bundle=cci), under the addon's
     DATA lv_bundle TYPE abap_bool.
-    DATA temp2 TYPE xsdboolean.
+    DATA temp4 TYPE xsdboolean.
     DATA lv_etag_get TYPE string.
       DATA temp77 TYPE string.
     DATA temp78 TYPE string.
     DATA lv_content_type LIKE temp78.
     DATA lv_contextid TYPE string.
-    temp2 = boolc( ms_req-method = `GET`
+    temp4 = boolc( ms_req-method = `GET`
 AND /z2ui5/cl_ui5_http_get=>_is_bundle_request( ms_req-t_params ) = abap_true ).
-    lv_bundle = temp2.
+    lv_bundle = temp4.
     lv_etag_get = ``.
     IF ms_req-method = `GET` AND ( ms_res-status_code = 200 OR ms_res-status_code = 304 ).
       IF lv_bundle = abap_true AND /z2ui5/cl_ui5_http_get=>_is_cci_request( ms_req-t_params ) = abap_true.
@@ -643,7 +643,7 @@ iv_cc = /z2ui5/cl_ui5_http_get=>_is_cc_request( ms_req-t_params ) ).
 
   METHOD _http_post.
       DATA lo_post TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp3 TYPE xsdboolean.
+    DATA temp5 TYPE xsdboolean.
     DATA lo_action_before LIKE lo_post->mo_action.
 
     " the request itself is intentionally not wrapped - exceptions bubble up
@@ -662,8 +662,8 @@ iv_cc = /z2ui5/cl_ui5_http_get=>_is_cc_request( ms_req-t_params ) ).
     " z2ui5_cl_ui5_handler->mv_session_sticky); the app switches the session
     " on again with set_session_stateful( ), which a stale flag would turn
     " into a no-op
-    temp3 = boolc( so_sticky_handler IS BOUND ).
-    lo_post->mv_session_sticky = temp3.
+    temp5 = boolc( so_sticky_handler IS BOUND ).
+    lo_post->mv_session_sticky = temp5.
 
     " the only place the core's own response type meets the public one. Both
     " are structurally identical, so CORRESPONDING carries every field

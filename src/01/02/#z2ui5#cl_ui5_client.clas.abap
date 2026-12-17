@@ -68,7 +68,7 @@ CLASS /z2ui5/cl_ui5_client IMPLEMENTATION.
     DATA temp146 TYPE string.
     DATA lv_arg LIKE temp145.
         DATA temp147 TYPE /z2ui5/if_ui5_types=>ty_s_nav-set_hash_listener.
-        DATA temp1 TYPE xsdboolean.
+        DATA temp5 TYPE xsdboolean.
 
     " The five navigation branches of the CASE below configure how the
     " browser URL has to look after this roundtrip. Router derives ONE
@@ -151,10 +151,10 @@ CLASS /z2ui5/cl_ui5_client IMPLEMENTATION.
         " in a string_table is the EMPTY string, which the former test
         " `lv_arg <> ` `` read as ON. The single space an app wrote for
         " `false` before still means off
-        temp1 = boolc( lines( t_arg ) = 0
+        temp5 = boolc( lines( t_arg ) = 0
 OR to_upper( condense( lv_arg ) ) = `X`
 OR to_upper( condense( lv_arg ) ) = `TRUE` ).
-        /z2ui5/if_client~app_state_set_active( temp1 ).
+        /z2ui5/if_client~app_state_set_active( temp5 ).
         RETURN.
 
       WHEN /z2ui5/if_client=>cs_event-start_timer
@@ -179,23 +179,23 @@ OR to_upper( condense( lv_arg ) ) = `TRUE` ).
 
 
   METHOD /z2ui5/if_client~check_on_event.
-      DATA temp2 TYPE xsdboolean.
-      DATA temp3 TYPE xsdboolean.
+      DATA temp6 TYPE xsdboolean.
+      DATA temp7 TYPE xsdboolean.
 
     IF val IS NOT INITIAL.
-      temp2 = boolc( mo_action->ms_actual-event = val ).
-      result = temp2.
+      temp6 = boolc( mo_action->ms_actual-event = val ).
+      result = temp6.
     ELSE.
-      temp3 = boolc( mo_action->ms_actual-event IS NOT INITIAL ).
-      result = temp3.
+      temp7 = boolc( mo_action->ms_actual-event IS NOT INITIAL ).
+      result = temp7.
     ENDIF.
 
   ENDMETHOD.
 
 
   METHOD /z2ui5/if_client~get.
-    DATA temp4 TYPE xsdboolean.
-    DATA temp5 TYPE xsdboolean.
+    DATA temp8 TYPE xsdboolean.
+    DATA temp9 TYPE xsdboolean.
         DATA lo_comp LIKE mo_action->mo_handler->ms_request-s_front-o_comp_data.
         DATA lo_params TYPE REF TO /z2ui5/if_ui5_ajs.
         DATA temp148 LIKE LINE OF lo_params->mt_json_tree.
@@ -215,10 +215,10 @@ OR to_upper( condense( lv_arg ) ) = `TRUE` ).
     result-s_ui5 = mo_action->mo_handler->ms_request-s_front-s_ui5.
     result-r_event_data = mo_action->ms_actual-r_data.
     result-t_model_skipped = mo_action->ms_actual-t_model_skipped.
-    temp4 = boolc( mo_action->ms_next-o_app_call IS NOT INITIAL ).
-    result-_s_nav-check_call = temp4.
-    temp5 = boolc( mo_action->ms_next-o_app_leave IS NOT INITIAL ).
-    result-_s_nav-check_leave = temp5.
+    temp8 = boolc( mo_action->ms_next-o_app_call IS NOT INITIAL ).
+    result-_s_nav-check_call = temp8.
+    temp9 = boolc( mo_action->ms_next-o_app_leave IS NOT INITIAL ).
+    result-_s_nav-check_leave = temp9.
 
     " the slice/walk below runs at most ONCE per roundtrip: the component
     " data is part of the parsed request and cannot change until the next
@@ -762,7 +762,7 @@ OR to_upper( condense( lv_arg ) ) = `TRUE` ).
     " app runs in a fresh container whose flag is down even in a stateful
     " session, and its switch-off was ignored - the session stayed pinned
     DATA temp158 TYPE /z2ui5/if_ui5_types=>ty_s_http_res-s_stateful-active.
-    DATA temp6 TYPE xsdboolean.
+    DATA temp10 TYPE xsdboolean.
     IF val = abap_true.
       temp158 = 1.
     ELSE.
@@ -782,26 +782,26 @@ OR to_upper( condense( lv_arg ) ) = `TRUE` ).
     " switching on in the same roundtrip toggle back to abap_false - the
     " session would never go stateful, B would still be marked sticky, its
     " draft never saved, and the next click a NO_DRAFT_ENTRY 500
-    temp6 = boolc( val <> mo_action->mv_check_sticky_start ).
-    mo_action->ms_next-s_stateful-switched = temp6.
+    temp10 = boolc( val <> mo_action->mv_check_sticky_start ).
+    mo_action->ms_next-s_stateful-switched = temp10.
 
   ENDMETHOD.
 
 
   METHOD /z2ui5/if_client~check_app_prev_stack.
 
-    DATA temp7 TYPE xsdboolean.
-    temp7 = boolc( mo_action->mo_app->ms_draft-id_prev_app_stack IS NOT INITIAL ).
-    result = temp7.
+    DATA temp11 TYPE xsdboolean.
+    temp11 = boolc( mo_action->mo_app->ms_draft-id_prev_app_stack IS NOT INITIAL ).
+    result = temp11.
 
   ENDMETHOD.
 
 
   METHOD /z2ui5/if_client~check_on_init.
 
-    DATA temp8 TYPE xsdboolean.
-    temp8 = boolc( mo_action->mo_app->mv_check_initialized = abap_false ).
-    result = temp8.
+    DATA temp12 TYPE xsdboolean.
+    temp12 = boolc( mo_action->mo_app->mv_check_initialized = abap_false ).
+    result = temp12.
 
   ENDMETHOD.
 
@@ -824,10 +824,10 @@ OR to_upper( condense( lv_arg ) ) = `TRUE` ).
 
     " the same two references get( )-_s_nav reads, asked without building
     " the whole ty_s_get around them
-    DATA temp9 TYPE xsdboolean.
-    temp9 = boolc( mo_action->ms_next-o_app_call IS NOT INITIAL
+    DATA temp13 TYPE xsdboolean.
+    temp13 = boolc( mo_action->ms_next-o_app_call IS NOT INITIAL
 OR mo_action->ms_next-o_app_leave IS NOT INITIAL ).
-    result = temp9.
+    result = temp13.
 
   ENDMETHOD.
 

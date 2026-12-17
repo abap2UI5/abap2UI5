@@ -134,8 +134,8 @@ CLASS lcl_initial_paths_filter DEFINITION FINAL.
 
   PROTECTED SECTION.
   PRIVATE SECTION.
-    TYPES temp1_65587aa3fe TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
-DATA mt_names TYPE temp1_65587aa3fe.
+    TYPES temp9_65587aa3fe TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+DATA mt_names TYPE temp9_65587aa3fe.
 
 ENDCLASS.
 
@@ -146,8 +146,8 @@ CLASS lcl_initial_paths_filter IMPLEMENTATION.
 
     DATA lv_path LIKE LINE OF it_paths.
       DATA lv_name TYPE string.
-        TYPES temp2 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
-DATA lt_parts TYPE temp2.
+        TYPES temp10 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA lt_parts TYPE temp10.
         DATA temp142 TYPE string.
         DATA temp143 TYPE string.
     LOOP AT it_paths INTO lv_path.

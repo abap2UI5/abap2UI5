@@ -1112,9 +1112,9 @@ CLASS /z2ui5/cl_ui5_util_context IMPLEMENTATION.
 
   METHOD check_bound_a_not_initial.
 
-    DATA temp1 TYPE xsdboolean.
-    temp1 = boolc( check_unassign_initial( val ) = abap_false ).
-    result = temp1.
+    DATA temp23 TYPE xsdboolean.
+    temp23 = boolc( check_unassign_initial( val ) = abap_false ).
+    result = temp23.
 
   ENDMETHOD.
 
@@ -1123,16 +1123,16 @@ CLASS /z2ui5/cl_ui5_util_context IMPLEMENTATION.
     " condensed first: `1 000` would pass a check that allows blanks and
     " then dump in a conversion, and a blanks-only value is no number
     DATA lv_val TYPE string.
-    DATA temp2 TYPE xsdboolean.
+    DATA temp24 TYPE xsdboolean.
     lv_val = condense( val ).
-    temp2 = boolc( lv_val IS NOT INITIAL AND lv_val CO `0123456789` AND strlen( lv_val ) <= 9 ).
-    result = temp2.
+    temp24 = boolc( lv_val IS NOT INITIAL AND lv_val CO `0123456789` AND strlen( lv_val ) <= 9 ).
+    result = temp24.
 
   ENDMETHOD.
 
   METHOD check_unassign_initial.
     FIELD-SYMBOLS <any> TYPE data.
-    DATA temp3 TYPE xsdboolean.
+    DATA temp25 TYPE xsdboolean.
 
     IF val IS INITIAL.
       result = abap_true.
@@ -1141,8 +1141,8 @@ CLASS /z2ui5/cl_ui5_util_context IMPLEMENTATION.
 
     ASSIGN val->* TO <any>.
 
-    temp3 = boolc( <any> IS INITIAL ).
-    result = temp3.
+    temp25 = boolc( <any> IS INITIAL ).
+    result = temp25.
 
   ENDMETHOD.
 
@@ -1255,7 +1255,7 @@ CLASS /z2ui5/cl_ui5_util_context IMPLEMENTATION.
     DATA lv_intf       TYPE string.
     DATA lr_hit TYPE REF TO /z2ui5/cl_ui5_util_context=>ty_s_class_impl_intf.
           DATA temp159 LIKE sy-subrc.
-          DATA temp4 TYPE xsdboolean.
+          DATA temp26 TYPE xsdboolean.
     DATA temp160 TYPE /z2ui5/cl_ui5_util_context=>ty_s_class_impl_intf.
 
     " cached per pair - see gt_class_impl_intf at the declaration
@@ -1284,8 +1284,8 @@ CLASS /z2ui5/cl_ui5_util_context IMPLEMENTATION.
           " a handful of rows per class - the read is not the cost here
           READ TABLE lo_classdescr->interfaces WITH KEY name = lv_intf TRANSPORTING NO FIELDS.
           temp159 = sy-subrc.
-          temp4 = boolc( temp159 = 0 ).
-          result = temp4. "#EC CI_SORTSEQ
+          temp26 = boolc( temp159 = 0 ).
+          result = temp26. "#EC CI_SORTSEQ
         ENDIF.
 
       CATCH cx_sy_move_cast_error ##NO_HANDLER.
@@ -1325,7 +1325,7 @@ CLASS /z2ui5/cl_ui5_util_context IMPLEMENTATION.
         DATA lo_typdescr TYPE REF TO cl_abap_typedescr.
         DATA temp161 TYPE REF TO cl_abap_refdescr.
         DATA lo_referenced TYPE REF TO cl_abap_typedescr.
-        DATA temp5 TYPE xsdboolean.
+        DATA temp27 TYPE xsdboolean.
 
     TRY.
         " a kind comparison, not a CAST probe: the cast raised
@@ -1345,9 +1345,9 @@ CLASS /z2ui5/cl_ui5_util_context IMPLEMENTATION.
         " lo_object ) reached it. Only a reference to DATA answers true
         temp161 ?= lo_typdescr.
         lo_referenced = temp161->get_referenced_type( ).
-        temp5 = boolc( lo_referenced->kind <> cl_abap_typedescr=>kind_class
+        temp27 = boolc( lo_referenced->kind <> cl_abap_typedescr=>kind_class
 AND lo_referenced->kind <> cl_abap_typedescr=>kind_intf ).
-        result = temp5.
+        result = temp27.
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.
 
@@ -1775,7 +1775,7 @@ AND lo_referenced->kind <> cl_abap_typedescr=>kind_intf ).
     " "fixed type STRING used for generic type CLIKE" in the extended check
     DATA lv_search TYPE string.
     DATA lv_has_query TYPE abap_bool.
-    DATA temp6 TYPE xsdboolean.
+    DATA temp28 TYPE xsdboolean.
       DATA lv_name_end TYPE i.
     DATA lv_startup TYPE string.
       DATA lv_before TYPE string.
@@ -1789,8 +1789,8 @@ DATA lt_param TYPE temp1.
       DATA lv_value TYPE string.
       DATA temp171 TYPE /z2ui5/cl_ui5_util_context=>ty_s_name_value.
     lv_search = val.
-    temp6 = boolc( lv_search CS `?` ).
-    lv_has_query = temp6.
+    temp28 = boolc( lv_search CS `?` ).
+    lv_has_query = temp28.
     IF lv_has_query = abap_true.
       lv_search = substring_after( val = lv_search
                                    sub = `?` ).
@@ -2037,7 +2037,7 @@ DATA lt_param TYPE temp1.
 
   METHOD rtti_check_printable.
     DATA lv_type_kind TYPE string.
-    DATA temp7 TYPE xsdboolean.
+    DATA temp29 TYPE xsdboolean.
 
     IF rtti_check_clike( val ) = abap_true.
       result = abap_true.
@@ -2045,9 +2045,9 @@ DATA lt_param TYPE temp1.
     ENDIF.
 
     lv_type_kind = rtti_get_type_kind( val ).
-    temp7 = boolc( lv_type_kind = cl_abap_datadescr=>typekind_hex
+    temp29 = boolc( lv_type_kind = cl_abap_datadescr=>typekind_hex
 OR rtti_check_typekind_number( lv_type_kind ) = abap_true ).
-    result = temp7.
+    result = temp29.
 
   ENDMETHOD.
 
@@ -2278,7 +2278,7 @@ OR rtti_check_typekind_number( lv_type_kind ) = abap_true ).
     DATA lv_val TYPE string.
     DATA lv_len TYPE i.
     DATA lv_off TYPE i.
-    DATA temp8 TYPE xsdboolean.
+    DATA temp30 TYPE xsdboolean.
     lv_val = val.
     lv_len = strlen( lv_val ).
     lv_off = 0.
@@ -2311,8 +2311,8 @@ OR rtti_check_typekind_number( lv_type_kind ) = abap_true ).
       lv_off = lv_off + 1.
     ENDWHILE.
 
-    temp8 = boolc( lv_depth = 0 AND lv_quote IS INITIAL ).
-    result = temp8.
+    temp30 = boolc( lv_depth = 0 AND lv_quote IS INITIAL ).
+    result = temp30.
 
   ENDMETHOD.
 
@@ -2335,7 +2335,7 @@ OR rtti_check_typekind_number( lv_type_kind ) = abap_true ).
 
     DATA lo_type TYPE REF TO cl_abap_typedescr.
         DATA temp176 TYPE REF TO cl_abap_tabledescr.
-        DATA temp9 TYPE xsdboolean.
+        DATA temp31 TYPE xsdboolean.
 
     " REFERENCE_IS_INITIAL is a classic exception, the CATCH below cannot see it
     cl_abap_typedescr=>describe_by_data_ref( EXPORTING  p_data_ref           = val
@@ -2350,8 +2350,8 @@ OR rtti_check_typekind_number( lv_type_kind ) = abap_true ).
           RETURN.
         ENDIF.
         temp176 ?= lo_type.
-        temp9 = boolc( temp176->table_kind = cl_abap_tabledescr=>tablekind_std ).
-        result = temp9.
+        temp31 = boolc( temp176->table_kind = cl_abap_tabledescr=>tablekind_std ).
+        result = temp31.
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.
 
@@ -2434,16 +2434,16 @@ OR rtti_check_typekind_number( lv_type_kind ) = abap_true ).
   ENDMETHOD.
 
   METHOD rtti_check_wide_number.
-        DATA temp10 TYPE xsdboolean.
+        DATA temp32 TYPE xsdboolean.
 
     CASE val->type_kind.
       WHEN cl_abap_typedescr=>typekind_packed.
         " 2n - 1 digits in n bytes: 8 bytes hold 15, 9 bytes 17. A
         " timestamp is wide by length and travels as ISO text - by name, as
         " ajson tells it apart
-        temp10 = boolc( val->length > 8
+        temp32 = boolc( val->length > 8
 AND val->absolute_name <> `\TYPE=TIMESTAMPL` ).
-        result = temp10.
+        result = temp32.
       WHEN cl_abap_typedescr=>typekind_decfloat16 OR cl_abap_typedescr=>typekind_decfloat34 OR `8`.
         " `8`: typekind_int8, a constant lower releases do not have
         result = abap_true.
@@ -3378,12 +3378,12 @@ DATA lt_candidate TYPE temp2.
     " a closing tag is the one shape a business text does not produce by
     " accident; the void elements are the ones that have none. CS ignores
     " case, so `</DIV>` and `<BR/>` are covered with it
-    DATA temp11 TYPE xsdboolean.
-    temp11 = boolc( val CS `</`
+    DATA temp33 TYPE xsdboolean.
+    temp33 = boolc( val CS `</`
 OR val CS `<br`
 OR val CS `<hr`
 OR val CS `<img` ).
-    result = temp11.
+    result = temp33.
 
   ENDMETHOD.
 
@@ -4019,13 +4019,13 @@ DATA lt_impl TYPE temp3.
   METHOD check_msg_container.
 
     DATA lv_kind TYPE string.
-    DATA temp12 TYPE xsdboolean.
+    DATA temp34 TYPE xsdboolean.
     lv_kind = rtti_get_type_kind( val ).
-    temp12 = boolc( lv_kind = cl_abap_datadescr=>typekind_table
+    temp34 = boolc( lv_kind = cl_abap_datadescr=>typekind_table
 OR lv_kind = cl_abap_datadescr=>typekind_struct1
 OR lv_kind = cl_abap_datadescr=>typekind_struct2
 OR lv_kind = cl_abap_datadescr=>typekind_oref ).
-    result = temp12.
+    result = temp34.
 
   ENDMETHOD.
 

@@ -236,7 +236,7 @@ DATA id TYPE /z2ui5/t_01-id.
 DATA uname TYPE /z2ui5/t_01-uname.
 DATA END OF ls_row.
     DATA temp3 TYPE string.
-    DATA temp1 TYPE xsdboolean.
+    DATA temp6 TYPE xsdboolean.
     lv_uname = /z2ui5/cl_ui5_util_context=>sy_get( )-uname.
 
     temp3 = id.
@@ -245,9 +245,9 @@ DATA END OF ls_row.
 
     " existence is owner-scoped (see read( )): a draft owned by another user
     " counts as non-existent here.
-    temp1 = boolc( sy-subrc = 0
+    temp6 = boolc( sy-subrc = 0
 AND ls_row-uname = lv_uname ).
-    result = temp1.
+    result = temp6.
 
   ENDMETHOD.
 
@@ -342,9 +342,9 @@ AND ls_row-uname = lv_uname ).
 
   METHOD prune_check_stop.
     DATA temp58 LIKE sy-subrc.
-    DATA temp2 TYPE xsdboolean.
+    DATA temp7 TYPE xsdboolean.
       DATA temp59 LIKE sy-subrc.
-      DATA temp3 TYPE xsdboolean.
+      DATA temp8 TYPE xsdboolean.
 
     IF id IS INITIAL.
       result = abap_true.
@@ -353,13 +353,13 @@ AND ls_row-uname = lv_uname ).
     " a handful of ids each - a sequential read is the cheap one here
     READ TABLE t_stop WITH KEY table_line = id TRANSPORTING NO FIELDS.
     temp58 = sy-subrc.
-    temp2 = boolc( temp58 = 0 ).
-    result = temp2. "#EC CI_SORTSEQ
+    temp7 = boolc( temp58 = 0 ).
+    result = temp7. "#EC CI_SORTSEQ
     IF result = abap_false.
       READ TABLE t_seen WITH KEY table_line = id TRANSPORTING NO FIELDS.
       temp59 = sy-subrc.
-      temp3 = boolc( temp59 = 0 ).
-      result = temp3. "#EC CI_SORTSEQ
+      temp8 = boolc( temp59 = 0 ).
+      result = temp8. "#EC CI_SORTSEQ
     ENDIF.
 
   ENDMETHOD.

@@ -459,11 +459,11 @@ CLASS /z2ui5/cl_ui5_action IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD check_sticky_at_end.
-      DATA temp1 TYPE xsdboolean.
+      DATA temp2 TYPE xsdboolean.
 
     IF ms_next-s_stateful-switched = abap_true.
-      temp1 = boolc( ms_next-s_stateful-active = 1 ).
-      result = temp1.
+      temp2 = boolc( ms_next-s_stateful-active = 1 ).
+      result = temp2.
       RETURN.
     ENDIF.
     result = mo_handler->mv_session_sticky.
@@ -479,18 +479,18 @@ CLASS /z2ui5/cl_ui5_action IMPLEMENTATION.
     " unless that app declares one of its own (check_timer_end, carried
     " across every hop of the request)
     DATA lv_timer_end TYPE abap_bool.
-    DATA temp2 TYPE xsdboolean.
-    DATA lv_on_stack TYPE abap_bool.
     DATA temp3 TYPE xsdboolean.
+    DATA lv_on_stack TYPE abap_bool.
+    DATA temp4 TYPE xsdboolean.
     DATA lv_minted LIKE abap_false.
-          DATA temp4 TYPE xsdboolean.
-    DATA temp5 TYPE xsdboolean.
+          DATA temp5 TYPE xsdboolean.
+    DATA temp6 TYPE xsdboolean.
     DATA temp46 TYPE /z2ui5/if_ui5_types=>ty_t_system_action.
     DATA ls_front LIKE LINE OF ms_next-t_action_front.
     DATA lo_frontend TYPE REF TO /z2ui5/cl_ui5_frontend.
-    temp2 = boolc( ms_next-check_timer_end = abap_true
+    temp3 = boolc( ms_next-check_timer_end = abap_true
 OR mo_app->ms_timer_sent IS NOT INITIAL ).
-    lv_timer_end = temp2.
+    lv_timer_end = temp3.
     CLEAR mo_app->ms_timer_sent.
 
     mo_app->db_save( ).
@@ -503,9 +503,9 @@ OR mo_app->ms_timer_sent IS NOT INITIAL ).
     " reached the root again. After the save on purpose: for a call of
     " itself the instance IS the caller's, and the save writes the caller's
     " id back onto it
-    temp3 = boolc( check_call = abap_true AND val->id_draft IS NOT INITIAL
+    temp4 = boolc( check_call = abap_true AND val->id_draft IS NOT INITIAL
 AND check_draft_on_stack( val->id_draft ) = abap_true ).
-    lv_on_stack = temp3.
+    lv_on_stack = temp4.
     IF lv_on_stack = abap_true.
       CLEAR val->id_draft.
     ENDIF.
@@ -537,9 +537,9 @@ AND check_draft_on_stack( val->id_draft ) = abap_true ).
           " before its leave brought a caller back that still said sticky -
           " no draft written, a handler kept in an ending session, and the
           " next click a NO_DRAFT_ENTRY
-          temp4 = boolc( result->mo_app->mv_check_sticky = abap_true
+          temp5 = boolc( result->mo_app->mv_check_sticky = abap_true
 AND check_sticky_at_end( ) = abap_true ).
-          result->mo_app->mv_check_sticky = temp4.
+          result->mo_app->mv_check_sticky = temp5.
           result->mv_stack_loaded = abap_true.
         CATCH cx_root.
           result->mo_app->mo_app = val.
@@ -597,9 +597,9 @@ AND check_sticky_at_end( ) = abap_true ).
     " check_on_init( ) is true once per INSTANCE (z2ui5_if_client), and the
     " fresh container started with the latch down - the init block ran
     " again and reset the app's data and the user's input
-    temp5 = boolc( result->mo_app->mv_check_initialized = abap_true
+    temp6 = boolc( result->mo_app->mv_check_initialized = abap_true
 OR lv_on_stack = abap_true ).
-    result->mo_app->mv_check_initialized = temp5.
+    result->mo_app->mv_check_initialized = temp6.
 
     " ... unless the app asked to keep its MESSAGES (nav_app_call/
     " nav_app_leave with keep_messages): a "Saved." toast or an error box

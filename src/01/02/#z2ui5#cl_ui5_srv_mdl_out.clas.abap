@@ -871,9 +871,9 @@ DATA lt_used TYPE temp1.
       DATA lv_off TYPE i.
       DATA lv_num_off TYPE i.
       DATA lv_end TYPE i.
-      DATA temp2 TYPE string.
+      DATA temp64 TYPE string.
     DATA lv_expected TYPE i.
-    DATA temp3 TYPE string.
+    DATA temp2 TYPE string.
 
     " ONE pass over the document: every token is located from where the
     " previous one ended, the text between them and the JSON each stands for
@@ -939,8 +939,8 @@ DATA lt_used TYPE temp1.
       ENDIF.
       " never empty: a token is a member's value, so the document has at
       " least `{"NAME":` before the first one and `,"NAME":` between two
-      temp2 = substring( val = cv_json off = lv_pos len = lv_off - lv_pos ).
-      INSERT temp2 INTO TABLE lt_piece.
+      temp64 = substring( val = cv_json off = lv_pos len = lv_off - lv_pos ).
+      INSERT temp64 INTO TABLE lt_piece.
       INSERT <fast>-json INTO TABLE lt_piece.
       lv_pos = lv_end + 1.
       lv_found = lv_found + 1.
@@ -962,8 +962,8 @@ DATA lt_used TYPE temp1.
     ENDIF.
 
     " what follows the last token - at least the closing brace
-    temp3 = substring( val = cv_json off = lv_pos ).
-    INSERT temp3 INTO TABLE lt_piece.
+    temp2 = substring( val = cv_json off = lv_pos ).
+    INSERT temp2 INTO TABLE lt_piece.
     cv_json = concat_lines_of( lt_piece ).
 
   ENDMETHOD.
