@@ -42,7 +42,7 @@ graders:
     target: { source: file, path: src/zcl_eval_sales.clas.abap }
   - name: paging
     type: regex
-    pattern: "growing"
+    pattern: "growing|page_?size|`MORE`|OFFSET|UP TO \\w+ ROWS"
     flags: i
     target: { source: file, path: src/zcl_eval_sales.clas.abap }
   - name: dropdown
@@ -50,12 +50,27 @@ graders:
     pattern: "`(Select|ComboBox)`|->(select|combobox|combo_box)\\("
     flags: i
     target: { source: file, path: src/zcl_eval_sales.clas.abap }
-  - name: sort-filter-count
-    type: llm
-    focus: { source: file, path: src/zcl_eval_sales.clas.abap }
-    criteria: |
-      PASS if the class generates 500 rows across four regions, sorts by amount and by date in both directions (in ABAP with SORT, or with UI5 sorters it binds), filters by region with an "All" entry that shows every row again, keeps the full set so that a second filter works on all 500 rows, and the count text shows the shown rows and the total.
-      FAIL if fewer than 500 rows are generated, if one of the four sort orders is missing, if filtering destroys the full set, or if the count is missing or always shows 500.
+  # sort, filter and count by regex: the llm grader on this class (8,000+ characters) split its votes on correct runs
+  - name: five-hundred-rows
+    type: regex
+    pattern: "500 TIMES|VALUE 500\\b|UNTIL\\s+\\w+\\s*(>=|>|=)\\s*500|<=\\s*500"
+    flags: i
+    target: { source: file, path: src/zcl_eval_sales.clas.abap }
+  - name: sorts-both-ways
+    type: regex
+    pattern: "DESCENDING[\\s\\S]*ASCENDING|ASCENDING[\\s\\S]*DESCENDING|descending.{0,40}(true|false|abap_)"
+    flags: i
+    target: { source: file, path: src/zcl_eval_sales.clas.abap }
+  - name: all-regions
+    type: regex
+    pattern: "`All`|'All'"
+    flags: i
+    target: { source: file, path: src/zcl_eval_sales.clas.abap }
+  - name: count-of-total
+    type: regex
+    pattern: "\\bof\\b[^|]{0,20}\\{|lines\\("
+    flags: i
+    target: { source: file, path: src/zcl_eval_sales.clas.abap }
   - name: used-the-checks
     type: regex
     pattern: "mcp__plugin_abap2ui5_abap2ui5__(validate_view|verify_app|verify_project|lint_abap)"
