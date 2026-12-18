@@ -68,8 +68,8 @@ numbered section above.
   when its counter is advanced through an inline-declared variable (fixed
   upstream by abaplint/abaplint#4707, in 2.120.121); and a rule
   configured as an object (`"check_subrc": { "exclude": [...] }`) checks none
-  of the options it does not name - from abaplint/abaplint#4917 on (merged
-  2026-12-18, in no release yet) `global.ruleOptionDefaults: true` keeps the
+  of the options it does not name - from abaplint/abaplint#4917 on (2.120.149)
+  `global.ruleOptionDefaults: true` keeps the
   defaults of the options left out, the default from 3.0.0. The first three
   can only be suppressed per file, which switches the whole rule off for that
   file - keep such an exclusion list short and commented, and write rule

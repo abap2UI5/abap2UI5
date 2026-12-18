@@ -17,6 +17,7 @@ evidence:
   - 'checked 2026-12-14: abaplint/abaplint#4917 still open; config.ts still sets a partial rule config without merging it over the defaults'
   - 'review 2026-12-18 (larshp: "add it to breaking changes and for now add it as a global setting or syntax setting flag"): #4917 reworked - global.ruleOptionDefaults (default false) turns the merge of the rule defaults on, nothing changes without it; 3.0.0 makes it the default (#543); a new test pins the old behaviour without the flag, core suite 21879 passing'
   - 'merged 2026-12-18 10:54 as abaplint/abaplint#4917 with the opt-in global.ruleOptionDefaults (default false), in no release yet (latest 2.120.148); recorded for 3.0.0 in #543. Once released, a config here can set it to true and drop the options it names only to switch defaults back on'
+  - 'released 2026-12-18 in @abaplint/core and @abaplint/cli 2.120.149 (git tag --contains of the merge commit of #4917)'
 ---
 
 # Design: merge the default options into a rule configured as a partial object, or warn about the omitted ones
