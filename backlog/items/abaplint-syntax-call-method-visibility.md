@@ -15,6 +15,7 @@ evidence:
   - 'filed 2026-12-17 as abaplint/abaplint#5163 on main 923bf9648: MethodSource runs the visibility check of MethodCallChain (memberNotVisible, aliasNotVisible); 7 new tests, the 4 error cases fail without it, core suite 21240 passing. Once released and pinned, ALIASES can leave member-visibility-gate.mjs and testclass-visibility-gate.mjs'
   - 'merged 2026-12-17 10:31 as abaplint/abaplint#5163, in no release yet (latest 2.120.147); ALIASES can leave the two visibility gates once a release has it and this repository pins it'
   - 'released 2026-12-17 in @abaplint/core and @abaplint/cli 2.120.148 (git tag --contains of the merge commit)'
+  - 'abap2UI5 2026-12-18: @abaplint/cli ^2.120.148; a probe project at v750 and v702 (reference, =>, attribute, CALL METHOD, test class, friends and subclasses) is reported in full, so member-visibility-gate.mjs and testclass-visibility-gate.mjs were removed'
 ---
 
 # check_syntax: no visibility check in `CALL METHOD ref->name`

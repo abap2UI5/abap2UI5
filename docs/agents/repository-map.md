@@ -103,7 +103,6 @@ Plus JS unit specs (`*.spec.js` — see the spec-to-module mapping in `docs/agen
 CI gates: they read the repository and answer yes or no.
 
 - `ui5lint-gate.mjs` — runs the UI5 linter and fails on any error; design-accepted findings are suppressed at the source (inline `ui5lint-disable` comments, whole files in `bundle/ui5lint.config.mjs`)
-- `testclass-visibility-gate.mjs` — fails when a local test class reads a PRIVATE/PROTECTED member of the class under test without `LOCAL FRIENDS`
 - `api-snapshot.mjs` — records/compares the `src/02` public-API snapshot (rule 5)
 - `check-guide-api.mjs` — fails when `docs/agents/building-apps.md` names a client method or `cs_*` constant the API does not have
 - `object-naming-gate.mjs` — fails when an object outside the public API carries no `ui5`/`ui5f` segment (exemptions and the scheduled-but-not-done list live in the script, each with its reason)
