@@ -5,7 +5,6 @@
       "Bash(npm install)",
       "Bash(npm run check)",
       "Bash(npm run check:*)",
-      "Bash(npm run check_visibility)",
       "Bash(npm run verify)",
       "Bash(npm run verify:*)",
       "Bash(npm run deps)",

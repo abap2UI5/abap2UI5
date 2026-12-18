@@ -96,7 +96,7 @@ const PENDING = new Map([
 const TOKEN = /`([a-z][a-z0-9]*(?:-[a-z0-9]+)+)`/g;
 
 /* An npm-script claim: the colon form bare (`check:modules`) or any check
- * script behind an explicit `npm run` (`npm run check_visibility`). The bare
+ * script behind an explicit `npm run` (`npm run check_abapgit`). The bare
  * underscore form is deliberately NOT matched — `check_syntax` is an abaplint
  * RULE id the skills also name, and only the `npm run` prefix separates a
  * script claim from a rule one. */

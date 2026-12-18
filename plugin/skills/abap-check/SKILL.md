@@ -46,7 +46,6 @@ Run first, in this order:
 npm run check           # abaplint (fast inner loop)
 npm run check:abapgit   # the abapGit round trip - covers src/00 and src/99 too
 npm run check:atc       # the extended-check traps a script can decide
-npm run check_visibility
 npm run verify          # before any PR; includes all of the above
 ```
 

@@ -10,12 +10,12 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 |---|---|---|---|
 | abaplint: downport to 7.02 | 0 | 0 | 23 |
 | abaplint: rename | 0 | 2 | 13 |
-| abaplint: syntax check / parser | 0 | 1 | 36 |
+| abaplint: syntax check / parser | 0 | 0 | 38 |
 | abaplint: rule ideas | 79 | 12 | 36 |
 | transpiler | 0 | 3 | 11 |
 | transpiler runtime | 0 | 3 | 21 |
 | open-abap (core library, shim) | 0 | 1 | 10 |
-| **total** | **79** | **22** | **150** |
+| **total** | **79** | **21** | **152** |
 
 ### abaplint: downport to 7.02 (0, 23 done)
 
@@ -61,9 +61,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] rename SICF: into a custom namespace, and the namespace node – abaplint/abaplint#4718 · found 2026-11-26, fixed 2026-11-26
 - [x] rename: BSP applications (WAPA) – abaplint/abaplint#4722 · found 2026-11-26, fixed 2026-11-25
 
-### abaplint: syntax check / parser (1, 36 done)
+### abaplint: syntax check / parser (0, 38 done)
 
-- [ ] 🟠 check_syntax: no visibility check in CALL METHOD ref->name – abaplint/abaplint#5163 · found 2026-12-17
+- [x] check_syntax: no visibility check in CALL METHOD ref->name – abaplint/abaplint#5163 · found 2026-12-17, fixed 2026-12-17
+- [x] check_syntax: PARAMETER-TABLE and EXCEPTION-TABLE in RFC before 7.57 – abaplint/abaplint#5167 · found 2026-12-17, fixed 2026-12-17
 - [x] check_syntax does not report a private or protected ALIASES called from outside its class – abaplint/abaplint#5126 · found 2026-12-14, fixed 2026-12-16
 - [x] Parser: CONVERT KEY OF with a dynamic entity name – abaplint/abaplint#5117 · found 2026-11-27, fixed 2026-12-14
 - [x] Report actual parameters incompatible with a function module's formal parameter – abaplint/abaplint#5082 · found 2026-10-11, fixed 2026-12-12

@@ -14,6 +14,7 @@ evidence:
   - 'probed 2026-11-24 against abaplint 2.120.116, open-abap-core as dependency, one class with an unchecked SELECT: "check_subrc": true reports "Check sy-subrc (check_subrc)"; "check_subrc": { "exclude": [] } and { "exclude": [], "severity": "Error" } report nothing'
   - 'filed as abaplint/abaplint#4917 (open since 2026-11, Closes #4708): a rule object is merged over the rule defaults; the item had not been moved to filed - caught in the stock review of 2026-12-07'
   - 'checked 2026-12-14: abaplint/abaplint#4917 still open; config.ts still sets a partial rule config without merging it over the defaults'
+  - 'review 2026-12-18 (larshp: "add it to breaking changes and for now add it as a global setting or syntax setting flag"): #4917 reworked - global.ruleOptionDefaults (default false) turns the merge of the rule defaults on, nothing changes without it; 3.0.0 makes it the default (#543); a new test pins the old behaviour without the flag, core suite 21879 passing'
 ---
 
 # Design: merge the default options into a rule configured as a partial object, or warn about the omitted ones
