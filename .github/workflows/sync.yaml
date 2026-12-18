@@ -46,9 +46,10 @@ jobs:
         git checkout -q origin/main
         node .github/scripts/sync-check.mjs --consumer "$GITHUB_WORKSPACE" --report
     # ajson (src/00/01) and S-RTTI (src/00/02) are not in abap-util.json, so
-    # neither sync-check above nor abap-util's consumers.yaml sees them. Same
-    # rule as the step above: being behind abap-util's main is what the next
-    # refresh brings (bump-deps.yaml, monthly), so it warns and never fails.
+    # sync-check above does not see them (abap-util's consumers.yaml compares
+    # them weekly with its mirror-check.mjs). Same rule as the step above:
+    # being behind abap-util's main is what the next refresh brings
+    # (bump-deps.yaml, monthly), so it warns and never fails.
     - name: Report - ajson and S-RTTI against abap-util main
       run: |
         if out=$(node .github/scripts/vendor-mirror.mjs --check "$RUNNER_TEMP/abap-util" "$RUNNER_TEMP/abap-util" 2>&1); then
