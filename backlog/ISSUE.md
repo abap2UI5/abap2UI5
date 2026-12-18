@@ -11,11 +11,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | abaplint: downport to 7.02 | 0 | 0 | 23 |
 | abaplint: rename | 0 | 2 | 13 |
 | abaplint: syntax check / parser | 0 | 0 | 38 |
-| abaplint: rule ideas | 79 | 12 | 36 |
+| abaplint: rule ideas | 79 | 11 | 37 |
 | transpiler | 0 | 3 | 11 |
 | transpiler runtime | 0 | 3 | 21 |
 | open-abap (core library, shim) | 0 | 1 | 10 |
-| **total** | **79** | **21** | **152** |
+| **total** | **79** | **20** | **153** |
 
 ### abaplint: downport to 7.02 (0, 23 done)
 
@@ -102,10 +102,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] SELECT FROM @itab: an unknown column in ORDER BY is not reported – abaplint/abaplint#4791 · found 2026-11-25, fixed 2026-11-27
 - [x] check_syntax: RAISE EXCEPTION (and a RAISING clause) in a method or function module that declares classic EXCEPTIONS – abaplint/abaplint#4547 · found 2026-10-24, fixed 2026-11-20
 
-### abaplint: rule ideas (91, 36 done)
+### abaplint: rule ideas (90, 37 done)
 
 - [ ] 🔴 Check the actual parameters of a dynamic method call whose class and method are literals – abaplint/abaplint#5081 · found 2026-12-10
-- [ ] 🔴 Design: merge the default options into a rule configured as a partial object, or warn about the omitted ones – abaplint/abaplint#4917 · found 2026-11-24
 - [ ] 🔴 Report a literal object name in a dynamic position that names no object of the error namespace · found 2026-12-05
 - [ ] 🔴 Report database writes and COMMIT WORK in a test class · found 2026-11-25
 - [ ] 🟠 Report dynamic SQL clauses built from input without cl_abap_dyn_prg – abaplint/abaplint#167 · found 2026-10-11
@@ -195,6 +194,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] ⚪ The file information of a class has no exceptions of its methods - `exceptions: [], // todo` · found 2026-10-24
 - [ ] ⚪ try_cast_empty_catch: also report a CATCH cx_sy_move_cast_error that only records the outcome · found 2026-11-24
 - [ ] ⚪ unused_variables reports a variable used only as a dynamic WHERE of DELETE on an internal table · found 2026-11-29
+- [x] Design: merge the default options into a rule configured as a partial object, or warn about the omitted ones – abaplint/abaplint#4917 · found 2026-11-24, fixed 2026-12-18
 - [x] Report a CATCH that is meant to stop a duplicate key of a table assignment - ITAB_DUPLICATE_KEY is not catchable there – abaplint/abaplint#5062 · found 2026-11-30, fixed 2026-12-15
 - [x] Report a reference to an IMPORTING parameter that leaves its method – abaplint/abaplint#5110 · found 2026-12-10, fixed 2026-12-13
 - [x] Report an XML file that abapGit would serialize differently - indentation first – abaplint/abaplint#5107 · found 2026-12-09, fixed 2026-12-13
