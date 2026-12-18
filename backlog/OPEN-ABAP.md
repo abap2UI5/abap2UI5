@@ -15,6 +15,16 @@ that nobody stands behind. See [README](README.md) for the mechanism.
 
 ---
 
+## Ready to file
+
+_nothing exists upstream yet — this is the stock_
+
+| Item | What | Priority | In stock since | Upstream |
+|---|---|---|---|---|
+| [`core-call-transformation-serializable`](items/core-call-transformation-serializable.md) | 'REOPENED 2026-12-18 - open-abap-core#1396 (merged 2026-12-14) raises CX_XSLT_SERIALIZATION_ERROR for every object without IF_SERIALIZABLE_OBJECT, which is too strict: every abap2UI5 app holding `client` (Z2UI5_CL_UI5_CLIENT) fails at its first roundtrip, while that works on real systems; the ajson filter case did fail on a system. Neither the old behaviour (always an empty element) nor #1396 (always raise) matches SAP. NEXT: run the probe report Z_XSLT_SERIALIZE_PROBE below on a system (maintainer, when one is available), then fix open-abap-core to the measured rule - or revert #1396 first. abap2UI5 is safe while node/setup/fetch-deps.mjs pins open-abap-core 73e0289 (before #1396); do not move that pin before this is settled' | high | 2026-10-22 | open-abap/open-abap-core |
+
+---
+
 ## Filed upstream
 
 _an issue or PR exists; when it merges the item moves to done_
@@ -66,7 +76,6 @@ _merged or fixed upstream - it may not be in a release yet_
 - 2026-12-16 [`core-transformation-empty-table-keeps-target`](items/core-transformation-empty-table-keeps-target.md) — open-abap/open-abap-core#1398
 - 2026-12-15 [`core-ixml-parse-quadratic`](items/core-ixml-parse-quadratic.md) — abaplint/transpiler#1933
 - 2026-12-15 [`shim-session-stateful`](items/shim-session-stateful.md) — open-abap/express-icf-shim#47
-- 2026-12-14 [`core-call-transformation-serializable`](items/core-call-transformation-serializable.md) — open-abap/open-abap-core#1396
 - 2026-12-12 [`runtime-rtti-constructor-name`](items/runtime-rtti-constructor-name.md) — abaplint/transpiler#2351
 - 2026-12-11 [`core-abap-matcher-create`](items/core-abap-matcher-create.md) — open-abap/open-abap-core#1345
 - 2026-12-11 [`runtime-absolute-class-name`](items/runtime-absolute-class-name.md) — abaplint/transpiler#2337
