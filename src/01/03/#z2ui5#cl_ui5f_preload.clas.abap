@@ -16,7 +16,7 @@ CLASS /z2ui5/cl_ui5f_preload DEFINITION
     " names the custom controls bundle by its own digest - fixed
     " at generation time. Part of the ETag of
     " the page and of the bundle (z2ui5_cl_ui5_http_get=>_get_etag)
-    CONSTANTS build_hash TYPE string VALUE '391b84ef4ac26834'.
+    CONSTANTS build_hash TYPE string VALUE '08c77dcb98f13898'.
 
     " the digest of the script get( ) returns as a CSP hash source, without
     " the quotes around it:
@@ -29,7 +29,7 @@ CLASS /z2ui5/cl_ui5f_preload DEFINITION
     " a digest of the devtools bundle get_devtools( ) returns - the files
     " of the developer tools the frontend bundle does not carry. The ETag of
     " that bundle carries it (z2ui5_cl_ui5_http_get=>_http_get_devtools)
-    CONSTANTS devtools_hash TYPE string VALUE '1fa19b38844809bd'.
+    CONSTANTS devtools_hash TYPE string VALUE 'c8c5a7a20943b0fd'.
 
     " a digest of the custom controls bundle get_cc( ) returns. The
     " frontend bundle carries it too (the ccBundle of its embed
@@ -37,7 +37,7 @@ CLASS /z2ui5/cl_ui5f_preload DEFINITION
     " this value as z2ui5-version, which lets a browser keep the answer
     " (z2ui5_cl_ui5_http_get=>_is_bundle_versioned). The ETag of that
     " bundle carries it as well
-    CONSTANTS cc_hash TYPE string VALUE 'b5c200eba95df69a'.
+    CONSTANTS cc_hash TYPE string VALUE '34a3174c8feeafec'.
 
     " the UI5 namespace the texts were generated for: z2ui5 in the original
     " installation, the installation's own name in a renamed one
