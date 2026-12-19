@@ -3053,9 +3053,20 @@ ENDCLASS.
 CLASS ltcl_app_boom IMPLEMENTATION.
 
   METHOD z2ui5_if_app~main.
-    IF client->get( )-event = `BOOM`.
-      RAISE EXCEPTION TYPE cx_sy_zerodivide.
-    ENDIF.
+    DATA ls_db TYPE z2ui5_t_01.
+    CASE client->get( )-event.
+      WHEN `BOOM`.
+        RAISE EXCEPTION TYPE cx_sy_zerodivide.
+      WHEN `STICKY_BOOM`.
+        " switches the session on, writes, then fails - the 500 never
+        " switches the session, so the write must not survive either
+        client->set_session_stateful( ).
+        ls_db-id    = `TEST_ROLLBACK_STICKY_BOOM`.
+        ls_db-uname = sy-uname.
+        ls_db-data  = `written before the raise`.
+        MODIFY z2ui5_t_01 FROM @ls_db ##SUBRC_OK.
+        RAISE EXCEPTION TYPE cx_sy_zerodivide.
+    ENDCASE.
   ENDMETHOD.
 
 ENDCLASS.
@@ -3077,6 +3088,9 @@ CLASS ltcl_05_monitor DEFINITION FINAL INHERITING FROM ltcl_00_base
     METHODS start_and_event_reported FOR TESTING RAISING cx_static_check.
     METHODS client_prev_read_safely FOR TESTING RAISING cx_static_check.
     METHODS failure_reported FOR TESTING RAISING cx_static_check.
+    " a non-sticky request whose app switches the session on and then
+    " raises is rolled back like any other failed non-sticky request
+    METHODS failure_rollback_sticky_on FOR TESTING RAISING cx_static_check.
     METHODS broken_monitor_fails_open FOR TESTING RAISING cx_static_check.
     METHODS durations_per_phase FOR TESTING RAISING cx_static_check.
     METHODS durations_failed_in_main FOR TESTING RAISING cx_static_check.
@@ -3188,6 +3202,34 @@ CLASS ltcl_05_monitor IMPLEMENTATION.
     ls_request = lo_handler->request_json_to_abap( `{"value":{"S_FRONT":{"ID":"A","MS_CLIENT_PREV":48}}}` ).
     cl_abap_unit_assert=>assert_equals( exp = 48
                                         act = ls_request-s_front-ms_client_prev ).
+
+  ENDMETHOD.
+
+  METHOD failure_rollback_sticky_on.
+
+    DELETE FROM z2ui5_t_01 WHERE id = @( `TEST_ROLLBACK_STICKY_BOOM` ) ##SUBRC_OK.
+    COMMIT WORK.
+
+    DATA(lo_first) = started_with( NEW ltcl_app_boom( ) ).
+    DATA(lv_id) = lo_first->mo_action->mo_app->ms_draft-id.
+
+    DATA(lo_second) = NEW z2ui5_cl_ui5_handler(
+        `{"value":{"S_FRONT":{"ID":"` && lv_id && `","EVENT":"STICKY_BOOM","ORIGIN":"O","PATHNAME":"/","SEARCH":""}}}` ).
+    TRY.
+        lo_second->main( ).
+        cl_abap_unit_assert=>fail( `the app raises on STICKY_BOOM` ).
+      CATCH z2ui5_cx_ui5_util_error ##NO_HANDLER.
+    ENDTRY.
+
+    SELECT SINGLE data FROM z2ui5_t_01
+      WHERE id = @( `TEST_ROLLBACK_STICKY_BOOM` )
+      INTO @DATA(lv_data).
+    cl_abap_unit_assert=>assert_subrc( exp = 4
+                                       msg = `the write of the failed roundtrip must be rolled back` ).
+    cl_abap_unit_assert=>assert_initial( lv_data ).
+
+    DELETE FROM z2ui5_t_01 WHERE id = @( `TEST_ROLLBACK_STICKY_BOOM` ) ##SUBRC_OK.
+    COMMIT WORK.
 
   ENDMETHOD.
 
