@@ -3376,14 +3376,16 @@ DATA lt_candidate TYPE temp2.
   METHOD html_check.
 
     " a closing tag is the one shape a business text does not produce by
-    " accident; the void elements are the ones that have none. CS ignores
-    " case, so `</DIV>` and `<BR/>` are covered with it
+    " accident; the void elements are the ones that have none. Each name
+    " ends at a tag boundary: a bare CS `<br` took `Betrag <Brutto> fehlt`
+    " (and `<hrs>`, `<image_id>`) for markup, and the box then cut the
+    " placeholder out of the text. Case ignored, so `</DIV>` and `<BR/>`
+    " count as well
     DATA temp33 TYPE xsdboolean.
-    temp33 = boolc( val CS `</`
-OR val CS `<br`
-OR val CS `<hr`
-OR val CS `<img` ).
-    result = temp33.
+    temp33 = boolc( find( val = val
+regex = `</[a-z]|<(br|hr|img)([\s/>]|$)`
+case = abap_false ) >= 0 ).
+    result = temp33 ##REGEX_POSIX.
 
   ENDMETHOD.
 

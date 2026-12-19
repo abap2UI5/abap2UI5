@@ -38,8 +38,15 @@ CLASS lcl_node_value IMPLEMENTATION.
         temp1 = boolc( is_node-value = `false` ).
         result = temp1.
       WHEN OTHERS.
-        temp2 = boolc( is_node-value IS INITIAL ).
-        result = temp2.
+        " an initial timestamp / timestampl is no empty text but ajson's
+        " zero instant (format_timestamp) - kept, it reached a
+        " DateTimePicker as 0000-00-00 in place of the control's own default.
+        " The one spelling no other value has, the fraction of timestampl
+        " included
+        temp2 = boolc( is_node-value IS INITIAL
+OR find( val = is_node-value
+regex = `^0000-00-00T00:00:00(\.0+)?Z$` ) = 0 ).
+        result = temp2 ##REGEX_POSIX.
     ENDCASE.
 
   ENDMETHOD.
@@ -148,8 +155,8 @@ CLASS lcl_initial_paths_filter IMPLEMENTATION.
       DATA lv_name TYPE string.
         TYPES temp10 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
 DATA lt_parts TYPE temp10.
-        DATA temp142 TYPE string.
-        DATA temp143 TYPE string.
+        DATA temp146 TYPE string.
+        DATA temp147 TYPE string.
     LOOP AT it_paths INTO lv_path.
       lv_name = to_upper( lv_path ).
       " a caller may write the field with or without a leading slash - and
@@ -159,12 +166,12 @@ DATA lt_parts TYPE temp10.
       IF lv_name CS `/`.
         SPLIT lv_name AT `/` INTO TABLE lt_parts.
         DELETE lt_parts WHERE table_line IS INITIAL.
-        CLEAR temp142.
-        READ TABLE lt_parts INTO temp143 INDEX lines( lt_parts ).
+        CLEAR temp146.
+        READ TABLE lt_parts INTO temp147 INDEX lines( lt_parts ).
         IF sy-subrc = 0.
-          temp142 = temp143.
+          temp146 = temp147.
         ENDIF.
-        lv_name = temp142.
+        lv_name = temp146.
       ENDIF.
       IF lv_name IS NOT INITIAL.
         INSERT lv_name INTO TABLE mt_names.
@@ -175,7 +182,7 @@ DATA lt_parts TYPE temp10.
 
 
   METHOD /z2ui5/if_ui5_ajs_filter~keep_node.
-    DATA temp144 TYPE string.
+    DATA temp148 TYPE string.
     DATA temp15 LIKE sy-subrc.
     DATA temp5 TYPE xsdboolean.
 
@@ -187,8 +194,8 @@ DATA lt_parts TYPE temp10.
       RETURN.
     ENDIF.
 
-    temp144 = to_upper( is_node-name ).
-    READ TABLE mt_names WITH KEY table_line = temp144 TRANSPORTING NO FIELDS.
+    temp148 = to_upper( is_node-name ).
+    READ TABLE mt_names WITH KEY table_line = temp148 TRANSPORTING NO FIELDS.
     temp15 = sy-subrc.
     IF NOT temp15 = 0. "#EC CI_SORTSEQ
       RETURN.

@@ -486,6 +486,7 @@ CLASS /z2ui5/cl_ui5_srv_model_in IMPLEMENTATION.
     " a __delta on what is no table at all (a malformed request, a cell
     " of another kind) - traced like a row no table can take
     FIELD-SYMBOLS <any> TYPE data.
+    DATA lv_skipped_before TYPE i.
     ASSIGN ir_tab->* TO <any>.
     IF <any> IS NOT ASSIGNED
         OR /z2ui5/cl_ui5_util_context=>rtti_get_type_kind( <any> )
@@ -506,6 +507,11 @@ CLASS /z2ui5/cl_ui5_srv_model_in IMPLEMENTATION.
     " LOOP order - the order the array was written in, row for row
     <std> = <keyed>.
 
+    " what the trace held before this delta: on a duplicate key below the
+    " whole delta is traced again, and a cell delta_apply_nodes already
+    " refused (a PRICE `abc` next to the duplicate KEY) stood in it twice
+    lv_skipped_before = lines( mo_model->mt_skipped ).
+
     delta_apply_nodes( EXPORTING io_delta      = io_delta
                                  iv_base       = iv_base
                                  iv_table      = iv_table
@@ -520,6 +526,9 @@ CLASS /z2ui5/cl_ui5_srv_model_in IMPLEMENTATION.
     LOOP AT <std> ASSIGNING <line>.
       INSERT <line> INTO TABLE <new>.
       IF sy-subrc <> 0.
+        IF lines( mo_model->mt_skipped ) > lv_skipped_before.
+          DELETE mo_model->mt_skipped FROM lv_skipped_before + 1.
+        ENDIF.
         delta_skip_nodes( io_delta      = io_delta
                           iv_base       = iv_base
                           iv_table      = iv_table
