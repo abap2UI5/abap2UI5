@@ -130,6 +130,7 @@
       ]
     },
     "7bit_ascii": true,
+    // no ABAP Doc required (AGENTS.md, "Coding Style"): 160 findings
     "abapdoc": false,
     // ABAP Doc is parsed as HTML: <wa> is "HTML tag not supported" on a system
     // (abaplint/abaplint#4422, from this repository's backlog). Replaces the
@@ -346,6 +347,8 @@
       "exportToDatabase": true
     },
     "begin_end_names": true,
+    // column alignment of "#EC only - cosmetic, and not in the --fix-rules
+    // set of `npm run auto_abaplint`: 21 findings on 2.120.149
     "align_pseudo_comments": false,
     "dynpro_checks": true,
     "empty_event": true,
@@ -367,6 +370,8 @@
     "tables_declared_locally": true,
     "unused_macros": true,
     "align_type_expressions": true,
+    // the house style uses Hungarian prefixes (AGENTS.md, "Coding Style"):
+    // 3235 findings on 2.120.149
     "no_prefixes": false,
     "begin_single_include": true,
     "call_transaction_authority_check": true,
@@ -392,6 +397,8 @@
     "check_syntax": true,
     "check_text_elements": true,
     "check_transformation_exists": true,
+    // prefixes are house style, but not a pattern a rule can hold: the public
+    // API (rule 5) carries attributes without one. 81 findings on 2.120.149
     "class_attribute_names": false,
     "classic_exceptions_overlap": true,
     // An EXPORTING parameter passed by reference keeps the caller's value
@@ -400,6 +407,8 @@
     // Measured on 2.120.71: 0 findings over src, control probe fired
     "clear_exporting_parameters": true,
     "colon_missing_space": true,
+    // prose comments name methods and statements (`x=>y( )`, "IF ..."), and the
+    // rule reads them as code: 9 findings on 2.120.149, none of them code
     "commented_code": false,
     "constant_classes": true,
     "constructor_visibility_public": true,
@@ -442,12 +451,17 @@
       "ignoreRAPQueryProvider": true
     },
     "db_operation_in_loop": true,
+    // DATA stays next to its first use, inline where it fits (AGENTS.md,
+    // "Coding Style"); 103 findings on 2.120.149. Off in abap_cloud.jsonc too
     "definitions_top": false,
     "description_empty": true,
     "double_space": true,
     "downport": true,
     // Measured on 2.120.71: 0 findings over src, control probe fired
     "else_after_all_returns": true,
+    // blank lines inside a view-builder chain (skill view-chain-layout) and
+    // between groups of a chained CONSTANTS / TYPES block are house layout:
+    // 20 findings on 2.120.149, all of them that
     "empty_line_in_statement": false,
     "empty_statement": true,
     "empty_structure": {
@@ -534,6 +548,8 @@
         "^cl_abap_"
       ]
     },
+    // joins `)->ele( `Bar` )` back onto the line before it - against the one
+    // call per line of the view-chain layout; 93 findings on 2.120.149
     "keep_single_parameter_on_one_line": false,
     "keyword_case": true,
     // excluded for the shipped apps, see align_parameters; count named as
@@ -548,6 +564,8 @@
     "line_only_punc": true,
     "local_class_naming": false,
     "local_testclass_consistency": true,
+    // prefixes are house style, but a short name in a short method (`result`,
+    // `x`, `page`) is too - no pattern holds both; 475 findings on 2.120.149
     "local_variable_names": false,
     "main_file_contents": true,
     "many_parentheses": true,
@@ -568,6 +586,8 @@
       "exclude": [],
       "severity": "Error"
     },
+    // parameters are not prefixed (`val`, `name`, `result`), and the public
+    // API may not rename them (rule 5); 940 findings on 2.120.149
     "method_parameter_names": false,
     "mix_returning": true,
     "modify_only_own_db_tables": {
@@ -589,11 +609,16 @@
     "no_chained_assignment": true,
     "no_comments_between_methods": true,
     "no_external_form_calls": true,
+    // inline declarations are used where they read best (prefer_inline:
+    // false, AGENTS.md "Coding Style"), branches included; 240 findings on
+    // 2.120.149
     "no_inline_in_optional_branches": false,
     // The client is the runtime's job: z2ui5_t_01 is client dependent and no
     // statement on it names MANDT in a condition or a CLIENT clause.
     // Measured on 2.120.73: 0 findings over src, control probe fired
     "no_mandt_in_database_operations": true,
+    // public DATA where the architecture needs it, and the public API holds
+    // some (AGENTS.md, "Coding Style"); 327 findings on 2.120.149
     "no_public_attributes": false,
     "no_yoda_conditions": true,
     "nrob_consistency": true,
@@ -638,7 +663,12 @@
     "prefer_abap_bool": true,
     // Measured on 2.120.71: 0 findings over src, control probe fired
     "prefer_abap_bool_values": true,
+    // every finding is MOVE-CORRESPONDING into an existing row or a generic
+    // field symbol: CORRESPONDING #( ) would clear the other components (or
+    // need BASE) and cannot infer a generic target. 21 findings on 2.120.149
     "prefer_corresponding": false,
+    // inline declarations used selectively (AGENTS.md, "Coding Style"); 262
+    // findings on 2.120.149
     "prefer_inline": false,
     "prefer_is_not": true,
     "prefer_raise_exception_new": true,
