@@ -38,14 +38,16 @@ sap.ui.define(
           // model itself. It is the value a live breakpoint branch wants:
           // class="{= ${device>/media/range} === 'Phone' ? 'a' : 'b' }".
           const oRange = Device.media.getCurrentRange(RANGE_SET);
+          // setProperty ends in the one UNFORCED sweep this needs
+          // (JSONModel.setProperty calls checkUpdate( false ), on 1.71 as
+          // today): every binding re-reads its path from the live Device
+          // object and fires change only where the value moved (the width
+          // on a resize, the orientation on a rotation). A checkUpdate( )
+          // after it swept every device> binding a second time per resize
+          // frame, and the refresh(true) before that forced a change on all
+          // of them - {device>/system/phone} and friends re-rendered their
+          // controls on each frame
           oModel.setProperty("/media/range", oRange ? oRange.name : "");
-          // one UNFORCED sweep: every binding re-reads its path from the
-          // live Device object and fires change only where the value moved
-          // (the width on a resize, the orientation on a rotation). The
-          // refresh(true) this used to be on top of setProperty's own sweep
-          // forced a change on EVERY device> binding - {device>/system/phone}
-          // and friends re-rendered their controls on each resize frame
-          oModel.checkUpdate();
         };
 
         Device.resize.attachHandler(refresh);

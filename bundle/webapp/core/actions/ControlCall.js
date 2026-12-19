@@ -292,8 +292,11 @@ sap.ui.define(
       // and app 101's four "Edit" links and its Cancel/Submit legs did nothing.
       // Resolving to `mainView--wizardContentPage` navigates.
       backToPage: ["pageId"],
-      toDetail: ["controlId"], // sap.m.SplitApp/SplitContainer: show a detail page
-      toMaster: ["controlId"], // sap.m.SplitApp/SplitContainer: show a master page
+      // sap.m.SplitApp/SplitContainer: show a detail / master page. The
+      // transition name is their second argument as it is `to`'s - declared
+      // with one kind, castArgs cut a "flip" or "slide" off unseen
+      toDetail: ["controlId", "string"],
+      toMaster: ["controlId", "string"],
       backDetail: [], // sap.m.SplitApp/SplitContainer: back in the detail stack
       backMaster: [], // sap.m.SplitApp/SplitContainer: back in the master stack
       setMode: ["string"], // sap.m.SplitApp/SplitContainer: SplitAppMode
@@ -443,6 +446,13 @@ sap.ui.define(
     const CONTROL_METHOD_DENY_EXACT = [
       "destroy",
       "exit",
+      // the rest of the lifecycle UI5 calls itself: a second init( ) builds
+      // a control's inner controls again (a duplicate id, or the state it
+      // holds reset), the rendering hooks run against a DOM that did not
+      // just render
+      "init",
+      "onBeforeRendering",
+      "onAfterRendering",
       "fireEvent",
       "clone",
       "applySettings",
@@ -776,8 +786,14 @@ sap.ui.define(
           try {
             return JSON.parse(raw);
           } catch {
-            Lib.logError(`CONTROL_CALL: malformed object argument '${raw}'`);
-            return {};
+            // not called at all (castArgs answers null): an empty object in
+            // its place only made the method fail a second time, with a UI5
+            // type error that named no argument - every "object" method
+            // takes an array or a map whose content IS the call
+            Lib.logError(
+              `CONTROL_CALL: malformed object argument '${raw}' - not called`,
+            );
+            return MALFORMED;
           }
         default:
           return raw;
@@ -838,6 +854,10 @@ sap.ui.define(
     // argument is empty.
     const NULLABLE_KINDS = ["controlIdOrNull", "within"];
 
+    // what castArg answers for an argument it could not read - castArgs
+    // then answers null, and the call is not made
+    const MALFORMED = Object.freeze({});
+
     // `target` (optional) is the { control, method } the call will land on -
     // only the CONTROL_BY_ID path can supply it, and it is only consulted on
     // the inferred branch.
@@ -858,9 +878,11 @@ sap.ui.define(
       let count = rawArgs.length;
       while (count < kinds.length && NULLABLE_KINDS.includes(kinds[count]))
         count++;
-      return kinds
+      const cast = kinds
         .slice(0, count)
         .map((kind, i) => castArg(kind, rawArgs[i], view, ctx));
+      // an argument castArg could not read (logged there): no call at all
+      return cast.includes(MALFORMED) ? null : cast;
     }
 
     // Collections already registered in this session. UI5 tolerates a repeat
@@ -980,7 +1002,7 @@ sap.ui.define(
         view,
         undefined,
         oController?.ctx,
-      )[0];
+      )?.[0];
       // Defer the open until the anchor is rendered: a Save-style roundtrip
       // can make the anchor (e.g. a button hidden until there are messages)
       // visible in the same response, so it may not be in the DOM yet.
@@ -1009,7 +1031,7 @@ sap.ui.define(
         view,
         undefined,
         oController?.ctx,
-      )[0];
+      )?.[0];
       // Same reason as toggleBy: wait for the anchor to render.
       whenAnchorRendered(anchor, oController, () => {
         if (typeof control.openBy === "function") control.openBy(anchor);
@@ -1180,9 +1202,14 @@ sap.ui.define(
         );
         return;
       }
-      control[method](
-        ...castArgs(kinds, args.slice(4), view, { control, method }, ctx),
+      const cast = castArgs(
+        kinds,
+        args.slice(4),
+        view,
+        { control, method },
+        ctx,
       );
+      if (cast) control[method](...cast);
     }
 
     // INVISIBLE_MESSAGE's executor: loads sap/ui/core/InvisibleMessage
@@ -1205,15 +1232,14 @@ sap.ui.define(
                   `CONTROL_GLOBAL: '${name}.${method}' not available`,
                 );
               } else {
-                obj[method](
-                  ...castArgs(
-                    kinds,
-                    aArgs,
-                    undefined,
-                    undefined,
-                    oController?.ctx,
-                  ),
+                const cast = castArgs(
+                  kinds,
+                  aArgs,
+                  undefined,
+                  undefined,
+                  oController?.ctx,
                 );
+                if (cast) obj[method](...cast);
               }
             } catch (e) {
               Lib.logError(`CONTROL_GLOBAL: '${name}.${method}' failed`, e);
@@ -1288,9 +1314,8 @@ sap.ui.define(
         Lib.logError(`CONTROL_GLOBAL: '${name}.${method}' not available`);
         return;
       }
-      obj[method](
-        ...castArgs(kinds, raw, undefined, undefined, oController?.ctx),
-      );
+      const cast = castArgs(kinds, raw, undefined, undefined, oController?.ctx);
+      if (cast) obj[method](...cast);
     }
 
     // replace placeholders in a template with the positional values (as

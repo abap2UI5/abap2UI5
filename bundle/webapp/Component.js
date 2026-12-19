@@ -14,6 +14,7 @@ sap.ui.define(
     "z2ui5/core/ViewSlots",
     "z2ui5/core/actions/Shortcuts",
     "sap/ui/util/Mobile",
+    "z2ui5/core/ErrorView",
   ],
   (
     UIComponent,
@@ -30,6 +31,7 @@ sap.ui.define(
     ViewSlots,
     Shortcuts,
     Mobile,
+    ErrorView,
   ) => {
     "use strict";
 
@@ -466,6 +468,15 @@ sap.ui.define(
         // Drops the shortcut, the dialog instance and the recorded history
         // of this context's developer tools.
         DevTools.exit(ctx);
+
+        // The fatal-error surface - the friendly dialog in the static area
+        // and the raw overlay in document.body - is no part of the
+        // component's tree, so nothing below took it down: a host that tore
+        // the container down left the modal on its page, and its Retry sent
+        // the old body to a state whose url is null (a POST to ".../null").
+        // Here and not in _endApp( ): the in-place restart is started BY the
+        // dialog's Restart, which closes it itself
+        ErrorView.closeErrorDialog(ctx);
 
         // Everything of the app that ran - its session, its requests, its
         // popups, its timers (see there; the in-place restart of an embedded

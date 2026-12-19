@@ -52,6 +52,14 @@ sap.ui.define(["z2ui5/core/Lib", "z2ui5/core/ViewSlots"], (Lib, ViewSlots) => {
           () => ensureInitialised(oSVM, target, attempt + 1, fnCallback),
           SMART_VARIANT_INIT_DELAY,
         );
+      } else {
+        // every other way this module gives up says so - the variants
+        // simply never loaded, with nothing in the log to say why
+        Lib.logError(
+          `SMART_VARIANT_INIT: no smart control registered at the variant management after ${
+            (SMART_VARIANT_INIT_TRIES * SMART_VARIANT_INIT_DELAY) / 1000
+          }s - variants not initialised`,
+        );
       }
       return;
     }

@@ -436,6 +436,9 @@
   "controlMethodDenyExact": [
     "destroy",
     "exit",
+    "init",
+    "onBeforeRendering",
+    "onAfterRendering",
     "fireEvent",
     "clone",
     "applySettings",
@@ -557,10 +560,12 @@
       "pageId"
     ],
     "toDetail": [
-      "controlId"
+      "controlId",
+      "string"
     ],
     "toMaster": [
-      "controlId"
+      "controlId",
+      "string"
     ],
     "backDetail": [],
     "backMaster": [],

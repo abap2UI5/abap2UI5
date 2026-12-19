@@ -54,8 +54,11 @@ sap.ui.define(
     // passed the MIME guard above and was the very vector it names. The
     // extensions a browser (or mshta, for .hta) opens as active
     // content; checked after the sanitizer, on the name the file gets.
+    // Trailing dots count as nothing: Firefox's filename sanitizer and the
+    // Windows file system both strip them, so "invoice.html." was saved as
+    // invoice.html past a pattern that wanted the extension at the very end.
     const ACTIVE_FILE_EXTENSION =
-      /\.(html?|shtml|xht(ml)?|svgz?|hta|mht(ml)?)\s*$/i;
+      /\.(html?|shtml|xht(ml)?|svgz?|hta|mht(ml)?)[\s.]*$/i;
 
     // Path separators and control characters a download filename must not
     // carry, so it cannot escape the download directory or mislead.
@@ -334,14 +337,28 @@ sap.ui.define(
           ? boundPayload(oController, args[2], "URLHELPER")
           : (args[2] ?? {});
       if (params == null) return;
-      // mailto:/sms:/tel: targets are handed to URLHelper as-is; a CR/LF in a
-      // recipient/subject can inject extra headers in some mail clients.
-      // Reject CR/LF in the string params up front.
-      const hasCrLf = (v) => typeof v === "string" && /[\r\n]/.test(v);
-      if (Object.values(params).some(hasCrLf)) {
+      // A CR/LF in a recipient, a subject, a number or a URL is refused up
+      // front: none of them has a line, and a mail client that decodes one
+      // could read it as a header of its own. The two message texts are
+      // the exception - a multi-line mail or SMS is the normal case, and
+      // their line breaks go out percent-encoded as %0D%0A (RFC 2368), so
+      // they never end a header: refusing them refused every mail with a
+      // second paragraph.
+      const MESSAGE_TEXT = { BODY: true, TEXT: true };
+      const hasCrLf = ([key, v]) =>
+        !MESSAGE_TEXT[key] && typeof v === "string" && /[\r\n]/.test(v);
+      if (Object.entries(params).some(hasCrLf)) {
         Lib.logError("URLHELPER: blocked CR/LF in parameters");
         return;
       }
+      // A message text as a URL query value: every line break as CRLF, the
+      // way RFC 2368 asks and URLHelper's own mail body does it
+      const encodeMessage = (text) =>
+        encodeURIComponent(
+          String(text)
+            .split(/\r\n|\r|\n/)
+            .join("\r\n"),
+        );
       // A plain literal INSIDE this function on purpose, like the three
       // tables in core/actions/ControlCall.js: the abap2UI5 linter mirrors
       // this set and finds it by the exact source text `actions = {` within
@@ -372,17 +389,29 @@ sap.ui.define(
           }
           _URLHelper.redirect(params.URL, false);
         },
+        // What a current triggerEmail does, spelled out: on 1.71 it
+        // takes no NEW_WINDOW and always opened the mail in this window
         TRIGGER_EMAIL: () =>
-          _URLHelper.triggerEmail(
-            params.EMAIL,
-            params.SUBJECT,
-            params.BODY,
-            params.CC,
-            params.BCC,
-            params.NEW_WINDOW,
+          _URLHelper.redirect(
+            _URLHelper.normalizeEmail(
+              params.EMAIL,
+              params.SUBJECT,
+              params.BODY,
+              params.CC,
+              params.BCC,
+            ),
+            Boolean(params.NEW_WINDOW),
           ),
-        TRIGGER_SMS: () =>
-          _URLHelper.triggerSms(params.TEL, params.TEXT, params.NEW_WINDOW),
+        // triggerSms takes the number alone on every release - TEXT and
+        // NEW_WINDOW were dropped without a word. The text goes into the
+        // URI's body (RFC 5724), the number is URLHelper's own sanitizing
+        TRIGGER_SMS: () => {
+          let url = _URLHelper.normalizeSms(params.TEL);
+          if (typeof params.TEXT === "string" && params.TEXT !== "") {
+            url += `?body=${encodeMessage(params.TEXT)}`;
+          }
+          _URLHelper.redirect(url, Boolean(params.NEW_WINDOW));
+        },
         TRIGGER_TEL: () => _URLHelper.triggerTel(params.TEL),
       };
       Object.setPrototypeOf(actions, null);

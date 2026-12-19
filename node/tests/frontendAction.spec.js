@@ -1278,6 +1278,20 @@ test.describe("CONTROL_BY_ID", () => {
     expect(errors).toHaveLength(1);
   });
 
+  // UI5 calls these itself: a second init( ) builds a control's inner
+  // controls again, a rendering hook runs against a DOM that did not render
+  test("rejects the lifecycle hooks (init/onBeforeRendering/onAfterRendering)", () => {
+    const { FrontendAction, calls, errors, controls } = load();
+    const hooks = ["init", "onBeforeRendering", "onAfterRendering"];
+    controls.x = {};
+    for (const m of hooks) controls.x[m] = () => calls.push([m]);
+    for (const m of hooks) {
+      FrontendAction.execute(null, ["CONTROL_BY_ID", "x", "", m]);
+    }
+    expect(calls).toHaveLength(0);
+    expect(errors).toHaveLength(3);
+  });
+
   test("rejects other denied methods (setModel/setParent/bindProperty/attachPress)", () => {
     const { FrontendAction, calls, errors, controls } = load();
     controls.x = {
@@ -1412,6 +1426,23 @@ test.describe("CONTROL_BY_ID", () => {
       '["ColumnHeaders","HeaderToolbar"]',
     ]);
     expect(calls).toEqual([["setSticky", ["ColumnHeaders", "HeaderToolbar"]]]);
+  });
+
+  // an argument that is no JSON is logged and the method is NOT called: an
+  // empty object in its place made sap.m.ListBase fail a second time, with a
+  // type error that named no argument
+  test("a malformed object argument skips the call", () => {
+    const { FrontendAction, calls, errors, controls } = load();
+    controls.tab = { setSticky: (a) => calls.push(["setSticky", a]) };
+    FrontendAction.execute(null, [
+      "CONTROL_BY_ID",
+      "tab",
+      "",
+      "setSticky",
+      "[ColumnHeaders",
+    ]);
+    expect(calls).toEqual([]);
+    expect(errors.join(" ")).toContain("malformed object argument");
   });
 
   test("setSelectedSection clears the association on an EMPTY argument", () => {
@@ -1857,6 +1888,37 @@ test.describe("CONTROL_BY_ID", () => {
     expect(calls).toEqual([
       ["toDetail", detail],
       ["toMaster", master],
+    ]);
+  });
+
+  // their second argument is the transition, as it is `to`'s: declared with
+  // one kind, castArgs cut it off
+  test("toDetail/toMaster keep the transition name", () => {
+    const { FrontendAction, calls, controls } = load();
+    const detail = { id: "detailDetail" };
+    controls.detailDetail = detail;
+    controls.split = {
+      toDetail: (...a) => calls.push(["toDetail", ...a]),
+      toMaster: (...a) => calls.push(["toMaster", ...a]),
+    };
+    FrontendAction.execute(null, [
+      "CONTROL_BY_ID",
+      "split",
+      "",
+      "toDetail",
+      "detailDetail",
+      "flip",
+    ]);
+    FrontendAction.execute(null, [
+      "CONTROL_BY_ID",
+      "split",
+      "",
+      "toMaster",
+      "detailDetail",
+    ]);
+    expect(calls).toEqual([
+      ["toDetail", detail, "flip"],
+      ["toMaster", detail],
     ]);
   });
 
