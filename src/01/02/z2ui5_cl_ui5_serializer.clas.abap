@@ -55,8 +55,7 @@ CLASS z2ui5_cl_ui5_serializer IMPLEMENTATION.
 
   METHOD model_for.
 
-    result = NEW z2ui5_cl_ui5_srv_model( attri = container->mt_attri
-                                         app   = container->mo_app ).
+    CREATE OBJECT result TYPE z2ui5_cl_ui5_srv_model EXPORTING attri = container->mt_attri app = container->mo_app.
 
   ENDMETHOD.
 
@@ -70,7 +69,8 @@ CLASS z2ui5_cl_ui5_serializer IMPLEMENTATION.
 
     DATA lr_stored TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
 
-    DATA(lr_live) = container->mt_attri.
+    DATA lr_live LIKE container->mt_attri.
+    lr_live = container->mt_attri.
     CREATE DATA lr_stored.
     lr_stored->* = draft->main_attri_db_rows( ).
     container->mt_attri = lr_stored.
@@ -106,11 +106,14 @@ CLASS z2ui5_cl_ui5_serializer IMPLEMENTATION.
 
   METHOD z2ui5_if_ui5_serializer~stringify.
 
-    DATA(lo_cont) = narrow( container ).
-    DATA(lo_model) = model_for( lo_cont ).
-    DATA(lo_draft) = NEW z2ui5_cl_ui5_srv_model_db( lo_model ).
-
+    DATA lo_cont TYPE REF TO z2ui5_cl_ui5_app_cont.
+    DATA lo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
+    DATA lo_draft TYPE REF TO z2ui5_cl_ui5_srv_model_db.
     DATA lx_first TYPE REF TO cx_root.
+    lo_cont = narrow( container ).
+    lo_model = model_for( lo_cont ).
+    CREATE OBJECT lo_draft TYPE z2ui5_cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
+
 
     TRY.
         lo_draft->main_attri_db_save_srtti( ).

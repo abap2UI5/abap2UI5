@@ -89,24 +89,29 @@ CLASS z2ui5_cl_ui5_headless IMPLEMENTATION.
     " a stateful session answers from the handler it kept, as
     " z2ui5_cl_ui5_http_handler=>_http_post does - read the reasoning there
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
+      DATA temp4 TYPE string.
+    DATA temp1 TYPE xsdboolean.
+    DATA lo_action_before LIKE lo_handler->mo_action.
     IF mo_handler IS BOUND.
       lo_handler = mo_handler.
       lo_handler->mv_request_json = body.
     ELSE.
-      lo_handler = NEW #( CONV string( body ) ).
+      temp4 = body.
+      CREATE OBJECT lo_handler EXPORTING VAL = temp4.
       " a stateless request starts in a new internal session: no container
       " of an earlier request is buffered there, the app comes back from
       " the draft store
       z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
     ENDIF.
-    lo_handler->mv_session_sticky = xsdbool( mo_handler IS BOUND ).
+    temp1 = boolc( mo_handler IS BOUND ).
+    lo_handler->mv_session_sticky = temp1.
     lo_handler->mo_app_start = app.
     mo_last = lo_handler.
 
     " a held handler answers the next request from the action it holds, so
     " a failed request puts back the one it started with, its queues
     " cleared, and the sticky flag the app may have switched meanwhile
-    DATA(lo_action_before) = lo_handler->mo_action.
+    lo_action_before = lo_handler->mo_action.
     TRY.
         result = lo_handler->main( )-body.
       CLEANUP.
@@ -135,12 +140,14 @@ CLASS z2ui5_cl_ui5_headless IMPLEMENTATION.
 
 
   METHOD get_app.
+        DATA temp5 TYPE REF TO z2ui5_if_app.
 
     IF mo_last IS NOT BOUND.
       RETURN.
     ENDIF.
     TRY.
-        result = CAST #( mo_last->mo_action->mo_app->mo_app ).
+        temp5 ?= mo_last->mo_action->mo_app->mo_app.
+        result = temp5.
       CATCH cx_root ##NO_HANDLER.
         " a request that failed before an app was there
     ENDTRY.
@@ -150,14 +157,19 @@ CLASS z2ui5_cl_ui5_headless IMPLEMENTATION.
 
   METHOD check_sticky.
 
-    result = xsdbool( mo_handler IS BOUND ).
+    DATA temp2 TYPE xsdboolean.
+    temp2 = boolc( mo_handler IS BOUND ).
+    result = temp2.
 
   ENDMETHOD.
 
 
   METHOD draft_check.
 
-    DATA(lv_id) = condense( CONV string( id ) ).
+    DATA temp6 TYPE string.
+    DATA lv_id TYPE string.
+    temp6 = id.
+    lv_id = condense( temp6 ).
     IF lv_id IS INITIAL.
       RETURN.
     ENDIF.
@@ -168,7 +180,10 @@ CLASS z2ui5_cl_ui5_headless IMPLEMENTATION.
 
   METHOD draft_read.
 
-    DATA(lo_cont) = z2ui5_cl_ui5_app_cont=>db_load( condense( CONV string( id ) ) ).
+    DATA temp7 TYPE string.
+    DATA lo_cont TYPE REF TO z2ui5_cl_ui5_app_cont.
+    temp7 = id.
+    lo_cont = z2ui5_cl_ui5_app_cont=>db_load( condense( temp7 ) ).
     result-app   = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( lo_cont->mo_app ).
     result-model = lo_cont->model_json_stringify( ).
 
