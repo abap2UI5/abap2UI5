@@ -2716,6 +2716,22 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( mo_model->mt_skipped ) ).
 
+    " a refused cell next to the duplicate key is traced once, not once by
+    " the cell and once more by the refused row
+    CLEAR mo_model->mt_skipped.
+    NEW z2ui5_cl_ui5_srv_model_in( mo_model )->main_json_to_attri(
+        delta( `{"MT_SORTED":{"__delta":{"0":{"COL1":"y","COL2":"abc"}}}}` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `x`
+                                        act = mo_app->mt_sorted[ 1 ]-col1 ).
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( mo_model->mt_skipped ) ).
+    DATA lv_col2 TYPE i.
+    LOOP AT mo_model->mt_skipped TRANSPORTING NO FIELDS WHERE field = `COL2`. "#EC CI_SORTSEQ
+      lv_col2 = lv_col2 + 1.
+    ENDLOOP.
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lv_col2 ).
+
   ENDMETHOD.
 
   METHOD delta_row_past_end.

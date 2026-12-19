@@ -103,6 +103,7 @@ CLASS ltcl_test_client DEFINITION FINAL
     METHODS test_omit_initial_paths   FOR TESTING RAISING cx_static_check.
     METHODS test_omit_initial_keeps_rows FOR TESTING RAISING cx_static_check.
     METHODS test_omit_initial_decimals FOR TESTING RAISING cx_static_check.
+    METHODS test_omit_initial_stamps FOR TESTING RAISING cx_static_check.
     METHODS test_omit_filters_serial  FOR TESTING RAISING cx_static_check.
     METHODS test_omit_initial_db_save FOR TESTING RAISING cx_static_check.
     " what _bind( ) WIRES, as opposed to what the filter classes do
@@ -1322,6 +1323,40 @@ CLASS ltcl_test_client IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals(
         exp = `{"row":{"name":"A","price":0.01}}`
+        act = lo_ajson->filter( NEW lcl_empty_filter_keep_rows( ) )->stringify( ) ).
+
+  ENDMETHOD.
+
+  METHOD test_omit_initial_stamps.
+
+    " an initial time stamp is no empty text but the zero instant ajson
+    " writes for it - initial all the same, so omitted; a set one stays
+    TYPES:
+      BEGIN OF ty_s_row,
+        name TYPE string,
+        ts   TYPE timestamp,
+        tsl  TYPE timestampl,
+      END OF ty_s_row.
+
+    DATA(ls_row) = VALUE ty_s_row( name = `A` ).
+
+    DATA(lo_ajson) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>create_empty( ) ).
+    lo_ajson->set( iv_ignore_empty = abap_false
+                   iv_path         = `/row`
+                   iv_val          = ls_row ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = `{"row":{"name":"A"}}`
+        act = lo_ajson->filter( NEW lcl_empty_filter_keep_rows( ) )->stringify( ) ).
+
+    ls_row-ts = '20240115123000'.
+    lo_ajson = z2ui5_cl_ui5_ajs=>create_empty( ).
+    lo_ajson->set( iv_ignore_empty = abap_false
+                   iv_path         = `/row`
+                   iv_val          = ls_row ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = `{"row":{"name":"A","ts":"2024-01-15T12:30:00Z"}}`
         act = lo_ajson->filter( NEW lcl_empty_filter_keep_rows( ) )->stringify( ) ).
 
   ENDMETHOD.
