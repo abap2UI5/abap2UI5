@@ -171,8 +171,8 @@ imported; the app is gone.
   `abap2UI5/samples#669` (`8c8a04e`): a merged reorganization carried such
   lines, and it left `z2ui5_cl_demo_app_038` and `_378` as empty stubs and
   reverted a catalog class to an older state. Split long literals into `&&`
-  chunks. Gated by `check:abapgit` (`linelen`); abaplint's `line_length` rule
-  is off in this repository and would not cover `src/00` and `src/99` anyway.
+  chunks. Gated by `check:abapgit` (`linelen`), and by abaplint's `line_length`
+  (length 255) everywhere but the mirrors `src/00/01` and `src/00/02`.
   For scale: the longest line in `src/` today is 253.
 
   **Also gated outside this repository now**, which is what the samples case

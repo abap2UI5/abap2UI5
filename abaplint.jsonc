@@ -560,7 +560,15 @@
       "count": 1
     },
     "line_break_style": true,
-    "line_length": false,
+    // 255, not the default 120: the hard limit of an ABAP source line, past
+    // which the abapGit import cuts the line and the class is left an empty
+    // stub (abap-check skill, "255 characters per source line"). The house
+    // layout has no width limit below that. check:abapgit (`linelen`) keeps
+    // its own check, which also reads the mirrors this rule is not reported
+    // for. Measured on 2.120.149: 0 findings over src, control probe fired
+    "line_length": {
+      "length": 255
+    },
     "line_only_punc": true,
     "local_class_naming": false,
     "local_testclass_consistency": true,
@@ -882,6 +890,11 @@
     "prefer_insert_into_table": true,
     "no_exclamation_escape": true,
     "prefer_inline_cast": true,
-    "try_cast_empty_catch": true
+    "try_cast_empty_catch": true,
+    // one blank per XML level, as abapGit writes it - the permanent-diff
+    // family of xml_bom and final_newline. A rule of @abaplint/cli 2.120.149
+    // that was in no list here; 0 findings over these files, control probe
+    // fired
+    "xml_indentation": true
   }
 }

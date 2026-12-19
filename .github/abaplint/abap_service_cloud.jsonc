@@ -64,6 +64,12 @@
       "superclass_final": true,
       "unknown_types": true,
       "xml_bom": true,
+      // the abapGit format, as in abaplint.jsonc: one blank per XML level,
+      // and no source line past ABAP's 255. Measured on 2.120.149: 0 findings
+      "xml_indentation": true,
+      "line_length": {
+        "length": 255
+      },
       "xml_consistency": true,
       // only system fields ABAP Cloud allows are read (on since 2026-12-12, 0
       // findings; abap_cloud.jsonc reports sy-datum, sy-uzeit and sy-saprl in

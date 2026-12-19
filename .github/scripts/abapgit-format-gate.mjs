@@ -35,8 +35,9 @@
 //                lines over 255 characters. ABAP's hard limit; the import dies
 //                with "Literals across more than one line are not allowed" and
 //                leaves the classes behind as empty stubs. abaplint's
-//                line_length rule is off here (`abaplint.jsonc`), and it would
-//                not cover src/00 and src/99 anyway.
+//                line_length rule (length 255, `abaplint.jsonc`) is not
+//                reported for the mirrors src/00/01 and src/00/02, so this
+//                check stays.
 //   apos         abap2UI5/samples 702813e "fix abapgit" - nine .clas.xml files
 //                carried a raw apostrophe in <DESCRIPT>. abapGit renders XML
 //                through the ABAP iXML writer, which escapes it as &apos;, so
