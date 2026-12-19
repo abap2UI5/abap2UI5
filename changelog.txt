@@ -11,6 +11,19 @@ Legend
 
 unreleased
 ----------
+* Roundtrip: a failed roundtrip of an app that switched set_session_stateful( ) on and then raised is rolled back - the end of the dialog step committed its partial write, since a 500 never makes the session stateful; one that switched it off and raised no longer rolls back the LUW of its sticky session
+* Messages: a text with a placeholder like <Brutto>, <hrs> or <image_id> is no longer taken for HTML - the message box cut the placeholder out of the text
+* Binding: a refused cell next to an edited key that made a duplicate stands in t_model_skipped once, not twice
+* Binding: _bind( omit_initial = abap_true ) omits an initial timestamp / timestampl - it travelled as 0000-00-00T00:00:00Z
+* Frontend: the fatal-error dialog no longer outlives its component, and its Retry after the component ended sends nothing (it posted to ".../null")
+* Frontend: cs_event-urlhelper sends a mail or SMS whose BODY / TEXT spans lines; TRIGGER_SMS carries TEXT and NEW_WINDOW, TRIGGER_EMAIL keeps NEW_WINDOW on UI5 1.71
+* Frontend: CONTROL_BY_ID toDetail / toMaster keep the transition name; init, onBeforeRendering and onAfterRendering are refused; a malformed JSON argument skips the call instead of passing {}
+* Frontend: DOWNLOAD_B64_FILE refuses an active file extension with trailing dots (x.html.)
+* Frontend: Ctrl+C on a sap.m.Table whose items are not bound copies the rows (the clipboard callback took the row for its binding context and failed)
+* Frontend: KEYBOARD_SHORTCUT takes Plus for the + key, as UI5 spells it, and leaves an arrow key inside an input or textarea to the field
+* Custom controls: ExcelBridge writes and reads dates of January and February 1900 on Excel's own serials - 1900-01-01 went out as 1900-01-02
+* Developer tools: the Journey export writes a message or event argument with a line break as a string template - it was a JSON text with quotes the replayed test never matched
+* Frontend: the device model sweeps its bindings once per resize, not twice; SMART_VARIANT_INIT logs when no smart control registered in time
 ! Embedding: an app embedded in a page it does not own (the embed control without ownsPage) no longer sends the host page's URL - ORIGIN, PATHNAME and SEARCH travel only with ownsPage, like HASH. get( )-s_config is empty there, get_start_param( ) answers from the startup parameters the host passes (the control's params) and check_launchpad_active is abap_false; a host query no longer reaches the app as its start parameters
 ! Rename: a renamed installation (npm run rename, build-rename) gets a UI5 identity of its own - its frontend is generated under a namespace derived from its name (zmyui5, nsca2ui5 for /ca2ui5/), and its BSP gets the component <ns>.Component, sap.app.id <ns> and the inbound <ns>-display with the semantic object <ns> - so it shares no module with another installation on the same page. Apps need no change: the frontend maps the z2ui5.cc and z2ui5/model names of a view onto its own namespace. A launchpad target mapping of a renamed BSP names the new semantic object; the original installation is unchanged
 * Messages: a message type in lower case or with blanks around it (`e`, ` w `) shows as its UI5 type - it showed as Information
