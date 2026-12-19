@@ -29,6 +29,10 @@ sap.ui.define(
       ins: "insert",
       return: "enter",
       space: " ",
+      // UI5's own spelling of the "+" key (ShortcutHelper, 1.71 on):
+      // "Ctrl+Plus" was taken, normalized to "ctrl+plus" and never matched
+      // the "ctrl++" of the keydown
+      plus: "+",
     };
 
     function shortcutToken(part) {
@@ -234,11 +238,26 @@ sap.ui.define(
       return ScrollFocus.isInComponent(ctx, target);
     }
 
+    function isArrowInTextField(oEvent) {
+      const tag = String(oEvent.target?.tagName ?? "").toLowerCase();
+      return (
+        (tag === "input" || tag === "textarea") &&
+        String(oEvent.key ?? "")
+          .toLowerCase()
+          .includes("arrow")
+      );
+    }
+
     function installShortcutListener(ctx) {
       if (ctx.shortcuts.listener || typeof document === "undefined") return;
       const listener = (oEvent) => {
         try {
           if (!ownsKeystroke(ctx, oEvent.target)) return;
+          // an arrow key inside a text field moves the caret or walks the
+          // suggestions - the rule UI5's own ShortcutHelper keeps
+          // (shortcutMayBeUsedHere): a registered "ArrowDown" swallowed
+          // both in every input of the app
+          if (isArrowInTextField(oEvent)) return;
           let entry;
           for (const combo of shortcutCandidates(oEvent)) {
             entry = shortcutEntry(ctx, combo);

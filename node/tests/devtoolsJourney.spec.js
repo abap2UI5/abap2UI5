@@ -459,6 +459,46 @@ test.describe("the exported ABAP Unit class", () => {
   });
 });
 
+// A message or an event argument with a line break: a backtick literal
+// cannot carry it, and the JSON fallback wrote "a\nb" WITH its quotes -
+// which the message never equals and the app received as the argument.
+test.describe("a text with a line break", () => {
+  test("is a string template, its special characters escaped", () => {
+    const h = loadJourney();
+    const { textLiteral } = h.Journey._internals;
+    expect(textLiteral("plain", 4)).toBe("`plain`");
+    expect(textLiteral("Line1\nLine2", 4)).toBe("|Line1\\nLine2|");
+    expect(textLiteral("a|b{c}d\\e\r\tf\n", 4)).toBe(
+      "|a\\|b\\{c\\}d\\\\e\\r\\tf\\n|",
+    );
+    // a control character a template has no escape for: no spelling
+    expect(textLiteral("a\u0001b", 4)).toBe(null);
+  });
+
+  test("is split into chunks, never inside an escape", () => {
+    const h = loadJourney();
+    const { textLiteral } = h.Journey._internals;
+    const value = "a".repeat(99) + "\n" + "b".repeat(20);
+    const chunks = textLiteral(value, 4).split(" &&\n    ");
+    expect(chunks).toEqual([
+      `|${"a".repeat(99)}|`,
+      `|\\n${"b".repeat(20)}|`,
+    ]);
+  });
+
+  test("goes into a click argument as the text itself", () => {
+    const h = loadJourney();
+    const lines = h.Journey._internals.clickStatement(
+      { event: "SAVE", args: ["one\ntwo"] },
+      4,
+    );
+    expect(lines).toEqual([
+      "    sim->click( event = `SAVE`",
+      "                t_arg = VALUE #( ( |one\\ntwo| ) ) ).",
+    ]);
+  });
+});
+
 test.describe("the setters for a model delta", () => {
   test("what was typed into a secret is not written into the test class", () => {
     const h = loadJourney();

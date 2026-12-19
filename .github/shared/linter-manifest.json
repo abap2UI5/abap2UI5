@@ -542,7 +542,8 @@
     "del": "delete",
     "ins": "insert",
     "return": "enter",
-    "space": " "
+    "space": " ",
+    "plus": "+"
   },
   "urlHelperActions": [
     "REDIRECT",

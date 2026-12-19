@@ -103,13 +103,23 @@ test.describe("Clipboard module", () => {
 
   test("an unbound sap.m.Table row is read through its binding context", () => {
     const { Clipboard } = load();
+    // a ColumnListItem is a ManagedObject: its own getProperty throws for
+    // a model path, so it must never be taken for the context
     const oRow = {
       getBindingContext: () => context({ NAME: "Notebook" }),
+      getProperty: (name) => {
+        throw new Error(`Property "${name}" does not exist`);
+      },
     };
     expect(
       Clipboard.extractData(oRow, column({ bindings: "NAME" }), false),
     ).toEqual(["Notebook"]);
-    const oBare = { getBindingContext: () => undefined };
+    const oBare = {
+      getBindingContext: () => undefined,
+      getProperty: (name) => {
+        throw new Error(`Property "${name}" does not exist`);
+      },
+    };
     expect(
       Clipboard.extractData(oBare, column({ bindings: "NAME" }), false),
     ).toEqual([""]);

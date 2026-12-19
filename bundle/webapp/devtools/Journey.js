@@ -364,6 +364,51 @@ sap.ui.define(
       return chunks.join(` &&\n${" ".repeat(indent)}`);
     }
 
+    // A TEXT the test compares or sends as it is - a message, an event
+    // argument - where literal( ) has no spelling for it: a backtick
+    // literal carries no line break. A string template does: \n, \r and
+    // \t, with its own four special characters escaped. jsonLiteral( ) is
+    // no fallback here - it wrote "Line1\nLine2" WITH the quotes and a
+    // backslash-n, which a multi-line message never equals, and which an
+    // event argument handed to the app as the JSON text. Split like
+    // literal( ), never inside an escape. Null for a control character a
+    // template cannot write either.
+    const TEMPLATE_ESCAPES = {
+      "\\": "\\\\",
+      "|": "\\|",
+      "{": "\\{",
+      "}": "\\}",
+      "\n": "\\n",
+      "\r": "\\r",
+      "\t": "\\t",
+    };
+    function textLiteral(value, indent) {
+      const plain = literal(value, indent);
+      if (plain !== null) return plain;
+      const pieces = [];
+      for (const ch of String(value)) {
+        if (Object.prototype.hasOwnProperty.call(TEMPLATE_ESCAPES, ch)) {
+          pieces.push(TEMPLATE_ESCAPES[ch]);
+          // eslint-disable-next-line no-control-regex
+        } else if (/[\u0000-\u001f\u007f]/.test(ch)) {
+          return null;
+        } else {
+          pieces.push(ch);
+        }
+      }
+      const chunks = [];
+      let chunk = "";
+      for (const piece of pieces) {
+        if (chunk.length + piece.length > LITERAL_CHUNK && chunk !== "") {
+          chunks.push(chunk);
+          chunk = "";
+        }
+        chunk += piece;
+      }
+      chunks.push(chunk);
+      return chunks.map((c) => `|${c}|`).join(` &&\n${" ".repeat(indent)}`);
+    }
+
     // A JSON value as the argument of set_json( ): the JSON text as a
     // literal. JSON escapes its own control characters, so this always
     // succeeds.
@@ -547,7 +592,7 @@ sap.ui.define(
       }
       args.forEach((arg, i) => {
         const lit =
-          literal(arg, argPad.length + 2) ||
+          textLiteral(arg, argPad.length + 2) ||
           jsonLiteral(arg, argPad.length + 2);
         const lead = i === 0 ? argPad : " ".repeat(argPad.length);
         const tail = i === args.length - 1 ? " ) )." : "";
@@ -558,7 +603,7 @@ sap.ui.define(
 
     function assertEquals(pad, exp, act) {
       const lit =
-        literal(exp, pad.length + 42) || jsonLiteral(exp, pad.length + 42);
+        textLiteral(exp, pad.length + 42) || jsonLiteral(exp, pad.length + 42);
       return [
         `${pad}cl_abap_unit_assert=>assert_equals( exp = ${lit}`,
         `${pad}                                    act = ${act} ).`,
@@ -852,6 +897,7 @@ sap.ui.define(
         idsOf,
         eventsOf,
         literal,
+        textLiteral,
         editStatements,
         clickStatement,
       },
