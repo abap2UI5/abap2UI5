@@ -855,9 +855,13 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
         " here, as the success path would have, before the monitor runs (a
         " monitor that commits its log entry then commits nothing of the
         " app) and whether or not one is installed. Never for a sticky app,
-        " whose LUW the framework does not touch on the error path. Guarded:
-        " a failure in main_begin leaves no action or app behind
-        IF mo_action IS BOUND AND mo_action->mo_app IS BOUND AND mo_action->mo_app->mv_check_sticky = abap_false.
+        " whose LUW the framework does not touch on the error path. "Sticky"
+        " is the state the REQUEST started in, not the container's flag: the
+        " app may have called set_session_stateful( ) in the very main( ) that
+        " raised, and a 500 never switches the session - an app that switched
+        " it on and then raised kept its writes for the implicit commit, one
+        " that switched it off rolled back the LUW of its sticky session
+        IF mv_session_sticky = abap_false.
           z2ui5_cl_ui5_util_context=>db_rollback( ).
         ENDIF.
         monitor_notify( lx_error ).

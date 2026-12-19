@@ -35,7 +35,14 @@ CLASS lcl_node_value IMPLEMENTATION.
       WHEN z2ui5_if_ui5_ajs_types=>node_type-boolean.
         result = xsdbool( is_node-value = `false` ).
       WHEN OTHERS.
-        result = xsdbool( is_node-value IS INITIAL ).
+        " an initial timestamp / timestampl is no empty text but ajson's
+        " zero instant (format_timestamp) - kept, it reached a
+        " DateTimePicker as 0000-00-00 in place of the control's own default.
+        " The one spelling no other value has, the fraction of timestampl
+        " included
+        result = xsdbool( is_node-value IS INITIAL
+                       OR find( val   = is_node-value
+                                regex = `^0000-00-00T00:00:00(\.0+)?Z$` ) = 0 ) ##REGEX_POSIX.
     ENDCASE.
 
   ENDMETHOD.

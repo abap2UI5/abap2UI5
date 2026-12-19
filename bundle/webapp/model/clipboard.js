@@ -73,12 +73,16 @@ sap.ui.define(["sap/base/strings/formatMessage"], (formatMessage) => {
   // The row's data source. For a bound table the CopyProvider hands over the
   // binding context; for a sap.m.Table whose items are NOT bound it hands
   // over the row itself, whose binding context (if any) carries the data.
+  // The row is asked first: a row is a ManagedObject and has a getProperty
+  // of its own - one that throws for a model path ("Property NAME does not
+  // exist") - so the check in the other order took every unbound row for a
+  // context and the copy failed. A model Context has no getBindingContext.
   function contextOf(oContextOrRow) {
     if (!oContextOrRow) return null;
-    if (typeof oContextOrRow.getProperty === "function") return oContextOrRow;
     if (typeof oContextOrRow.getBindingContext === "function") {
       return oContextOrRow.getBindingContext() || null;
     }
+    if (typeof oContextOrRow.getProperty === "function") return oContextOrRow;
     return null;
   }
 

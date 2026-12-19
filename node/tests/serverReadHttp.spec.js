@@ -158,6 +158,20 @@ test.describe("HTTP status outside 2xx", () => {
     });
   }
 
+  // the overlay is no part of the component's tree: a Retry pressed after
+  // the component ended found a rebuilt state (url null) and POSTed the old
+  // body to ".../null"
+  test("a Retry after the component ended sends nothing", async () => {
+    const env = load();
+    await answer(env, response({ ok: false, status: 503, text: "gateway" }));
+    expect(typeof env.errors[0].options?.onRetry).toBe("function");
+
+    env.ctx.alive = false;
+    env.errors[0].options.onRetry();
+    expect(env.fetches).toHaveLength(1);
+    expect(env.busy).toEqual([]);
+  });
+
   test("a 410 is the expired session: a message to restart, no dump, no Retry", async () => {
     // the draft the request continued from is gone - expired, cleaned up or
     // another logon's (z2ui5_cl_ui5_http_handler=>_error_response). Re-sending

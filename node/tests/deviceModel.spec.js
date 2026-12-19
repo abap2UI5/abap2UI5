@@ -33,9 +33,12 @@ function loadModels({ range = "Desktop" } = {}) {
   let refreshed = 0;
   const oModel = {
     setDefaultBindingMode(mode) { this.mode = mode; },
-    setProperty(path, value) { set[path] = value; },
-    // the unforced sweep the handler asks for - refresh(true) on top of it
-    // used to force a change on every device> binding per resize frame
+    // as JSONModel.setProperty does it (1.71 and current): the write is
+    // followed by one unforced sweep over every binding - the handler needs
+    // no second one of its own
+    setProperty(path, value) { set[path] = value; this.checkUpdate(false); },
+    // refresh(true) on top of it used to force a change on every device>
+    // binding per resize frame
     checkUpdate() { refreshed += 1; },
     refresh() { throw new Error("refresh(true) forces every device> binding"); },
   };

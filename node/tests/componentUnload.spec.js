@@ -62,6 +62,7 @@ function loadForExit(
     destroyedSlots = [],
     shortcutResets = [],
     sessionResets = [],
+    errorDialogsClosed = [],
   } = {},
 ) {
   const noop = () => {};
@@ -103,6 +104,9 @@ function loadForExit(
       "z2ui5/core/actions/Shortcuts": {
         handlers: {},
         reset: () => shortcutResets.push(true),
+      },
+      "z2ui5/core/ErrorView": {
+        closeErrorDialog: (ctx) => errorDialogsClosed.push(ctx),
       },
     },
     // exit() probes for the loaded custom controls that keep module state
@@ -244,6 +248,16 @@ test("exit() tears the popup and popover slots down", () => {
 // the page - the one addEventListener in bundle/webapp with no removeEventListener
 // anywhere, so on an FLP re-launch it went on running a registry lookup per
 // keystroke of whatever came after, and could never be collected.
+// the fatal-error dialog sits in the static area and the raw overlay in
+// document.body - neither falls with the component, and a Retry pressed on
+// what was left POSTed to a state without a url
+test("exit() takes the fatal-error surface down", () => {
+  const appState = fakeAppState();
+  const errorDialogsClosed = [];
+  runExit(appState, { errorDialogsClosed });
+  expect(errorDialogsClosed).toEqual([appState.ctx]);
+});
+
 test("exit() takes the app's keyboard shortcut listener off document", () => {
   const { shortcutResets } = runExit(fakeAppState());
   expect(shortcutResets).toEqual([true]);

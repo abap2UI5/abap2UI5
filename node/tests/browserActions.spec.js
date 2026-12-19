@@ -12,7 +12,8 @@ const { loadLib, withSpecController } = require("./loadLibModule");
 //                      cross-origin URL in a tab of its own, the
 //                      attach-click-remove anchor dance
 //   OPEN_NEW_TAB       same-origin guard, opened with noopener,noreferrer
-//   URLHELPER          CR/LF header-injection block, REDIRECT protocol
+//   URLHELPER          CR/LF header-injection block (message texts exempt),
+//                      REDIRECT protocol
 //                      guard (external http/https allowed, schemes not)
 //   LOCATION_RELOAD    same-origin guard before the navigation
 //   SYSTEM_LOGOUT      the launchpad logout, the BSP terminate iframe with
@@ -112,6 +113,20 @@ function load({ pathname = "/sap/z2ui5", oLaunchpad = null, head = [] } = {}) {
           triggerEmail: (...a) => urlHelperCalls.push(["triggerEmail", ...a]),
           triggerSms: (...a) => urlHelperCalls.push(["triggerSms", ...a]),
           triggerTel: (...a) => urlHelperCalls.push(["triggerTel", ...a]),
+          // the URI builders as 1.71 has them, reduced to what the specs
+          // read: every field encoded, the number cut to its digits
+          normalizeEmail: (email, subject, body, cc, bcc) => {
+            const q = [];
+            if (subject) q.push(`subject=${encodeURIComponent(subject)}`);
+            if (body) q.push(`body=${encodeURIComponent(body)}`);
+            if (bcc) q.push(`bcc=${encodeURIComponent(bcc)}`);
+            if (cc) q.push(`cc=${encodeURIComponent(cc)}`);
+            return `mailto:${email ? encodeURIComponent(email) : ""}${
+              q.length ? `?${q.join("&")}` : ""
+            }`;
+          },
+          normalizeSms: (tel) =>
+            `sms:${typeof tel === "string" ? tel.replace(/[^0-9+*#]/g, "") : ""}`,
         },
       },
       // Records what STORE_DATA built and wrote; Type mirrors the two
@@ -621,6 +636,9 @@ test.describe("DOWNLOAD_B64_FILE", () => {
     "page.xhtml",
     "logo.svg",
     "archive.mhtml",
+    // trailing dots and blanks are stripped by Firefox and by Windows
+    "invoice.html.",
+    "x.hta. .",
   ]) {
     test(`an active file extension is blocked: ${name}`, () => {
       const { handlers, anchors, errors } = load();
@@ -754,7 +772,7 @@ test.describe("URLHELPER", () => {
     expect(errors()).toContain("URLHELPER: blocked CR/LF in parameters");
   });
 
-  test("TRIGGER_EMAIL hands the clean params to URLHelper in order", () => {
+  test("TRIGGER_EMAIL builds the mailto: of the params and keeps NEW_WINDOW", () => {
     const { handlers, urlHelperCalls } = load();
 
     handlers.URLHELPER(null, [
@@ -770,17 +788,68 @@ test.describe("URLHELPER", () => {
       },
     ]);
 
+    // through redirect( ) and not triggerEmail( ): 1.71's triggerEmail has
+    // no NEW_WINDOW
     expect(urlHelperCalls).toEqual([
       [
-        "triggerEmail",
-        "a@b.c",
-        "report",
-        "see attachment",
-        "c@b.c",
-        "d@b.c",
+        "redirect",
+        "mailto:a%40b.c?subject=report&body=see%20attachment&bcc=d%40b.c&cc=c%40b.c",
         true,
       ],
     ]);
+  });
+
+  // a mail with a second paragraph is the normal case: its line breaks go
+  // out percent-encoded and end no header
+  test("a multi-line BODY is sent, not blocked", () => {
+    const { handlers, urlHelperCalls, errors } = load();
+
+    handlers.URLHELPER(null, [
+      "URLHELPER",
+      "TRIGGER_EMAIL",
+      { EMAIL: "a@b.c", BODY: "Dear X,\n\nplease see below" },
+    ]);
+
+    expect(errors()).toEqual([]);
+    expect(urlHelperCalls).toEqual([
+      [
+        "redirect",
+        "mailto:a%40b.c?body=Dear%20X%2C%0A%0Aplease%20see%20below",
+        false,
+      ],
+    ]);
+  });
+
+  // triggerSms takes the number alone on every release: TEXT and NEW_WINDOW
+  // were dropped
+  test("TRIGGER_SMS carries TEXT as the body and keeps NEW_WINDOW", () => {
+    const { handlers, urlHelperCalls, errors } = load();
+
+    handlers.URLHELPER(null, [
+      "URLHELPER",
+      "TRIGGER_SMS",
+      { TEL: "+49 (171) 123", TEXT: "on my way\nsee you", NEW_WINDOW: true },
+    ]);
+    handlers.URLHELPER(null, ["URLHELPER", "TRIGGER_SMS", { TEL: "110" }]);
+
+    expect(errors()).toEqual([]);
+    expect(urlHelperCalls).toEqual([
+      ["redirect", "sms:+49171123?body=on%20my%20way%0D%0Asee%20you", true],
+      ["redirect", "sms:110", false],
+    ]);
+  });
+
+  test("a CR/LF in the number of an SMS still blocks the call", () => {
+    const { handlers, urlHelperCalls, errors } = load();
+
+    handlers.URLHELPER(null, [
+      "URLHELPER",
+      "TRIGGER_SMS",
+      { TEL: "110\r\n", TEXT: "x" },
+    ]);
+
+    expect(urlHelperCalls).toHaveLength(0);
+    expect(errors()).toContain("URLHELPER: blocked CR/LF in parameters");
   });
 
   test("REDIRECT to an external https target is allowed", () => {
@@ -868,15 +937,7 @@ test.describe("URLHELPER", () => {
     );
 
     expect(urlHelperCalls).toEqual([
-      [
-        "triggerEmail",
-        "a@b.c",
-        "hi",
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-      ],
+      ["redirect", "mailto:a%40b.c?subject=hi", false],
       ["redirect", "https://help.sap.com", false],
     ]);
     expect(boxErrors).toEqual([]);

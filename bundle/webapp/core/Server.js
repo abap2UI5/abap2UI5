@@ -501,6 +501,10 @@ sap.ui.define(
             // A retry that fails again records a new closure (a new
             // readHttp, a new oRetry), so nothing is lost by refusing here.
             if (oRetry.used) return;
+            // a component that ended in the meantime has no request to
+            // repeat: its state was rebuilt (state.url is null), and a retry
+            // would POST the old body to ".../null"
+            if (!ctx.alive) return;
             oRetry.used = true;
             if (ctx.state.lastError?.onRetry === oRetry.onRetry) {
               ctx.state.lastError.onRetry = null;

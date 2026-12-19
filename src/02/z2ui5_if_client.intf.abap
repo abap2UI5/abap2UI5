@@ -1335,8 +1335,9 @@ INTERFACE z2ui5_if_client
   "! Pass it as JSON or as the binding of a structure with those components -
   "! ``client->follow_up_action( val = client->cs_event-urlhelper t_arg = VALUE #( ( `TRIGGER_EMAIL` ) ( |${ client->_bind( ms_mail ) }| ) ) )`` -
   "! which works from a view wire and from a handler alike (the bare
-  "! ``{/MS_MAIL}`` of a handler too). A field carrying CR or LF refuses the
-  "! call. The object-literal spelling a view wire may use, \{ URL: '...' \},
+  "! ``{/MS_MAIL}`` of a handler too). A recipient, subject, number or URL
+  "! carrying CR or LF refuses the call; BODY and TEXT may span lines. The
+  "! object-literal spelling a view wire may use, \{ URL: '...' \},
   "! is no JSON and is refused when it is queued from a handler.
   "!
   "! **cs_event-cross_app_nav_to_ext** - Fiori Launchpad cross-app navigation

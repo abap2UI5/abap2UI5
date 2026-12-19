@@ -674,6 +674,7 @@ CLASS ltcl_rtti DEFINITION FINAL
     METHODS test_printable_decfloat FOR TESTING RAISING cx_static_check.
     METHODS test_srtti_pair_roundtrip FOR TESTING RAISING cx_static_check.
     METHODS test_html_get_plain FOR TESTING RAISING cx_static_check.
+    METHODS test_html_check FOR TESTING RAISING cx_static_check.
     METHODS test_check_ref_data  FOR TESTING RAISING cx_static_check.
     METHODS test_bound_not_init  FOR TESTING RAISING cx_static_check.
     METHODS test_error_attributes FOR TESTING RAISING cx_static_check.
@@ -789,6 +790,26 @@ CLASS ltcl_rtti IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals(
         exp = `a < b > c`
         act = z2ui5_cl_ui5_util_context=>html_get_plain( `a < b > c` ) ).
+
+  ENDMETHOD.
+
+  METHOD test_html_check.
+
+    " markup: a closing tag or one of the void elements, in any case
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>html_check( `<p>a</p>` ) ).
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>html_check( `a</DIV>` ) ).
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>html_check( `a<br>b` ) ).
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>html_check( `a<BR/>b` ) ).
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>html_check( `a<br />b` ) ).
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>html_check( `<hr>` ) ).
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>html_check( `<img src="x.png">` ) ).
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>html_check( `a<br` ) ).
+    " a business text whose placeholder only starts like one is no markup
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>html_check( `Betrag <Brutto> fehlt` ) ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>html_check( `8 <hrs> left` ) ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>html_check( `<image_id> missing` ) ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>html_check( `1 < 2` ) ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>html_check( `plain` ) ).
 
   ENDMETHOD.
 

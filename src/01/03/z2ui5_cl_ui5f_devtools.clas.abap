@@ -334,64 +334,67 @@ CLASS z2ui5_cl_ui5f_devtools IMPLEMENTATION.
              `.journeys||[]}function stepCount(ctx){return getJourneys(ctx).reduce((sum,j)=>sum+j.steps.length,0)}function literal(value,indent){const text=String(value);if(/[\u0000-\u001f\u007f]/.test(text))return` &&
              ` null;const escaped=text.replace(/``/g,"````");if(escaped.length<=LITERAL_CHUNK)return``\``${escaped}\````;const chunks=[];let i=0;while(i<escaped.length){let end=Math.min(i+LITERAL_CHUNK,escaped.leng` &&
              `th);let run=0;while(end-1-run>=i&&escaped[end-1-run]==="``")run+=1;if(run%2===1&&escaped[end]==="``")end+=1;chunks.push(``\``${escaped.slice(i,end)}\````);i=end}return chunks.join(`` &&\n${" ".repeat(` &&
-             `indent)}``)}function jsonLiteral(value,indent){return literal(JSON.stringify(value),indent)}function isPlainName(name){return/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)}function editStatements(delta,indent)` &&
-             `{const pad=" ".repeat(indent);const out=[];if(!delta)return out;if(delta.dropped){out.push(``${pad}" model changes not replayed: ${delta.dropped}``);return out}const model=delta.value;if(!model||typeo` &&
-             `f model!=="object"||Array.isArray(model)){return out}for(const[name,value]of Object.entries(model)){if(isRowDelta(value)){rowDeltaStatements(out,pad,name,``/${name}``,value.__delta)}else{attributeStat` &&
-             `ements(out,pad,name,value)}}return out}function isRowDelta(value){return value!==null&&typeof value==="object"&&!Array.isArray(value)&&Object.keys(value).length===1&&value.__delta!==null&&typeof value` &&
-             `.__delta==="object"}function masked(out,pad,name,value){const shown=maskSecrets(value,{secret:isSecretName(name,value)});if(safeJson(shown)!==safeJson(value)){out.push(``${pad}" ${name}: the value typ` &&
-             `ed is not exported - put a test value here``)}return shown}function attributeStatements(out,pad,name,value){const plain=isPlainName(name);value=masked(out,pad,name,value);if(typeof value==="string"&&p` &&
-             `lain){const lit=literal(value,pad.length+24);if(lit!==null){out.push(``${pad}sim->set_value( name  = \``${name}\````);out.push(``${pad}                value = ${lit} ).``);return}}if(typeof value==="b` &&
-             `oolean"&&plain){out.push(``${pad}sim->set_bool( name  = \``${name}\````);out.push(``${pad}               value = ${value?"abap_true":"abap_false"} ).``);return}jsonStatement(out,pad,``/${name}``,value` &&
-             `)}function rowDeltaStatements(out,pad,table,path,rows,nested){for(const[row,cells]of Object.entries(rows)){const rowIndex=Number(row);if(!cells||typeof cells!=="object")continue;for(const[column,rawCe` &&
-             `ll]of Object.entries(cells)){const cellPath=``${path}/${row}/${column}``;if(isRowDelta(rawCell)){rowDeltaStatements(out,pad,column,cellPath,rawCell.__delta,true);continue}const cell=masked(out,pad,cel` &&
-             `lPath,rawCell);const lit=typeof cell==="string"?literal(cell,pad.length+23):null;if(lit!==null&&!nested&&Number.isInteger(rowIndex)&&isPlainName(table)&&isPlainName(column)){out.push(``${pad}sim->set_` &&
-             `cell( table  = \``${table}\````);out.push(``${pad}               row    = ${rowIndex+1}``);out.push(``${pad}               column = \``${column}\````);out.push(``${pad}               value  = ${lit} )`.
+             `indent)}``)}const TEMPLATE_ESCAPES={"\\":"\\\\","|":"\\|","{":"\\{","}":"\\}","\n":"\\n","\r":"\\r","\t":"\\t"};function textLiteral(value,indent){const plain=literal(value,indent);if(plain!==null)ret` &&
+             `urn plain;const pieces=[];for(const ch of String(value)){if(Object.prototype.hasOwnProperty.call(TEMPLATE_ESCAPES,ch)){pieces.push(TEMPLATE_ESCAPES[ch])}else if(/[\u0000-\u001f\u007f]/.test(ch)){retur` &&
+             `n null}else{pieces.push(ch)}}const chunks=[];let chunk="";for(const piece of pieces){if(chunk.length+piece.length>LITERAL_CHUNK&&chunk!==""){chunks.push(chunk);chunk=""}chunk+=piece}chunks.push(chunk)` &&
+             `;return chunks.map(c=>``|${c}|``).join(`` &&\n${" ".repeat(indent)}``)}function jsonLiteral(value,indent){return literal(JSON.stringify(value),indent)}function isPlainName(name){return/^[A-Za-z_][A-Za` &&
+             `-z0-9_]*$/.test(name)}function editStatements(delta,indent){const pad=" ".repeat(indent);const out=[];if(!delta)return out;if(delta.dropped){out.push(``${pad}" model changes not replayed: ${delta.drop` &&
+             `ped}``);return out}const model=delta.value;if(!model||typeof model!=="object"||Array.isArray(model)){return out}for(const[name,value]of Object.entries(model)){if(isRowDelta(value)){rowDeltaStatements(` &&
+             `out,pad,name,``/${name}``,value.__delta)}else{attributeStatements(out,pad,name,value)}}return out}function isRowDelta(value){return value!==null&&typeof value==="object"&&!Array.isArray(value)&&Object` &&
+             `.keys(value).length===1&&value.__delta!==null&&typeof value.__delta==="object"}function masked(out,pad,name,value){const shown=maskSecrets(value,{secret:isSecretName(name,value)});if(safeJson(shown)!=` &&
+             `=safeJson(value)){out.push(``${pad}" ${name}: the value typed is not exported - put a test value here``)}return shown}function attributeStatements(out,pad,name,value){const plain=isPlainName(name);val` &&
+             `ue=masked(out,pad,name,value);if(typeof value==="string"&&plain){const lit=literal(value,pad.length+24);if(lit!==null){out.push(``${pad}sim->set_value( name  = \``${name}\````);out.push(``${pad}      ` &&
+             `          value = ${lit} ).``);return}}if(typeof value==="boolean"&&plain){out.push(``${pad}sim->set_bool( name  = \``${name}\````);out.push(``${pad}               value = ${value?"abap_true":"abap_fa` &&
+             `lse"} ).``);return}jsonStatement(out,pad,``/${name}``,value)}function rowDeltaStatements(out,pad,table,path,rows,nested){for(const[row,cells]of Object.entries(rows)){const rowIndex=Number(row);if(!cel`.
     result = result &&
-             `.``);continue}jsonStatement(out,pad,cellPath,cell)}}}function jsonStatement(out,pad,path,value){const lit=jsonLiteral(value,pad.length+23);const pathLit=literal(path,pad.length+23)||"``/``";out.push(` &&
-             ```${pad}sim->set_json( path = ${pathLit}``);out.push(``${pad}               json = ${lit} ).``)}function journeySecrets(journey){return secretValues(journey.steps.map(step=>step.delta?.value).filter(B` &&
-             `oolean))}function maskedArgs(args,values){return args.map(arg=>{if(values.has(arg))return MASK;if(!/^[[{]/.test(arg))return arg;try{const parsed=JSON.parse(arg);const shown=maskSecrets(parsed,{values,` &&
-             `inArgs:true});return safeJson(shown)===safeJson(parsed)?arg:safeJson(shown)}catch{return arg}})}function clickStatement(step,indent,values=new Set){const pad=" ".repeat(indent);const event=literal(ste` &&
-             `p.event,indent)||"````";if(!step.args.length)return[``${pad}sim->click( ${event} ).``];const out=[``${pad}sim->click( event = ${event}``];const argPad=``${pad}            t_arg = VALUE #( ``;const arg` &&
-             `s=maskedArgs(step.args,values);if(args.some((arg,i)=>arg!==step.args[i])){out.unshift(``${pad}" an argument typed into a secret is not exported - put a test value here``)}args.forEach((arg,i)=>{const ` &&
-             `lit=literal(arg,argPad.length+2)||jsonLiteral(arg,argPad.length+2);const lead=i===0?argPad:" ".repeat(argPad.length);const tail=i===args.length-1?" ) ).":"";out.push(``${lead}( ${lit} )${tail}``)});re` &&
-             `turn out}function assertEquals(pad,exp,act){const lit=literal(exp,pad.length+42)||jsonLiteral(exp,pad.length+42);return[``${pad}cl_abap_unit_assert=>assert_equals( exp = ${lit}``,``${pad}             ` &&
-             `                       act = ${act} ).``]}function assertTrue(pad,expression){return[``${pad}cl_abap_unit_assert=>assert_true( ${expression} ).``]}function assertionStatements(step,previousApp,indent)` &&
-             `{const pad=" ".repeat(indent);const out=[];if(step.messages.length){const last=step.messages[step.messages.length-1];out.push(...assertEquals(pad,last,"sim->get_message( )"))}if(step.app&&previousApp&` &&
-             `&step.app!==previousApp){out.push(...assertEquals(pad,step.app,"sim->get_app( )"))}const top=SLOT_ORDER.find(slot=>step.views.some(view=>view.slot===slot));if(top){out.push(...assertEquals(pad,top,"si` &&
-             `m->get_layer( )"))}else if(step.destroyed.includes("POPUP")){out.push(``${pad}cl_abap_unit_assert=>assert_initial( sim->get_popup( ) ).``)}else if(step.destroyed.includes("POPOVER")){out.push(``${pad}` &&
-             `cl_abap_unit_assert=>assert_initial( sim->get_popover( ) ).``)}if(!top)return out;const active=step.views.filter(view=>top==="MAIN"?view.slot!=="POPUP"&&view.slot!=="POPOVER":view.slot===top);const id` &&
-             `s=unique(collect(active,"ids")).slice(0,MAX_ASSERT_IDS);const events=unique(collect(active,"events")).slice(0,MAX_ASSERT_EVENTS);for(const id of ids){out.push(...assertTrue(pad,``sim->check_id_exists(` &&
-             ` ${literal(id,0)||"````"} )``))}if(!ids.length){for(const event of events){out.push(...assertTrue(pad,``sim->check_event_exists( ${literal(event,0)||"````"} )``))}}return out}function collect(views,fi` &&
-             `eld){return views.reduce((all,view)=>all.concat(view[field]),[])}function unique(list){return list.filter((item,i)=>list.indexOf(item)===i)}function methodLines(journey,name){const pad="    ";const ou` &&
-             `t=[``  METHOD ${name}.``,""];const app=journey.app||journey.steps.find(s=>s.app)?.app||"";const first=journey.steps[0];out.push(``${pad}DATA(sim) = z2ui5_cl_frontend_sim=>start( ${literal(app,0)||"``` &&
-             ```"} ).``);if(first&&first.event){out.push(``${pad}" the recording began after roundtrips this test does not replay -``,``${pad}" the steps below run against the fresh start above``)}let previousApp=a` &&
-             `pp;const secrets=journeySecrets(journey);journey.steps.forEach((step,index)=>{if(index===0&&!step.event){out.push(...assertionStatements(step,previousApp,pad.length));previousApp=step.app||previousApp` &&
-             `;return}out.push("");if(!step.event){out.push(``${pad}" step ${step.seq}: a roundtrip without an event (reload, navigation) - not replayed``);return}out.push(``${pad}" step ${step.seq}: ${step.event}` &&
-             ```);out.push(...editStatements(step.delta,pad.length));out.push(...clickStatement(step,pad.length,secrets));out.push(...assertionStatements(step,previousApp,pad.length));previousApp=step.app||previous` &&
-             `App});if(journey.overflow){out.push("",``${pad}" the recording stopped taking steps after ${MAX_STEPS}``)}out.push("","  ENDMETHOD.");return out}function buildAbapUnit(ctx){const journeys=getJourneys(` &&
-             `ctx).filter(j=>j.steps.length);const app=journeys[0]?.app||appOf(ctx)||"";const out=[``" Journey of ${app||"(unknown app)"}, recorded with the abap2UI5 developer tools (Ctrl+F12, Roundtrips > Journey)` &&
-             `.``,``" Replays it on z2ui5_cl_frontend_sim - https://github.com/abap2UI5/headless-frontend -``,``" in the app's test include: no browser, no HTTP, the real handler and the real main( ).``,``" The tes` &&
-             `t starts the app fresh and replays what the user typed (set_value / set_json / set_cell)``,``" and pressed (click); the assertions name the messages, layers, ids and events the screens showed.``,``" W` &&
-             `hat never reached the backend is not here: a popup closed in the browser alone, a frontend action.``,``" DANGEROUS because a draft-based app writes Z2UI5_T_01 - install the in-memory store the``,``" h` &&
-             `eadless-frontend README shows to make it HARMLESS.``,"CLASS ltcl_journey DEFINITION FINAL","  FOR TESTING RISK LEVEL DANGEROUS DURATION SHORT.","","  PRIVATE SECTION."];if(!journeys.length){out.push(` &&
-             ```    " no journey recorded yet - press "Record Journey", click through the app, press it again``)}journeys.forEach((_j,i)=>{out.push(``    METHODS journey_${i+1} FOR TESTING RAISING cx_static_check.` &&
-             ```)});out.push("ENDCLASS.","","","CLASS ltcl_journey IMPLEMENTATION.","");journeys.forEach((journey,i)=>{out.push(...methodLines(journey,``journey_${i+1}``));out.push("")});out.push("ENDCLASS.");retur` &&
-             `n out.join("\n")}function exportFileName(ctx){const app=(getJourneys(ctx)[0]?.app||appOf(ctx)||"journey").toLowerCase();return``${app}_journey.clas.testclasses.abap``}function describeDelta(delta){if(` &&
-             `!delta)return"";if(delta.dropped)return"(model changes too large to keep)";const parts=[];for(const[name,value]of Object.entries(delta.value||{})){if(isRowDelta(value)){const rows=Object.keys(value.__` &&
-             `delta);parts.push(``${name}[${rows.join(",")}]``)}else{const shown=maskSecrets(value,{secret:isSecretName(name,value)});let text=typeof shown==="string"?JSON.stringify(shown):safeJson(shown);if(text.l` &&
-             `ength>40)text=``${text.slice(0,37)}...``;parts.push(``${name} = ${text}``)}}return parts.join(", ")}function describeScreen(step){const parts=[];for(const view of step.views){let text=view.slot;if(vie` &&
-             `w.ids.length)text+=`` ids: ${view.ids.slice(0,5).join(", ")}``;else if(view.events.length)text+=`` events: ${view.events.slice(0,5).join(", ")}``;parts.push(text)}for(const slot of step.destroyed){if(` &&
-             `!step.views.some(view=>view.slot===slot))parts.push(``${slot} closed``)}for(const message of step.messages)parts.push(``message "${message}"``);return parts.join("; ")}function formatJourney(ctx){cons` &&
-             `t journeys=getJourneys(ctx);const lines=[``Journey recorder - ${isRecording(ctx)?"RECORDING":"OFF"} ``+``(${stepCount(ctx)} step(s) in ${journeys.length} journey(s))``,"",'Press "Record Journey", clic` &&
-             `k through the app, press it again to stop.','"Export ABAP Unit" turns the recorded steps into a local test class that',"replays them on z2ui5_cl_frontend_sim (abap2UI5/headless-frontend):","set_value(` &&
-             ` ) for what was typed, click( ) for every event, assertions on","the messages, layers, ids and events of the screens reached.","Record from the app start for a replay that reaches the same screens.","` &&
-             `"];if(!journeys.length){lines.push("(no journey recorded yet)");return lines.join("\n")}const dropped=journeyOf(ctx)?.dropped||0;if(dropped){lines.push(``(${dropped} older journey(s) dropped - at most` &&
-             ` ${MAX_JOURNEYS} are kept)``,"")}journeys.forEach((journey,i)=>{const secrets=journeySecrets(journey);lines.push(``Journey ${i+1} - ${journey.app||"(app unknown)"} - ``+``${journey.steps.length} step(` &&
-             `s), started ${journey.startedAt.slice(11,19)}``+``${isRecording(ctx)&&i===journeys.length-1?" - recording":""}``);for(const step of journey.steps){const event=step.event||"(start)";const args=step.arg` &&
-             `s.length?`` (${maskedArgs(step.args,secrets).join(", ")})``:"";lines.push(``  #${String(step.seq).padEnd(4)}${event}${args}``);const delta=describeDelta(step.delta);if(delta)lines.push(``        typed` &&
-             `:  ${delta}``);const screen=describeScreen(step);if(screen)lines.push(``        screen: ${screen}``)}if(journey.overflow){lines.push(``  (stopped taking steps after ${MAX_STEPS})``)}lines.push("")});r` &&
-             `eturn lines.join("\n")}return{start,stop,clear,isRecording,getJourneys,stepCount,buildAbapUnit,exportFileName,formatJourney,_internals:{MAX_STEPS,MAX_JOURNEYS,MAX_ASSERT_IDS,MAX_DELTA_CHARS,readStep,i` &&
-             `dsOf,eventsOf,literal,editStatements,clickStatement}}});` && |\n| &&
+             `ls||typeof cells!=="object")continue;for(const[column,rawCell]of Object.entries(cells)){const cellPath=``${path}/${row}/${column}``;if(isRowDelta(rawCell)){rowDeltaStatements(out,pad,column,cellPath,r` &&
+             `awCell.__delta,true);continue}const cell=masked(out,pad,cellPath,rawCell);const lit=typeof cell==="string"?literal(cell,pad.length+23):null;if(lit!==null&&!nested&&Number.isInteger(rowIndex)&&isPlainN` &&
+             `ame(table)&&isPlainName(column)){out.push(``${pad}sim->set_cell( table  = \``${table}\````);out.push(``${pad}               row    = ${rowIndex+1}``);out.push(``${pad}               column = \``${colu` &&
+             `mn}\````);out.push(``${pad}               value  = ${lit} ).``);continue}jsonStatement(out,pad,cellPath,cell)}}}function jsonStatement(out,pad,path,value){const lit=jsonLiteral(value,pad.length+23);co` &&
+             `nst pathLit=literal(path,pad.length+23)||"``/``";out.push(``${pad}sim->set_json( path = ${pathLit}``);out.push(``${pad}               json = ${lit} ).``)}function journeySecrets(journey){return secret` &&
+             `Values(journey.steps.map(step=>step.delta?.value).filter(Boolean))}function maskedArgs(args,values){return args.map(arg=>{if(values.has(arg))return MASK;if(!/^[[{]/.test(arg))return arg;try{const pars` &&
+             `ed=JSON.parse(arg);const shown=maskSecrets(parsed,{values,inArgs:true});return safeJson(shown)===safeJson(parsed)?arg:safeJson(shown)}catch{return arg}})}function clickStatement(step,indent,values=new` &&
+             ` Set){const pad=" ".repeat(indent);const event=literal(step.event,indent)||"````";if(!step.args.length)return[``${pad}sim->click( ${event} ).``];const out=[``${pad}sim->click( event = ${event}``];cons` &&
+             `t argPad=``${pad}            t_arg = VALUE #( ``;const args=maskedArgs(step.args,values);if(args.some((arg,i)=>arg!==step.args[i])){out.unshift(``${pad}" an argument typed into a secret is not exporte` &&
+             `d - put a test value here``)}args.forEach((arg,i)=>{const lit=textLiteral(arg,argPad.length+2)||jsonLiteral(arg,argPad.length+2);const lead=i===0?argPad:" ".repeat(argPad.length);const tail=i===args.l` &&
+             `ength-1?" ) ).":"";out.push(``${lead}( ${lit} )${tail}``)});return out}function assertEquals(pad,exp,act){const lit=textLiteral(exp,pad.length+42)||jsonLiteral(exp,pad.length+42);return[``${pad}cl_aba` &&
+             `p_unit_assert=>assert_equals( exp = ${lit}``,``${pad}                                    act = ${act} ).``]}function assertTrue(pad,expression){return[``${pad}cl_abap_unit_assert=>assert_true( ${expre` &&
+             `ssion} ).``]}function assertionStatements(step,previousApp,indent){const pad=" ".repeat(indent);const out=[];if(step.messages.length){const last=step.messages[step.messages.length-1];out.push(...asser` &&
+             `tEquals(pad,last,"sim->get_message( )"))}if(step.app&&previousApp&&step.app!==previousApp){out.push(...assertEquals(pad,step.app,"sim->get_app( )"))}const top=SLOT_ORDER.find(slot=>step.views.some(vie` &&
+             `w=>view.slot===slot));if(top){out.push(...assertEquals(pad,top,"sim->get_layer( )"))}else if(step.destroyed.includes("POPUP")){out.push(``${pad}cl_abap_unit_assert=>assert_initial( sim->get_popup( ) )` &&
+             `.``)}else if(step.destroyed.includes("POPOVER")){out.push(``${pad}cl_abap_unit_assert=>assert_initial( sim->get_popover( ) ).``)}if(!top)return out;const active=step.views.filter(view=>top==="MAIN"?vi` &&
+             `ew.slot!=="POPUP"&&view.slot!=="POPOVER":view.slot===top);const ids=unique(collect(active,"ids")).slice(0,MAX_ASSERT_IDS);const events=unique(collect(active,"events")).slice(0,MAX_ASSERT_EVENTS);for(c` &&
+             `onst id of ids){out.push(...assertTrue(pad,``sim->check_id_exists( ${literal(id,0)||"````"} )``))}if(!ids.length){for(const event of events){out.push(...assertTrue(pad,``sim->check_event_exists( ${lit` &&
+             `eral(event,0)||"````"} )``))}}return out}function collect(views,field){return views.reduce((all,view)=>all.concat(view[field]),[])}function unique(list){return list.filter((item,i)=>list.indexOf(item)` &&
+             `===i)}function methodLines(journey,name){const pad="    ";const out=[``  METHOD ${name}.``,""];const app=journey.app||journey.steps.find(s=>s.app)?.app||"";const first=journey.steps[0];out.push(``${pa` &&
+             `d}DATA(sim) = z2ui5_cl_frontend_sim=>start( ${literal(app,0)||"````"} ).``);if(first&&first.event){out.push(``${pad}" the recording began after roundtrips this test does not replay -``,``${pad}" the s` &&
+             `teps below run against the fresh start above``)}let previousApp=app;const secrets=journeySecrets(journey);journey.steps.forEach((step,index)=>{if(index===0&&!step.event){out.push(...assertionStatement` &&
+             `s(step,previousApp,pad.length));previousApp=step.app||previousApp;return}out.push("");if(!step.event){out.push(``${pad}" step ${step.seq}: a roundtrip without an event (reload, navigation) - not repla` &&
+             `yed``);return}out.push(``${pad}" step ${step.seq}: ${step.event}``);out.push(...editStatements(step.delta,pad.length));out.push(...clickStatement(step,pad.length,secrets));out.push(...assertionStateme` &&
+             `nts(step,previousApp,pad.length));previousApp=step.app||previousApp});if(journey.overflow){out.push("",``${pad}" the recording stopped taking steps after ${MAX_STEPS}``)}out.push("","  ENDMETHOD.");re` &&
+             `turn out}function buildAbapUnit(ctx){const journeys=getJourneys(ctx).filter(j=>j.steps.length);const app=journeys[0]?.app||appOf(ctx)||"";const out=[``" Journey of ${app||"(unknown app)"}, recorded wi` &&
+             `th the abap2UI5 developer tools (Ctrl+F12, Roundtrips > Journey).``,``" Replays it on z2ui5_cl_frontend_sim - https://github.com/abap2UI5/headless-frontend -``,``" in the app's test include: no browse` &&
+             `r, no HTTP, the real handler and the real main( ).``,``" The test starts the app fresh and replays what the user typed (set_value / set_json / set_cell)``,``" and pressed (click); the assertions name ` &&
+             `the messages, layers, ids and events the screens showed.``,``" What never reached the backend is not here: a popup closed in the browser alone, a frontend action.``,``" DANGEROUS because a draft-based` &&
+             ` app writes Z2UI5_T_01 - install the in-memory store the``,``" headless-frontend README shows to make it HARMLESS.``,"CLASS ltcl_journey DEFINITION FINAL","  FOR TESTING RISK LEVEL DANGEROUS DURATION ` &&
+             `SHORT.","","  PRIVATE SECTION."];if(!journeys.length){out.push(``    " no journey recorded yet - press "Record Journey", click through the app, press it again``)}journeys.forEach((_j,i)=>{out.push(`` ` &&
+             `   METHODS journey_${i+1} FOR TESTING RAISING cx_static_check.``)});out.push("ENDCLASS.","","","CLASS ltcl_journey IMPLEMENTATION.","");journeys.forEach((journey,i)=>{out.push(...methodLines(journey,` &&
+             ```journey_${i+1}``));out.push("")});out.push("ENDCLASS.");return out.join("\n")}function exportFileName(ctx){const app=(getJourneys(ctx)[0]?.app||appOf(ctx)||"journey").toLowerCase();return``${app}_jo` &&
+             `urney.clas.testclasses.abap``}function describeDelta(delta){if(!delta)return"";if(delta.dropped)return"(model changes too large to keep)";const parts=[];for(const[name,value]of Object.entries(delta.va` &&
+             `lue||{})){if(isRowDelta(value)){const rows=Object.keys(value.__delta);parts.push(``${name}[${rows.join(",")}]``)}else{const shown=maskSecrets(value,{secret:isSecretName(name,value)});let text=typeof s` &&
+             `hown==="string"?JSON.stringify(shown):safeJson(shown);if(text.length>40)text=``${text.slice(0,37)}...``;parts.push(``${name} = ${text}``)}}return parts.join(", ")}function describeScreen(step){const p` &&
+             `arts=[];for(const view of step.views){let text=view.slot;if(view.ids.length)text+=`` ids: ${view.ids.slice(0,5).join(", ")}``;else if(view.events.length)text+=`` events: ${view.events.slice(0,5).join(` &&
+             `", ")}``;parts.push(text)}for(const slot of step.destroyed){if(!step.views.some(view=>view.slot===slot))parts.push(``${slot} closed``)}for(const message of step.messages)parts.push(``message "${messag` &&
+             `e}"``);return parts.join("; ")}function formatJourney(ctx){const journeys=getJourneys(ctx);const lines=[``Journey recorder - ${isRecording(ctx)?"RECORDING":"OFF"} ``+``(${stepCount(ctx)} step(s) in ${` &&
+             `journeys.length} journey(s))``,"",'Press "Record Journey", click through the app, press it again to stop.','"Export ABAP Unit" turns the recorded steps into a local test class that',"replays them on z` &&
+             `2ui5_cl_frontend_sim (abap2UI5/headless-frontend):","set_value( ) for what was typed, click( ) for every event, assertions on","the messages, layers, ids and events of the screens reached.","Record fr` &&
+             `om the app start for a replay that reaches the same screens.",""];if(!journeys.length){lines.push("(no journey recorded yet)");return lines.join("\n")}const dropped=journeyOf(ctx)?.dropped||0;if(dropp` &&
+             `ed){lines.push(``(${dropped} older journey(s) dropped - at most ${MAX_JOURNEYS} are kept)``,"")}journeys.forEach((journey,i)=>{const secrets=journeySecrets(journey);lines.push(``Journey ${i+1} - ${jou` &&
+             `rney.app||"(app unknown)"} - ``+``${journey.steps.length} step(s), started ${journey.startedAt.slice(11,19)}``+``${isRecording(ctx)&&i===journeys.length-1?" - recording":""}``);for(const step of journ` &&
+             `ey.steps){const event=step.event||"(start)";const args=step.args.length?`` (${maskedArgs(step.args,secrets).join(", ")})``:"";lines.push(``  #${String(step.seq).padEnd(4)}${event}${args}``);const delt` &&
+             `a=describeDelta(step.delta);if(delta)lines.push(``        typed:  ${delta}``);const screen=describeScreen(step);if(screen)lines.push(``        screen: ${screen}``)}if(journey.overflow){lines.push(``  ` &&
+             `(stopped taking steps after ${MAX_STEPS})``)}lines.push("")});return lines.join("\n")}return{start,stop,clear,isRecording,getJourneys,stepCount,buildAbapUnit,exportFileName,formatJourney,_internals:{M` &&
+             `AX_STEPS,MAX_JOURNEYS,MAX_ASSERT_IDS,MAX_DELTA_CHARS,readStep,idsOf,eventsOf,literal,textLiteral,editStatements,clickStatement}}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/devtools/LiveEdit.js": function(){sap.ui.define(["z2ui5/core/actions/Slots","z2ui5/core/Lib","z2ui5/core/ViewSlots","z2ui5/devtools/Tabs"],(Slots,Lib,ViewSlots,Tabs)=>{"use strict";functi` &&
@@ -416,11 +419,11 @@ CLASS z2ui5_cl_ui5f_devtools IMPLEMENTATION.
              `per Tools - Log"];lines.push("");lines.push("  One timeline of everything the app logged, so the browser's own");lines.push("  devtools do not have to be open. The origin is in the third");lines.push(` &&
              `"  column:");lines.push("");lines.push("    framework   the framework's own error log (Lib.logError)");lines.push("    ui5         UI5's log - binding and control problems");lines.push("    console   ` &&
              `  a console.* call from the app or a library");lines.push("    uncaught    an uncaught error");lines.push("    rejection   an unhandled promise rejection");lines.push("    toast/box   a backend messag` &&
-             `e the user was shown");lines.push("");const counts=countLevels(entries);const dropped=Console.getDropped();lines.push(``  ${entries.length} entr(ies) - ${counts.error} error,``+`` ${counts.warn} warn,` &&
+             `e the user was shown");lines.push("");const counts=countLevels(entries);const dropped=Console.getDropped();lines.push(``  ${entries.length} entr(ies) - ${counts.error} error,``+`` ${counts.warn} warn,`.
+    result = result &&
              ` ${counts.info} info, ${counts.log} log,``+`` ${counts.debug} debug``+(dropped?`` (${dropped} older console entries dropped)``:""));lines.push("");if(!entries.length){lines.push("  (nothing logged yet` &&
              `)");return lines.join("\n")}for(const entry of entries){const label=LEVEL_LABEL[entry.level]||entry.level.toUpperCase();const head=``  ${entry.ts.slice(11,23)}${entry.previousLoad?"*":" "} ``+``${labe` &&
-             `l}  ${entry.source.padEnd(SOURCE_WIDTH)}``;const[first,...rest]=String(entry.text).split("\n");lines.push(``${head}${first}``);for(const line of rest){lines.push(``${CONTINUATION_INDENT}${line.trim()}`.
-    result = result &&
+             `l}  ${entry.source.padEnd(SOURCE_WIDTH)}``;const[first,...rest]=String(entry.text).split("\n");lines.push(``${head}${first}``);for(const line of rest){lines.push(``${CONTINUATION_INDENT}${line.trim()}` &&
              ```)}}if(entries.some(entry=>entry.previousLoad)){lines.push("");lines.push("  A '*' after the time marks an entry of the PREVIOUS page load,"+" carried across the reload.")}return lines.join("\n")}ret` &&
              `urn{collectLog,countLevels,formatLog}});` && |\n| &&
              `` && |\n| &&
@@ -486,10 +489,10 @@ CLASS z2ui5_cl_ui5f_devtools IMPLEMENTATION.
              `ck,issueUrl,redactForExport,downloadText,exportFileName,openDialog}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
-             `      "z2ui5/devtools/SlotXml.js": function(){sap.ui.define(["z2ui5/core/ViewSlots"],ViewSlots=>{"use strict";function viewContent(view){return view?.mProperties?.viewContent}function slotXml(ctx,slot` &&
-             `Key){if(!slotKey)return"";return viewContent(ViewSlots.getView?.(ctx,slotKey))||ViewSlots.getViewXml?.(ctx,slotKey)||""}return{viewContent,slotXml}});` && |\n| &&
-             `` && |\n|.
+             `      "z2ui5/devtools/SlotXml.js": function(){sap.ui.define(["z2ui5/core/ViewSlots"],ViewSlots=>{"use strict";function viewContent(view){return view?.mProperties?.viewContent}function slotXml(ctx,slot`.
     result = result &&
+             `Key){if(!slotKey)return"";return viewContent(ViewSlots.getView?.(ctx,slotKey))||ViewSlots.getViewXml?.(ctx,slotKey)||""}return{viewContent,slotXml}});` && |\n| &&
+             `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/devtools/Tabs.js": function(){sap.ui.define(["z2ui5/core/ViewSlots","z2ui5/devtools/Format","z2ui5/devtools/Inspect","z2ui5/devtools/Journey","z2ui5/devtools/Picker","z2ui5/devtools/Recor` &&
              `der","z2ui5/devtools/SlotXml"],(ViewSlots,Format,Inspect,Journey,Picker,Recorder,SlotXml)=>{"use strict";function getModelJson(view){const model=ViewSlots.trackedModel(view)??view?.getModel?.();return` &&
