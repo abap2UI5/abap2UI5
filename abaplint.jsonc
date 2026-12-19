@@ -570,7 +570,19 @@
       "length": 255
     },
     "line_only_punc": true,
-    "local_class_naming": false,
+    // lcl_ / lcx_ / ltcl_, with the house convention that the fakes and
+    // helpers of a test include are ltcl_ too (ltcl_fake_server, ltcl_rtti_cx).
+    // The defaults (local ^LCL_, exception ^LCX_) had 53 findings, all such
+    // helpers; with these patterns 0 on 2.120.149, control probe fired
+    "local_class_naming": {
+      "severity": "Error",
+      "patternKind": "required",
+      "ignoreNames": [],
+      "ignorePatterns": [],
+      "local": "^LT?CL_.+$",
+      "exception": "^LT?C[LX]_.+$",
+      "test": "^LTCL_.+$"
+    },
     "local_testclass_consistency": true,
     // prefixes are house style, but a short name in a short method (`result`,
     // `x`, `page`) is too - no pattern holds both; 475 findings on 2.120.149
@@ -891,10 +903,43 @@
     "no_exclamation_escape": true,
     "prefer_inline_cast": true,
     "try_cast_empty_catch": true,
+    // rules of @abaplint/cli 2.120.149 that were in no list here (2026-12-19).
+    // Switched on, 0 findings over these files, control probe fired:
+    // a CALL FUNCTION actual parameter incompatible with the typed formal one
+    "function_parameter_type": true,
+    // a whole-table assignment into a unique key inside TRY: the duplicate is
+    // ITAB_DUPLICATE_KEY, which no CATCH handles
+    "uncatchable_duplicate_key": true,
     // one blank per XML level, as abapGit writes it - the permanent-diff
-    // family of xml_bom and final_newline. A rule of @abaplint/cli 2.120.149
-    // that was in no list here; 0 findings over these files, control probe
-    // fired
-    "xml_indentation": true
+    // family of xml_bom and final_newline
+    "xml_indentation": true,
+    // FUGR is not an allowed object type, so it cannot fire today; on so a
+    // function group never arrives without the prefixes. No probe possible
+    "function_module_parameter_names": true,
+    // a REF #( ) of an IMPORTING parameter handed out is write-protected for
+    // its receiver. One finding, excluded: conv_get_as_data_ref returns a
+    // reference to the caller's data by design - _bind( ) uses it to find the
+    // bound attribute and never writes through it (z2ui5_cl_ui5_srv_bind)
+    "importing_reference_escapes": {
+      "exclude": ["/src/00/03/z2ui5_cl_ui5_util_context\\.clas\\.abap$"]
+    },
+    // Left off:
+    // returns nothing unless the version is Cloud - on in abap_cloud.jsonc
+    // and abap_service_cloud.jsonc
+    "cloud_types": false,
+    // runs below v740sp02 only - on in abap_702.jsonc, which lints the
+    // downported tree
+    "downport_unavailable": false,
+    // checks nothing without a list; the type lists are forbidden_void_type
+    // and generic_regex above
+    "forbidden_types": false,
+    // dynamic calls, CREATE DATA ... TYPE HANDLE and ASSIGN (name) are how the
+    // framework works (RTTI, the model service, the exit lookup): 130 findings
+    // on 2.120.149
+    "no_dynamic_stuff": false,
+    // its quick fix breaks two shapes that occur here, and tests name their
+    // temporaries on purpose - backlog/items/abaplint-single-use-expression-
+    // temp-quickfix.md; 195 findings on 2.120.149
+    "single_use_expression_temp": false
   }
 }

@@ -28,6 +28,11 @@
       "check_syntax": true,
       "global_class": true,
       "definitions_top": true,
+      // objects and classes that have no 7.02 form (BDEF, DDLS, SRVB, XCO,
+      // the RAP behavior classes, ...), so the downport cannot lower them.
+      // Runs only below v740sp02, so here and not in abaplint.jsonc.
+      // Measured on 2.120.149 over the downported tree: 0 findings
+      "downport_unavailable": true,
       "implement_methods": true,
       // the 7.02 editor stores 255 characters a line and cuts the rest on
       // import - a cut literal fails activation (#2947). The downport is
