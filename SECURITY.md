@@ -62,6 +62,25 @@ look first.
   state is bound to the creating user (`UNAME` on `Z2UI5_T_01`, enforced
   fail-closed on read, existence checks and the create/upsert path); a
   leaked or guessed id degrades to a fresh app start for anyone else.
+  "User" is the user of the ABAP session (`sy-uname`) and nothing finer: an
+  installation that logs every caller on as ONE user - an ICF service with
+  a stored logon, a proxy with a technical user - has made all its callers
+  the same user to the framework, and there the draft id is the only thing
+  that separates their app states. Such an installation treats the id as
+  the secret it then is (no app-state links, short draft expiry), or keeps
+  per-user state out of the app.
+- **The CSRF check blocks an explicit cross-origin POST, nothing less
+  explicit.** A POST whose `Origin` (or, without one, `Referer`) names
+  another host than the request's own is answered with 403. A POST that
+  carries neither header passes: a browser sends `Origin` on every
+  cross-origin POST, so a request without both is not a forged browser
+  request but a non-browser client or a proxy that strips headers, and
+  locking those out protects nobody. Only the authority is compared, not
+  the scheme: behind a TLS-terminating proxy the server sees `http` for a
+  page the browser loaded over `https`, and a scheme compare would refuse
+  every legitimate request there. `X-Forwarded-Host` is trusted for the
+  compare by default; an installation without such a proxy switches that
+  off (`check_trust_forwarded_host`).
 - **App-start authorization is the app's job.** Any class implementing
   `z2ui5_if_app` can be started via URL parameter or hash route; the
   framework performs no `AUTHORITY-CHECK` of its own. An app that needs one
