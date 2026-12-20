@@ -14,6 +14,8 @@ unreleased
 * Binding: a row edit that changes a sort key of a bound SORTED table sends the model back - the row moved in the backend, the browser kept the old order and the next edit of "row 1" landed in another row
 * Binding: rows of a bound SORTED table that share a non-unique key keep their order across a row edit - every edit turned each such group round
 * Binding: a value written behind a reference a bound table or structure holds (a REF TO data cell) is sent to the browser, and so is a bound reference main( ) cleared - the automatic model update saw neither
+* Roundtrip: a stateful session survives nav_app_call( ) to an app that does not call set_session_stateful( ) itself (a value help, a confirm popup) - it was dropped at the hop without the server being told, and the caller's later switch-off never arrived: the work process stayed pinned until the session timed out. An app started inside a stateful session can switch it off, too
+* Roundtrip: set_session_stateful( ) on ABAP Cloud does nothing, as documented - the app saved no draft there and its second roundtrip ended in "session expired"
 * Roundtrip: a failed roundtrip of an app that switched set_session_stateful( ) on and then raised is rolled back - the end of the dialog step committed its partial write, since a 500 never makes the session stateful; one that switched it off and raised no longer rolls back the LUW of its sticky session
 * Messages: a text with a placeholder like <Brutto>, <hrs> or <image_id> is no longer taken for HTML - the message box cut the placeholder out of the text
 * Binding: a refused cell next to an edited key that made a duplicate stands in t_model_skipped once, not twice

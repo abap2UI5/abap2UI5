@@ -10,6 +10,9 @@
 // (z2ui5_cl_ui5_http_handler=>so_sticky_handler) answered B with A's app
 // until the host kept it per session.
 //
+// A third client calls another app from inside its stateful session and
+// comes back - the hop must neither drop the session nor keep it past STOP.
+//
 // stdout: JSON { steps: { <name>: { status, app, contextId, hits } } }
 import http from "node:http";
 import { createApp, initialize } from "../../srv/host.mjs";
@@ -81,6 +84,19 @@ steps.afterTerminate = await post({ ID: cStart.id, EVENT: "HIT" }, { contextId: 
 const dStart = (steps.dStart = await post({ SEARCH: "?app_start=zcl_tst_sticky" }, { cookie: "" }));
 const cookie = (dStart.cookie ?? "").split(";")[0];
 steps.dHit = await post({ ID: dStart.id, EVENT: "HIT" }, { cookie });
+
+// a nav hop inside a stateful session: the app calls one that never touches
+// the session itself (zcl_tst_sticky_callee), which counts and leaves again.
+// The session is the user's - it has to carry the callee and still be there
+// for the caller's STOP
+const eStart = (steps.eStart = await post({ SEARCH: "?app_start=zcl_tst_sticky" }));
+const eSession = { contextId: eStart.contextId };
+const eHit = (steps.eHit = await post({ ID: eStart.id, EVENT: "HIT" }, eSession));
+const eCall = (steps.eCall = await post({ ID: eHit.id, EVENT: "CALL" }, eSession));
+const eCalleeHit = (steps.eCalleeHit = await post({ ID: eCall.id, EVENT: "HIT" }, eSession));
+const eBack = (steps.eBack = await post({ ID: eCalleeHit.id, EVENT: "BACK" }, eSession));
+const eHit2 = (steps.eHit2 = await post({ ID: eBack.id, EVENT: "HIT" }, eSession));
+steps.eStop = await post({ ID: eHit2.id, EVENT: "STOP" }, eSession);
 
 server.close();
 process.stdout.write(`${JSON.stringify({ steps })}\n`);

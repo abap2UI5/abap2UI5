@@ -621,6 +621,10 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     " on again with set_session_stateful( ), which a stale flag would turn
     " into a no-op
     lo_post->mv_session_sticky = xsdbool( so_sticky_handler IS BOUND ).
+    " ... and on ABAP Cloud there is none to switch on: the app is told so
+    " through the handler and stays stateless (see
+    " z2ui5_cl_ui5_handler->mv_session_stateless_only)
+    lo_post->mv_session_stateless_only = z2ui5_cl_ui5_util_context=>check_abap_cloud( ).
 
     " the only place the core's own response type meets the public one. Both
     " are structurally identical, so CORRESPONDING carries every field

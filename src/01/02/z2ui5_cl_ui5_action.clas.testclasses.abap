@@ -164,6 +164,18 @@ CLASS ltcl_test DEFINITION FINAL
     " session stays stateful
     METHODS test_stateful_leave_restores FOR TESTING RAISING cx_static_check.
     METHODS test_stateful_start_sticky FOR TESTING RAISING cx_static_check.
+    " a called app that never touches the switch itself (a value help, a
+    " confirm popup) runs in the caller's stateful session
+    METHODS test_stateful_plain_callee FOR TESTING RAISING cx_static_check.
+    " ... and a caller that never switched it on gives the callee nothing
+    METHODS test_stateless_plain_callee FOR TESTING RAISING cx_static_check.
+    " the caller's switch-off after such a round trip reaches the server
+    METHODS test_stateful_off_after_return FOR TESTING RAISING cx_static_check.
+    " an app started inside a stateful session can switch it off
+    METHODS test_stateful_off_fresh_start FOR TESTING RAISING cx_static_check.
+    " a callee that switched the session ON and left: its caller, restored
+    " from a draft that never said sticky, answers in that session
+    METHODS test_stateful_plain_caller FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
 CLASS z2ui5_cl_ui5_action DEFINITION LOCAL FRIENDS ltcl_test.
@@ -707,6 +719,204 @@ CLASS ltcl_test IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals( exp = abap_false
                                         act = lo_action->ms_next-s_stateful-switched ).
+
+  ENDMETHOD.
+
+  METHOD test_stateful_plain_callee.
+    DATA lo_http TYPE REF TO z2ui5_cl_ui5_handler.
+    DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
+    DATA lo_called TYPE REF TO z2ui5_cl_ui5_action.
+
+    " the session is stateful and the app calls another one that knows
+    " nothing of it. The fresh container answers the request, and the HTTP
+    " handler keeps its handler only for a container whose flag is up: with
+    " the flag down the stateful session was dropped at the hop without the
+    " server being told
+    lo_http = NEW #( `` ).
+    lo_http->mv_session_sticky = abap_true.
+    lo_action = NEW #( lo_http ).
+    lo_action->mo_app->mo_app          = NEW ltcl_test_app( ).
+    lo_action->mo_app->ms_draft-id     = `CURRENT_DRAFT`.
+    lo_action->mo_app->mv_check_sticky = abap_true.
+    lo_action->mv_check_sticky_start   = abap_true.
+
+    lo_action->ms_next-o_app_call = NEW ltcl_test_app( ).
+    lo_called = lo_action->factory_stack_call( ).
+
+    cl_abap_unit_assert=>assert_true( lo_called->mo_app->mv_check_sticky ).
+    cl_abap_unit_assert=>assert_true( lo_called->mv_check_sticky_start ).
+    " nothing changed for the server
+    cl_abap_unit_assert=>assert_false( lo_called->ms_next-s_stateful-switched ).
+
+    " switched on in the very roundtrip that calls: the same
+    lo_http = NEW #( `` ).
+    lo_action = NEW #( lo_http ).
+    lo_action->mo_app->mo_app      = NEW ltcl_test_app( ).
+    lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT_2`.
+    NEW z2ui5_cl_ui5_client( lo_action )->z2ui5_if_client~set_session_stateful( abap_true ).
+
+    lo_action->ms_next-o_app_call = NEW ltcl_test_app( ).
+    lo_called = lo_action->factory_stack_call( ).
+
+    cl_abap_unit_assert=>assert_true( lo_called->mo_app->mv_check_sticky ).
+    cl_abap_unit_assert=>assert_true( lo_called->ms_next-s_stateful-switched ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lo_called->ms_next-s_stateful-active ).
+
+  ENDMETHOD.
+
+  METHOD test_stateless_plain_callee.
+    DATA lo_http TYPE REF TO z2ui5_cl_ui5_handler.
+    DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
+    DATA lo_called TYPE REF TO z2ui5_cl_ui5_action.
+
+    lo_http = NEW #( `` ).
+    lo_action = NEW #( lo_http ).
+    lo_action->mo_app->mo_app      = NEW ltcl_test_app( ).
+    lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
+
+    lo_action->ms_next-o_app_call = NEW ltcl_test_app( ).
+    lo_called = lo_action->factory_stack_call( ).
+
+    cl_abap_unit_assert=>assert_false( lo_called->mo_app->mv_check_sticky ).
+
+    " a stateful caller that switches OFF and calls: the callee is not
+    " sticky in a session that ends with this response
+    lo_http = NEW #( `` ).
+    lo_http->mv_session_sticky = abap_true.
+    lo_action = NEW #( lo_http ).
+    lo_action->mo_app->mo_app          = NEW ltcl_test_app( ).
+    lo_action->mo_app->ms_draft-id     = `CURRENT_DRAFT_2`.
+    lo_action->mo_app->mv_check_sticky = abap_true.
+    lo_action->mv_check_sticky_start   = abap_true.
+    NEW z2ui5_cl_ui5_client( lo_action )->z2ui5_if_client~set_session_stateful( abap_false ).
+
+    lo_action->ms_next-o_app_call = NEW ltcl_test_app( ).
+    lo_called = lo_action->factory_stack_call( ).
+
+    cl_abap_unit_assert=>assert_false( lo_called->mo_app->mv_check_sticky ).
+    cl_abap_unit_assert=>assert_true( lo_called->ms_next-s_stateful-switched ).
+
+  ENDMETHOD.
+
+  METHOD test_stateful_off_after_return.
+    DATA lo_http TYPE REF TO z2ui5_cl_ui5_handler.
+    DATA lo_caller TYPE REF TO ltcl_test_app.
+    DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
+    DATA lo_called TYPE REF TO z2ui5_cl_ui5_action.
+    DATA lo_back TYPE REF TO z2ui5_cl_ui5_action.
+
+    " request 1: the sticky caller calls a plain app
+    lo_caller = NEW #( ).
+    lo_http = NEW #( `` ).
+    lo_http->mv_session_sticky = abap_true.
+    lo_action = NEW #( lo_http ).
+    lo_action->mo_app->mo_app          = lo_caller.
+    lo_action->mo_app->ms_draft-id     = `STICKY_ROUNDTRIP_CALLER`.
+    lo_action->mo_app->mv_check_sticky = abap_true.
+    lo_action->mv_check_sticky_start   = abap_true.
+    lo_caller->z2ui5_if_app~id_draft   = `STICKY_ROUNDTRIP_CALLER`.
+
+    lo_action->ms_next-o_app_call = NEW ltcl_test_app( ).
+    lo_called = lo_action->factory_stack_call( ).
+
+    " request 2: the session is still stateful because the callee's
+    " container kept the handler - and the callee leaves. A new request:
+    " its load buffer starts empty, as main_begin clears it
+    z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
+    lo_http = NEW #( `` ).
+    lo_http->mv_session_sticky = lo_called->mo_app->mv_check_sticky.
+    lo_action = NEW #( lo_http ).
+    lo_action->mo_app                = lo_called->mo_app.
+    lo_action->mv_check_sticky_start = lo_called->mo_app->mv_check_sticky.
+    lo_action->ms_next-o_app_leave   = lo_caller.
+
+    lo_back = lo_action->factory_stack_leave( ).
+
+    cl_abap_unit_assert=>assert_true( lo_back->mo_app->mv_check_sticky ).
+    cl_abap_unit_assert=>assert_true( lo_back->mv_check_sticky_start ).
+
+    " ... and the caller, back on screen, releases the session: a change
+    " against the request's start state, so the response carries it
+    NEW z2ui5_cl_ui5_client( lo_back )->z2ui5_if_client~set_session_stateful( abap_false ).
+
+    cl_abap_unit_assert=>assert_true( lo_back->ms_next-s_stateful-switched ).
+    cl_abap_unit_assert=>assert_equals( exp = 0
+                                        act = lo_back->ms_next-s_stateful-active ).
+    cl_abap_unit_assert=>assert_false( lo_back->mo_app->mv_check_sticky ).
+
+  ENDMETHOD.
+
+  METHOD test_stateful_plain_caller.
+
+    DATA lo_http TYPE REF TO z2ui5_cl_ui5_handler.
+    DATA lo_target TYPE REF TO ltcl_test_app.
+    DATA lo_target_core TYPE REF TO z2ui5_cl_ui5_app_cont.
+    DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
+    DATA lo_result TYPE REF TO z2ui5_cl_ui5_action.
+
+    lo_target = NEW #( ).
+    lo_target_core = NEW #( ).
+    lo_target_core->mo_app = lo_target.
+    lo_target_core->ms_draft-id = `PLAIN_CALLER_DRAFT`.
+    lo_target_core->db_save( ).
+
+    " the callee switches the session on and leaves in the same roundtrip
+    lo_http = NEW #( `` ).
+    lo_action = NEW #( lo_http ).
+    lo_action->mo_app->mo_app = NEW ltcl_test_app( ).
+    lo_action->mo_app->ms_draft-id = `PLAIN_CALLER_CALLEE`.
+    NEW z2ui5_cl_ui5_client( lo_action )->z2ui5_if_client~set_session_stateful( abap_true ).
+    lo_action->ms_next-o_app_leave = lo_target.
+
+    lo_result = lo_action->factory_stack_leave( ).
+
+    " the server is told, and the container that answers keeps the handler:
+    " with its flag down the next request started as a stateless one, and
+    " no switch-off of a later callee was a change against that start
+    cl_abap_unit_assert=>assert_true( lo_result->ms_next-s_stateful-switched ).
+    cl_abap_unit_assert=>assert_true( lo_result->mo_app->mv_check_sticky ).
+
+  ENDMETHOD.
+
+  METHOD test_stateful_off_fresh_start.
+    DATA lv_payload TYPE string.
+    DATA lo_http TYPE REF TO z2ui5_cl_ui5_handler.
+    DATA lo_action TYPE REF TO z2ui5_cl_ui5_action.
+    DATA lo_result TYPE REF TO z2ui5_cl_ui5_action.
+
+    lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=Z2UI5_CL_UI5_APP_HI_WORLD"}}}`.
+
+    lo_http = NEW #( lv_payload ).
+    lo_http->ms_request = lo_http->request_json_to_abap( lv_payload ).
+    lo_http->mv_session_sticky = abap_true.
+    lo_action = NEW #( lo_http ).
+
+    lo_result = lo_action->factory_first_start( ).
+
+    " the app did not ask for a stateful session, so its container is not
+    " sticky - but the request began in one
+    cl_abap_unit_assert=>assert_false( lo_result->mo_app->mv_check_sticky ).
+    cl_abap_unit_assert=>assert_true( lo_result->mv_check_sticky_start ).
+
+    NEW z2ui5_cl_ui5_client( lo_result )->z2ui5_if_client~set_session_stateful( abap_false ).
+
+    cl_abap_unit_assert=>assert_true( lo_result->ms_next-s_stateful-switched ).
+    cl_abap_unit_assert=>assert_equals( exp = 0
+                                        act = lo_result->ms_next-s_stateful-active ).
+
+    " the start page, the same
+    lo_http = NEW #( `` ).
+    lo_http->mv_session_sticky = abap_true.
+    lo_action = NEW #( lo_http ).
+    lo_result = lo_action->factory_system_startup( ).
+    cl_abap_unit_assert=>assert_true( lo_result->mv_check_sticky_start ).
+
+    " ... and outside a stateful session there is nothing to switch off
+    lo_http = NEW #( `` ).
+    lo_action = NEW #( lo_http ).
+    lo_result = lo_action->factory_system_startup( ).
+    cl_abap_unit_assert=>assert_false( lo_result->mv_check_sticky_start ).
 
   ENDMETHOD.
 

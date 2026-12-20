@@ -20,6 +20,18 @@ CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC.
     " handler and z2ui5_cl_ui5_action reach it - neither is a friend
     DATA mv_session_sticky TYPE abap_bool.
 
+    " whether the platform this request is served on HAS a stateful session
+    " at all - set by z2ui5_cl_ui5_http_handler=>_http_post, the one place
+    " that knows the server. ABAP Cloud has none: the released HTTP
+    " interface offers no switch, z2ui5_cl_ui5_util_http=>
+    " set_session_stateful does nothing there and every request lands in a
+    " fresh session. set_session_stateful( abap_true ) of an app is dropped
+    " while this is up (z2ui5_cl_ui5_client), so the app runs stateless
+    " instead of sticky without a session. Down everywhere else, and for
+    " the test harness (z2ui5_cl_ui5_headless), which keeps the handler
+    " itself and so has a stateful session on any platform
+    DATA mv_session_stateless_only TYPE abap_bool.
+
     " the app INSTANCE a first start runs, in place of a new instance of
     " the class the request names - set by z2ui5_cl_ui5_headless->request(
     " app ) only (the core's tests and the harness z2ui5_cl_ui5_test go
