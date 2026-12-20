@@ -1020,6 +1020,7 @@ CLASS ltcl_test_http_response DEFINITION FINAL
     " the frontend bundle's
     METHODS test_devtools_response       FOR TESTING RAISING cx_static_check.
     METHODS test_bundle_versioned        FOR TESTING RAISING cx_static_check.
+    METHODS test_bundle_two_kinds        FOR TESTING RAISING cx_static_check.
     METHODS test_devtools_304            FOR TESTING RAISING cx_static_check.
     " the custom controls bundle: the same headers under a tag of its own,
     " kept for good when asked for by its version, revalidated to a 304
@@ -2366,6 +2367,33 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
                                     t_params = VALUE #( ( n = `z2ui5-bundle` v = `0000000000000000` ) ) ).
     mo_handler->main( ).
     cl_abap_unit_assert=>assert_true( xsdbool( mo_mock->mv_cdata CS `sap.ui.define("z2ui5/embed"` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `private, no-cache`
+                                        act = header_value( `cache-control` ) ).
+
+  ENDMETHOD.
+
+  METHOD test_bundle_two_kinds.
+
+    " the parameter more than once: ONE bundle is served, and the tag and
+    " the cache rule are that bundle's - not the custom controls' tag, and
+    " not the year a versioned bundle may be kept, on the devtools' body
+    handler_create( ).
+    mo_mock->ms_req_info = VALUE #(
+        method   = `GET`
+        path     = `/sap/bc/z2ui5`
+        t_params = VALUE #( ( n = `z2ui5-bundle` v = `cc` )
+                            ( n = `z2ui5-bundle` v = `devtools` )
+                            ( n = `z2ui5-bundle` v = z2ui5_cl_ui5f_preload=>build_hash )
+                            ( n = `z2ui5-version` v = z2ui5_cl_ui5f_preload=>cc_hash ) ) ).
+
+    mo_handler->main( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 200
+                                        act = mo_mock->mv_status ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_ui5f_preload=>get_devtools( )
+                                        act = mo_mock->mv_cdata ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_ui5_http_get=>_bundle_etag( abap_true )
+                                        act = header_value( `etag` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `private, no-cache`
                                         act = header_value( `cache-control` ) ).
 
