@@ -165,10 +165,10 @@ sap.ui.define(
             },
           );
         } catch (e) {
-          Lib.logError(
-            "Geolocation.onAfterRendering: getCurrentPosition failed",
-            e,
-          );
+          this.callbackError({
+            code: 0,
+            message: e?.message || "getCurrentPosition failed",
+          });
         }
       },
 

@@ -159,14 +159,33 @@ sap.ui.define(
         this._reader.add(files);
       },
 
+      // A path can also come from the model or a completed upload. Only
+      // the matching, unconsumed browser selection can be read.
+      _canUpload() {
+        return Boolean(
+          this.getProperty("enabled") &&
+          this._pendingFiles?.length &&
+          this.getProperty("path") === this._pendingPath,
+        );
+      },
+
+      _clearSelection() {
+        this._pendingFiles = null;
+        this._pendingPath = "";
+        this.oUploadButton?.setEnabled(false);
+        this.setProperty("path", "");
+      },
+
       // Hand the remembered selection to the queue and FORGET it: the same
       // set must only be read once. Pressing Upload a second time without
       // picking a new file queued it again, so every file reached the
       // backend twice.
       _uploadPendingFiles() {
+        if (!this._canUpload()) return;
         const files = this._pendingFiles;
         this._pendingFiles = null;
-        if (files?.length) this._readFiles(files);
+        this.oUploadButton?.setEnabled(false);
+        this._readFiles(files);
       },
 
       exit() {
@@ -195,11 +214,8 @@ sap.ui.define(
           // of the constructor. _syncControls sets it through the setter,
           // which takes the value as it is, right after this build.
           this.oUploadButton = new Button({
-            enabled: this.getProperty("path") !== "",
-            press: () => {
-              this.setProperty("path", this.oFileUploader.getProperty("value"));
-              this._uploadPendingFiles();
-            },
+            enabled: false,
+            press: () => this._uploadPendingFiles(),
           });
         }
 
@@ -226,15 +242,10 @@ sap.ui.define(
             const files = oEvent.getParameter("files");
             this._pendingFiles = files ? Array.from(files) : [];
             const value = oEvent.getSource().getProperty("value");
-            if (directUpload) {
-              this.setProperty("path", value);
-              this._uploadPendingFiles();
-              return;
-            }
+            this._pendingPath = value;
             this.setProperty("path", value);
-            if (this.oUploadButton) {
-              this.oUploadButton.setEnabled(Boolean(value));
-            }
+            if (directUpload) this._uploadPendingFiles();
+            else this.oUploadButton?.setEnabled(this._canUpload());
           },
           // maximumFileSize is synced onto the inner control, which rejects
           // an oversized selection itself: it resets the input, fires its
@@ -242,6 +253,7 @@ sap.ui.define(
           // file. Forward the event, or this control's fileSizeExceed
           // never fires.
           fileSizeExceed: (oEvent) => {
+            this._clearSelection();
             this.fireFileSizeExceed({
               fileName: oEvent.getParameter("fileName"),
               fileSize: Number(oEvent.getParameter("fileSize")),
@@ -252,6 +264,7 @@ sap.ui.define(
           // and no change) - without the forward the selection just
           // vanished and the app heard nothing
           typeMissmatch: (oEvent) => {
+            this._clearSelection();
             this.fireTypeMissmatch({
               fileName: Lib.toText(oEvent.getParameter("fileName")),
               fileType: Lib.toText(oEvent.getParameter("fileType")),
@@ -292,7 +305,7 @@ sap.ui.define(
         u.setMaximumFileSize(this.getProperty("maximumFileSize") || undefined);
         if (this.oUploadButton) {
           this.oUploadButton.setText(this.getProperty("uploadButtonText"));
-          this.oUploadButton.setEnabled(this.getProperty("path") !== "");
+          this.oUploadButton.setEnabled(this._canUpload());
         }
       },
 

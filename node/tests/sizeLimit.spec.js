@@ -55,3 +55,39 @@ test.describe("effectiveSizeLimit", () => {
     expect(Lib.effectiveSizeLimit({ MAIN: 500 }, "POPUP")).toBeUndefined();
   });
 });
+
+test("SET_SIZE_LIMIT refreshes only when the shared maximum changes", () => {
+  const { loadModule } = require("./loadModule");
+  const { Lib } = loadLib();
+  const calls = [];
+  const views = [];
+  const model = {
+    setSizeLimit: (n) => calls.push(n),
+    refresh: (force) => calls.push(force),
+  };
+  const { module: ops } = loadModule("core/actions/ViewOps.js", {
+    deps: {
+      "z2ui5/core/Lib": Lib,
+      "z2ui5/core/ViewSlots": {
+        getView: (_, key) => { views.push(key); return {}; },
+        trackedModel: () => model,
+      },
+    },
+  });
+  const state = { viewSizeLimits: {} };
+  const set = (...args) =>
+    ops.handlers.SET_SIZE_LIMIT({ ctx: { state } }, ["SET_SIZE_LIMIT", ...args]);
+  set("500", "MAIN");
+  set("250", "NEST");
+  set("300", "NEST");
+  set("500", "NEST2");
+  set("MAIN");
+  expect(calls).toEqual([500, true]);
+  expect(state.viewSizeLimits).toEqual({ NEST: 300, NEST2: 500 });
+  set("NEST2");
+  set("300", "NEST");
+  set("50", "POPUP");
+  set("NEST");
+  expect(calls).toEqual([500, true, 300, true, 50, true, 100, true]);
+  expect(views).toEqual(["MAIN", "MAIN", "POPUP", "MAIN"]);
+});

@@ -177,21 +177,22 @@ CLASS z2ui5_cl_ui5f_cc IMPLEMENTATION.
              `alue:false},maximumFileSize:{type:"float",defaultValue:0}},events:{fileSizeExceed:{parameters:{fileName:{type:"string"},fileSize:{type:"float"}}},typeMissmatch:{parameters:{fileName:{type:"string"},fi` &&
              `leType:{type:"string"},mimeType:{type:"string"}}},upload:{allowPreventDefault:true,parameters:{}}}},_readFiles(selected){const files=CcLib.withinFileSize(selected,this.getProperty("maximumFileSize"),f` &&
              `ile=>this.fireFileSizeExceed({fileName:file.name,fileSize:file.size/(1024*1024)}));if(!files.length)return;if(!this._reader){this._reader=CcLib.readFilesInTurn(this,"FileUploader",(_,result)=>{this.se` &&
-             `tProperty("value",result,true);this.fireUpload()})}this._reader.add(files)},_uploadPendingFiles(){const files=this._pendingFiles;this._pendingFiles=null;if(files?.length)this._readFiles(files)},exit()` &&
-             `{if(this._oHBox)this._oHBox.destroy();if(this._reader)this._reader.cancel()},_ensureControls(directUpload){if(this._oHBox&&this._builtDirectUpload===directUpload)return;if(this._oHBox)this._oHBox.dest` &&
-             `roy();this._builtDirectUpload=directUpload;this.oUploadButton=null;if(!directUpload){this.oUploadButton=new Button({enabled:this.getProperty("path")!=="",press:()=>{this.setProperty("path",this.oFileU` &&
-             `ploader.getProperty("value"));this._uploadPendingFiles()}})}this.oFileUploader=new FileUploader({uploadOnChange:false,sameFilenameAllowed:true,change:oEvent=>{const files=oEvent.getParameter("files");` &&
-             `this._pendingFiles=files?Array.from(files):[];const value=oEvent.getSource().getProperty("value");if(directUpload){this.setProperty("path",value);this._uploadPendingFiles();return}this.setProperty("pa` &&
-             `th",value);if(this.oUploadButton){this.oUploadButton.setEnabled(Boolean(value))}},fileSizeExceed:oEvent=>{this.fireFileSizeExceed({fileName:oEvent.getParameter("fileName"),fileSize:Number(oEvent.getPa` &&
-             `rameter("fileSize"))})},typeMissmatch:oEvent=>{this.fireTypeMissmatch({fileName:Lib.toText(oEvent.getParameter("fileName")),fileType:Lib.toText(oEvent.getParameter("fileType")),mimeType:Lib.toText(oEv` &&
-             `ent.getParameter("mimeType"))})}});this._oHBox=(new HBox).addItem(this.oFileUploader);if(this.oUploadButton){this._oHBox.addItem(this.oUploadButton)}this.setAggregation("_content",this._oHBox,true)},_` &&
-             `syncControls(){const u=this.oFileUploader;u.setTooltip(this.getTooltip_AsString());u.setIcon(this.getProperty("icon"));u.setIconOnly(this.getProperty("iconOnly"));u.setButtonOnly(this.getProperty("but` &&
-             `tonOnly"));u.setButtonText(this.getProperty("buttonText"));u.setStyle(this.getProperty("style"));u.setFileType(this.getProperty("fileType"));u.setVisible(this.getProperty("visible"));u.setMultiple(thi` &&
-             `s.getProperty("multiple"));u.setEnabled(this.getProperty("enabled"));u.setValue(this.getProperty("path"));u.setPlaceholder(this.getProperty("placeholder"));u.setMaximumFileSize(this.getProperty("maxim` &&
-             `umFileSize")||undefined);if(this.oUploadButton){this.oUploadButton.setText(this.getProperty("uploadButtonText"));this.oUploadButton.setEnabled(this.getProperty("path")!=="")}},renderer:{apiVersion:2,r` &&
-             `ender(oRm,oControl){oControl._ensureControls(oControl.getProperty("checkDirectUpload"));oControl._syncControls();oRm.openStart("div",oControl);oRm.openEnd();oRm.renderControl(oControl._oHBox);oRm.clos`.
+             `tProperty("value",result,true);this.fireUpload()})}this._reader.add(files)},_canUpload(){return Boolean(this.getProperty("enabled")&&this._pendingFiles?.length&&this.getProperty("path")===this._pendin` &&
+             `gPath)},_clearSelection(){this._pendingFiles=null;this._pendingPath="";this.oUploadButton?.setEnabled(false);this.setProperty("path","")},_uploadPendingFiles(){if(!this._canUpload())return;const files` &&
+             `=this._pendingFiles;this._pendingFiles=null;this.oUploadButton?.setEnabled(false);this._readFiles(files)},exit(){if(this._oHBox)this._oHBox.destroy();if(this._reader)this._reader.cancel()},_ensureCont` &&
+             `rols(directUpload){if(this._oHBox&&this._builtDirectUpload===directUpload)return;if(this._oHBox)this._oHBox.destroy();this._builtDirectUpload=directUpload;this.oUploadButton=null;if(!directUpload){thi` &&
+             `s.oUploadButton=new Button({enabled:false,press:()=>this._uploadPendingFiles()})}this.oFileUploader=new FileUploader({uploadOnChange:false,sameFilenameAllowed:true,change:oEvent=>{const files=oEvent.g` &&
+             `etParameter("files");this._pendingFiles=files?Array.from(files):[];const value=oEvent.getSource().getProperty("value");this._pendingPath=value;this.setProperty("path",value);if(directUpload)this._uplo` &&
+             `adPendingFiles();else this.oUploadButton?.setEnabled(this._canUpload())},fileSizeExceed:oEvent=>{this._clearSelection();this.fireFileSizeExceed({fileName:oEvent.getParameter("fileName"),fileSize:Numbe` &&
+             `r(oEvent.getParameter("fileSize"))})},typeMissmatch:oEvent=>{this._clearSelection();this.fireTypeMissmatch({fileName:Lib.toText(oEvent.getParameter("fileName")),fileType:Lib.toText(oEvent.getParameter` &&
+             `("fileType")),mimeType:Lib.toText(oEvent.getParameter("mimeType"))})}});this._oHBox=(new HBox).addItem(this.oFileUploader);if(this.oUploadButton){this._oHBox.addItem(this.oUploadButton)}this.setAggreg` &&
+             `ation("_content",this._oHBox,true)},_syncControls(){const u=this.oFileUploader;u.setTooltip(this.getTooltip_AsString());u.setIcon(this.getProperty("icon"));u.setIconOnly(this.getProperty("iconOnly"));` &&
+             `u.setButtonOnly(this.getProperty("buttonOnly"));u.setButtonText(this.getProperty("buttonText"));u.setStyle(this.getProperty("style"));u.setFileType(this.getProperty("fileType"));u.setVisible(this.getP` &&
+             `roperty("visible"));u.setMultiple(this.getProperty("multiple"));u.setEnabled(this.getProperty("enabled"));u.setValue(this.getProperty("path"));u.setPlaceholder(this.getProperty("placeholder"));u.setMa` &&
+             `ximumFileSize(this.getProperty("maximumFileSize")||undefined);if(this.oUploadButton){this.oUploadButton.setText(this.getProperty("uploadButtonText"));this.oUploadButton.setEnabled(this._canUpload())}}` &&
+             `,renderer:{apiVersion:2,render(oRm,oControl){oControl._ensureControls(oControl.getProperty("checkDirectUpload"));oControl._syncControls();oRm.openStart("div",oControl);oRm.openEnd();oRm.renderControl(`.
     result = result &&
-             `e("div")}}});return Env.ownClass(FileUploaderControl)});` && |\n| &&
+             `oControl._oHBox);oRm.close("div")}}});return Env.ownClass(FileUploaderControl)});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/cc/Geolocation.js": function(){sap.ui.define(["sap/ui/core/Control","z2ui5/core/Lib","z2ui5/core/Env","z2ui5/cc/lib"],(Control,Lib,Env,CcLib)=>{"use strict";const _GEO_PROPS=["longitude",` &&
@@ -204,8 +205,8 @@ CLASS z2ui5_cl_ui5f_cc IMPLEMENTATION.
              `}: ${error.message}``);this._fireWhenIdle(()=>this.fireError({code:String(error.code),message:error.message}))},_fireWhenIdle(fire){this._cancelFire?.();this._cancelFire=CcLib.fireWhenIdle(this,fire)}` &&
              `,init(){this._pendingGeolocate=true},exit(){this._pendingGeolocate=false;this._cancelFire?.();this._cancelFire=null},onAfterRendering(){if(!this._pendingGeolocate)return;this._pendingGeolocate=false;t` &&
              `ry{if(!navigator.geolocation){this.callbackError({code:0,message:"Geolocation API not available"});return}navigator.geolocation.getCurrentPosition(this.callbackPosition.bind(this),this.callbackError.b` &&
-             `ind(this),{enableHighAccuracy:this.getProperty("enableHighAccuracy"),timeout:timeoutOf(this.getProperty("timeout"))})}catch(e){Lib.logError("Geolocation.onAfterRendering: getCurrentPosition failed",e)` &&
-             `}},renderer:{apiVersion:2,render:CcLib.renderInvisibleSpan}});return Env.ownClass(Geolocation)});` && |\n| &&
+             `ind(this),{enableHighAccuracy:this.getProperty("enableHighAccuracy"),timeout:timeoutOf(this.getProperty("timeout"))})}catch(e){this.callbackError({code:0,message:e?.message||"getCurrentPosition failed` &&
+             `"})}},renderer:{apiVersion:2,render:CcLib.renderInvisibleSpan}});return Env.ownClass(Geolocation)});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/cc/HTMLFrame.js": function(){sap.ui.define(["sap/ui/core/Control","z2ui5/core/Lib","z2ui5/core/Env"],(Control,Lib,Env)=>{"use strict";const SANDBOX="allow-same-origin allow-scripts allow-` &&
@@ -406,20 +407,20 @@ CLASS z2ui5_cl_ui5f_cc IMPLEMENTATION.
              `n false;owner.setProperty("checkInit",true,true);return true}function readFileAsDataURL(file,owner,onLoaded,errorContext,onFailed){const reader=new FileReader;reader.onload=()=>{if(Lib.isDestroyed(own` &&
              `er))return;onLoaded(reader.result)};reader.onerror=()=>{Lib.logError(``${errorContext}: FileReader failed``,reader.error);if(onFailed&&!Lib.isDestroyed(owner))onFailed()};reader.readAsDataURL(file)}fu` &&
              `nction readFilesInTurn(owner,errorContext,onFile){const queue=[];let reading=false;let cancelWait=null;let deliverId=null;const deliver=(file,result)=>{if(Lib.isDestroyed(owner)){reading=false;return}` &&
-             `if(Context.of(owner)?.state.isBusy){cancelWait=Lib.afterRoundtrip(owner,()=>{cancelWait=null;deliverId=setTimeout(()=>{deliverId=null;deliver(file,result)},0)});return}onFile(file,result);step()};cons` &&
-             `t step=()=>{cancelWait=Lib.afterRoundtrip(owner,()=>{cancelWait=null;readNext()})};const readNext=()=>{const file=queue.shift();if(!file||Lib.isDestroyed(owner)){reading=false;return}reading=true;read` &&
-             `FileAsDataURL(file,owner,result=>deliver(file,result),errorContext,readNext)};return{add(files){for(const file of files)queue.push(file);if(!reading)readNext()},cancel(){queue.length=0;reading=false;i` &&
-             `f(cancelWait){cancelWait();cancelWait=null}if(deliverId!==null){clearTimeout(deliverId);deliverId=null}}}}function applyTokenUpdate(control,oEvent){const toPlain=list=>Array.from(list||[]).map(item=>(` &&
-             `{KEY:item.getKey(),TEXT:item.getText()}));control.setProperty("addedTokens",toPlain(oEvent.getParameter("addedTokens")),true);control.setProperty("removedTokens",toPlain(oEvent.getParameter("removedTo` &&
-             `kens")),true)}function withinFileSize(files,maxMegabytes,onTooBig){const list=Array.from(files||[]);const limit=Number(maxMegabytes)*1024*1024;if(!(limit>0))return list;return list.filter(file=>{if(!(` &&
-             `Number(file?.size)>limit))return true;Lib.logError(``file '${file?.name??""}' is over the limit of ${maxMegabytes} MB - not read``);try{onTooBig?.(file)}catch(e){Lib.logError("withinFileSize: the size` &&
-             ` handler failed",e)}return false})}function fireWhenIdle(owner,fire){let cancel=()=>{};const attempt=()=>{cancel=()=>{};if(Lib.isDestroyed(owner))return;if(Context.of(owner)?.state.isBusy){cancel=Lib.` &&
-             `afterRoundtrip(owner,()=>{const id=setTimeout(attempt,0);cancel=()=>clearTimeout(id)});return}fire()};attempt();return()=>cancel()}function renderInvisibleSpan(oRm,oControl){oRm.openStart("span",oCont` &&
-             `rol);oRm.style("display","none");oRm.openEnd();oRm.close("span")}function hookCallback(owner,callbackName,method){const bound=owner[method].bind(owner);let ctx=Context.of(owner);if(ctx){Lib.registerCa` &&
-             `llback(ctx,callbackName,bound);return()=>Lib.unregisterCallback(ctx,callbackName,bound)}let delegate={onBeforeRendering:()=>{ctx=Context.of(owner);if(!ctx)return;owner.removeEventDelegate(delegate);de` &&
-             `legate=null;Lib.registerCallback(ctx,callbackName,bound)}};if(typeof owner.addEventDelegate==="function"){owner.addEventDelegate(delegate)}return()=>{if(delegate){owner.removeEventDelegate?.(delegate)` &&
-             `;delegate=null}if(ctx)Lib.unregisterCallback(ctx,callbackName,bound)}}return{claimOnce,readFileAsDataURL,readFilesInTurn,applyTokenUpdate,withinFileSize,fireWhenIdle,renderInvisibleSpan,hookCallback}}` &&
-             `);` && |\n| &&
+             `if(Context.of(owner)?.state.isBusy){cancelWait=Lib.afterRoundtrip(owner,()=>{cancelWait=null;deliverId=setTimeout(()=>{deliverId=null;deliver(file,result)},0)});return}try{onFile(file,result)}finally{` &&
+             `step()}};const step=()=>{cancelWait=Lib.afterRoundtrip(owner,()=>{cancelWait=null;readNext()})};const readNext=()=>{const file=queue.shift();if(!file||Lib.isDestroyed(owner)){reading=false;return}read` &&
+             `ing=true;readFileAsDataURL(file,owner,result=>deliver(file,result),errorContext,readNext)};return{add(files){for(const file of files)queue.push(file);if(!reading)readNext()},cancel(){queue.length=0;re` &&
+             `ading=false;if(cancelWait){cancelWait();cancelWait=null}if(deliverId!==null){clearTimeout(deliverId);deliverId=null}}}}function applyTokenUpdate(control,oEvent){const toPlain=list=>Array.from(list||[]` &&
+             `).map(item=>({KEY:item.getKey(),TEXT:item.getText()}));control.setProperty("addedTokens",toPlain(oEvent.getParameter("addedTokens")),true);control.setProperty("removedTokens",toPlain(oEvent.getParamet` &&
+             `er("removedTokens")),true)}function withinFileSize(files,maxMegabytes,onTooBig){const list=Array.from(files||[]);const limit=Number(maxMegabytes)*1024*1024;if(!(limit>0))return list;return list.filter` &&
+             `(file=>{if(!(Number(file?.size)>limit))return true;Lib.logError(``file '${file?.name??""}' is over the limit of ${maxMegabytes} MB - not read``);try{onTooBig?.(file)}catch(e){Lib.logError("withinFileS` &&
+             `ize: the size handler failed",e)}return false})}function fireWhenIdle(owner,fire){let cancel=()=>{};const attempt=()=>{cancel=()=>{};if(Lib.isDestroyed(owner))return;if(Context.of(owner)?.state.isBusy` &&
+             `){cancel=Lib.afterRoundtrip(owner,()=>{const id=setTimeout(attempt,0);cancel=()=>clearTimeout(id)});return}fire()};attempt();return()=>cancel()}function renderInvisibleSpan(oRm,oControl){oRm.openStart` &&
+             `("span",oControl);oRm.style("display","none");oRm.openEnd();oRm.close("span")}function hookCallback(owner,callbackName,method){const bound=owner[method].bind(owner);let ctx=Context.of(owner);if(ctx){L` &&
+             `ib.registerCallback(ctx,callbackName,bound);return()=>Lib.unregisterCallback(ctx,callbackName,bound)}let delegate={onBeforeRendering:()=>{ctx=Context.of(owner);if(!ctx)return;owner.removeEventDelegate` &&
+             `(delegate);delegate=null;Lib.registerCallback(ctx,callbackName,bound)}};if(typeof owner.addEventDelegate==="function"){owner.addEventDelegate(delegate)}return()=>{if(delegate){owner.removeEventDelegat` &&
+             `e?.(delegate);delegate=null}if(ctx)Lib.unregisterCallback(ctx,callbackName,bound)}}return{claimOnce,readFileAsDataURL,readFilesInTurn,applyTokenUpdate,withinFileSize,fireWhenIdle,renderInvisibleSpan,h` &&
+             `ookCallback}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `});` && |\n| &&

@@ -86,8 +86,13 @@ sap.ui.define(["z2ui5/core/Lib", "z2ui5/core/Context"], (Lib, Context) => {
         });
         return;
       }
-      onFile(file, result);
-      step();
+      // A listener can throw after starting a roundtrip. Let its error
+      // surface, but still wait for that roundtrip and resume the queue.
+      try {
+        onFile(file, result);
+      } finally {
+        step();
+      }
     };
 
     const step = () => {

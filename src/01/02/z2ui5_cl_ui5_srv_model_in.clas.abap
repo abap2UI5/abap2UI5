@@ -375,6 +375,10 @@ CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
         iv_length TYPE i
         iv_kind   TYPE string.
 
+    METHODS check_calendar_date
+      IMPORTING
+        iv_digits TYPE string.
+
     "! the column's kinds, resolved once per column into the caller's
     "! memory (ty_t_col_kind) and answered from it after that
     METHODS delta_col_kind
@@ -1086,27 +1090,67 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
 
   METHOD date_time_digits.
 
-    " blanks and the separators of the ISO form, and nothing else - which
-    " the empty text is too
-    IF iv_value CO ` -:`.
+    " Only an empty field or its blank wire representation clears a
+    " value. A stray separator is an invalid edit, not a request to clear.
+    IF iv_value IS INITIAL OR iv_value CO ` `
+        OR ( iv_type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_date AND iv_value = `    -  -  ` )
+        OR ( iv_type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_time AND iv_value = `  :  :  ` ).
       RETURN.
     ENDIF.
     result = iv_value.
     IF iv_type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_date.
-      IF strlen( result ) >= 10 AND result+4(1) = `-` AND result+7(1) = `-`.
+      " Match ajson's end-of-value or T boundary before slicing. Otherwise
+      " the slice silently accepts any suffix after a valid ISO prefix.
+      IF strlen( result ) >= 10 AND result+4(1) = `-` AND result+7(1) = `-`
+          AND ( strlen( result ) = 10 OR result+10(1) = `T` ).
         result = result(4) && result+5(2) && result+8(2).
       ENDIF.
       delta_check_digits( iv_value  = result
                           iv_length = 8
                           iv_kind   = `date` ).
+      check_calendar_date( result ).
       RETURN.
     ENDIF.
-    IF strlen( result ) >= 8 AND result+2(1) = `:` AND result+5(1) = `:`.
+    IF strlen( result ) >= 8 AND result+2(1) = `:` AND result+5(1) = `:`
+        AND ( strlen( result ) = 8 OR result+8(1) = `T` ).
       result = result(2) && result+3(2) && result+6(2).
     ENDIF.
     delta_check_digits( iv_value  = result
                         iv_length = 6
                         iv_kind   = `time` ).
+    IF result(2) > `23` OR result+2(2) > `59` OR result+4(2) > `59`.
+      RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+        EXPORTING val = |MODEL_VALUE_REFUSED - '{ iv_value }' is no valid time|.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD check_calendar_date.
+
+    " DATS initial is a valid wire value. Check the eight digits before
+    " assignment: assigning to D does not validate the calendar on SAP.
+    IF iv_digits = `00000000`.
+      RETURN.
+    ENDIF.
+    DATA(lv_year) = CONV i( iv_digits(4) ).
+    DATA(lv_month) = CONV i( iv_digits+4(2) ).
+    DATA(lv_day) = CONV i( iv_digits+6(2) ).
+    DATA lv_last TYPE i.
+    CASE lv_month.
+      WHEN 2.
+        lv_last = 28.
+        IF lv_year MOD 400 = 0 OR ( lv_year MOD 4 = 0 AND lv_year MOD 100 <> 0 ).
+          lv_last = 29.
+        ENDIF.
+      WHEN 4 OR 6 OR 9 OR 11.
+        lv_last = 30.
+      WHEN OTHERS.
+        lv_last = 31.
+    ENDCASE.
+    IF lv_year = 0 OR lv_month < 1 OR lv_month > 12 OR lv_day < 1 OR lv_day > lv_last.
+      RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+        EXPORTING val = |MODEL_VALUE_REFUSED - '{ iv_digits }' is no valid calendar date|.
+    ENDIF.
 
   ENDMETHOD.
 
@@ -1545,8 +1589,8 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     "    system is a date of eight blanks - not initial, and shipped back as
     "    `    -  -  `, which it then refuses, and every later edit of the
     "    structure with it (the transpiled runtime gives an initial date
-    "    there, which is why the suite does not show it). What is neither is
-    "    left as it came: to_abap( ) refuses it
+    "    there, which is why the suite does not show it). Refuse invalid
+    "    edits here: to_abap accepts even impossible calendar dates
     "  - a text for a CHARACTER field that is longer than the field is
     "    refused (delta_check_fits), as it is in a cell
     "  - a STRUCTURE or a TABLE is walked into
@@ -1563,12 +1607,8 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
         IF io_json->get_node_type( iv_path ) <> z2ui5_if_ui5_ajs_types=>node_type-string.
           RETURN.
         ENDIF.
-        TRY.
-            DATA(lv_digits) = date_time_digits( iv_value     = io_json->get_string( iv_path )
-                                                iv_type_kind = iv_type_kind ).
-          CATCH z2ui5_cx_ui5_util_error.
-            RETURN.
-        ENDTRY.
+        DATA(lv_digits) = date_time_digits( iv_value     = io_json->get_string( iv_path )
+                                            iv_type_kind = iv_type_kind ).
         IF lv_digits IS INITIAL.
           " to_abap( ) cleared the target first - a member that is not
           " there leaves the component initial

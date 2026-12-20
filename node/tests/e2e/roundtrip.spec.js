@@ -39,7 +39,9 @@ test("starts an app via app_start and answers with a draft id", async ({
     data: frontBody({ SEARCH: "?app_start=z2ui5_cl_ui5_app_hi_world" }),
   });
 
-  expect(res.ok()).toBeTruthy();
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toMatch(/^application\/json\b/i);
+  expect(res.headers()["cache-control"]).toContain("no-store");
   const body = await res.json();
   expect(body.S_FRONT.APP).toBe(HELLO_WORLD);
   expect(body.S_FRONT.ID).toMatch(/^[0-9A-F]{32}$/);
@@ -140,6 +142,8 @@ test("rejects a broken request body with a framework error", async ({
   // line naming the framework and version, the message, and one block per
   // entry of the previous chain.
   expect(res.status()).toBe(500);
+  expect(res.headers()["content-type"]).toMatch(/^text\/plain\b/i);
+  expect(res.headers()["cache-control"]).toContain("no-store");
   const body = await res.text();
   expect(body).toContain("abap2UI5");
   expect(body).toContain("Json parsing error");
