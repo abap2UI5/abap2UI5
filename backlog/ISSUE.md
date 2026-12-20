@@ -108,9 +108,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🔴 Report a literal object name in a dynamic position that names no object of the error namespace · found 2026-12-05
 - [ ] 🔴 Report database writes and COMMIT WORK in a test class · found 2026-11-25
 - [ ] 🟠 prefer_abap_bool: read method signatures, a configurable type list and a pseudo comment – abaplint/abaplint#5212 · found 2026-12-03
-- [ ] 🟠 redundant_conversion: three shapes the extended check reports and the rule does not – abaplint/abaplint#5211 · found 2026-11-24
 - [ ] 🟠 Report dynamic SQL clauses built from input without cl_abap_dyn_prg – abaplint/abaplint#167 · found 2026-10-11
 - [ ] 🟠 single_use_expression_temp inlines a data reference as a method receiver and a RETURNING value into a converting target – abaplint/abaplint#5210 · found 2026-12-14
+- [ ] 🟠 unsecure_fae: the IS NOT INITIAL guard it asks for changes the result - say so, and report the guard that leaves the target stale – abaplint/abaplint#5216 · found 2026-11-24
 - [ ] 🟠 A sy-subrc or sy-tabix that is stale where it is read · found 2026-10-11
 - [ ] 🟠 CLI: a baseline file - fail only on findings that are not in it · found 2026-12-05
 - [ ] 🟠 CLI: verify that every enabled rule can fire under the configuration (run its badExample) · found 2026-12-05
@@ -122,6 +122,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🟠 Dependencies: report an object two dependencies define differently · found 2026-12-12
 - [ ] 🟠 global.exclude is matched against the absolute file name, global.files against the configuration folder · found 2026-11-30
 - [ ] 🟠 no_dynamic_stuff assignOldVariantCloud: also a variable whose path is built in the same method (a string template) · found 2026-11-11
+- [ ] 🟠 redundant_conversion: three shapes the extended check reports and the rule does not · found 2026-11-24
 - [ ] 🟠 Report / between integers where a whole-number quotient is meant (the ceiling idiom needs DIV) · found 2026-11-27
 - [ ] 🟠 Report a character variable assigned to a shorter character target (silent truncation) · found 2026-11-24
 - [ ] 🟠 Report a constant offset/length on a string without a length guard · found 2026-10-11
@@ -136,7 +137,6 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🟠 Report SAP objects that are deprecated or missing in ABAP Cloud, with their successor · found 2026-11-11
 - [ ] 🟠 unit_test_assertions: report a FOR TESTING method that asserts nothing · found 2026-12-05
 - [ ] 🟠 Unit-test assertions: pointless, imprecise or missing · found 2026-10-11
-- [ ] 🟠 unsecure_fae: the IS NOT INITIAL guard it asks for changes the result - say so, and report the guard that leaves the target stale · found 2026-11-24
 - [ ] ⚪ Comment style: * comments, indentation, TODO markers, a space after the quote – abaplint/abaplint#633 · found 2026-10-12
 - [ ] ⚪ Duplicate code: identical WHEN bodies, copied statement blocks – abaplint/abaplint#432 · found 2026-10-12
 - [ ] ⚪ Report CATCH of an exception nothing in the TRY can raise – abaplint/abaplint#1612 · found 2026-10-11
