@@ -103,33 +103,24 @@ CLASS z2ui5_cl_ui5_headless IMPLEMENTATION.
     lo_handler->mo_app_start = app.
     mo_last = lo_handler.
 
-    " a held handler answers the next request from the action it holds, so
-    " a failed request puts back the one it started with, its queues
-    " cleared, and the sticky flag the app may have switched meanwhile
+    " a held handler that fails puts back the action it started with
+    " (z2ui5_cl_ui5_handler->session_roll_back)
     DATA(lo_action_before) = lo_handler->mo_action.
     TRY.
         result = lo_handler->main( )-body.
       CLEANUP.
         CLEAR lo_handler->mo_app_start.
         IF mo_handler IS BOUND.
-          lo_handler->mo_action = lo_action_before.
-          CLEAR lo_handler->mo_action->ms_next.
-          IF lo_action_before->mo_app IS BOUND.
-            lo_action_before->mo_app->mv_check_sticky = lo_action_before->mv_check_sticky_start.
-          ENDIF.
+          lo_handler->session_roll_back( lo_action_before ).
         ENDIF.
     ENDTRY.
     CLEAR lo_handler->mo_app_start.
 
-    TRY.
-        IF lo_handler->mo_action->mo_app->mv_check_sticky = abap_true.
-          mo_handler = lo_handler.
-        ELSE.
-          CLEAR mo_handler.
-        ENDIF.
-      CATCH cx_root.
-        CLEAR mo_handler.
-    ENDTRY.
+    IF lo_handler->check_session_keep( ) = abap_true.
+      mo_handler = lo_handler.
+    ELSE.
+      CLEAR mo_handler.
+    ENDIF.
 
   ENDMETHOD.
 
