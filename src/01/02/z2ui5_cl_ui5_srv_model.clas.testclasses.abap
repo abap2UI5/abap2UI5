@@ -236,6 +236,19 @@ CLASS ltcl_app_edge DEFINITION FINAL
     DATA ms_omit    TYPE ty_s_wide.
     " write-protected from outside the class - the framework must not write
     DATA mv_ro      TYPE string READ-ONLY.
+
+    " a fixed-length text: the field holds three characters and no more
+    TYPES ty_code TYPE c LENGTH 3.
+    TYPES:
+      BEGIN OF ty_s_code,
+        code   TYPE ty_code,
+        name   TYPE string,
+        s_form TYPE ty_s_form,
+      END OF ty_s_code.
+    TYPES ty_t_code TYPE STANDARD TABLE OF ty_s_code WITH EMPTY KEY.
+    DATA mv_code    TYPE ty_code.
+    DATA ms_code    TYPE ty_s_code.
+    DATA mt_code    TYPE ty_t_code.
 ENDCLASS.
 
 
@@ -2198,6 +2211,10 @@ CLASS ltcl_04_model_in DEFINITION INHERITING FROM ltcl_00_base FINAL
     METHODS read_only_traced         FOR TESTING RAISING cx_static_check.
     " a numeric text takes digits only, and no more than it has places
     METHODS delta_numc_refused       FOR TESTING RAISING cx_static_check.
+    " a text longer than its character field is refused, not cut
+    METHODS char_overflow_refused    FOR TESTING RAISING cx_static_check.
+    " a member name is a column name - no selector, no offset, no position
+    METHODS member_name_selectors    FOR TESTING RAISING cx_static_check.
 
     METHODS edge_model
       IMPORTING
@@ -3910,6 +3927,110 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
                                                 iv_name      = `MT_ROW` ).
     cl_abap_unit_assert=>assert_equals( exp = `00000`
                                         act = CONV string( lo_app->mt_row[ 1 ]-numc ) ).
+    cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
+
+  ENDMETHOD.
+
+  METHOD char_overflow_refused.
+
+    DATA(lo_app) = NEW ltcl_app_edge( ).
+    lo_app->mv_code = 'OLD'.
+    lo_app->ms_code = VALUE #( code = 'OLD'
+                               name = `struct` ).
+    lo_app->mt_code = VALUE #( ( code = 'OLD'
+                                 name = `row` ) ).
+    DATA(lo_model) = edge_model( lo_app ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->mv_code )
+               iv_name  = `/MV_CODE` ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->ms_code )
+               iv_name  = `/MS_CODE` ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->mt_code )
+               iv_name  = `/MT_CODE` ).
+
+    " a cell: the field would keep `ABC` of `ABCDE` without a word - the
+    " old value stands, the trace quotes what arrived, and the cell next
+    " to it is taken as ever
+    model_in( lo_model )->delta_apply_to_table(
+        io_val_front = delta( `{"__delta":{"0":{"CODE":"ABCDE","NAME":"new"}}}` )
+        iv_name      = `MT_CODE` ).
+    cl_abap_unit_assert=>assert_equals( exp = `OLD`
+                                        act = CONV string( lo_app->mt_code[ 1 ]-code ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `new`
+                                        act = lo_app->mt_code[ 1 ]-name ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lo_model->mt_skipped ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `CODE`
+                                        act = lo_model->mt_skipped[ 1 ]-field ).
+    cl_abap_unit_assert=>assert_equals( exp = `ABCDE`
+                                        act = lo_model->mt_skipped[ 1 ]-value ).
+
+    " a scalar attribute
+    CLEAR lo_model->mt_skipped.
+    model_in( lo_model )->main_json_to_attri( delta( `{"MV_CODE":"ABCDE"}` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `OLD`
+                                        act = CONV string( lo_app->mv_code ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lo_model->mt_skipped ) ).
+
+    " a structure sent whole is refused whole, like any value of it that
+    " does not convert
+    CLEAR lo_model->mt_skipped.
+    model_in( lo_model )->main_json_to_attri( delta( `{"MS_CODE":{"CODE":"ABCDE","NAME":"new"}}` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `OLD`
+                                        act = CONV string( lo_app->ms_code-code ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `struct`
+                                        act = lo_app->ms_code-name ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lo_model->mt_skipped ) ).
+
+    " ...and so is a table sent whole, whose rows are built anew
+    CLEAR lo_model->mt_skipped.
+    model_in( lo_model )->main_json_to_attri( delta( `{"MT_CODE":[{"CODE":"XY","NAME":"a"},{"CODE":"ABCDE","NAME":"b"}]}` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lo_app->mt_code ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `OLD`
+                                        act = CONV string( lo_app->mt_code[ 1 ]-code ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lo_model->mt_skipped ) ).
+
+    " what fits is taken on every road - trailing blanks are no characters
+    " of a fixed-length text
+    CLEAR lo_model->mt_skipped.
+    model_in( lo_model )->main_json_to_attri(
+        delta( `{"MV_CODE":"XY   ","MS_CODE":{"CODE":"XYZ  ","NAME":"n"},"MT_CODE":[{"CODE":"Q","NAME":"a"}]}` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `XY`
+                                        act = CONV string( lo_app->mv_code ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `XYZ`
+                                        act = CONV string( lo_app->ms_code-code ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Q`
+                                        act = CONV string( lo_app->mt_code[ 1 ]-code ) ).
+    cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
+
+  ENDMETHOD.
+
+  METHOD member_name_selectors.
+
+    DATA(lo_app) = NEW ltcl_app_edge( ).
+    lo_app->mt_code = VALUE #( ( code   = 'ABC'
+                                 name   = `row`
+                                 s_form = VALUE #( name = `inner` ) ) ).
+    DATA(lo_model) = edge_model( lo_app ).
+
+    " a dynamic component name reads a selector, an offset and a position
+    " out of a text on a system - none of them is a column, so none of
+    " them is written, and none is a refused VALUE either
+    model_in( lo_model )->delta_apply_to_table(
+        io_val_front = delta( `{"__delta":{"0":{"S_FORM-NAME":"x","CODE+1(1)":"X","1":"ZZZ","NAME":"new"}}}` )
+        iv_name      = `MT_CODE` ).
+    cl_abap_unit_assert=>assert_equals( exp = `inner`
+                                        act = lo_app->mt_code[ 1 ]-s_form-name ).
+    cl_abap_unit_assert=>assert_equals( exp = `ABC`
+                                        act = CONV string( lo_app->mt_code[ 1 ]-code ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `new`
+                                        act = lo_app->mt_code[ 1 ]-name ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
   ENDMETHOD.
