@@ -2190,6 +2190,7 @@ CLASS ltcl_04_model_in DEFINITION INHERITING FROM ltcl_00_base FINAL
     METHODS delta_on_structure       FOR TESTING RAISING cx_static_check.
     " a date or time in a spelling that is neither ISO nor plain digits is
     " refused and traced, never cut to its first characters
+    METHODS calendar_limits          FOR TESTING RAISING cx_static_check.
     METHODS date_time_text_refused   FOR TESTING RAISING cx_static_check.
     " a structure, a structure cell and a table written as one value read
     " an emptied date or time as initial and plain digits like the ISO form
@@ -3440,6 +3441,36 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD calendar_limits.
+
+    DATA(lo_app) = typed_app( ).
+    DATA(lo_model) = typed_model( lo_app ).
+    DATA(lo_in) = model_in( lo_model ).
+    lo_in->delta_apply_to_table(
+        io_val_front = delta( `{"__delta":{"0":{"DT":"2000-02-29","TM":"23:59:59"},"1":{"DT":"00000000","TM":"000000"}}}` )
+        iv_name      = `MT_TAB` ).
+    cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
+    cl_abap_unit_assert=>assert_initial( lo_app->mt_tab[ 2 ]-dt ).
+
+    lo_in->delta_apply_to_table(
+        io_val_front = delta( `{"__delta":{"0":{"DT":"1900-02-29","TM":"24:00:00"},"1":{"DT":"20230431","TM":"126000"}}}` )
+        iv_name      = `MT_TAB` ).
+    cl_abap_unit_assert=>assert_equals( exp = 4
+                                        act = lines( lo_model->mt_skipped ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `20000229`
+                                        act = CONV string( lo_app->mt_tab[ 1 ]-dt ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `235959`
+                                        act = CONV string( lo_app->mt_tab[ 1 ]-tm ) ).
+
+    CLEAR lo_model->mt_skipped.
+    lo_in->delta_apply_to_table(
+        io_val_front = delta( `{"__delta":{"0":{"DT":"20231301","TM":"235960"},"1":{"DT":"20240100"}}}` )
+        iv_name      = `MT_TAB` ).
+    cl_abap_unit_assert=>assert_equals( exp = 3
+                                        act = lines( lo_model->mt_skipped ) ).
+
+  ENDMETHOD.
+
   METHOD date_time_text_refused.
 
     DATA lv_date TYPE d VALUE '20240115'.
@@ -3661,6 +3692,15 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `123000`
                                         act = CONV string( lo_app->ms_form-tm ) ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
+
+    " AJSON accepts the spelling alone. The calendar check must also
+    " protect a whole structure, including the sibling field.
+    NEW z2ui5_cl_ui5_srv_model_in( lo_model )->main_json_to_attri( delta( `{"MS_FORM":{"NAME":"bad","DT":"2023-02-29"}}` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `d`
+                                        act = lo_app->ms_form-name ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lo_model->mt_skipped ) ).
+    CLEAR lo_model->mt_skipped.
 
     " a date that is none still refuses the value - traced, the old one kept
     NEW z2ui5_cl_ui5_srv_model_in( lo_model )->main_json_to_attri( delta( `{"MS_FORM":{"NAME":"e","DT":"Jan 15, 2024"}}` ) ).
