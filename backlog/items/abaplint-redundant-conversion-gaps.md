@@ -3,8 +3,7 @@ target: abaplint
 title: 'redundant_conversion: three shapes the extended check reports and the rule does not'
 summary: 'DATA(x) = CONV string( lr->comp ) with a string component, CONV #( xsdbool( ... ) ) for a string formal and CONV #( lr->comp ) for a clike formal - SLIN "Redundant conversion", redundant_conversion silent on all three'
 priority: medium
-state: filed
-filed: https://github.com/abaplint/abaplint/pull/5211
+state: open
 first_seen: 2026-11-24
 checked_upstream: 2026-12-20
 upstream: abaplint/abaplint
@@ -20,6 +19,7 @@ evidence:
   - 'a fifth shape, from four pulls of 2026-12-09 (abap-util/technical-api, abap2UI5-addons/custom-controls twice, a private downstream repository): "Redundant conversion for type F" / "... for type I" on an inline declaration whose operand is an arithmetic expression of the CONV type already - `DATA(lv_x) = CONV f( a-x + ( b-x - a-x ) * lv_share ).` (every operand f), `DATA(lv_week) = CONV i( demand / 52 ).` (demand TYPE i) and `DATA(lv_length) = CONV i( lo_type->length / cv_charsize ).` (both i). custom-controls had redundant_conversion on and was green'
   - 'probed 2026-12-09 against abaplint 2.120.139, every rule on from `abaplint --default`, syntax v757, a control finding firing in a second class (`DATA(t) = CONV string( lv_s ).` - reported): `DATA(lv_x) = CONV f( a + ( b - a ) * a ).` with a, b TYPE f and `DATA(lv_w) = CONV i( n / 52 ).` with n TYPE i - no finding. The rule documents that it skips inline declarations; the kernel reports them when the calculation type equals the CONV type, because then the inferred type does not change'
   - 'abaplint/abaplint#5211 (opened 2026-12-20), extension 1 only: chainType( ) resolves ref->component through a data reference, so DATA(x) = CONV string( lr->n ) and take_str( v = CONV string( lr->n ) ) are reported. <fs>-n was already reported on main ab40847b6 (measured). 4 new tests, the 2 positive ones failed on main; full core suite and lint green. Extensions 2-3 and the fourth and fifth shapes stay open for further pull requests'
+  - 'abaplint/abaplint#5211 merged 2026-12-20 (extension 1, ref->component); not yet in a release (2.120.149 is the latest). Extensions 2-3 and the fourth and fifth shapes are still open'
 ---
 
 # redundant_conversion: three shapes the extended check reports and the rule does not
