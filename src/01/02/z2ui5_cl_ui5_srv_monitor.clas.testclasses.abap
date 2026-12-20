@@ -63,6 +63,9 @@ CLASS ltcl_test DEFINITION FINAL
     METHODS setup.
     METHODS teardown.
 
+    METHODS empty_lookup_cached FOR TESTING RAISING cx_static_check.
+    METHODS failed_creation_retries FOR TESTING RAISING cx_static_check.
+    METHODS cached_monitor_switch FOR TESTING RAISING cx_static_check.
     METHODS installed_monitor_answers FOR TESTING RAISING cx_static_check.
     METHODS latched_per_roll_area     FOR TESTING RAISING cx_static_check.
     METHODS switch_off_answers_nothing FOR TESTING RAISING cx_static_check.
@@ -91,6 +94,42 @@ CLASS ltcl_test IMPLEMENTATION.
     " the exit double goes, the lookup decides again - the same reset
     " z2ui5_cl_ui5_user_exit's own tests use
     z2ui5_cl_ui5_user_exit=>set_instance( VALUE #( ) ).
+
+  ENDMETHOD.
+
+  METHOD empty_lookup_cached.
+
+    z2ui5_cl_ui5_srv_monitor=>set_monitor( VALUE #( ) ).
+    cl_abap_unit_assert=>assert_not_bound( z2ui5_cl_ui5_srv_monitor=>cache_lookup( `` ) ).
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_srv_monitor=>gv_known ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_srv_monitor=>gv_installed ).
+
+  ENDMETHOD.
+
+  METHOD failed_creation_retries.
+
+    z2ui5_cl_ui5_srv_monitor=>set_monitor( VALUE #( ) ).
+    cl_abap_unit_assert=>assert_not_bound( z2ui5_cl_ui5_srv_monitor=>cache_lookup( `ZCL_MISSING_MONITOR_TEST` ) ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_srv_monitor=>gv_known ).
+    cl_abap_unit_assert=>assert_not_bound( z2ui5_cl_ui5_srv_monitor=>gi_monitor ).
+    cl_abap_unit_assert=>assert_not_bound( z2ui5_cl_ui5_srv_monitor=>cache_lookup( `` ) ).
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_srv_monitor=>gv_known ).
+
+  ENDMETHOD.
+
+  METHOD cached_monitor_switch.
+
+    z2ui5_cl_ui5_user_exit=>set_instance( NEW ltcl_exit_switch( ) ).
+    z2ui5_cl_ui5_srv_monitor=>set_monitor( VALUE #( ) ).
+    DATA(lo_monitor) = NEW ltcl_monitor_noop( ).
+    z2ui5_cl_ui5_srv_monitor=>gi_monitor = lo_monitor.
+    z2ui5_cl_ui5_srv_monitor=>gv_known = abap_true.
+    ltcl_exit_switch=>gv_active = abap_true.
+    cl_abap_unit_assert=>assert_true( xsdbool( z2ui5_cl_ui5_srv_monitor=>get_monitor( ) = lo_monitor ) ).
+    ltcl_exit_switch=>gv_active = abap_false.
+    cl_abap_unit_assert=>assert_not_bound( z2ui5_cl_ui5_srv_monitor=>get_monitor( ) ).
+    ltcl_exit_switch=>gv_active = abap_true.
+    cl_abap_unit_assert=>assert_true( xsdbool( z2ui5_cl_ui5_srv_monitor=>get_monitor( ) = lo_monitor ) ).
 
   ENDMETHOD.
 

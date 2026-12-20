@@ -43,6 +43,10 @@ CLASS z2ui5_cl_ui5_srv_monitor DEFINITION PUBLIC CREATE PRIVATE.
     CLASS-METHODS monitor_class_lookup
       RETURNING
         VALUE(result) TYPE string.
+
+    CLASS-METHODS cache_lookup
+      IMPORTING iv_class      TYPE string
+      RETURNING VALUE(result) TYPE REF TO z2ui5_if_ui5_monitor.
   PRIVATE SECTION.
 ENDCLASS.
 
@@ -93,9 +97,15 @@ CLASS z2ui5_cl_ui5_srv_monitor IMPLEMENTATION.
         RETURN.
     ENDTRY.
 
-    IF lv_class_name IS NOT INITIAL.
+    result = cache_lookup( lv_class_name ).
+
+  ENDMETHOD.
+
+  METHOD cache_lookup.
+
+    IF iv_class IS NOT INITIAL.
       TRY.
-          CREATE OBJECT gi_monitor TYPE (lv_class_name).
+          CREATE OBJECT gi_monitor TYPE (iv_class).
         CATCH cx_root.
           CLEAR gi_monitor.
           RETURN.
