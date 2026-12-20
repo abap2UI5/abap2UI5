@@ -1153,10 +1153,13 @@ sap.ui.define(
       ancestors.add(value);
       try {
         let copy = null;
-        const keys = Array.isArray(value)
-          ? value.map((_, i) => i)
-          : Object.keys(value);
-        for (const key of keys) {
+        // Walk lists directly. Building an array of indices allocated
+        // another full list even for unchanged, primitive-only arguments.
+        const keys = Array.isArray(value) ? null : Object.keys(value);
+        const length = keys ? keys.length : value.length;
+        for (let i = 0; i < length; i++) {
+          if (!keys && !(i in value)) continue;
+          const key = keys ? keys[i] : i;
           const entry = value[key];
           const next = normalizeEventArg(entry, level + 1, ancestors);
           if (next !== entry && copy === null) {
@@ -1236,6 +1239,8 @@ sap.ui.define(
     }
 
     function normalizeEventArg(value, depth, ancestors) {
+      // Only objects need UI5 type checks, projection or cycle detection.
+      if (value === null || typeof value !== "object") return value;
       const level = depth || 0;
       if (level > MAX_ARG_DEPTH) return projectBeyondDepth(value);
       if (isEvent(value)) return projectEvent(value, level, ancestors);
