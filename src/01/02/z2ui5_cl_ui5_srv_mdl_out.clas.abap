@@ -126,8 +126,9 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
         VALUE(result) TYPE abap_bool.
 
     "! The JSON text of the value behind ir_ref written directly - a
-    "! STANDARD table of flat rows, or one flat structure, every cell an
-    "! elementary type (z2ui5_cl_ui5_util_context=>rtti_get_flat_components
+    "! table of flat rows (standard, sorted or hashed), or one flat
+    "! structure, every cell an elementary type
+    "! (z2ui5_cl_ui5_util_context=>rtti_get_flat_components
     "! says which, and lists the fields of an include in its place). Empty
     "! when the value is anything else, and the caller takes the general
     "! road through ajson.
@@ -1206,10 +1207,29 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
 
   METHOD attri_json_fast.
 
-    FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <val> TYPE any.
+    FIELD-SYMBOLS <tab> TYPE ANY TABLE.
     FIELD-SYMBOLS <row> TYPE any.
 
-    DATA(lt_comp) = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( ir_ref ).
+    " A table of ANY kind: the rows of a sorted or a hashed table are
+    " written in the order LOOP reads them, which is the order ajson writes
+    " them in. The utility's answer is for a standard table or a structure,
+    " so the row type is asked through a line of the table - only the
+    " field symbol was ever typed for a standard table, and every keyed
+    " table paid the general road for it
+    DATA(lr_line) = ir_ref.
+    ASSIGN ir_ref->* TO <val>.
+    IF <val> IS NOT ASSIGNED.
+      RETURN.
+    ENDIF.
+    DATA(lv_table) = xsdbool( z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> )
+                              = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table ).
+    IF lv_table = abap_true.
+      ASSIGN ir_ref->* TO <tab>.
+      CREATE DATA lr_line LIKE LINE OF <tab>.
+    ENDIF.
+
+    DATA(lt_comp) = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( lr_line ).
     IF lines( lt_comp ) = 0.
       RETURN.
     ENDIF.
@@ -1223,17 +1243,13 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
     " text it always had
     DATA(lt_member) = json_ns_members( lt_comp ).
 
-    IF z2ui5_cl_ui5_util_context=>rtti_check_table_standard( ir_ref ) = abap_false.
+    IF lv_table = abap_false.
       " the flat structure itself
-      ASSIGN ir_ref->* TO <row>.
-      result = json_row( is_row    = <row>
+      result = json_row( is_row    = <val>
                          it_member = lt_member ).
       RETURN.
     ENDIF.
 
-    " decided by RTTI first: ASSIGN to a typed field symbol dumps on a
-    " system when the kinds differ (abap-check, section 5)
-    ASSIGN ir_ref->* TO <tab>.
     DATA lt_row TYPE string_table.
     LOOP AT <tab> ASSIGNING <row>.
       INSERT json_row( is_row    = <row>

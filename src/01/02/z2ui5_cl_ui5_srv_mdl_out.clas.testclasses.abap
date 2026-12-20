@@ -282,6 +282,7 @@ CLASS ltcl_fast_json DEFINITION FINAL
       END OF ty_s_kinds.
     TYPES ty_t_kinds TYPE STANDARD TABLE OF ty_s_kinds WITH EMPTY KEY.
     TYPES ty_t_kinds_sorted TYPE SORTED TABLE OF ty_s_kinds WITH UNIQUE KEY v_i.
+    TYPES ty_t_kinds_hashed TYPE HASHED TABLE OF ty_s_kinds WITH UNIQUE KEY v_i.
 
     TYPES:
       BEGIN OF ty_s_nested,
@@ -356,6 +357,7 @@ CLASS ltcl_fast_json DEFINITION FINAL
     METHODS flat_struct_identical    FOR TESTING RAISING cx_static_check.
     METHODS keys_in_ajson_order      FOR TESTING RAISING cx_static_check.
     METHODS escape_as_ajson          FOR TESTING RAISING cx_static_check.
+    METHODS keyed_tables_identical   FOR TESTING RAISING cx_static_check.
     METHODS not_taken_falls_back     FOR TESTING RAISING cx_static_check.
     METHODS include_plain_identical  FOR TESTING RAISING cx_static_check.
     METHODS include_nested_identical FOR TESTING RAISING cx_static_check.
@@ -579,17 +581,56 @@ CLASS ltcl_fast_json IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD keyed_tables_identical.
+
+    " a sorted and a hashed table of flat rows are written directly too -
+    " byte for byte what ajson writes for them, in the order the table has
+    " (its sort order, the order a hashed table was filled in), which is
+    " not the order the rows were inserted in
+    DATA lt_sorted TYPE ty_t_kinds_sorted.
+    DATA lt_hashed TYPE ty_t_kinds_hashed.
+    DATA(lt_rows) = rows( ).
+    DATA(lv_i) = lines( lt_rows ).
+    LOOP AT lt_rows REFERENCE INTO DATA(lr_row).
+      " a key of its own per row, descending - the sorted table turns the
+      " rows around
+      lr_row->v_i = lv_i.
+      lv_i = lv_i - 1.
+      INSERT lr_row->* INTO TABLE lt_sorted.
+      INSERT lr_row->* INTO TABLE lt_hashed.
+    ENDLOOP.
+
+    DATA(lv_sorted) = mo_out->attri_json_fast( REF #( lt_sorted ) ).
+    cl_abap_unit_assert=>assert_not_initial( lv_sorted ).
+    cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_sorted )
+                                        act = lv_sorted ).
+    DATA(lv_hashed) = mo_out->attri_json_fast( REF #( lt_hashed ) ).
+    cl_abap_unit_assert=>assert_not_initial( lv_hashed ).
+    cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_hashed )
+                                        act = lv_hashed ).
+    cl_abap_unit_assert=>assert_differs( exp = lv_hashed
+                                         act = lv_sorted ).
+
+    " ...and empty
+    CLEAR: lt_sorted, lt_hashed.
+    cl_abap_unit_assert=>assert_equals( exp = `[]`
+                                        act = mo_out->attri_json_fast( REF #( lt_sorted ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `[]`
+                                        act = mo_out->attri_json_fast( REF #( lt_hashed ) ) ).
+
+  ENDMETHOD.
+
   METHOD not_taken_falls_back.
 
-    " a nested structure in the row, a sorted table, a table of scalars, a
-    " scalar: none of them is written here - the general road through
-    " ajson stays the reference for them
+    " a nested structure in the row, a keyed table of scalars, a table of
+    " scalars, a scalar: none of them is written here - the general road
+    " through ajson stays the reference for them
     DATA lt_nested TYPE ty_t_nested.
-    DATA lt_sorted TYPE ty_t_kinds_sorted.
+    DATA lt_sorted TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
     DATA lt_scalar TYPE string_table.
     DATA lv_scalar TYPE string.
     INSERT VALUE #( id = 1 ) INTO TABLE lt_nested.
-    INSERT VALUE #( v_i = 1 ) INTO TABLE lt_sorted.
+    INSERT `x` INTO TABLE lt_sorted.
     INSERT `x` INTO TABLE lt_scalar.
 
     cl_abap_unit_assert=>assert_initial( mo_out->attri_json_fast( REF #( lt_nested ) ) ).
