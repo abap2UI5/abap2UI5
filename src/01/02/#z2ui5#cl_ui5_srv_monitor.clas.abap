@@ -43,6 +43,10 @@ CLASS /z2ui5/cl_ui5_srv_monitor DEFINITION PUBLIC CREATE PRIVATE.
     CLASS-METHODS monitor_class_lookup
       RETURNING
         VALUE(result) TYPE string.
+
+    CLASS-METHODS cache_lookup
+      IMPORTING iv_class      TYPE string
+      RETURNING VALUE(result) TYPE REF TO /z2ui5/if_ui5_monitor.
   PRIVATE SECTION.
 ENDCLASS.
 
@@ -94,9 +98,15 @@ CLASS /z2ui5/cl_ui5_srv_monitor IMPLEMENTATION.
         RETURN.
     ENDTRY.
 
-    IF lv_class_name IS NOT INITIAL.
+    result = cache_lookup( lv_class_name ).
+
+  ENDMETHOD.
+
+  METHOD cache_lookup.
+
+    IF iv_class IS NOT INITIAL.
       TRY.
-          CREATE OBJECT gi_monitor TYPE (lv_class_name).
+          CREATE OBJECT gi_monitor TYPE (iv_class).
         CATCH cx_root.
           CLEAR gi_monitor.
           RETURN.
@@ -109,11 +119,11 @@ CLASS /z2ui5/cl_ui5_srv_monitor IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD set_monitor.
-    DATA temp10 TYPE xsdboolean.
+    DATA temp9 TYPE xsdboolean.
 
     gi_monitor = monitor.
-    temp10 = boolc( monitor IS BOUND ).
-    gv_installed = temp10.
+    temp9 = boolc( monitor IS BOUND ).
+    gv_installed = temp9.
     gv_known = gv_installed.
 
   ENDMETHOD.
@@ -147,8 +157,8 @@ CLASS /z2ui5/cl_ui5_srv_monitor IMPLEMENTATION.
     DATA li_monitor TYPE REF TO /z2ui5/if_ui5_monitor.
     DATA lv_intf TYPE string.
     DATA lt_classes TYPE /z2ui5/cl_ui5_util_context=>ty_t_classes.
-    DATA temp16 TYPE string.
-    DATA temp17 TYPE /z2ui5/cl_ui5_util_context=>ty_s_class_descr.
+    DATA temp20 TYPE string.
+    DATA temp21 TYPE /z2ui5/cl_ui5_util_context=>ty_s_class_descr.
     lv_intf = /z2ui5/cl_ui5_util_context=>rtti_get_ref_type_name( li_monitor ).
     lt_classes = /z2ui5/cl_ui5_util_context=>rtti_get_classes_impl_intf( lv_intf ).
 
@@ -158,12 +168,12 @@ CLASS /z2ui5/cl_ui5_srv_monitor IMPLEMENTATION.
     " one after a transport or a system copy
     SORT lt_classes BY classname.
 
-    CLEAR temp16.
-    READ TABLE lt_classes INTO temp17 INDEX 1.
+    CLEAR temp20.
+    READ TABLE lt_classes INTO temp21 INDEX 1.
     IF sy-subrc = 0.
-      temp16 = temp17-classname.
+      temp20 = temp21-classname.
     ENDIF.
-    result = temp16.
+    result = temp20.
 
   ENDMETHOD.
 

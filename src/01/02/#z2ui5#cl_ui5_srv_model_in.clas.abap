@@ -375,6 +375,10 @@ CLASS /z2ui5/cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
         iv_length TYPE i
         iv_kind   TYPE string.
 
+    METHODS check_calendar_date
+      IMPORTING
+        iv_digits TYPE string.
+
     "! the column's kinds, resolved once per column into the caller's
     "! memory (ty_t_col_kind) and answered from it after that
     METHODS delta_col_kind
@@ -1144,27 +1148,76 @@ delta_apply_field( EXPORTING io_delta    = io_delta
 
   METHOD date_time_digits.
 
-    " blanks and the separators of the ISO form, and nothing else - which
-    " the empty text is too
-    IF iv_value CO ` -:`.
+    " Only an empty field or its blank wire representation clears a
+    " value. A stray separator is an invalid edit, not a request to clear.
+    IF iv_value IS INITIAL OR iv_value CO ` `
+        OR ( iv_type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_date AND iv_value = `    -  -  ` )
+        OR ( iv_type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_time AND iv_value = `  :  :  ` ).
       RETURN.
     ENDIF.
     result = iv_value.
     IF iv_type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_date.
-      IF strlen( result ) >= 10 AND result+4(1) = `-` AND result+7(1) = `-`.
+      " Match ajson's end-of-value or T boundary before slicing. Otherwise
+      " the slice silently accepts any suffix after a valid ISO prefix.
+      IF strlen( result ) >= 10 AND result+4(1) = `-` AND result+7(1) = `-`
+          AND ( strlen( result ) = 10 OR result+10(1) = `T` ).
         result = result(4) && result+5(2) && result+8(2).
       ENDIF.
       delta_check_digits( iv_value  = result
                           iv_length = 8
                           iv_kind   = `date` ).
+      check_calendar_date( result ).
       RETURN.
     ENDIF.
-    IF strlen( result ) >= 8 AND result+2(1) = `:` AND result+5(1) = `:`.
+    IF strlen( result ) >= 8 AND result+2(1) = `:` AND result+5(1) = `:`
+        AND ( strlen( result ) = 8 OR result+8(1) = `T` ).
       result = result(2) && result+3(2) && result+6(2).
     ENDIF.
     delta_check_digits( iv_value  = result
                         iv_length = 6
                         iv_kind   = `time` ).
+    IF result(2) > `23` OR result+2(2) > `59` OR result+4(2) > `59`.
+      RAISE EXCEPTION TYPE /z2ui5/cx_ui5_util_error
+        EXPORTING val = |MODEL_VALUE_REFUSED - '{ iv_value }' is no valid time|.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD check_calendar_date.
+    DATA temp8 TYPE i.
+    DATA lv_year LIKE temp8.
+    DATA temp9 TYPE i.
+    DATA lv_month LIKE temp9.
+    DATA temp10 TYPE i.
+    DATA lv_day LIKE temp10.
+    DATA lv_last TYPE i.
+
+    " DATS initial is a valid wire value. Check the eight digits before
+    " assignment: assigning to D does not validate the calendar on SAP.
+    IF iv_digits = `00000000`.
+      RETURN.
+    ENDIF.
+    temp8 = iv_digits(4).
+    lv_year = temp8.
+    temp9 = iv_digits+4(2).
+    lv_month = temp9.
+    temp10 = iv_digits+6(2).
+    lv_day = temp10.
+    CASE lv_month.
+      WHEN 2.
+        lv_last = 28.
+        IF lv_year MOD 400 = 0 OR ( lv_year MOD 4 = 0 AND lv_year MOD 100 <> 0 ).
+          lv_last = 29.
+        ENDIF.
+      WHEN 4 OR 6 OR 9 OR 11.
+        lv_last = 30.
+      WHEN OTHERS.
+        lv_last = 31.
+    ENDCASE.
+    IF lv_year = 0 OR lv_month < 1 OR lv_month > 12 OR lv_day < 1 OR lv_day > lv_last.
+      RAISE EXCEPTION TYPE /z2ui5/cx_ui5_util_error
+        EXPORTING val = |MODEL_VALUE_REFUSED - '{ iv_digits }' is no valid calendar date|.
+    ENDIF.
 
   ENDMETHOD.
 
@@ -1335,8 +1388,8 @@ delta_apply_field( EXPORTING io_delta    = io_delta
   METHOD delta_col_kind.
 
     FIELD-SYMBOLS <comp> TYPE any.
-    DATA temp8 TYPE ty_s_col_kind.
-    DATA ls_col_kind LIKE temp8.
+    DATA temp11 TYPE ty_s_col_kind.
+    DATA ls_col_kind LIKE temp11.
 
     READ TABLE ct_col_kind REFERENCE INTO er_col_kind
          WITH TABLE KEY field = is_cell-field.
@@ -1345,10 +1398,10 @@ delta_apply_field( EXPORTING io_delta    = io_delta
     ENDIF.
 
     ASSIGN ir_comp->* TO <comp>.
-    CLEAR temp8.
-    temp8-field = is_cell-field.
-    temp8-type_kind = /z2ui5/cl_ui5_util_context=>rtti_get_type_kind( <comp> ).
-    ls_col_kind = temp8.
+    CLEAR temp11.
+    temp11-field = is_cell-field.
+    temp11-type_kind = /z2ui5/cl_ui5_util_context=>rtti_get_type_kind( <comp> ).
+    ls_col_kind = temp11.
     " the table kind only where there is a table: rtti_check_table_standard on
     " a REF TO data sees the reference itself and answers no - which is
     " what keeps a delta from being followed through such a column
@@ -1505,8 +1558,8 @@ AND iv_node_type <> /z2ui5/if_ui5_ajs_types=>node_type-array ).
     FIELD-SYMBOLS <kept> TYPE any.
     DATA lt_keep     TYPE ty_t_keep.
     DATA lt_col_kind TYPE ty_t_col_kind.
-    DATA temp9 LIKE LINE OF lt_keep.
-    DATA lr_keep LIKE REF TO temp9.
+    DATA temp12 LIKE LINE OF lt_keep.
+    DATA lr_keep LIKE REF TO temp12.
     ASSIGN ir_ref->* TO <val>.
     json_to_abap_keep( EXPORTING ir_ref  = ir_ref
                        CHANGING  ct_keep = lt_keep ).
@@ -1548,10 +1601,10 @@ AND iv_node_type <> /z2ui5/if_ui5_ajs_types=>node_type-array ).
         DATA lv_kind TYPE string.
         DATA lt_member TYPE string_table.
         DATA lv_member LIKE LINE OF lt_member.
-          DATA temp10 TYPE REF TO data.
+          DATA temp13 TYPE REF TO data.
 DATA temp3 TYPE /z2ui5/if_client=>ty_s_model_skip.
 DATA lr_col_kind TYPE REF TO /z2ui5/cl_ui5_srv_model_in=>ty_s_col_kind.
-          DATA temp11 TYPE REF TO data.
+          DATA temp14 TYPE REF TO data.
     ASSIGN ir_ref->* TO <val>.
 
     CASE io_json->get_node_type( iv_path ).
@@ -1592,17 +1645,17 @@ DATA lr_col_kind TYPE REF TO /z2ui5/cl_ui5_srv_model_in=>ty_s_col_kind.
           IF sy-subrc <> 0.
             CONTINUE.
           ENDIF.
-GET REFERENCE OF <comp> INTO temp10.
+GET REFERENCE OF <comp> INTO temp13.
 CLEAR temp3.
 temp3-field = lv_name.
 delta_col_kind( EXPORTING is_cell     = temp3
-                                    ir_comp     = temp10
+                                    ir_comp     = temp13
                           IMPORTING er_col_kind = lr_col_kind
                           CHANGING  ct_col_kind = ct_col_kind ).
-GET REFERENCE OF <comp> INTO temp11.
+GET REFERENCE OF <comp> INTO temp14.
 json_to_abap_member( io_json      = io_json
                                iv_path      = |{ iv_path }/{ lv_member }|
-                               ir_comp      = temp11
+                               ir_comp      = temp14
                                iv_type_kind = lr_col_kind->type_kind
                                iv_keep      = iv_keep ).
         ENDLOOP.
@@ -1612,7 +1665,7 @@ json_to_abap_member( io_json      = io_json
   ENDMETHOD.
 
   METHOD json_to_abap_member.
-            DATA lv_digits TYPE string.
+        DATA lv_digits TYPE string.
         FIELD-SYMBOLS <comp> TYPE any.
         DATA lv_text TYPE string.
         DATA lt_col_kind TYPE ty_t_col_kind.
@@ -1636,8 +1689,8 @@ json_to_abap_member( io_json      = io_json
     "    system is a date of eight blanks - not initial, and shipped back as
     "    `    -  -  `, which it then refuses, and every later edit of the
     "    structure with it (the transpiled runtime gives an initial date
-    "    there, which is why the suite does not show it). What is neither is
-    "    left as it came: to_abap( ) refuses it
+    "    there, which is why the suite does not show it). Refuse invalid
+    "    edits here: to_abap accepts even impossible calendar dates
     "  - a text for a CHARACTER field that is longer than the field is
     "    refused (delta_check_fits), as it is in a cell
     "  - a STRUCTURE or a TABLE is walked into
@@ -1654,12 +1707,8 @@ json_to_abap_member( io_json      = io_json
         IF io_json->get_node_type( iv_path ) <> /z2ui5/if_ui5_ajs_types=>node_type-string.
           RETURN.
         ENDIF.
-        TRY.
-            lv_digits = date_time_digits( iv_value     = io_json->get_string( iv_path )
-                                                iv_type_kind = iv_type_kind ).
-          CATCH /z2ui5/cx_ui5_util_error.
-            RETURN.
-        ENDTRY.
+        lv_digits = date_time_digits( iv_value     = io_json->get_string( iv_path )
+                                            iv_type_kind = iv_type_kind ).
         IF lv_digits IS INITIAL.
           " to_abap( ) cleared the target first - a member that is not
           " there leaves the component initial
@@ -1707,11 +1756,11 @@ json_to_abap_member( io_json      = io_json
     DATA lr_value TYPE REF TO data.
     DATA lv_kind TYPE string.
     DATA lt_comp TYPE abap_component_tab.
-    DATA temp12 LIKE LINE OF lt_comp.
-    DATA lr_attri LIKE REF TO temp12.
-          DATA temp13 TYPE REF TO data.
+    DATA temp15 LIKE LINE OF lt_comp.
+    DATA lr_attri LIKE REF TO temp15.
+          DATA temp16 TYPE REF TO data.
 DATA temp4 TYPE /z2ui5/cl_ui5_srv_model_in=>ty_s_keep.
-          DATA temp14 TYPE REF TO data.
+          DATA temp17 TYPE REF TO data.
     ASSIGN ir_ref->* TO <val>.
 
     lv_kind = /z2ui5/cl_ui5_util_context=>rtti_get_type_kind( <val> ).
@@ -1731,15 +1780,15 @@ DATA temp4 TYPE /z2ui5/cl_ui5_srv_model_in=>ty_s_keep.
           CREATE DATA lr_value LIKE <comp>.
           ASSIGN lr_value->* TO <value>.
           <value> = <comp>.
-GET REFERENCE OF <comp> INTO temp13.
+GET REFERENCE OF <comp> INTO temp16.
 CLEAR temp4.
-temp4-comp = temp13.
+temp4-comp = temp16.
 temp4-value = lr_value.
 INSERT temp4 INTO TABLE ct_keep.
         WHEN /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_struct1
             OR /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_struct2.
-GET REFERENCE OF <comp> INTO temp14.
-json_to_abap_keep( EXPORTING ir_ref  = temp14
+GET REFERENCE OF <comp> INTO temp17.
+json_to_abap_keep( EXPORTING ir_ref  = temp17
                              CHANGING  ct_keep = ct_keep ).
       ENDCASE.
     ENDLOOP.
@@ -1752,7 +1801,7 @@ json_to_abap_keep( EXPORTING ir_ref  = temp14
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
     DATA lv_kind TYPE string.
     FIELD-SYMBOLS <row> TYPE ANY.
-      DATA temp15 TYPE REF TO data.
+      DATA temp18 TYPE REF TO data.
     ASSIGN ir_ref->* TO <val>.
 
     lv_kind = /z2ui5/cl_ui5_util_context=>rtti_get_type_kind( <val> ).
@@ -1780,10 +1829,10 @@ json_to_abap_keep( EXPORTING ir_ref  = temp14
     ASSIGN ir_ref->* TO <tab>.
     LOOP AT <tab> ASSIGNING <row>.
       " ajson numbers the items of an array from 1
-GET REFERENCE OF <row> INTO temp15.
+GET REFERENCE OF <row> INTO temp18.
 json_ns_to_abap( io_json = io_json
                        iv_path = |{ iv_path }/{ sy-tabix }|
-                       ir_ref  = temp15 ).
+                       ir_ref  = temp18 ).
     ENDLOOP.
 
   ENDMETHOD.
@@ -1818,16 +1867,16 @@ json_ns_to_abap( io_json = io_json
     FIELD-SYMBOLS <val>  TYPE any.
     FIELD-SYMBOLS <comp> TYPE any.
     DATA lt_comp TYPE abap_component_tab.
-    DATA temp16 LIKE LINE OF lt_comp.
-    DATA lr_comp LIKE REF TO temp16.
+    DATA temp19 LIKE LINE OF lt_comp.
+    DATA lr_comp LIKE REF TO temp19.
       DATA lv_ns TYPE string.
       DATA lv_field TYPE string.
         DATA lv_sub TYPE string.
-        DATA temp17 TYPE REF TO data.
-          DATA temp18 TYPE REF TO data.
-      DATA lv_node_type TYPE /z2ui5/if_ui5_ajs_types=>ty_node_type.
-        DATA temp19 TYPE REF TO data.
         DATA temp20 TYPE REF TO data.
+          DATA temp21 TYPE REF TO data.
+      DATA lv_node_type TYPE /z2ui5/if_ui5_ajs_types=>ty_node_type.
+        DATA temp22 TYPE REF TO data.
+        DATA temp23 TYPE REF TO data.
     ASSIGN ir_ref->* TO <val>.
 
     lt_comp = /z2ui5/cl_ui5_util_context=>rtti_get_t_attri_by_any( <val> ).
@@ -1843,15 +1892,15 @@ json_ns_to_abap( io_json = io_json
         " a plain component: only a structure or a table can hold a
         " namespaced one further down
         lv_sub = |{ iv_path }/{ lr_comp->name }|.
-GET REFERENCE OF <comp> INTO temp17.
+GET REFERENCE OF <comp> INTO temp20.
 IF lr_comp->type->kind <> /z2ui5/cl_ui5_util_context=>cv_typedescr_kind_elem
             AND lr_comp->type->kind <> /z2ui5/cl_ui5_util_context=>cv_typedescr_kind_ref
             AND io_json->exists( lv_sub ) = abap_true
-            AND /z2ui5/cl_ui5_util_context=>rtti_check_namespaced( temp17 ) = abap_true.
-GET REFERENCE OF <comp> INTO temp18.
+            AND /z2ui5/cl_ui5_util_context=>rtti_check_namespaced( temp20 ) = abap_true.
+GET REFERENCE OF <comp> INTO temp21.
 json_ns_to_abap( io_json = io_json
                            iv_path = lv_sub
-                           ir_ref  = temp18 ).
+                           ir_ref  = temp21 ).
         ENDIF.
         CONTINUE.
       ENDIF.
@@ -1868,15 +1917,15 @@ json_ns_to_abap( io_json = io_json
       " component the object does not carry
       IF lv_node_type = /z2ui5/if_ui5_ajs_types=>node_type-object
           OR lv_node_type = /z2ui5/if_ui5_ajs_types=>node_type-array.
-GET REFERENCE OF <comp> INTO temp19.
+GET REFERENCE OF <comp> INTO temp22.
 json_to_abap( io_json = io_json->slice( lv_sub )
-                      ir_ref  = temp19 ).
+                      ir_ref  = temp22 ).
       ELSEIF lv_node_type IS NOT INITIAL.
-GET REFERENCE OF <comp> INTO temp20.
+GET REFERENCE OF <comp> INTO temp23.
 scalar_apply( io_model     = io_json
                       iv_path      = lv_sub
                       iv_node_type = lv_node_type
-                      ir_ref       = temp20 ).
+                      ir_ref       = temp23 ).
       ENDIF.
     ENDLOOP.
 
@@ -1896,11 +1945,11 @@ scalar_apply( io_model     = io_json
     " delta_apply_field). The refused value is quoted when the node carries
     " one - a scalar does; an object, an array and the table node of a
     " delta path do not, so the entry names the attribute alone there
-    DATA temp21 TYPE /z2ui5/if_client=>ty_s_model_skip.
-    DATA ls_skip LIKE temp21.
-    CLEAR temp21.
-    temp21-name = iv_name.
-    ls_skip = temp21.
+    DATA temp24 TYPE /z2ui5/if_client=>ty_s_model_skip.
+    DATA ls_skip LIKE temp24.
+    CLEAR temp24.
+    temp24-name = iv_name.
+    ls_skip = temp24.
     TRY.
         ls_skip-value = io_model->get_string( iv_path ).
       CATCH cx_root ##NO_HANDLER.
