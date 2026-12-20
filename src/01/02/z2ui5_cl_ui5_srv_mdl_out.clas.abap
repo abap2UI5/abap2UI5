@@ -25,11 +25,20 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
     " so the snapshot costs nothing for an attribute main( ) leaves alone -
     " and comparing it afterwards is a memory compare, not an ajson tree, a
     " stringify and a digest over it. The references live on the handler
-    " for one dispatch iteration and never enter the draft
+    " for one dispatch iteration and never enter the draft.
+    " The one value a copy cannot stand for is one that HOLDS a reference
+    " (a table of references, a row or a structure with a REF TO data
+    " component): the copy holds the same reference, so what main( ) writes
+    " behind it changes copy and value alike and the compare sees nothing.
+    " Such a value is kept as the JSON text it serializes to (text,
+    " check_text) - the references followed, as the model the client holds
+    " follows them. Decided by type, so every other attribute keeps the copy
     TYPES:
       BEGIN OF ty_s_snapshot,
-        name   TYPE string,
-        o_data TYPE REF TO data,
+        name       TYPE string,
+        o_data     TYPE REF TO data,
+        check_text TYPE abap_bool,
+        text       TYPE string,
       END OF ty_s_snapshot.
     TYPES ty_t_snapshot TYPE SORTED TABLE OF ty_s_snapshot WITH UNIQUE KEY name.
 
@@ -37,10 +46,11 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE ty_t_snapshot.
 
-    "! true when a bound value differs from its snapshot, or is bound now
-    "! and was not when the snapshot was taken - the attribute filter is
-    "! the one of main_json_stringify, so what is compared is what would
-    "! be serialized
+    "! true when a bound value differs from its snapshot, is bound now and
+    "! was not when the snapshot was taken, or had a value then and resolves
+    "! to none now (the reference it sits behind was cleared) - the
+    "! attribute filter is the one of main_json_stringify, so what is
+    "! compared is what would be serialized
     METHODS main_snapshot_changed
       IMPORTING
         snapshot      TYPE ty_t_snapshot
@@ -51,6 +61,29 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
     DATA mo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
     " the owning model's attribute table - the same reference, never reassigned there
     DATA mt_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
+
+    "! Whether the TYPE of the value behind ir_val is, or holds anywhere
+    "! below it, a reference: a table line, a component of a deep structure,
+    "! at any level. By type, not by content - an empty table of references
+    "! answers true - and references are not followed. A flat structure and
+    "! an elementary value cannot hold one and answer at once, so a bound
+    "! table of plain rows costs one line created and its components read
+    METHODS check_holds_reference
+      IMPORTING
+        ir_val        TYPE REF TO data
+        iv_depth      TYPE i DEFAULT 0
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! the value behind ir_val as JSON text, references followed - what the
+    "! snapshot keeps for a value check_holds_reference answers true for
+    METHODS snapshot_text
+      IMPORTING
+        ir_val        TYPE REF TO data
+      RETURNING
+        VALUE(result) TYPE string
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
 
     "! The JSON text of the value behind ir_ref written directly - a
     "! STANDARD table of flat rows, or one flat structure, every cell an
@@ -331,6 +364,7 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
 
     FIELD-SYMBOLS <val>  TYPE any.
     FIELD-SYMBOLS <copy> TYPE any.
+    DATA ls_snapshot TYPE ty_s_snapshot.
 
     LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri) "#EC CI_SORTSEQ
          WHERE bind = abap_true
@@ -343,13 +377,27 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
           CONTINUE.
       ENDTRY.
 
-      ASSIGN lr_ref->* TO <val>.
-      DATA lr_copy TYPE REF TO data.
-      CREATE DATA lr_copy LIKE <val>.
-      ASSIGN lr_copy->* TO <copy>.
-      <copy> = <val>.
-      INSERT VALUE #( name   = lr_attri->name
-                      o_data = lr_copy ) INTO TABLE result.
+      CLEAR ls_snapshot.
+      ls_snapshot-name = lr_attri->name.
+
+      " a value that holds references - see ty_s_snapshot. One the JSON
+      " writer refuses keeps the copy, as before
+      IF check_holds_reference( lr_ref ) = abap_true.
+        TRY.
+            ls_snapshot-text       = snapshot_text( lr_ref ).
+            ls_snapshot-check_text = abap_true.
+          CATCH cx_root.
+            CLEAR ls_snapshot-text.
+        ENDTRY.
+      ENDIF.
+
+      IF ls_snapshot-check_text = abap_false.
+        ASSIGN lr_ref->* TO <val>.
+        CREATE DATA ls_snapshot-o_data LIKE <val>.
+        ASSIGN ls_snapshot-o_data->* TO <copy>.
+        <copy> = <val>.
+      ENDIF.
+      INSERT ls_snapshot INTO TABLE result.
 
     ENDLOOP.
 
@@ -365,30 +413,121 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
                AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
                AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
 
-      " resolved first: a row whose path does not resolve has no value -
-      " main_snapshot leaves it out, and asking the snapshot about it first
-      " would read as "bound anew" and push the whole model on every roundtrip
+      READ TABLE snapshot REFERENCE INTO DATA(lr_snap) WITH TABLE KEY name = lr_attri->name.
+      DATA(lv_in_snapshot) = xsdbool( sy-subrc = 0 ).
+
+      " a row whose path does not resolve has no value. One main_snapshot
+      " left out as well is no change - read as "bound anew" it would push
+      " the whole model on every roundtrip. One the snapshot HOLDS had a
+      " value before main( ) and has none now: main( ) cleared the reference
+      " it sits behind, and the client still shows the rows - a change, and
+      " only on this roundtrip (the next snapshot leaves the row out)
       TRY.
           DATA(lr_ref) = mo_model->attri_get_val_ref( lr_attri->name ).
         CATCH cx_root.
+          IF lv_in_snapshot = abap_true.
+            result = abap_true.
+            RETURN.
+          ENDIF.
           CONTINUE.
       ENDTRY.
 
       " bound by this main( ): the client holds no value for it yet
-      READ TABLE snapshot REFERENCE INTO DATA(lr_snap) WITH TABLE KEY name = lr_attri->name.
-      IF sy-subrc <> 0.
+      IF lv_in_snapshot = abap_false.
         result = abap_true.
         RETURN.
       ENDIF.
 
-      ASSIGN lr_ref->* TO <val>.
-      ASSIGN lr_snap->o_data->* TO <copy>.
-      IF <val> <> <copy>.
-        result = abap_true.
+      IF lr_snap->check_text = abap_true.
+        " a value the writer took before main( ) and refuses now cannot be
+        " compared - left as unchanged, which is what the copy answered
+        TRY.
+            result = xsdbool( snapshot_text( lr_ref ) <> lr_snap->text ).
+          CATCH cx_root.
+            CONTINUE.
+        ENDTRY.
+      ELSE.
+        ASSIGN lr_ref->* TO <val>.
+        ASSIGN lr_snap->o_data->* TO <copy>.
+        result = xsdbool( <val> <> <copy> ).
+      ENDIF.
+      IF result = abap_true.
         RETURN.
       ENDIF.
 
     ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD check_holds_reference.
+
+    FIELD-SYMBOLS <val>  TYPE any.
+    FIELD-SYMBOLS <tab>  TYPE ANY TABLE.
+    FIELD-SYMBOLS <comp> TYPE any.
+    DATA lr_line TYPE REF TO data.
+
+    " the depth is a guard, not a limit anyone meets: every level is a
+    " nested table or structure of the TYPE, and a type has no cycles
+    ASSIGN ir_val->* TO <val>.
+    IF <val> IS NOT ASSIGNED OR iv_depth > 32.
+      RETURN.
+    ENDIF.
+
+    CASE z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> ).
+
+      WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
+          OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
+        result = abap_true.
+
+      WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
+        " the line type, through an initial line - the rows are not read
+        ASSIGN ir_val->* TO <tab>.
+        CREATE DATA lr_line LIKE LINE OF <tab>.
+        result = check_holds_reference( ir_val   = lr_line
+                                        iv_depth = iv_depth + 1 ).
+
+      WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
+        " a DEEP structure - a flat one (struct1) holds no reference. Only
+        " the components that can hold one are looked into
+        TRY.
+            DATA(lt_comp) = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_any( <val> ).
+          CATCH cx_root.
+            RETURN.
+        ENDTRY.
+        LOOP AT lt_comp REFERENCE INTO DATA(lr_comp).
+          CASE lr_comp->type->type_kind.
+            WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
+                OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
+              result = abap_true.
+              RETURN.
+            WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table
+                OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
+              UNASSIGN <comp>.
+              ASSIGN COMPONENT lr_comp->name OF STRUCTURE <val> TO <comp>.
+              IF <comp> IS NOT ASSIGNED.
+                CONTINUE.
+              ENDIF.
+              result = check_holds_reference( ir_val   = REF #( <comp> )
+                                              iv_depth = iv_depth + 1 ).
+              IF result = abap_true.
+                RETURN.
+              ENDIF.
+          ENDCASE.
+        ENDLOOP.
+
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD snapshot_text.
+
+    FIELD-SYMBOLS <val> TYPE any.
+    ASSIGN ir_val->* TO <val>.
+    DATA(li_json) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>create_empty( ) ).
+    li_json->set( iv_ignore_empty = abap_false
+                  iv_path         = `/`
+                  iv_val          = <val> ).
+    result = li_json->stringify( ).
 
   ENDMETHOD.
 

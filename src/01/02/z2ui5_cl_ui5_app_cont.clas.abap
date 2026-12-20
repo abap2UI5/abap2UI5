@@ -495,6 +495,12 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     NEW z2ui5_cl_ui5_srv_model_in( lo_model )->main_json_to_attri( model     = io_model
                                                                    iv_prefix = iv_path ).
     result = lo_model->mt_skipped.
+    " a delta that moved a row: the client's array has the old order, and
+    " the pre-main( ) snapshot is taken AFTER this parse - the automatic
+    " model update compares against the moved table and finds no change
+    IF lo_model->mv_client_stale = abap_true.
+      mv_model_client_stale = abap_true.
+    ENDIF.
 
   ENDMETHOD.
 

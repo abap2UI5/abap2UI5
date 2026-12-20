@@ -43,7 +43,10 @@ CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
     "! the row delta of a SORTED or HASHED table: applied to a standard copy
     "! in the table's own order (the order the model wrote the array in) and
     "! written back as a whole - a key the edit makes a duplicate is refused
-    "! and traced, the table kept as it was
+    "! and traced, the table kept as it was. An edit that moves a row - a
+    "! key column of a sorted table - leaves the client's array in an order
+    "! the table no longer has: the model is flagged for a push
+    "! (z2ui5_cl_ui5_srv_model->mv_client_stale)
     METHODS delta_apply_keyed
       IMPORTING
         io_delta      TYPE REF TO z2ui5_if_ui5_ajs
@@ -53,6 +56,19 @@ CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
         ir_tab        TYPE REF TO data
       RAISING
         z2ui5_cx_ui5_ajs_error.
+
+    "! the rows of it_std, one by one, into the empty keyed table behind
+    "! ir_new - first to last, or last to first with iv_backward. abap_false
+    "! for a row the table refuses (a duplicate of a unique key); the table
+    "! is then left half filled. Last to first is the order that keeps rows
+    "! of one non-unique sorted key as they were (see delta_apply_keyed)
+    METHODS delta_keyed_rebuild
+      IMPORTING
+        it_std        TYPE STANDARD TABLE
+        ir_new        TYPE REF TO data
+        iv_backward   TYPE abap_bool DEFAULT abap_false
+      RETURNING
+        VALUE(result) TYPE abap_bool.
 
     "! iv_row_parent carries the 1-based row index of the IMMEDIATE parent
     "! into a nested-table recursion, so a skipped inner cell can name the
@@ -474,10 +490,14 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     FIELD-SYMBOLS <keyed> TYPE ANY TABLE.
     FIELD-SYMBOLS <new>   TYPE ANY TABLE.
     FIELD-SYMBOLS <std>   TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <back>  TYPE ANY TABLE.
+    FIELD-SYMBOLS <check> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <line>  TYPE any.
-    DATA lr_line TYPE REF TO data.
-    DATA lr_std  TYPE REF TO data.
-    DATA lr_new  TYPE REF TO data.
+    DATA lr_line  TYPE REF TO data.
+    DATA lr_std   TYPE REF TO data.
+    DATA lr_new   TYPE REF TO data.
+    DATA lr_back  TYPE REF TO data.
+    DATA lr_check TYPE REF TO data.
 
     " a __delta on what is no table at all (a malformed request, a cell
     " of another kind) - traced like a row no table can take
@@ -517,20 +537,77 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " (ITAB_DUPLICATE_KEY) - a single-row INSERT answers sy-subrc 4. An
     " edited key that another row already has: the table stays as it was,
     " and the edit is traced like any other refused cell
-    LOOP AT <std> ASSIGNING <line>.
+    IF delta_keyed_rebuild( it_std = <std>
+                            ir_new = lr_new ) = abap_false.
+      IF lines( mo_model->mt_skipped ) > lv_skipped_before.
+        DELETE mo_model->mt_skipped FROM lv_skipped_before + 1.
+      ENDIF.
+      delta_skip_nodes( io_delta      = io_delta
+                        iv_base       = iv_base
+                        iv_table      = iv_table
+                        iv_row_parent = iv_row_parent ).
+      RETURN.
+    ENDIF.
+
+    " the client holds the rows in the order of <std> and addresses the
+    " next delta by that position. The rebuilt table may disagree:
+    " - rows that share a NON-UNIQUE sorted key: an INSERT INTO TABLE puts
+    "   a row BEFORE the rows that already have its key, so the forward
+    "   rebuild turned every such group round - on every delta, whether or
+    "   not it touched a key. Rebuilt last row first, the group keeps its
+    "   order (a hashed table, whose order is the insert order, never gets
+    "   here: forward is already right for it)
+    " - an edit that changed a sort key: the row moved, by design of the
+    "   table. Nothing can keep the position, so the client is told - the
+    "   model goes out with this response, in the new order. Without it the
+    "   next edit of "row 1" landed in whatever row is first now
+    CREATE DATA lr_check LIKE <std>.
+    ASSIGN lr_check->* TO <check>.
+    <check> = <new>.
+    IF <check> <> <std>.
+      CREATE DATA lr_back LIKE <keyed>.
+      ASSIGN lr_back->* TO <back>.
+      IF delta_keyed_rebuild( it_std      = <std>
+                              ir_new      = lr_back
+                              iv_backward = abap_true ) = abap_true.
+        <new>   = <back>.
+        <check> = <new>.
+      ENDIF.
+      IF <check> <> <std>.
+        mo_model->mv_client_stale = abap_true.
+      ENDIF.
+    ENDIF.
+    <keyed> = <new>.
+
+  ENDMETHOD.
+
+  METHOD delta_keyed_rebuild.
+
+    FIELD-SYMBOLS <new>  TYPE ANY TABLE.
+    FIELD-SYMBOLS <line> TYPE any.
+    ASSIGN ir_new->* TO <new>.
+
+    IF iv_backward = abap_false.
+      LOOP AT it_std ASSIGNING <line>.
+        INSERT <line> INTO TABLE <new>.
+        IF sy-subrc <> 0.
+          RETURN.
+        ENDIF.
+      ENDLOOP.
+      result = abap_true.
+      RETURN.
+    ENDIF.
+
+    DATA(lv_index) = lines( it_std ).
+    WHILE lv_index > 0.
+      ASSIGN it_std[ lv_index ] TO <line>.
       INSERT <line> INTO TABLE <new>.
       IF sy-subrc <> 0.
-        IF lines( mo_model->mt_skipped ) > lv_skipped_before.
-          DELETE mo_model->mt_skipped FROM lv_skipped_before + 1.
-        ENDIF.
-        delta_skip_nodes( io_delta      = io_delta
-                          iv_base       = iv_base
-                          iv_table      = iv_table
-                          iv_row_parent = iv_row_parent ).
         RETURN.
       ENDIF.
-    ENDLOOP.
-    <keyed> = <new>.
+      lv_index = lv_index - 1.
+    ENDWHILE.
+    result = abap_true.
 
   ENDMETHOD.
 

@@ -27,6 +27,14 @@ CLASS z2ui5_cl_ui5_srv_model DEFINITION PUBLIC CREATE PUBLIC.
     "! model parse; the caller hands it to the app as client->get( )-t_model_skipped.
     DATA mt_skipped TYPE z2ui5_if_client=>ty_t_model_skip.
 
+    "! This parse left a bound value in a shape the client's model does not
+    "! have: a row delta moved a row of a sorted table (an edited sort key -
+    "! z2ui5_cl_ui5_srv_model_in=>delta_apply_keyed), and the client still
+    "! addresses its rows by the old position. Per parse, like mt_skipped;
+    "! the caller turns it into a model push with the response
+    "! (z2ui5_cl_ui5_app_cont->mv_model_client_stale)
+    DATA mv_client_stale TYPE abap_bool.
+
     "! a component name `/ABC/FIELD` split into its namespace `ABC` and
     "! its name `FIELD` - both empty for a name without a namespace
     CLASS-METHODS ns_split

@@ -75,10 +75,45 @@ CLASS ltcl_app_typed DEFINITION FINAL
 
     DATA mt_tab TYPE ty_t_tab.
     DATA mt_sorted TYPE ty_t_sorted.
+
+    " rows that share a sort key, and a keyed table with no sort order
+    TYPES:
+      BEGIN OF ty_s_grp,
+        grp  TYPE i,
+        name TYPE string,
+      END OF ty_s_grp.
+    TYPES ty_t_grp_sorted TYPE SORTED TABLE OF ty_s_grp WITH NON-UNIQUE KEY grp.
+    TYPES ty_t_grp_hashed TYPE HASHED TABLE OF ty_s_grp WITH UNIQUE KEY name.
+    DATA mt_grp_sorted TYPE ty_t_grp_sorted.
+    DATA mt_grp_hashed TYPE ty_t_grp_hashed.
+
+    "! the names of mt_grp_sorted in table order, blank separated
+    METHODS grp_sorted_names
+      RETURNING
+        VALUE(result) TYPE string.
+    "! ... and of mt_grp_hashed
+    METHODS grp_hashed_names
+      RETURNING
+        VALUE(result) TYPE string.
 ENDCLASS.
 
 
 CLASS ltcl_app_typed IMPLEMENTATION.
+
+  METHOD grp_sorted_names.
+    LOOP AT mt_grp_sorted REFERENCE INTO DATA(lr_row).
+      result = |{ result } { lr_row->name }|.
+    ENDLOOP.
+    result = condense( result ).
+  ENDMETHOD.
+
+  METHOD grp_hashed_names.
+    LOOP AT mt_grp_hashed REFERENCE INTO DATA(lr_row).
+      result = |{ result } { lr_row->name }|.
+    ENDLOOP.
+    result = condense( result ).
+  ENDMETHOD.
+
   METHOD z2ui5_if_app~main ##NEEDED.
   ENDMETHOD.
 ENDCLASS.
@@ -1753,6 +1788,13 @@ CLASS ltcl_03_model_out DEFINITION INHERITING FROM ltcl_00_base FINAL
     " the snapshot leaves out and must not count as bound anew - that would
     " push the whole model on every roundtrip
     METHODS snapshot_unchanged       FOR TESTING RAISING cx_static_check.
+    " a reference cleared by main( ): the value the client holds is gone
+    METHODS snapshot_ref_cleared     FOR TESTING RAISING cx_static_check.
+    " a write BEHIND a reference a bound value holds - the copy of the
+    " value holds the same reference and cannot see it
+    METHODS snapshot_behind_ref      FOR TESTING RAISING cx_static_check.
+    " which values are kept as text: the ones whose type holds a reference
+    METHODS snapshot_text_by_type    FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
 
@@ -1771,6 +1813,103 @@ CLASS ltcl_03_model_out IMPLEMENTATION.
     CLEAR mo_app->mr_elem.
     lt_snapshot = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_snapshot( ).
     cl_abap_unit_assert=>assert_false( NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_snapshot_changed( lt_snapshot ) ).
+
+  ENDMETHOD.
+
+  METHOD snapshot_ref_cleared.
+
+    FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
+
+    " the rows behind a generic reference are bound and on the client ...
+    bind( mo_app->mr_handle_tab ).
+    bind( REF #( mo_app->mv_string ) ).
+    DATA(lo_out) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model ).
+    DATA(lt_snapshot) = lo_out->main_snapshot( ).
+    cl_abap_unit_assert=>assert_false( lo_out->main_snapshot_changed( lt_snapshot ) ).
+
+    " ... and main( ) clears the reference: nothing resolves any more. Read
+    " as "no value, no change" the client went on showing the rows
+    CLEAR mo_app->mr_handle_tab.
+    cl_abap_unit_assert=>assert_true( lo_out->main_snapshot_changed( lt_snapshot ) ).
+
+    " once: the next roundtrip's snapshot leaves the row out, and a row in
+    " no snapshot that resolves to nothing is no change
+    lt_snapshot = lo_out->main_snapshot( ).
+    cl_abap_unit_assert=>assert_false( lo_out->main_snapshot_changed( lt_snapshot ) ).
+
+    " a reference pointed at new data is compared by value, as before
+    mo_app->fill( ).
+    bind( mo_app->mr_handle_tab ).
+    lt_snapshot = lo_out->main_snapshot( ).
+    cl_abap_unit_assert=>assert_false( lo_out->main_snapshot_changed( lt_snapshot ) ).
+    ASSIGN mo_app->mr_handle_tab->* TO <tab>.
+    INSERT INITIAL LINE INTO TABLE <tab>.
+    cl_abap_unit_assert=>assert_true( lo_out->main_snapshot_changed( lt_snapshot ) ).
+
+  ENDMETHOD.
+
+  METHOD snapshot_behind_ref.
+
+    " a table whose rows hold a reference: the cell value sits behind it
+    bind( REF #( mo_app->mt_rows_ref ) ).
+    ASSIGN mo_app->mt_rows_ref[ 1 ] TO FIELD-SYMBOL(<row>).
+    " ... and only there: a row that holds a live OBJECT is one the JSON
+    " writer refuses, so no view can show it (snapshot_text_by_type)
+    CLEAR <row>-o_obj.
+    DATA(lo_out) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model ).
+    DATA(lt_snapshot) = lo_out->main_snapshot( ).
+    cl_abap_unit_assert=>assert_false( lo_out->main_snapshot_changed( lt_snapshot ) ).
+
+    " the same reference, another value behind it
+    <row>-r_elem->* = `changed behind the reference`.
+    cl_abap_unit_assert=>assert_true( lo_out->main_snapshot_changed( lt_snapshot ) ).
+
+    " settled with the next snapshot, and a plain cell of such a row still
+    " counts
+    lt_snapshot = lo_out->main_snapshot( ).
+    cl_abap_unit_assert=>assert_false( lo_out->main_snapshot_changed( lt_snapshot ) ).
+    <row>-id = `r1-changed`.
+    cl_abap_unit_assert=>assert_true( lo_out->main_snapshot_changed( lt_snapshot ) ).
+
+    " another reference to an equal value is no change for the client
+    lt_snapshot = lo_out->main_snapshot( ).
+    DATA(lv_value) = <row>-r_elem->*.
+    CREATE DATA <row>-r_elem.
+    <row>-r_elem->* = lv_value.
+    cl_abap_unit_assert=>assert_false( lo_out->main_snapshot_changed( lt_snapshot ) ).
+
+  ENDMETHOD.
+
+  METHOD snapshot_text_by_type.
+
+    bind( REF #( mo_app->mt_rows_ref ) ).
+    bind( REF #( mo_app->mt_std ) ).
+    bind( REF #( mo_app->mt_nested ) ).
+    bind( REF #( mo_app->ms_flat ) ).
+    bind( REF #( mo_app->mv_string ) ).
+
+    " rows with a reference component, one of them a live object: the JSON
+    " writer refuses the value, and the snapshot keeps the copy as it did
+    DATA(lt_snapshot) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_snapshot( ).
+    cl_abap_unit_assert=>assert_false( lt_snapshot[ name = `MT_ROWS_REF` ]-check_text ).
+    cl_abap_unit_assert=>assert_bound( lt_snapshot[ name = `MT_ROWS_REF` ]-o_data ).
+
+    ASSIGN mo_app->mt_rows_ref[ 1 ] TO FIELD-SYMBOL(<row>).
+    CLEAR <row>-o_obj.
+    lt_snapshot = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_snapshot( ).
+
+    " rows with a reference component: the JSON text, no copy
+    cl_abap_unit_assert=>assert_true( lt_snapshot[ name = `MT_ROWS_REF` ]-check_text ).
+    cl_abap_unit_assert=>assert_not_initial( lt_snapshot[ name = `MT_ROWS_REF` ]-text ).
+    cl_abap_unit_assert=>assert_not_bound( lt_snapshot[ name = `MT_ROWS_REF` ]-o_data ).
+
+    " everything else keeps the copy - a table of plain rows, one with a
+    " nested table, a structure, a scalar
+    cl_abap_unit_assert=>assert_false( lt_snapshot[ name = `MT_STD` ]-check_text ).
+    cl_abap_unit_assert=>assert_bound( lt_snapshot[ name = `MT_STD` ]-o_data ).
+    cl_abap_unit_assert=>assert_false( lt_snapshot[ name = `MT_NESTED` ]-check_text ).
+    cl_abap_unit_assert=>assert_false( lt_snapshot[ name = `MS_FLAT` ]-check_text ).
+    cl_abap_unit_assert=>assert_false( lt_snapshot[ name = `MV_STRING` ]-check_text ).
 
   ENDMETHOD.
 
@@ -1978,6 +2117,12 @@ CLASS ltcl_04_model_in DEFINITION INHERITING FROM ltcl_00_base FINAL
     " a sorted table takes its row delta through a standard copy; a key
     " made a duplicate is refused and traced
     METHODS delta_sorted_applied     FOR TESTING RAISING cx_static_check.
+    " rows that share a non-unique sort key keep their order across a delta
+    METHODS delta_sorted_dup_order   FOR TESTING RAISING cx_static_check.
+    " an edited sort key moves the row: the client's order is stale
+    METHODS delta_sorted_key_moves   FOR TESTING RAISING cx_static_check.
+    " a hashed table keeps its order whatever the delta edits
+    METHODS delta_hashed_order       FOR TESTING RAISING cx_static_check.
     " a row index past the table's end, top level and nested
     METHODS delta_row_past_end       FOR TESTING RAISING cx_static_check.
     " a structure cell is written as a whole value - a replace, not a merge
@@ -2731,6 +2876,117 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     ENDLOOP.
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lv_col2 ).
+
+  ENDMETHOD.
+
+  METHOD delta_sorted_dup_order.
+
+    DATA(lo_app) = typed_app( ).
+    lo_app->mt_grp_sorted = VALUE #( ( grp = 1 name = `A` )
+                                     ( grp = 1 name = `B` )
+                                     ( grp = 2 name = `C` ) ).
+    DATA(lo_model) = typed_model( lo_app ).
+    " the order the table has is the order the client got - whatever the
+    " inserts above made of the two rows that share a key
+    DATA(lv_before) = lo_app->grp_sorted_names( ).
+    DATA(lv_first) = lo_app->mt_grp_sorted[ 1 ]-name.
+
+    " a non-key cell of the third row. The table goes through a standard
+    " copy and back row by row, and an INSERT INTO TABLE puts a row BEFORE
+    " the rows that have its key: rebuilt first row first, the two rows of
+    " key 1 changed places - on every delta, and the next "row 0" was the
+    " other row
+    model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"2":{"NAME":"X"}}}` )
+                                                iv_name      = `MT_GRP_SORTED` ).
+    DATA(lv_after) = replace( val  = lv_before
+                              sub  = `C`
+                              with = `X` ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_after
+                                        act = lo_app->grp_sorted_names( ) ).
+    cl_abap_unit_assert=>assert_false( lo_model->mv_client_stale ).
+
+    " ... and a second one, into the group itself
+    model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"NAME":"Q"}}}` )
+                                                iv_name      = `MT_GRP_SORTED` ).
+    lv_after = replace( val  = lv_after
+                        sub  = lv_first
+                        with = `Q` ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_after
+                                        act = lo_app->grp_sorted_names( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Q`
+                                        act = lo_app->mt_grp_sorted[ 1 ]-name ).
+    cl_abap_unit_assert=>assert_false( lo_model->mv_client_stale ).
+    cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
+
+  ENDMETHOD.
+
+  METHOD delta_sorted_key_moves.
+
+    " a unique key: the first row gets the highest key and is the last row
+    " now. The client still calls it row 0 - it has to be told
+    DATA(lo_app) = typed_app( ).
+    lo_app->mt_sorted = VALUE #( ( name = `A` ) ( name = `B` ) ( name = `C` ) ).
+    DATA(lo_model) = typed_model( lo_app ).
+
+    model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"NAME":"Z"}}}` )
+                                                iv_name      = `MT_SORTED` ).
+    cl_abap_unit_assert=>assert_equals( exp = `B`
+                                        act = lo_app->mt_sorted[ 1 ]-name ).
+    cl_abap_unit_assert=>assert_equals( exp = `Z`
+                                        act = lo_app->mt_sorted[ 3 ]-name ).
+    cl_abap_unit_assert=>assert_true( lo_model->mv_client_stale ).
+
+    " a key edit that keeps the row where it is moves nothing
+    lo_app = typed_app( ).
+    lo_app->mt_sorted = VALUE #( ( name = `A` ) ( name = `C` ) ).
+    lo_model = typed_model( lo_app ).
+
+    model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"NAME":"B","PRICE":"1.00"}}}` )
+                                                iv_name      = `MT_SORTED` ).
+    cl_abap_unit_assert=>assert_equals( exp = `B`
+                                        act = lo_app->mt_sorted[ 1 ]-name ).
+    cl_abap_unit_assert=>assert_false( lo_model->mv_client_stale ).
+
+    " a non-unique key: the moved row is reported, the group it left and
+    " the rows it joins keep their order
+    lo_app = typed_app( ).
+    lo_app->mt_grp_sorted = VALUE #( ( grp = 1 name = `A` )
+                                     ( grp = 1 name = `B` )
+                                     ( grp = 1 name = `C` )
+                                     ( grp = 2 name = `D` ) ).
+    lo_model = typed_model( lo_app ).
+
+    DATA(lv_first) = lo_app->mt_grp_sorted[ 1 ]-name.
+    DATA(lv_rest) = condense( replace( val  = lo_app->grp_sorted_names( )
+                                       sub  = lv_first
+                                       with = `` ) ).
+
+    model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"GRP":3}}}` )
+                                                iv_name      = `MT_GRP_SORTED` ).
+    cl_abap_unit_assert=>assert_equals( exp = |{ lv_rest } { lv_first }|
+                                        act = lo_app->grp_sorted_names( ) ).
+    cl_abap_unit_assert=>assert_true( lo_model->mv_client_stale ).
+
+  ENDMETHOD.
+
+  METHOD delta_hashed_order.
+
+    " a hashed table has no sort order: its rows stay where they are, key
+    " edit or not, and nothing is stale
+    DATA(lo_app) = typed_app( ).
+    lo_app->mt_grp_hashed = VALUE #( ( grp = 1 name = `A` )
+                                     ( grp = 1 name = `B` )
+                                     ( grp = 2 name = `C` ) ).
+    DATA(lo_model) = typed_model( lo_app ).
+
+    model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"NAME":"Z"},"1":{"GRP":7}}}` )
+                                                iv_name      = `MT_GRP_HASHED` ).
+    cl_abap_unit_assert=>assert_equals( exp = `Z B C`
+                                        act = lo_app->grp_hashed_names( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 7
+                                        act = lo_app->mt_grp_hashed[ name = `B` ]-grp ).
+    cl_abap_unit_assert=>assert_false( lo_model->mv_client_stale ).
+    cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
   ENDMETHOD.
 
