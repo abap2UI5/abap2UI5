@@ -1793,8 +1793,9 @@ CLASS ltcl_03_model_out DEFINITION INHERITING FROM ltcl_00_base FINAL
     " a write BEHIND a reference a bound value holds - the copy of the
     " value holds the same reference and cannot see it
     METHODS snapshot_behind_ref      FOR TESTING RAISING cx_static_check.
-    " which values are kept as text: the ones whose type holds a reference
-    METHODS snapshot_text_by_type    FOR TESTING RAISING cx_static_check.
+    " which values the snapshot follows: the ones whose type holds a data
+    " reference, one entry per bound reference
+    METHODS snapshot_refs_by_type    FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
 
@@ -1850,12 +1851,11 @@ CLASS ltcl_03_model_out IMPLEMENTATION.
 
   METHOD snapshot_behind_ref.
 
+    FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
+
     " a table whose rows hold a reference: the cell value sits behind it
     bind( REF #( mo_app->mt_rows_ref ) ).
     ASSIGN mo_app->mt_rows_ref[ 1 ] TO FIELD-SYMBOL(<row>).
-    " ... and only there: a row that holds a live OBJECT is one the JSON
-    " writer refuses, so no view can show it (snapshot_text_by_type)
-    CLEAR <row>-o_obj.
     DATA(lo_out) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model ).
     DATA(lt_snapshot) = lo_out->main_snapshot( ).
     cl_abap_unit_assert=>assert_false( lo_out->main_snapshot_changed( lt_snapshot ) ).
@@ -1871,45 +1871,65 @@ CLASS ltcl_03_model_out IMPLEMENTATION.
     <row>-id = `r1-changed`.
     cl_abap_unit_assert=>assert_true( lo_out->main_snapshot_changed( lt_snapshot ) ).
 
-    " another reference to an equal value is no change for the client
+    " another reference in the cell is a change of the row itself, as it
+    " always was - whatever it points to
     lt_snapshot = lo_out->main_snapshot( ).
     DATA(lv_value) = <row>-r_elem->*.
     CREATE DATA <row>-r_elem.
     <row>-r_elem->* = lv_value.
+    cl_abap_unit_assert=>assert_true( lo_out->main_snapshot_changed( lt_snapshot ) ).
+
+    " a structure with a reference to a TABLE: a row added behind it
+    bind( REF #( mo_app->ms_with_dref ) ).
+    lt_snapshot = lo_out->main_snapshot( ).
     cl_abap_unit_assert=>assert_false( lo_out->main_snapshot_changed( lt_snapshot ) ).
+    ASSIGN mo_app->ms_with_dref-r_tab->* TO <tab>.
+    INSERT INITIAL LINE INTO TABLE <tab>.
+    cl_abap_unit_assert=>assert_true( lo_out->main_snapshot_changed( lt_snapshot ) ).
 
   ENDMETHOD.
 
-  METHOD snapshot_text_by_type.
+  METHOD snapshot_refs_by_type.
 
     bind( REF #( mo_app->mt_rows_ref ) ).
     bind( REF #( mo_app->mt_std ) ).
     bind( REF #( mo_app->mt_nested ) ).
     bind( REF #( mo_app->ms_flat ) ).
     bind( REF #( mo_app->mv_string ) ).
-
-    " rows with a reference component, one of them a live object: the JSON
-    " writer refuses the value, and the snapshot keeps the copy as it did
     DATA(lt_snapshot) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_snapshot( ).
-    cl_abap_unit_assert=>assert_false( lt_snapshot[ name = `MT_ROWS_REF` ]-check_text ).
-    cl_abap_unit_assert=>assert_bound( lt_snapshot[ name = `MT_ROWS_REF` ]-o_data ).
 
-    ASSIGN mo_app->mt_rows_ref[ 1 ] TO FIELD-SYMBOL(<row>).
-    CLEAR <row>-o_obj.
-    lt_snapshot = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_snapshot( ).
+    " rows with a data reference: the copy, and one entry per bound
+    " reference with a copy of its target. The live object in the same row
+    " is no data reference and is not followed
+    DATA(ls_rows) = lt_snapshot[ name = `MT_ROWS_REF` ].
+    cl_abap_unit_assert=>assert_bound( ls_rows-o_data ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( ls_rows-t_ref ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( ls_rows-t_ref[ 1 ]-o_ref = mo_app->mt_rows_ref[ 1 ]-r_elem ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( ls_rows-t_ref[ 1 ]-o_data = ls_rows-t_ref[ 1 ]-o_ref ) ).
 
-    " rows with a reference component: the JSON text, no copy
-    cl_abap_unit_assert=>assert_true( lt_snapshot[ name = `MT_ROWS_REF` ]-check_text ).
-    cl_abap_unit_assert=>assert_not_initial( lt_snapshot[ name = `MT_ROWS_REF` ]-text ).
-    cl_abap_unit_assert=>assert_not_bound( lt_snapshot[ name = `MT_ROWS_REF` ]-o_data ).
-
-    " everything else keeps the copy - a table of plain rows, one with a
+    " everything else is the copy alone - a table of plain rows, one with a
     " nested table, a structure, a scalar
-    cl_abap_unit_assert=>assert_false( lt_snapshot[ name = `MT_STD` ]-check_text ).
+    cl_abap_unit_assert=>assert_initial( lt_snapshot[ name = `MT_STD` ]-t_ref ).
     cl_abap_unit_assert=>assert_bound( lt_snapshot[ name = `MT_STD` ]-o_data ).
-    cl_abap_unit_assert=>assert_false( lt_snapshot[ name = `MT_NESTED` ]-check_text ).
-    cl_abap_unit_assert=>assert_false( lt_snapshot[ name = `MS_FLAT` ]-check_text ).
-    cl_abap_unit_assert=>assert_false( lt_snapshot[ name = `MV_STRING` ]-check_text ).
+    cl_abap_unit_assert=>assert_initial( lt_snapshot[ name = `MT_NESTED` ]-t_ref ).
+    cl_abap_unit_assert=>assert_initial( lt_snapshot[ name = `MS_FLAT` ]-t_ref ).
+    cl_abap_unit_assert=>assert_initial( lt_snapshot[ name = `MV_STRING` ]-t_ref ).
+
+    " a second row with a bound reference: one more entry
+    DATA lr_inner TYPE REF TO string.
+    CREATE DATA lr_inner.
+    lr_inner->* = `inner`.
+    INSERT VALUE #( id     = `r2`
+                    r_elem = lr_inner ) INTO TABLE mo_app->mt_rows_ref.
+    lt_snapshot = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_snapshot( ).
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( lt_snapshot[ name = `MT_ROWS_REF` ]-t_ref ) ).
+    " an initial reference has nothing behind it
+    INSERT VALUE #( id = `r3` ) INTO TABLE mo_app->mt_rows_ref.
+    lt_snapshot = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_snapshot( ).
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( lt_snapshot[ name = `MT_ROWS_REF` ]-t_ref ) ).
 
   ENDMETHOD.
 
