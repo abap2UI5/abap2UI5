@@ -14,11 +14,7 @@
 // Per component context like the recorder: every function takes the
 // context first and reads that context's records.
 sap.ui.define(
-  [
-    "z2ui5/devtools/Diff",
-    "z2ui5/devtools/Format",
-    "z2ui5/devtools/Recorder",
-  ],
+  ["z2ui5/devtools/Diff", "z2ui5/devtools/Format", "z2ui5/devtools/Recorder"],
   (Diff, Format, Recorder) => {
     "use strict";
 

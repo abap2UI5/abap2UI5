@@ -158,6 +158,9 @@ function loadDeveloperTools({
       "z2ui5/core/ErrorView": ErrorView,
       "z2ui5/devtools/Console": Console,
       "z2ui5/devtools/Recorder": Recorder,
+      // the text of the records is devtools/History.js's - the one stub
+      // answers for both, a spec hands over what it wants shown
+      "z2ui5/devtools/History": Recorder,
       "z2ui5/devtools/Inspect": Inspect,
       "z2ui5/devtools/Picker": Picker,
       "z2ui5/devtools/LiveEdit": LiveEdit,

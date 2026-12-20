@@ -562,8 +562,6 @@ const DEVTOOLS_EAGER = new Set([
   "devtools/Recorder.js",
   // required by Console and Recorder
   "devtools/Persist.js",
-  "devtools/Format.js",
-  "devtools/Diff.js",
 ]);
 function isDeferredDevtools(relPath) {
   return relPath.startsWith(DEVTOOLS_DIR) && !DEVTOOLS_EAGER.has(relPath);

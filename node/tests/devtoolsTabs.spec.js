@@ -67,6 +67,8 @@ function loadTabs({
       "z2ui5/devtools/Picker": { lastReport: () => pickReport },
       "z2ui5/devtools/Recorder": {
         isRecordingPayloads: () => recording,
+      },
+      "z2ui5/devtools/History": {
         formatHistory: () => "HISTORY REPORT",
         formatModelDiff: () => "MODEL DIFF REPORT",
         formatViewDiff: () => "VIEW DIFF REPORT",
