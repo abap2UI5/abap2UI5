@@ -113,14 +113,17 @@ test("app2bsp refuses what the system cannot take, naming every case", () => {
     "Component-preload.js": "x",
     "a.js": "y".repeat(256),
     "img/logo.png": Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1]),
-    "Dup.js": "1",
-    "dup.js": "2",
+    // Distinct even on case-insensitive disks. The BSP mapping folds case
+    // and encodes "/" as "_-", so these still collide in the target.
+    "Dup/file.js": "1",
+    "dup_-file.js": "2",
   });
   try {
     assert.throws(
       () => app2bsp({ webapp, target: join(webapp, "..", "never"), name: "ZX" }),
       (error) => {
-        assert.equal(error.problems.length, 4);
+        assert.equal(error.problems.length, 5);
+        assert.match(error.problems.join("\n"), /dup_-file\.js: a BSP page name/);
         assert.match(error.problems.join("\n"), /Component-preload\.js: a BSP page name/);
         assert.match(error.problems.join("\n"), /a\.js:1: 256 characters/);
         assert.match(error.problems.join("\n"), /img\/logo\.png: not a UTF-8 text file/);
