@@ -757,12 +757,24 @@ OR to_upper( condense( lv_arg ) ) = `TRUE` ).
 
 
   METHOD /z2ui5/if_client~set_session_stateful.
+    DATA temp162 TYPE /z2ui5/if_ui5_types=>ty_s_http_res-s_stateful-active.
+    DATA temp10 TYPE xsdboolean.
+
+    " a platform without a stateful session (ABAP Cloud - see
+    " mv_session_stateless_only on the handler): the switch-on is dropped
+    " HERE, not only where the server would be told. With the flag up
+    " main_end_save writes no draft, and the next event of the app - served
+    " by a fresh session there - asked for a draft nobody wrote: "session
+    " expired" on the second roundtrip. Left down, the app runs stateless,
+    " which is what the platform gives it. A switch-off passes: it only
+    " ever says what is already true there
+    IF val = abap_true AND mo_action->mo_handler->mv_session_stateless_only = abap_true.
+      RETURN.
+    ENDIF.
 
     " no early return on the container's own flag: after a hop the called
     " app runs in a fresh container whose flag is down even in a stateful
     " session, and its switch-off was ignored - the session stayed pinned
-    DATA temp162 TYPE /z2ui5/if_ui5_types=>ty_s_http_res-s_stateful-active.
-    DATA temp10 TYPE xsdboolean.
     IF val = abap_true.
       temp162 = 1.
     ELSE.

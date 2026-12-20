@@ -225,6 +225,13 @@ CLASS /z2ui5/cl_ui5_action IMPLEMENTATION.
     ENDIF.
 
     result->mo_app->ms_draft-id = /z2ui5/cl_ui5_util_context=>uuid_get_c32( ).
+    " a fresh app can be started inside a session that is still stateful -
+    " an app switch on a page whose last app never switched it off. Its
+    " container starts with the flag down, but the request's start state is
+    " the session's: with it left down too, the new app's
+    " set_session_stateful( abap_false ) compared equal to the start state
+    " and never reached the server
+    result->mv_check_sticky_start = mo_handler->mv_session_sticky.
 
     " a bookmark without ?app_start= whose draft is gone names no app to
     " start fresh - it lands where a request without one lands, on the
@@ -391,23 +398,25 @@ CLASS /z2ui5/cl_ui5_action IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD factory_system_startup.
-    DATA temp44 TYPE REF TO /z2ui5/if_app.
+    DATA temp49 TYPE REF TO /z2ui5/if_app.
 
     CREATE OBJECT result EXPORTING VAL = mo_handler.
 
     result->mo_app->ms_draft-id          = /z2ui5/cl_ui5_util_context=>uuid_get_c32( ).
     result->ms_actual-check_on_navigated = abap_true.
     result->mo_app->mo_app               = /z2ui5/cl_ui5_app_start=>factory( ).
+    " the request's start state is the session's - see factory_first_start
+    result->mv_check_sticky_start        = mo_handler->mv_session_sticky.
 
-    temp44 ?= result->mo_app->mo_app.
-    temp44->id_draft = result->mo_app->ms_draft-id.
+    temp49 ?= result->mo_app->mo_app.
+    temp49->id_draft = result->mo_app->ms_draft-id.
 
   ENDMETHOD.
 
   METHOD messages_queued.
 
-    DATA temp45 LIKE LINE OF ms_next-s_action-t_custom.
-    DATA lr_action LIKE REF TO temp45.
+    DATA temp50 LIKE LINE OF ms_next-s_action-t_custom.
+    DATA lr_action LIKE REF TO temp50.
           DATA lv_name TYPE string.
     LOOP AT ms_next-s_action-t_custom REFERENCE INTO lr_action.
       TRY.
@@ -483,9 +492,8 @@ CLASS /z2ui5/cl_ui5_action IMPLEMENTATION.
     DATA lv_on_stack TYPE abap_bool.
     DATA temp4 TYPE xsdboolean.
     DATA lv_minted LIKE abap_false.
-          DATA temp5 TYPE xsdboolean.
-    DATA temp6 TYPE xsdboolean.
-    DATA temp46 TYPE /z2ui5/if_ui5_types=>ty_t_system_action.
+    DATA temp5 TYPE xsdboolean.
+    DATA temp51 TYPE /z2ui5/if_ui5_types=>ty_t_system_action.
     DATA ls_front LIKE LINE OF ms_next-t_action_front.
     DATA lo_frontend TYPE REF TO /z2ui5/cl_ui5_frontend.
     temp3 = boolc( ms_next-check_timer_end = abap_true
@@ -531,20 +539,28 @@ AND check_draft_on_stack( val->id_draft ) = abap_true ).
       " session that outlived it) running as a fresh instance
       TRY.
           result->mo_app = /z2ui5/cl_ui5_app_cont=>db_load_by_app( val ).
-          " the draft's sticky flag holds only while the session is
-          " stateful, as on the two other loads (factory_by_frontend,
-          " factory_first_start): a callee that switched the session off
-          " before its leave brought a caller back that still said sticky -
-          " no draft written, a handler kept in an ending session, and the
-          " next click a NO_DRAFT_ENTRY
-          temp5 = boolc( result->mo_app->mv_check_sticky = abap_true
-AND check_sticky_at_end( ) = abap_true ).
-          result->mo_app->mv_check_sticky = temp5.
           result->mv_stack_loaded = abap_true.
         CATCH cx_root.
           result->mo_app->mo_app = val.
       ENDTRY.
     ENDIF.
+    " a stateful session is the SESSION's state, not one app's: the
+    " container that answers this request says what the session is when the
+    " request ends, the way s_stateful and mv_check_sticky_start below
+    " travel with the hop. The HTTP handler keeps its handler exactly for a
+    " container whose flag is up, so a flag that disagrees with the session
+    " cuts the two apart:
+    " - up in a session that ends (a callee switched it off before its
+    "   leave, the caller's draft still said sticky): no draft written, a
+    "   handler kept in an ending session, the next click a NO_DRAFT_ENTRY
+    " - down in a session that goes on (a fresh container, or the draft of
+    "   an app that never touched the switch itself - a value help, a
+    "   confirm popup, the caller of an app that switched it on): the kept
+    "   handler was dropped while the server was never told, every later
+    "   request started as a stateless one, and the switch-off that came in
+    "   the end compared equal to that start state and never reached the
+    "   server - the work process stayed pinned until the session timed out
+    result->mo_app->mv_check_sticky = check_sticky_at_end( ).
 
     " The browser told us about itself once, for this PAGE session - the
     " freshest copy always sits on the app running right now, so it is
@@ -597,9 +613,9 @@ AND check_sticky_at_end( ) = abap_true ).
     " check_on_init( ) is true once per INSTANCE (z2ui5_if_client), and the
     " fresh container started with the latch down - the init block ran
     " again and reset the app's data and the user's input
-    temp6 = boolc( result->mo_app->mv_check_initialized = abap_true
+    temp5 = boolc( result->mo_app->mv_check_initialized = abap_true
 OR lv_on_stack = abap_true ).
-    result->mo_app->mv_check_initialized = temp6.
+    result->mo_app->mv_check_initialized = temp5.
 
     " ... unless the app asked to keep its MESSAGES (nav_app_call/
     " nav_app_leave with keep_messages): a "Saved." toast or an error box
@@ -624,11 +640,11 @@ OR lv_on_stack = abap_true ).
     " view of its own (a popup-as-app). Its DISPLAYS do not: they describe
     " the screen being replaced. The called app's own displays still win
     " over a carried destroy through slot_reset( ).
-    CLEAR temp46.
+    CLEAR temp51.
     LOOP AT ms_next-t_action_front INTO ls_front WHERE method = /z2ui5/if_ui5_types=>cs_slot_action-destroy.
-      INSERT ls_front INTO TABLE temp46.
+      INSERT ls_front INTO TABLE temp51.
     ENDLOOP.
-    result->ms_next-t_action_front = temp46.
+    result->ms_next-t_action_front = temp51.
 
     " The two standalone slots (POPUP/POPOVER) die on every app switch - they
     " live OUTSIDE the MAIN control tree, so they do not fall with the page

@@ -1298,6 +1298,7 @@ CLASS ltcl_test_http_response DEFINITION FINAL
     " the frontend bundle's
     METHODS test_devtools_response       FOR TESTING RAISING cx_static_check.
     METHODS test_bundle_versioned        FOR TESTING RAISING cx_static_check.
+    METHODS test_bundle_two_kinds        FOR TESTING RAISING cx_static_check.
     METHODS test_devtools_304            FOR TESTING RAISING cx_static_check.
     " the custom controls bundle: the same headers under a tag of its own,
     " kept for good when asked for by its version, revalidated to a 304
@@ -2992,19 +2993,58 @@ sub = `(function () {` ) = 0 ).
 
   ENDMETHOD.
 
-  METHOD test_devtools_response.
+  METHOD test_bundle_two_kinds.
     DATA temp43 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
     DATA temp44 LIKE LINE OF temp43.
 
+    " the parameter more than once: ONE bundle is served, and the tag and
+    " the cache rule are that bundle's - not the custom controls' tag, and
+    " not the year a versioned bundle may be kept, on the devtools' body
     handler_create( ).
     CLEAR mo_mock->ms_req_info.
     mo_mock->ms_req_info-method = `GET`.
     mo_mock->ms_req_info-path = `/sap/bc/z2ui5`.
     CLEAR temp43.
     temp44-n = `z2ui5-bundle`.
+    temp44-v = `cc`.
+    INSERT temp44 INTO TABLE temp43.
+    temp44-n = `z2ui5-bundle`.
     temp44-v = `devtools`.
     INSERT temp44 INTO TABLE temp43.
+    temp44-n = `z2ui5-bundle`.
+    temp44-v = /z2ui5/cl_ui5f_preload=>build_hash.
+    INSERT temp44 INTO TABLE temp43.
+    temp44-n = `z2ui5-version`.
+    temp44-v = /z2ui5/cl_ui5f_preload=>cc_hash.
+    INSERT temp44 INTO TABLE temp43.
     mo_mock->ms_req_info-t_params = temp43.
+
+    mo_handler->main( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 200
+                                        act = mo_mock->mv_status ).
+    cl_abap_unit_assert=>assert_equals( exp = /z2ui5/cl_ui5f_preload=>get_devtools( )
+                                        act = mo_mock->mv_cdata ).
+    cl_abap_unit_assert=>assert_equals( exp = /z2ui5/cl_ui5_http_get=>_bundle_etag( abap_true )
+                                        act = header_value( `etag` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `private, no-cache`
+                                        act = header_value( `cache-control` ) ).
+
+  ENDMETHOD.
+
+  METHOD test_devtools_response.
+    DATA temp45 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
+    DATA temp46 LIKE LINE OF temp45.
+
+    handler_create( ).
+    CLEAR mo_mock->ms_req_info.
+    mo_mock->ms_req_info-method = `GET`.
+    mo_mock->ms_req_info-path = `/sap/bc/z2ui5`.
+    CLEAR temp45.
+    temp46-n = `z2ui5-bundle`.
+    temp46-v = `devtools`.
+    INSERT temp46 INTO TABLE temp45.
+    mo_mock->ms_req_info-t_params = temp45.
 
     mo_handler->main( ).
 
@@ -3029,24 +3069,24 @@ sub = `(function () {` ) = 0 ).
   ENDMETHOD.
 
   METHOD test_devtools_304.
-    DATA temp45 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
-    DATA temp46 LIKE LINE OF temp45.
-    DATA lv_tag TYPE string.
     DATA temp47 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
     DATA temp48 LIKE LINE OF temp47.
-    DATA temp68 TYPE /z2ui5/if_client=>ty_s_name_value.
+    DATA lv_tag TYPE string.
     DATA temp49 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
     DATA temp50 LIKE LINE OF temp49.
+    DATA temp68 TYPE /z2ui5/if_client=>ty_s_name_value.
+    DATA temp51 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
+    DATA temp52 LIKE LINE OF temp51.
     DATA temp69 TYPE /z2ui5/if_client=>ty_s_name_value.
 
     handler_create( ).
     CLEAR mo_mock->ms_req_info.
     mo_mock->ms_req_info-method = `GET`.
-    CLEAR temp45.
-    temp46-n = `z2ui5-bundle`.
-    temp46-v = `devtools`.
-    INSERT temp46 INTO TABLE temp45.
-    mo_mock->ms_req_info-t_params = temp45.
+    CLEAR temp47.
+    temp48-n = `z2ui5-bundle`.
+    temp48-v = `devtools`.
+    INSERT temp48 INTO TABLE temp47.
+    mo_mock->ms_req_info-t_params = temp47.
     mo_handler->main( ).
     lv_tag = header_value( `etag` ).
     cl_abap_unit_assert=>assert_not_initial( lv_tag ).
@@ -3056,11 +3096,11 @@ sub = `(function () {` ) = 0 ).
     handler_create( ).
     CLEAR mo_mock->ms_req_info.
     mo_mock->ms_req_info-method = `GET`.
-    CLEAR temp47.
-    temp48-n = `z2ui5-bundle`.
-    temp48-v = `devtools`.
-    INSERT temp48 INTO TABLE temp47.
-    mo_mock->ms_req_info-t_params = temp47.
+    CLEAR temp49.
+    temp50-n = `z2ui5-bundle`.
+    temp50-v = `devtools`.
+    INSERT temp50 INTO TABLE temp49.
+    mo_mock->ms_req_info-t_params = temp49.
     CLEAR temp68.
     temp68-n = `if-none-match`.
     temp68-v = lv_tag.
@@ -3079,11 +3119,11 @@ sub = `(function () {` ) = 0 ).
     handler_create( ).
     CLEAR mo_mock->ms_req_info.
     mo_mock->ms_req_info-method = `GET`.
-    CLEAR temp49.
-    temp50-n = `z2ui5-bundle`.
-    temp50-v = `devtools`.
-    INSERT temp50 INTO TABLE temp49.
-    mo_mock->ms_req_info-t_params = temp49.
+    CLEAR temp51.
+    temp52-n = `z2ui5-bundle`.
+    temp52-v = `devtools`.
+    INSERT temp52 INTO TABLE temp51.
+    mo_mock->ms_req_info-t_params = temp51.
     CLEAR temp69.
     temp69-n = `if-none-match`.
     temp69-v = /z2ui5/cl_ui5_http_get=>_bundle_etag( abap_false ).
@@ -3097,18 +3137,18 @@ sub = `(function () {` ) = 0 ).
   ENDMETHOD.
 
   METHOD test_cc_response.
-    DATA temp51 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
-    DATA temp52 LIKE LINE OF temp51.
+    DATA temp53 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
+    DATA temp54 LIKE LINE OF temp53.
 
     handler_create( ).
     CLEAR mo_mock->ms_req_info.
     mo_mock->ms_req_info-method = `GET`.
     mo_mock->ms_req_info-path = `/sap/bc/z2ui5`.
-    CLEAR temp51.
-    temp52-n = `z2ui5-bundle`.
-    temp52-v = `cc`.
-    INSERT temp52 INTO TABLE temp51.
-    mo_mock->ms_req_info-t_params = temp51.
+    CLEAR temp53.
+    temp54-n = `z2ui5-bundle`.
+    temp54-v = `cc`.
+    INSERT temp54 INTO TABLE temp53.
+    mo_mock->ms_req_info-t_params = temp53.
 
     mo_handler->main( ).
 
@@ -3139,12 +3179,12 @@ sub = `(function () {` ) = 0 ).
   ENDMETHOD.
 
   METHOD test_cc_versioned.
-    DATA temp53 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
-    DATA temp54 LIKE LINE OF temp53.
     DATA temp55 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
     DATA temp56 LIKE LINE OF temp55.
     DATA temp57 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
     DATA temp58 LIKE LINE OF temp57.
+    DATA temp59 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
+    DATA temp60 LIKE LINE OF temp59.
 
     " asked for by its version - what the frontend bundle does - the
     " controls may be kept without asking again
@@ -3152,14 +3192,14 @@ sub = `(function () {` ) = 0 ).
     CLEAR mo_mock->ms_req_info.
     mo_mock->ms_req_info-method = `GET`.
     mo_mock->ms_req_info-path = `/sap/bc/z2ui5`.
-    CLEAR temp53.
-    temp54-n = `z2ui5-bundle`.
-    temp54-v = `cc`.
-    INSERT temp54 INTO TABLE temp53.
-    temp54-n = `z2ui5-version`.
-    temp54-v = /z2ui5/cl_ui5f_preload=>cc_hash.
-    INSERT temp54 INTO TABLE temp53.
-    mo_mock->ms_req_info-t_params = temp53.
+    CLEAR temp55.
+    temp56-n = `z2ui5-bundle`.
+    temp56-v = `cc`.
+    INSERT temp56 INTO TABLE temp55.
+    temp56-n = `z2ui5-version`.
+    temp56-v = /z2ui5/cl_ui5f_preload=>cc_hash.
+    INSERT temp56 INTO TABLE temp55.
+    mo_mock->ms_req_info-t_params = temp55.
     mo_handler->main( ).
     cl_abap_unit_assert=>assert_equals( exp = 200
                                         act = mo_mock->mv_status ).
@@ -3175,14 +3215,14 @@ sub = `(function () {` ) = 0 ).
     CLEAR mo_mock->ms_req_info.
     mo_mock->ms_req_info-method = `GET`.
     mo_mock->ms_req_info-path = `/sap/bc/z2ui5`.
-    CLEAR temp55.
-    temp56-n = `z2ui5-bundle`.
-    temp56-v = `cc`.
-    INSERT temp56 INTO TABLE temp55.
-    temp56-n = `z2ui5-version`.
-    temp56-v = `0000000000000000`.
-    INSERT temp56 INTO TABLE temp55.
-    mo_mock->ms_req_info-t_params = temp55.
+    CLEAR temp57.
+    temp58-n = `z2ui5-bundle`.
+    temp58-v = `cc`.
+    INSERT temp58 INTO TABLE temp57.
+    temp58-n = `z2ui5-version`.
+    temp58-v = `0000000000000000`.
+    INSERT temp58 INTO TABLE temp57.
+    mo_mock->ms_req_info-t_params = temp57.
     mo_handler->main( ).
     cl_abap_unit_assert=>assert_equals( exp = /z2ui5/cl_ui5f_preload=>get_cc( )
                                         act = mo_mock->mv_cdata ).
@@ -3195,14 +3235,14 @@ sub = `(function () {` ) = 0 ).
     CLEAR mo_mock->ms_req_info.
     mo_mock->ms_req_info-method = `GET`.
     mo_mock->ms_req_info-path = `/sap/bc/z2ui5`.
-    CLEAR temp57.
-    temp58-n = `z2ui5-bundle`.
-    temp58-v = `cc`.
-    INSERT temp58 INTO TABLE temp57.
-    temp58-n = `z2ui5-version`.
-    temp58-v = /z2ui5/cl_ui5f_preload=>build_hash.
-    INSERT temp58 INTO TABLE temp57.
-    mo_mock->ms_req_info-t_params = temp57.
+    CLEAR temp59.
+    temp60-n = `z2ui5-bundle`.
+    temp60-v = `cc`.
+    INSERT temp60 INTO TABLE temp59.
+    temp60-n = `z2ui5-version`.
+    temp60-v = /z2ui5/cl_ui5f_preload=>build_hash.
+    INSERT temp60 INTO TABLE temp59.
+    mo_mock->ms_req_info-t_params = temp59.
     mo_handler->main( ).
     cl_abap_unit_assert=>assert_equals( exp = `private, no-cache`
                                         act = header_value( `cache-control` ) ).
@@ -3210,24 +3250,24 @@ sub = `(function () {` ) = 0 ).
   ENDMETHOD.
 
   METHOD test_cc_304.
-    DATA temp59 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
-    DATA temp60 LIKE LINE OF temp59.
-    DATA lv_tag TYPE string.
     DATA temp61 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
     DATA temp62 LIKE LINE OF temp61.
-    DATA temp70 TYPE /z2ui5/if_client=>ty_s_name_value.
+    DATA lv_tag TYPE string.
     DATA temp63 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
     DATA temp64 LIKE LINE OF temp63.
+    DATA temp70 TYPE /z2ui5/if_client=>ty_s_name_value.
+    DATA temp65 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
+    DATA temp66 LIKE LINE OF temp65.
     DATA temp71 TYPE /z2ui5/if_client=>ty_s_name_value.
 
     handler_create( ).
     CLEAR mo_mock->ms_req_info.
     mo_mock->ms_req_info-method = `GET`.
-    CLEAR temp59.
-    temp60-n = `z2ui5-bundle`.
-    temp60-v = `cc`.
-    INSERT temp60 INTO TABLE temp59.
-    mo_mock->ms_req_info-t_params = temp59.
+    CLEAR temp61.
+    temp62-n = `z2ui5-bundle`.
+    temp62-v = `cc`.
+    INSERT temp62 INTO TABLE temp61.
+    mo_mock->ms_req_info-t_params = temp61.
     mo_handler->main( ).
     lv_tag = header_value( `etag` ).
     cl_abap_unit_assert=>assert_not_initial( lv_tag ).
@@ -3237,11 +3277,11 @@ sub = `(function () {` ) = 0 ).
     handler_create( ).
     CLEAR mo_mock->ms_req_info.
     mo_mock->ms_req_info-method = `GET`.
-    CLEAR temp61.
-    temp62-n = `z2ui5-bundle`.
-    temp62-v = `cc`.
-    INSERT temp62 INTO TABLE temp61.
-    mo_mock->ms_req_info-t_params = temp61.
+    CLEAR temp63.
+    temp64-n = `z2ui5-bundle`.
+    temp64-v = `cc`.
+    INSERT temp64 INTO TABLE temp63.
+    mo_mock->ms_req_info-t_params = temp63.
     CLEAR temp70.
     temp70-n = `if-none-match`.
     temp70-v = lv_tag.
@@ -3260,11 +3300,11 @@ sub = `(function () {` ) = 0 ).
     handler_create( ).
     CLEAR mo_mock->ms_req_info.
     mo_mock->ms_req_info-method = `GET`.
-    CLEAR temp63.
-    temp64-n = `z2ui5-bundle`.
-    temp64-v = `cc`.
-    INSERT temp64 INTO TABLE temp63.
-    mo_mock->ms_req_info-t_params = temp63.
+    CLEAR temp65.
+    temp66-n = `z2ui5-bundle`.
+    temp66-v = `cc`.
+    INSERT temp66 INTO TABLE temp65.
+    mo_mock->ms_req_info-t_params = temp65.
     CLEAR temp71.
     temp71-n = `if-none-match`.
     temp71-v = /z2ui5/cl_ui5_http_get=>_bundle_etag( abap_true ).
@@ -3278,11 +3318,11 @@ sub = `(function () {` ) = 0 ).
   ENDMETHOD.
 
   METHOD test_bundle_304.
-    DATA temp65 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
-    DATA temp66 LIKE LINE OF temp65.
-    DATA lv_tag TYPE string.
     DATA temp67 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
     DATA temp68 LIKE LINE OF temp67.
+    DATA lv_tag TYPE string.
+    DATA temp69 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
+    DATA temp70 LIKE LINE OF temp69.
     DATA temp72 TYPE /z2ui5/if_client=>ty_s_name_value.
     DATA temp73 TYPE /z2ui5/if_client=>ty_s_name_value.
     DATA temp108 TYPE xsdboolean.
@@ -3290,10 +3330,10 @@ sub = `(function () {` ) = 0 ).
     handler_create( ).
     CLEAR mo_mock->ms_req_info.
     mo_mock->ms_req_info-method = `GET`.
-    CLEAR temp65.
-    temp66-n = `z2ui5-bundle`.
-    INSERT temp66 INTO TABLE temp65.
-    mo_mock->ms_req_info-t_params = temp65.
+    CLEAR temp67.
+    temp68-n = `z2ui5-bundle`.
+    INSERT temp68 INTO TABLE temp67.
+    mo_mock->ms_req_info-t_params = temp67.
     mo_handler->main( ).
     lv_tag = header_value( `etag` ).
     cl_abap_unit_assert=>assert_not_initial( lv_tag ).
@@ -3303,10 +3343,10 @@ sub = `(function () {` ) = 0 ).
     handler_create( ).
     CLEAR mo_mock->ms_req_info.
     mo_mock->ms_req_info-method = `GET`.
-    CLEAR temp67.
-    temp68-n = `z2ui5-bundle`.
-    INSERT temp68 INTO TABLE temp67.
-    mo_mock->ms_req_info-t_params = temp67.
+    CLEAR temp69.
+    temp70-n = `z2ui5-bundle`.
+    INSERT temp70 INTO TABLE temp69.
+    mo_mock->ms_req_info-t_params = temp69.
     CLEAR temp72.
     temp72-n = `if-none-match`.
     temp72-v = lv_tag.
@@ -3364,11 +3404,11 @@ sub = `(function () {` ) = 0 ).
     " the cloud pair: request and response objects, no server, so nothing
     " on-premise to keep
     DATA lo_handler TYPE REF TO /z2ui5/cl_ui5_http_handler.
-    DATA temp69 TYPE REF TO ltcl_server_shape.
+    DATA temp71 TYPE REF TO ltcl_server_shape.
     DATA temp1 TYPE REF TO ltcl_server_shape.
-    CREATE OBJECT temp69 TYPE ltcl_server_shape.
+    CREATE OBJECT temp71 TYPE ltcl_server_shape.
     CREATE OBJECT temp1 TYPE ltcl_server_shape.
-    lo_handler = /z2ui5/cl_ui5_http_handler=>factory( req = temp69
+    lo_handler = /z2ui5/cl_ui5_http_handler=>factory( req = temp71
                                                            res = temp1 ).
 
     cl_abap_unit_assert=>assert_bound( lo_handler->mo_server ).

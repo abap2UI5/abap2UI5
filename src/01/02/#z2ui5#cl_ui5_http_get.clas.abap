@@ -79,6 +79,22 @@ CLASS /z2ui5/cl_ui5_http_get DEFINITION PUBLIC CREATE PROTECTED.
       RETURNING
         VALUE(result) TYPE abap_bool.
 
+    " WHICH bundle a GET asks for - the one answer every question about the
+    " request is answered from (_is_devtools_request, _is_cc_request,
+    " _is_cci_request, _is_bundle_versioned), so that what is served, under
+    " which tag, with which content type and for how long it may be kept
+    " are decided for the SAME bundle. A URL may carry c_bundle_param more
+    " than once, and asked one by one those questions each read another of
+    " its values: the body of one bundle went out under the tag of the
+    " next. Empty for a GET that asks for the page, c_bundle_param itself
+    " for the frontend bundle, and the value for the three that are asked
+    " for by one - c_bundle_devtools before c_bundle_cc before c_bundle_cci
+    CLASS-METHODS _bundle_kind
+      IMPORTING
+        it_params     TYPE /z2ui5/if_client=>ty_t_name_value
+      RETURNING
+        VALUE(result) TYPE string.
+
     " a GET that asks for a bundle by its version: the frontend bundle with
     " the current build hash as the value of c_bundle_param, the custom
     " controls bundle with its own digest in c_bundle_version
@@ -857,24 +873,54 @@ CLASS /z2ui5/cl_ui5_http_get IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD _bundle_kind.
+
+    " a handful of URL parameters, read sequentially
+    DATA temp5 LIKE sy-subrc.
+    DATA temp6 TYPE string_table.
+    DATA lt_kind LIKE temp6.
+      DATA temp8 LIKE sy-subrc.
+    READ TABLE it_params WITH KEY n = c_bundle_param TRANSPORTING NO FIELDS.
+    temp5 = sy-subrc.
+    IF NOT temp5 = 0. "#EC CI_SORTSEQ
+      RETURN.
+    ENDIF.
+    CLEAR temp6.
+    INSERT c_bundle_devtools INTO TABLE temp6.
+    INSERT c_bundle_cc INTO TABLE temp6.
+    INSERT c_bundle_cci INTO TABLE temp6.
+    lt_kind = temp6.
+    LOOP AT lt_kind INTO result.
+      READ TABLE it_params WITH KEY n = c_bundle_param v = result TRANSPORTING NO FIELDS.
+      temp8 = sy-subrc.
+      IF temp8 = 0.         "#EC CI_SORTSEQ
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    result = c_bundle_param.
+
+  ENDMETHOD.
+
   METHOD _is_bundle_versioned.
-      DATA temp5 LIKE sy-subrc.
-      DATA temp2 TYPE xsdboolean.
-      DATA lv_cci_hash TYPE string.
-      DATA temp6 LIKE sy-subrc.
-      DATA temp3 TYPE xsdboolean.
-    DATA temp7 LIKE sy-subrc.
-    DATA temp4 TYPE xsdboolean.
 
     " The custom controls bundle carries its version in a parameter of its
     " own (c_bundle_version). Asked for with another digest - a page that
     " was loaded before the frontend was redeployed - it is still answered,
     " with the controls of today, and revalidated like a bundle asked for
     " without a version: the URL does not name these bytes.
-    IF _is_cc_request( it_params ) = abap_true.
+    DATA lv_kind TYPE string.
+      DATA temp9 LIKE sy-subrc.
+      DATA temp2 TYPE xsdboolean.
+      DATA lv_cci_hash TYPE string.
+      DATA temp10 LIKE sy-subrc.
+      DATA temp3 TYPE xsdboolean.
+    DATA temp11 LIKE sy-subrc.
+    DATA temp4 TYPE xsdboolean.
+    lv_kind = _bundle_kind( it_params ).
+    IF lv_kind = c_bundle_cc.
       READ TABLE it_params WITH KEY n = c_bundle_version v = /z2ui5/cl_ui5f_preload=>cc_hash TRANSPORTING NO FIELDS.
-      temp5 = sy-subrc.
-      temp2 = boolc( temp5 = 0 ).
+      temp9 = sy-subrc.
+      temp2 = boolc( temp9 = 0 ).
       result = temp2. "#EC CI_SORTSEQ
       RETURN.
     ENDIF.
@@ -883,21 +929,24 @@ CLASS /z2ui5/cl_ui5_http_get IMPLEMENTATION.
     " addon gives for the name: its libraries are asked for by it (the
     " addon generates each URL with the digest of the file), its controls
     " without one, which revalidates.
-    IF _is_cci_request( it_params ) = abap_true.
+    IF lv_kind = c_bundle_cci.
       lv_cci_hash = _cci_call( iv_method = `HASH`
                                      iv_name   = _cci_name( it_params ) ).
       READ TABLE it_params WITH KEY n = c_bundle_version v = lv_cci_hash TRANSPORTING NO FIELDS.
-      temp6 = sy-subrc.
+      temp10 = sy-subrc.
       temp3 = boolc( lv_cci_hash IS NOT INITIAL
-AND temp6 = 0 ).
+AND temp10 = 0 ).
       result = temp3. "#EC CI_SORTSEQ
       RETURN.
     ENDIF.
 
-    " the one parameter with the one value - the hash is lower-case hex
+    " the one parameter with the one value - the hash is lower-case hex.
+    " The frontend bundle only: the devtools bundle has no version to be
+    " asked by, whatever else its URL carries
     READ TABLE it_params WITH KEY n = c_bundle_param v = /z2ui5/cl_ui5f_preload=>build_hash TRANSPORTING NO FIELDS.
-    temp7 = sy-subrc.
-    temp4 = boolc( temp7 = 0 ).
+    temp11 = sy-subrc.
+    temp4 = boolc( lv_kind = c_bundle_param
+AND temp11 = 0 ).
     result = temp4. "#EC CI_SORTSEQ
 
   ENDMETHOD.
@@ -905,36 +954,29 @@ AND temp6 = 0 ).
   METHOD _is_devtools_request.
 
     " the one parameter with the one value - see c_bundle_devtools
-    DATA temp8 LIKE sy-subrc.
     DATA temp5 TYPE xsdboolean.
-    READ TABLE it_params WITH KEY n = c_bundle_param v = c_bundle_devtools TRANSPORTING NO FIELDS.
-    temp8 = sy-subrc.
-    temp5 = boolc( temp8 = 0 ).
-    result = temp5. "#EC CI_SORTSEQ
+    temp5 = boolc( _bundle_kind( it_params ) = c_bundle_devtools ).
+    result = temp5.
 
   ENDMETHOD.
 
   METHOD _is_cc_request.
 
-    " the one parameter with the one value - see c_bundle_cc
-    DATA temp9 LIKE sy-subrc.
+    " the one parameter with the one value - see c_bundle_cc - on a
+    " request that asks for no bundle ahead of it (_bundle_kind)
     DATA temp6 TYPE xsdboolean.
-    READ TABLE it_params WITH KEY n = c_bundle_param v = c_bundle_cc TRANSPORTING NO FIELDS.
-    temp9 = sy-subrc.
-    temp6 = boolc( temp9 = 0 ).
-    result = temp6. "#EC CI_SORTSEQ
+    temp6 = boolc( _bundle_kind( it_params ) = c_bundle_cc ).
+    result = temp6.
 
   ENDMETHOD.
 
   METHOD _is_cci_request.
 
-    " the one parameter with the one value - see c_bundle_cci
-    DATA temp10 LIKE sy-subrc.
+    " the one parameter with the one value - see c_bundle_cci - on a
+    " request that asks for no bundle ahead of it (_bundle_kind)
     DATA temp7 TYPE xsdboolean.
-    READ TABLE it_params WITH KEY n = c_bundle_param v = c_bundle_cci TRANSPORTING NO FIELDS.
-    temp10 = sy-subrc.
-    temp7 = boolc( temp10 = 0 ).
-    result = temp7. "#EC CI_SORTSEQ
+    temp7 = boolc( _bundle_kind( it_params ) = c_bundle_cci ).
+    result = temp7.
 
   ENDMETHOD.
 
@@ -1152,11 +1194,11 @@ AND temp6 = 0 ).
     " not ask either (devtools/DevTools.js); this is the half that holds
     " when it has not heard of the switch yet. An exit that raises ends in
     " the 500 of _dispatch - closed, like every other reader of it.
-    DATA temp11 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
-    DATA ls_config_post LIKE temp11.
+    DATA temp12 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
+    DATA ls_config_post LIKE temp12.
     DATA lv_etag TYPE string.
-    CLEAR temp11.
-    ls_config_post = temp11.
+    CLEAR temp12.
+    ls_config_post = temp12.
     /z2ui5/cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config_post ).
     IF ls_config_post-check_hide_error_details = abap_true.
       result-body          = `Forbidden`.

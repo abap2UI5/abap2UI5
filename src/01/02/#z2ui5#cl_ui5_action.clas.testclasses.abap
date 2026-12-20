@@ -172,6 +172,18 @@ CLASS ltcl_test DEFINITION FINAL
     " session stays stateful
     METHODS test_stateful_leave_restores FOR TESTING RAISING cx_static_check.
     METHODS test_stateful_start_sticky FOR TESTING RAISING cx_static_check.
+    " a called app that never touches the switch itself (a value help, a
+    " confirm popup) runs in the caller's stateful session
+    METHODS test_stateful_plain_callee FOR TESTING RAISING cx_static_check.
+    " ... and a caller that never switched it on gives the callee nothing
+    METHODS test_stateless_plain_callee FOR TESTING RAISING cx_static_check.
+    " the caller's switch-off after such a round trip reaches the server
+    METHODS test_stateful_off_after_return FOR TESTING RAISING cx_static_check.
+    " an app started inside a stateful session can switch it off
+    METHODS test_stateful_off_fresh_start FOR TESTING RAISING cx_static_check.
+    " a callee that switched the session ON and left: its caller, restored
+    " from a draft that never said sticky, answers in that session
+    METHODS test_stateful_plain_caller FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
 CLASS /z2ui5/cl_ui5_action DEFINITION LOCAL FRIENDS ltcl_test.
@@ -792,6 +804,214 @@ CLASS ltcl_test IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD test_stateful_plain_callee.
+    DATA lo_http TYPE REF TO /z2ui5/cl_ui5_handler.
+    DATA lo_action TYPE REF TO /z2ui5/cl_ui5_action.
+    DATA lo_called TYPE REF TO /z2ui5/cl_ui5_action.
+    DATA temp20 TYPE REF TO /z2ui5/cl_ui5_client.
+
+    " the session is stateful and the app calls another one that knows
+    " nothing of it. The fresh container answers the request, and the HTTP
+    " handler keeps its handler only for a container whose flag is up: with
+    " the flag down the stateful session was dropped at the hop without the
+    " server being told
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    lo_http->mv_session_sticky = abap_true.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
+    CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
+    lo_action->mo_app->ms_draft-id     = `CURRENT_DRAFT`.
+    lo_action->mo_app->mv_check_sticky = abap_true.
+    lo_action->mv_check_sticky_start   = abap_true.
+
+    CREATE OBJECT lo_action->ms_next-o_app_call TYPE ltcl_test_app.
+    lo_called = lo_action->factory_stack_call( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_called->mo_app->mv_check_sticky ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_called->mv_check_sticky_start ).
+    " nothing changed for the server
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = lo_called->ms_next-s_stateful-switched ).
+
+    " switched on in the very roundtrip that calls: the same
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
+    CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
+    lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT_2`.
+    CREATE OBJECT temp20 TYPE /z2ui5/cl_ui5_client EXPORTING ACTION = lo_action.
+    temp20->/z2ui5/if_client~set_session_stateful( abap_true ).
+
+    CREATE OBJECT lo_action->ms_next-o_app_call TYPE ltcl_test_app.
+    lo_called = lo_action->factory_stack_call( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_called->mo_app->mv_check_sticky ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_called->ms_next-s_stateful-switched ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lo_called->ms_next-s_stateful-active ).
+
+  ENDMETHOD.
+
+  METHOD test_stateless_plain_callee.
+    DATA lo_http TYPE REF TO /z2ui5/cl_ui5_handler.
+    DATA lo_action TYPE REF TO /z2ui5/cl_ui5_action.
+    DATA lo_called TYPE REF TO /z2ui5/cl_ui5_action.
+    DATA temp21 TYPE REF TO /z2ui5/cl_ui5_client.
+
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
+    CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
+    lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT`.
+
+    CREATE OBJECT lo_action->ms_next-o_app_call TYPE ltcl_test_app.
+    lo_called = lo_action->factory_stack_call( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = lo_called->mo_app->mv_check_sticky ).
+
+    " a stateful caller that switches OFF and calls: the callee is not
+    " sticky in a session that ends with this response
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    lo_http->mv_session_sticky = abap_true.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
+    CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
+    lo_action->mo_app->ms_draft-id     = `CURRENT_DRAFT_2`.
+    lo_action->mo_app->mv_check_sticky = abap_true.
+    lo_action->mv_check_sticky_start   = abap_true.
+    CREATE OBJECT temp21 TYPE /z2ui5/cl_ui5_client EXPORTING ACTION = lo_action.
+    temp21->/z2ui5/if_client~set_session_stateful( abap_false ).
+
+    CREATE OBJECT lo_action->ms_next-o_app_call TYPE ltcl_test_app.
+    lo_called = lo_action->factory_stack_call( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = lo_called->mo_app->mv_check_sticky ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_called->ms_next-s_stateful-switched ).
+
+  ENDMETHOD.
+
+  METHOD test_stateful_off_after_return.
+    DATA lo_http TYPE REF TO /z2ui5/cl_ui5_handler.
+    DATA lo_caller TYPE REF TO ltcl_test_app.
+    DATA lo_action TYPE REF TO /z2ui5/cl_ui5_action.
+    DATA lo_called TYPE REF TO /z2ui5/cl_ui5_action.
+    DATA lo_back TYPE REF TO /z2ui5/cl_ui5_action.
+    DATA temp22 TYPE REF TO /z2ui5/cl_ui5_client.
+
+    " request 1: the sticky caller calls a plain app
+    CREATE OBJECT lo_caller.
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    lo_http->mv_session_sticky = abap_true.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
+    lo_action->mo_app->mo_app          = lo_caller.
+    lo_action->mo_app->ms_draft-id     = `STICKY_ROUNDTRIP_CALLER`.
+    lo_action->mo_app->mv_check_sticky = abap_true.
+    lo_action->mv_check_sticky_start   = abap_true.
+    lo_caller->/z2ui5/if_app~id_draft   = `STICKY_ROUNDTRIP_CALLER`.
+
+    CREATE OBJECT lo_action->ms_next-o_app_call TYPE ltcl_test_app.
+    lo_called = lo_action->factory_stack_call( ).
+
+    " request 2: the session is still stateful because the callee's
+    " container kept the handler - and the callee leaves. A new request:
+    " its load buffer starts empty, as main_begin clears it
+    /z2ui5/cl_ui5_app_cont=>db_load_buffer_clear( ).
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    lo_http->mv_session_sticky = lo_called->mo_app->mv_check_sticky.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
+    lo_action->mo_app                = lo_called->mo_app.
+    lo_action->mv_check_sticky_start = lo_called->mo_app->mv_check_sticky.
+    lo_action->ms_next-o_app_leave   = lo_caller.
+
+    lo_back = lo_action->factory_stack_leave( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_back->mo_app->mv_check_sticky ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_back->mv_check_sticky_start ).
+
+    " ... and the caller, back on screen, releases the session: a change
+    " against the request's start state, so the response carries it
+    CREATE OBJECT temp22 TYPE /z2ui5/cl_ui5_client EXPORTING ACTION = lo_back.
+    temp22->/z2ui5/if_client~set_session_stateful( abap_false ).
+
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_back->ms_next-s_stateful-switched ).
+    cl_abap_unit_assert=>assert_equals( exp = 0
+                                        act = lo_back->ms_next-s_stateful-active ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = lo_back->mo_app->mv_check_sticky ).
+
+  ENDMETHOD.
+
+  METHOD test_stateful_plain_caller.
+
+    DATA lo_http TYPE REF TO /z2ui5/cl_ui5_handler.
+    DATA lo_target TYPE REF TO ltcl_test_app.
+    DATA lo_target_core TYPE REF TO /z2ui5/cl_ui5_app_cont.
+    DATA lo_action TYPE REF TO /z2ui5/cl_ui5_action.
+    DATA lo_result TYPE REF TO /z2ui5/cl_ui5_action.
+    DATA temp23 TYPE REF TO /z2ui5/cl_ui5_client.
+
+    CREATE OBJECT lo_target.
+    CREATE OBJECT lo_target_core.
+    lo_target_core->mo_app = lo_target.
+    lo_target_core->ms_draft-id = `PLAIN_CALLER_DRAFT`.
+    lo_target_core->db_save( ).
+
+    " the callee switches the session on and leaves in the same roundtrip
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
+    CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
+    lo_action->mo_app->ms_draft-id = `PLAIN_CALLER_CALLEE`.
+    CREATE OBJECT temp23 TYPE /z2ui5/cl_ui5_client EXPORTING ACTION = lo_action.
+    temp23->/z2ui5/if_client~set_session_stateful( abap_true ).
+    lo_action->ms_next-o_app_leave = lo_target.
+
+    lo_result = lo_action->factory_stack_leave( ).
+
+    " the server is told, and the container that answers keeps the handler:
+    " with its flag down the next request started as a stateless one, and
+    " no switch-off of a later callee was a change against that start
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_result->ms_next-s_stateful-switched ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_result->mo_app->mv_check_sticky ).
+
+  ENDMETHOD.
+
+  METHOD test_stateful_off_fresh_start.
+    DATA lv_payload TYPE string.
+    DATA lo_http TYPE REF TO /z2ui5/cl_ui5_handler.
+    DATA lo_action TYPE REF TO /z2ui5/cl_ui5_action.
+    DATA lo_result TYPE REF TO /z2ui5/cl_ui5_action.
+    DATA temp24 TYPE REF TO /z2ui5/cl_ui5_client.
+
+    lv_payload = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=Z2UI5_CL_UI5_APP_HI_WORLD"}}}`.
+
+    CREATE OBJECT lo_http EXPORTING VAL = lv_payload.
+    lo_http->ms_request = lo_http->request_json_to_abap( lv_payload ).
+    lo_http->mv_session_sticky = abap_true.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
+
+    lo_result = lo_action->factory_first_start( ).
+
+    " the app did not ask for a stateful session, so its container is not
+    " sticky - but the request began in one
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = lo_result->mo_app->mv_check_sticky ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_result->mv_check_sticky_start ).
+
+    CREATE OBJECT temp24 TYPE /z2ui5/cl_ui5_client EXPORTING ACTION = lo_result.
+    temp24->/z2ui5/if_client~set_session_stateful( abap_false ).
+
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_result->ms_next-s_stateful-switched ).
+    cl_abap_unit_assert=>assert_equals( exp = 0
+                                        act = lo_result->ms_next-s_stateful-active ).
+
+    " the start page, the same
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    lo_http->mv_session_sticky = abap_true.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
+    lo_result = lo_action->factory_system_startup( ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_result->mv_check_sticky_start ).
+
+    " ... and outside a stateful session there is nothing to switch off
+    CREATE OBJECT lo_http EXPORTING VAL = ``.
+    CREATE OBJECT lo_action EXPORTING VAL = lo_http.
+    lo_result = lo_action->factory_system_startup( ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = lo_result->mv_check_sticky_start ).
+
+  ENDMETHOD.
+
   METHOD test_nav_mode_own_wins.
 
     DATA lo_http TYPE REF TO /z2ui5/cl_ui5_handler.
@@ -858,11 +1078,11 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_http TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_action TYPE REF TO /z2ui5/cl_ui5_action.
     DATA lo_result TYPE REF TO /z2ui5/cl_ui5_action.
-    DATA temp20 TYPE /z2ui5/if_ui5_types=>ty_t_system_action.
-    DATA temp21 LIKE LINE OF temp20.
+    DATA temp25 TYPE /z2ui5/if_ui5_types=>ty_t_system_action.
+    DATA temp26 LIKE LINE OF temp25.
     DATA lv_actions TYPE string.
     DATA ls_front LIKE LINE OF lo_result->ms_next-t_action_front.
-    DATA temp22 TYPE REF TO /z2ui5/cl_ui5_frontend.
+    DATA temp27 TYPE REF TO /z2ui5/cl_ui5_frontend.
 
     CREATE OBJECT lo_http EXPORTING VAL = ``.
     CREATE OBJECT lo_action EXPORTING VAL = lo_http.
@@ -874,21 +1094,21 @@ CLASS ltcl_test IMPLEMENTATION.
     " describes the screen being replaced and is dropped, the carried
     " popover destroy and the hop's own teardown are merged - the frontend
     " receives at most one entry per slot (z2ui5_cl_ui5_frontend=>slot_reset)
-    CLEAR temp20.
-    CLEAR temp21.
-    temp21-slot = /z2ui5/if_client=>cs_view-popup.
-    temp21-method = /z2ui5/if_ui5_types=>cs_slot_action-display.
-    temp21-xml = `<Dialog/>`.
-    INSERT temp21 INTO TABLE temp20.
-    CLEAR temp21.
-    temp21-slot = /z2ui5/if_client=>cs_view-popover.
-    temp21-method = /z2ui5/if_ui5_types=>cs_slot_action-destroy.
-    INSERT temp21 INTO TABLE temp20.
-    CLEAR temp21.
-    temp21-slot = /z2ui5/if_client=>cs_view-main.
-    temp21-method = /z2ui5/if_ui5_types=>cs_slot_action-destroy.
-    INSERT temp21 INTO TABLE temp20.
-    lo_action->ms_next-t_action_front = temp20.
+    CLEAR temp25.
+    CLEAR temp26.
+    temp26-slot = /z2ui5/if_client=>cs_view-popup.
+    temp26-method = /z2ui5/if_ui5_types=>cs_slot_action-display.
+    temp26-xml = `<Dialog/>`.
+    INSERT temp26 INTO TABLE temp25.
+    CLEAR temp26.
+    temp26-slot = /z2ui5/if_client=>cs_view-popover.
+    temp26-method = /z2ui5/if_ui5_types=>cs_slot_action-destroy.
+    INSERT temp26 INTO TABLE temp25.
+    CLEAR temp26.
+    temp26-slot = /z2ui5/if_client=>cs_view-main.
+    temp26-method = /z2ui5/if_ui5_types=>cs_slot_action-destroy.
+    INSERT temp26 INTO TABLE temp25.
+    lo_action->ms_next-t_action_front = temp25.
     CREATE OBJECT lo_action->ms_next-o_app_call TYPE ltcl_test_app.
 
     lo_result = lo_action->factory_stack_call( ).
@@ -902,8 +1122,8 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " the called app opens a popup of its own - it replaces the queued
     " teardown instead of standing next to it
-    CREATE OBJECT temp22 TYPE /z2ui5/cl_ui5_frontend EXPORTING ACTION = lo_result.
-    temp22->slot_display( slot = /z2ui5/if_client=>cs_view-popup
+    CREATE OBJECT temp27 TYPE /z2ui5/cl_ui5_frontend EXPORTING ACTION = lo_result.
+    temp27->slot_display( slot = /z2ui5/if_client=>cs_view-popup
                                                           xml  = `<Dialog id="next"/>` ).
     lv_actions = ``.
     LOOP AT lo_result->ms_next-t_action_front INTO ls_front.
@@ -919,8 +1139,8 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_http TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_action TYPE REF TO /z2ui5/cl_ui5_action.
     DATA lo_result TYPE REF TO /z2ui5/cl_ui5_action.
-    DATA temp23 TYPE /z2ui5/if_ui5_types=>ty_t_system_action.
-    DATA temp24 LIKE LINE OF temp23.
+    DATA temp28 TYPE /z2ui5/if_ui5_types=>ty_t_system_action.
+    DATA temp29 LIKE LINE OF temp28.
     DATA lv_actions TYPE string.
     DATA ls_front LIKE LINE OF lo_result->ms_next-t_action_front.
 
@@ -934,17 +1154,17 @@ CLASS ltcl_test IMPLEMENTATION.
     " no MAIN view of its own), the display must not, and the popup/popover
     " teardown is queued as for every hop (the class does not matter - the
     " frontend does not infer a teardown from it)
-    CLEAR temp23.
-    CLEAR temp24.
-    temp24-slot = /z2ui5/if_client=>cs_view-main.
-    temp24-method = /z2ui5/if_ui5_types=>cs_slot_action-destroy.
-    INSERT temp24 INTO TABLE temp23.
-    CLEAR temp24.
-    temp24-slot = /z2ui5/if_client=>cs_view-nested.
-    temp24-method = /z2ui5/if_ui5_types=>cs_slot_action-display.
-    temp24-xml = `<Nest/>`.
-    INSERT temp24 INTO TABLE temp23.
-    lo_action->ms_next-t_action_front = temp23.
+    CLEAR temp28.
+    CLEAR temp29.
+    temp29-slot = /z2ui5/if_client=>cs_view-main.
+    temp29-method = /z2ui5/if_ui5_types=>cs_slot_action-destroy.
+    INSERT temp29 INTO TABLE temp28.
+    CLEAR temp29.
+    temp29-slot = /z2ui5/if_client=>cs_view-nested.
+    temp29-method = /z2ui5/if_ui5_types=>cs_slot_action-display.
+    temp29-xml = `<Nest/>`.
+    INSERT temp29 INTO TABLE temp28.
+    lo_action->ms_next-t_action_front = temp28.
     CREATE OBJECT lo_action->ms_next-o_app_call TYPE ltcl_test_app2.
 
     lo_result = lo_action->factory_stack_call( ).
@@ -967,17 +1187,17 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_action TYPE REF TO /z2ui5/cl_ui5_action.
     DATA temp1 TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA li_client TYPE REF TO /z2ui5/if_client.
-    DATA temp25 TYPE /z2ui5/if_ui5_types=>ty_s_queued_action.
-    DATA temp26 TYPE string_table.
-    DATA temp28 TYPE REF TO ltcl_test_app.
+    DATA temp30 TYPE /z2ui5/if_ui5_types=>ty_s_queued_action.
+    DATA temp31 TYPE string_table.
+    DATA temp33 TYPE REF TO ltcl_test_app.
     DATA lo_result TYPE REF TO /z2ui5/cl_ui5_action.
-    FIELD-SYMBOLS <temp29> LIKE LINE OF lo_result->ms_next-s_action-t_custom.
-    DATA temp30 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp31> LIKE LINE OF lo_result->ms_next-s_action-t_custom.
-    DATA temp32 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp34> LIKE LINE OF lo_result->ms_next-s_action-t_custom.
+    DATA temp35 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp36> LIKE LINE OF lo_result->ms_next-s_action-t_custom.
+    DATA temp37 LIKE sy-tabix.
     DATA temp5 TYPE xsdboolean.
-    FIELD-SYMBOLS <temp33> LIKE LINE OF lo_result->ms_next-s_action-t_custom.
-    DATA temp34 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp38> LIKE LINE OF lo_result->ms_next-s_action-t_custom.
+    DATA temp39 LIKE sy-tabix.
     DATA temp6 TYPE xsdboolean.
     CREATE OBJECT temp1 TYPE /z2ui5/cl_ui5_handler EXPORTING VAL = ``.
     CREATE OBJECT lo_action TYPE /z2ui5/cl_ui5_action EXPORTING VAL = temp1.
@@ -987,20 +1207,20 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " a message of each kind, and an action that names the old screen
     li_client->message_toast_display( `Saved.` ).
-    CLEAR temp25.
-    temp25-o_json = /z2ui5/cl_ui5_ajs=>parse( `["SET_FOCUS","input1"]` ).
-    INSERT temp25
+    CLEAR temp30.
+    temp30-o_json = /z2ui5/cl_ui5_ajs=>parse( `["SET_FOCUS","input1"]` ).
+    INSERT temp30
            INTO TABLE lo_action->ms_next-s_action-t_custom.
     li_client->message_box_display( text = `Check the quantity.`
                                     type = `warning` ).
-    CLEAR temp26.
-    INSERT `MESSAGE_TOAST` INTO TABLE temp26.
-    INSERT `show` INTO TABLE temp26.
-    INSERT `Also kept.` INTO TABLE temp26.
+    CLEAR temp31.
+    INSERT `MESSAGE_TOAST` INTO TABLE temp31.
+    INSERT `show` INTO TABLE temp31.
+    INSERT `Also kept.` INTO TABLE temp31.
     li_client->follow_up_action( val   = /z2ui5/if_client=>cs_event-control_global
-                                 t_arg = temp26 ).
-    CREATE OBJECT temp28 TYPE ltcl_test_app.
-    li_client->nav_app_leave( app           = temp28
+                                 t_arg = temp31 ).
+    CREATE OBJECT temp33 TYPE ltcl_test_app.
+    li_client->nav_app_leave( app           = temp33
                               keep_messages = abap_true ).
 
     lo_result = lo_action->factory_stack_leave( ).
@@ -1008,30 +1228,30 @@ CLASS ltcl_test IMPLEMENTATION.
     " the three messages in the order they were queued - the focus is gone
     cl_abap_unit_assert=>assert_equals( exp = 3
                                         act = lines( lo_result->ms_next-s_action-t_custom ) ).
-    temp30 = sy-tabix.
-    READ TABLE lo_result->ms_next-s_action-t_custom INDEX 1 ASSIGNING <temp29>.
-    sy-tabix = temp30.
+    temp35 = sy-tabix.
+    READ TABLE lo_result->ms_next-s_action-t_custom INDEX 1 ASSIGNING <temp34>.
+    sy-tabix = temp35.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals(
         exp = `["MESSAGE_TOAST","show","Saved."]`
-        act = <temp29>-o_json->stringify( ) ).
-    temp32 = sy-tabix.
-    READ TABLE lo_result->ms_next-s_action-t_custom INDEX 2 ASSIGNING <temp31>.
-    sy-tabix = temp32.
+        act = <temp34>-o_json->stringify( ) ).
+    temp37 = sy-tabix.
+    READ TABLE lo_result->ms_next-s_action-t_custom INDEX 2 ASSIGNING <temp36>.
+    sy-tabix = temp37.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp5 = boolc( <temp31>-o_json->stringify( ) CS `["MESSAGE_BOX","warning","Check the quantity."` ).
+    temp5 = boolc( <temp36>-o_json->stringify( ) CS `["MESSAGE_BOX","warning","Check the quantity."` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp5 ).
-    temp34 = sy-tabix.
-    READ TABLE lo_result->ms_next-s_action-t_custom INDEX 3 ASSIGNING <temp33>.
-    sy-tabix = temp34.
+    temp39 = sy-tabix.
+    READ TABLE lo_result->ms_next-s_action-t_custom INDEX 3 ASSIGNING <temp38>.
+    sy-tabix = temp39.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp6 = boolc( <temp33>-o_json->stringify( ) CS `"MESSAGE_TOAST","show","Also kept."` ).
+    temp6 = boolc( <temp38>-o_json->stringify( ) CS `"MESSAGE_TOAST","show","Also kept."` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp6 ).
     " the flag belongs to the hop - the target starts without it
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = lo_result->ms_next-keep_messages ).
@@ -1043,12 +1263,12 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_action TYPE REF TO /z2ui5/cl_ui5_action.
     DATA temp2 TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA li_client TYPE REF TO /z2ui5/if_client.
-    DATA temp35 TYPE REF TO ltcl_test_app.
+    DATA temp40 TYPE REF TO ltcl_test_app.
     DATA lo_result TYPE REF TO /z2ui5/cl_ui5_action.
-    FIELD-SYMBOLS <temp36> LIKE LINE OF lo_result->ms_next-s_action-t_custom.
-    DATA temp37 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp41> LIKE LINE OF lo_result->ms_next-s_action-t_custom.
+    DATA temp42 LIKE sy-tabix.
     DATA temp5 TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp38 TYPE REF TO ltcl_test_app.
+    DATA temp43 TYPE REF TO ltcl_test_app.
     CREATE OBJECT temp2 TYPE /z2ui5/cl_ui5_handler EXPORTING VAL = ``.
     CREATE OBJECT lo_action TYPE /z2ui5/cl_ui5_action EXPORTING VAL = temp2.
     CREATE OBJECT lo_action->mo_app->mo_app TYPE ltcl_test_app.
@@ -1056,21 +1276,21 @@ CLASS ltcl_test IMPLEMENTATION.
     CREATE OBJECT li_client TYPE /z2ui5/cl_ui5_client EXPORTING ACTION = lo_action.
 
     li_client->message_toast_display( `Order created.` ).
-    CREATE OBJECT temp35 TYPE ltcl_test_app.
-    li_client->nav_app_call( app           = temp35
+    CREATE OBJECT temp40 TYPE ltcl_test_app.
+    li_client->nav_app_call( app           = temp40
                              keep_messages = abap_true ).
     lo_result = lo_action->factory_stack_call( ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( lo_result->ms_next-s_action-t_custom ) ).
-    temp37 = sy-tabix.
-    READ TABLE lo_result->ms_next-s_action-t_custom INDEX 1 ASSIGNING <temp36>.
-    sy-tabix = temp37.
+    temp42 = sy-tabix.
+    READ TABLE lo_result->ms_next-s_action-t_custom INDEX 1 ASSIGNING <temp41>.
+    sy-tabix = temp42.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals(
         exp = `["MESSAGE_TOAST","show","Order created."]`
-        act = <temp36>-o_json->stringify( ) ).
+        act = <temp41>-o_json->stringify( ) ).
 
     " without the flag the default stands: dropped with the screen
     CREATE OBJECT temp5 TYPE /z2ui5/cl_ui5_handler EXPORTING VAL = ``.
@@ -1079,8 +1299,8 @@ CLASS ltcl_test IMPLEMENTATION.
     lo_action->mo_app->ms_draft-id = `CURRENT_DRAFT_2`.
     CREATE OBJECT li_client TYPE /z2ui5/cl_ui5_client EXPORTING ACTION = lo_action.
     li_client->message_toast_display( `Order created.` ).
-    CREATE OBJECT temp38 TYPE ltcl_test_app.
-    li_client->nav_app_call( temp38 ).
+    CREATE OBJECT temp43 TYPE ltcl_test_app.
+    li_client->nav_app_call( temp43 ).
     lo_result = lo_action->factory_stack_call( ).
     cl_abap_unit_assert=>assert_initial( lo_result->ms_next-s_action-t_custom ).
 
@@ -1090,13 +1310,13 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_http TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_action TYPE REF TO /z2ui5/cl_ui5_action.
     DATA lo_result TYPE REF TO /z2ui5/cl_ui5_action.
-    DATA temp39 TYPE /z2ui5/if_ui5_types=>ty_s_queued_action.
-    FIELD-SYMBOLS <temp40> LIKE LINE OF lo_result->ms_next-t_action_front.
-    DATA temp41 LIKE sy-tabix.
+    DATA temp44 TYPE /z2ui5/if_ui5_types=>ty_s_queued_action.
+    FIELD-SYMBOLS <temp45> LIKE LINE OF lo_result->ms_next-t_action_front.
+    DATA temp46 LIKE sy-tabix.
     FIELD-SYMBOLS <temp6> LIKE LINE OF lo_result->ms_next-t_action_front.
     DATA temp7 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp42> LIKE LINE OF lo_result->ms_next-t_action_front.
-    DATA temp43 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp47> LIKE LINE OF lo_result->ms_next-t_action_front.
+    DATA temp48 LIKE sy-tabix.
     FIELD-SYMBOLS <temp8> LIKE LINE OF lo_result->ms_next-t_action_front.
     DATA temp9 LIKE sy-tabix.
 
@@ -1112,9 +1332,9 @@ CLASS ltcl_test IMPLEMENTATION.
     " frontend actions queued by the leaving app - messages travel as
     " follow-up actions too and must not leak into the app that is
     " navigated back to...
-    CLEAR temp39.
-    temp39-o_json = /z2ui5/cl_ui5_ajs=>parse( `["SOME_ACTION"]` ).
-    INSERT temp39 INTO TABLE lo_action->ms_next-s_action-t_custom.
+    CLEAR temp44.
+    temp44-o_json = /z2ui5/cl_ui5_ajs=>parse( `["SOME_ACTION"]` ).
+    INSERT temp44 INTO TABLE lo_action->ms_next-s_action-t_custom.
 
 
     lo_result = lo_action->factory_stack_leave( ).
@@ -1125,9 +1345,9 @@ CLASS ltcl_test IMPLEMENTATION.
     cl_abap_unit_assert=>assert_initial( lo_result->ms_next-s_action-t_custom ).
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( lo_result->ms_next-t_action_front ) ).
-    temp41 = sy-tabix.
-    READ TABLE lo_result->ms_next-t_action_front INDEX 1 ASSIGNING <temp40>.
-    sy-tabix = temp41.
+    temp46 = sy-tabix.
+    READ TABLE lo_result->ms_next-t_action_front INDEX 1 ASSIGNING <temp45>.
+    sy-tabix = temp46.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
@@ -1138,11 +1358,11 @@ CLASS ltcl_test IMPLEMENTATION.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `POPUP|destroy`
-                                        act = |{ <temp40>-slot }\|| &&
+                                        act = |{ <temp45>-slot }\|| &&
                                               |{ <temp6>-method }| ).
-    temp43 = sy-tabix.
-    READ TABLE lo_result->ms_next-t_action_front INDEX 2 ASSIGNING <temp42>.
-    sy-tabix = temp43.
+    temp48 = sy-tabix.
+    READ TABLE lo_result->ms_next-t_action_front INDEX 2 ASSIGNING <temp47>.
+    sy-tabix = temp48.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
@@ -1153,7 +1373,7 @@ CLASS ltcl_test IMPLEMENTATION.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `POPOVER|destroy`
-                                        act = |{ <temp42>-slot }\|| &&
+                                        act = |{ <temp47>-slot }\|| &&
                                               |{ <temp8>-method }| ).
 
   ENDMETHOD.
