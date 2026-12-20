@@ -11,11 +11,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | abaplint: downport to 7.02 | 0 | 0 | 23 |
 | abaplint: rename | 0 | 2 | 13 |
 | abaplint: syntax check / parser | 0 | 0 | 38 |
-| abaplint: rule ideas | 79 | 11 | 37 |
+| abaplint: rule ideas | 76 | 14 | 37 |
 | transpiler | 0 | 3 | 11 |
 | transpiler runtime | 0 | 3 | 21 |
 | open-abap (core library, shim) | 1 | 1 | 9 |
-| **total** | **80** | **20** | **152** |
+| **total** | **77** | **23** | **152** |
 
 ### abaplint: downport to 7.02 (0, 23 done)
 
@@ -107,7 +107,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🔴 Check the actual parameters of a dynamic method call whose class and method are literals – abaplint/abaplint#5081 · found 2026-12-10
 - [ ] 🔴 Report a literal object name in a dynamic position that names no object of the error namespace · found 2026-12-05
 - [ ] 🔴 Report database writes and COMMIT WORK in a test class · found 2026-11-25
+- [ ] 🟠 prefer_abap_bool: read method signatures, a configurable type list and a pseudo comment – abaplint/abaplint#5212 · found 2026-12-03
+- [ ] 🟠 redundant_conversion: three shapes the extended check reports and the rule does not – abaplint/abaplint#5211 · found 2026-11-24
 - [ ] 🟠 Report dynamic SQL clauses built from input without cl_abap_dyn_prg – abaplint/abaplint#167 · found 2026-10-11
+- [ ] 🟠 single_use_expression_temp inlines a data reference as a method receiver and a RETURNING value into a converting target – abaplint/abaplint#5210 · found 2026-12-14
 - [ ] 🟠 A sy-subrc or sy-tabix that is stale where it is read · found 2026-10-11
 - [ ] 🟠 CLI: a baseline file - fail only on findings that are not in it · found 2026-12-05
 - [ ] 🟠 CLI: verify that every enabled rule can fire under the configuration (run its badExample) · found 2026-12-05
@@ -119,8 +122,6 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🟠 Dependencies: report an object two dependencies define differently · found 2026-12-12
 - [ ] 🟠 global.exclude is matched against the absolute file name, global.files against the configuration folder · found 2026-11-30
 - [ ] 🟠 no_dynamic_stuff assignOldVariantCloud: also a variable whose path is built in the same method (a string template) · found 2026-11-11
-- [ ] 🟠 prefer_abap_bool: read method signatures, a configurable type list and a pseudo comment · found 2026-12-03
-- [ ] 🟠 redundant_conversion: three shapes the extended check reports and the rule does not · found 2026-11-24
 - [ ] 🟠 Report / between integers where a whole-number quotient is meant (the ceiling idiom needs DIV) · found 2026-11-27
 - [ ] 🟠 Report a character variable assigned to a shorter character target (silent truncation) · found 2026-11-24
 - [ ] 🟠 Report a constant offset/length on a string without a length guard · found 2026-10-11
@@ -133,7 +134,6 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🟠 Report dereferencing a reference that can be initial · found 2026-10-11
 - [ ] 🟠 Report SAP APIs and additions not available in the configured release · found 2026-10-11
 - [ ] 🟠 Report SAP objects that are deprecated or missing in ABAP Cloud, with their successor · found 2026-11-11
-- [ ] 🟠 single_use_expression_temp inlines a data reference as a method receiver and a RETURNING value into a converting target · found 2026-12-14
 - [ ] 🟠 unit_test_assertions: report a FOR TESTING method that asserts nothing · found 2026-12-05
 - [ ] 🟠 Unit-test assertions: pointless, imprecise or missing · found 2026-10-11
 - [ ] 🟠 unsecure_fae: the IS NOT INITIAL guard it asks for changes the result - say so, and report the guard that leaves the target stale · found 2026-11-24
