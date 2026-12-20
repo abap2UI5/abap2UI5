@@ -220,17 +220,20 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
     TYPES ty_t_flat_comp TYPE STANDARD TABLE OF ty_s_flat_comp WITH EMPTY KEY.
 
     "! The components of the FLAT structure behind a data reference - the
-    "! structure itself, or the line of the STANDARD table it points to -
+    "! structure itself, or the line of the table it points to -
     "! each with its json_kind (see the type). The components of an include
     "! are listed in its place, under the names the structure addresses
     "! them by (a RENAMING WITH SUFFIX applied, an include of an include
     "! resolved): the included view of the structure, which is what ajson
-    "! walks. Empty when the reference points to anything else (a scalar, a
-    "! sorted or hashed table, a table of scalars), when any component - an
+    "! walks. A table of any kind is asked for its row type - standard,
+    "! sorted or hashed; the answer does not say which (see
+    "! rtti_check_table_standard). Empty when the reference points to
+    "! anything else (a scalar, a table of scalars), when any component - an
     "! included one too - is no elementary one (a nested structure, a
     "! table, a reference), or when a component has no json_kind - so a
     "! caller that gets rows can write every cell of every row as a scalar,
-    "! and one that gets none takes the general road
+    "! and one that gets none takes the general road.
+    "! Never raises.
     CLASS-METHODS rtti_get_flat_components
       IMPORTING
         val           TYPE REF TO data
@@ -260,20 +263,15 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
       RETURNING
         VALUE(result) TYPE abap_bool.
 
-    " depth guards the mutual recursion between these two (an include whose
-    " expansion reaches itself would otherwise be an unbounded stack) - same
-    " idea as cv_chain_max in z2ui5_cx_ui5_util_error
+    "! Components of a structure with its includes resolved - the included
+    "! view of the structure (cl_abap_structdescr->get_included_view), which
+    "! is what rtti_get_flat_components and ajson read: every component
+    "! under the name the structure addresses it by, the RENAMING suffix of
+    "! an include added, an include of an include resolved.
+    "! Raises when the type is no structure.
     CLASS-METHODS rtti_get_t_attri_by_include
       IMPORTING
         !type         TYPE REF TO cl_abap_datadescr
-        depth         TYPE i DEFAULT 0
-      RETURNING
-        VALUE(result) TYPE abap_component_tab.
-
-    CLASS-METHODS expand_components
-      IMPORTING
-        val           TYPE abap_component_tab
-        depth         TYPE i DEFAULT 0
       RETURNING
         VALUE(result) TYPE abap_component_tab.
 
@@ -714,16 +712,16 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
       RETURNING
         VALUE(result) TYPE xstring.
 
-    " read_description defaults to off: filling it costs one repository
-    " read PER implementing class (SEO_CLASS_READ / XCO) and the one
-    " framework caller - user-exit discovery, once per HTTP request - only
-    " ever reads the classname
+    "! Classes that implement an interface.
+    "! Raises when the repository lookup fails - SEO_INTERFACE_IMPLEM_GET_ALL
+    "! on Standard ABAP, XCO on ABAP Cloud - so that a lookup that failed is
+    "! not read as "no class implements it". An interface the repository
+    "! does not know has no classes: the result is empty.
     CLASS-METHODS rtti_get_classes_impl_intf
       IMPORTING
-        val              TYPE clike
-        read_description TYPE abap_bool DEFAULT abap_false
+        val           TYPE clike
       RETURNING
-        VALUE(result)    TYPE ty_t_classes.
+        VALUE(result) TYPE ty_t_classes.
 
     " abap_true for values that can be rendered into a text without a
     " conversion dump - the elementary types. Anything structured (struct,
@@ -760,12 +758,6 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         VALUE(result) TYPE ty_t_name_value.
 
   PROTECTED SECTION.
-    CLASS-METHODS rtti_get_class_descr_on_cloud
-      IMPORTING
-        classname     TYPE clike
-      RETURNING
-        VALUE(result) TYPE string.
-
     TYPES ty_p_seconds TYPE p LENGTH 16 DECIMALS 7.
 
     " a timestamp as seconds since 1970-01-01 - see time_diff_milliseconds
@@ -819,6 +811,19 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
       RETURNING
         VALUE(result) TYPE abap_bool.
 
+    " the one call of cl_abap_typedescr=>describe_by_data_ref: the
+    " description of the data object behind a data reference, unbound for a
+    " reference that is not bound. REFERENCE_IS_INITIAL is a classic
+    " exception - a functional call ends in a runtime error no CATCH
+    " reaches - so the call is written with EXCEPTIONS, and written once:
+    " every method that describes a reference asks here and decides itself
+    " what an unbound answer means (an empty result, or its own exception)
+    CLASS-METHODS rtti_describe_by_data_ref
+      IMPORTING
+        val           TYPE REF TO data
+      RETURNING
+        VALUE(result) TYPE REF TO cl_abap_typedescr.
+
     " the type half of rtti_check_wide_numbers, walked like
     " rtti_check_namespaced_type
     CLASS-METHODS rtti_check_wide_numbers_type
@@ -862,17 +867,15 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
 
     CLASS-METHODS rtti_get_classes_intf_cloud
       IMPORTING
-        val              TYPE clike
-        read_description TYPE abap_bool DEFAULT abap_false
+        val           TYPE clike
       RETURNING
-        VALUE(result)    TYPE ty_t_classes.
+        VALUE(result) TYPE ty_t_classes.
 
     CLASS-METHODS rtti_get_classes_intf_std
       IMPORTING
-        val              TYPE clike
-        read_description TYPE abap_bool DEFAULT abap_false
+        val           TYPE clike
       RETURNING
-        VALUE(result)    TYPE ty_t_classes.
+        VALUE(result) TYPE ty_t_classes.
 
 
     CLASS-METHODS msg_map
@@ -882,6 +885,26 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
         msg           TYPE ty_s_msg
       RETURNING
         VALUE(result) TYPE ty_s_msg.
+
+    "! the component of ty_s_msg a component name is mapped to (ID for ID,
+    "! MSGID and ARBGB, V1 for MESSAGE_V1, MSGV1 and V1 ...) - empty for a
+    "! name that is no message component. The one list of these names:
+    "! msg_map sets by it, msg_check_struct asks it
+    CLASS-METHODS msg_map_target
+      IMPORTING
+        name          TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! whether a structure of this type can carry a message: it has a
+    "! component msg_map maps (by name, and of a kind that is mapped - not a
+    "! table, a structure or a reference) or an ITEM that holds messages
+    "! (msg_get_internal). The RAP shape is asked by check_is_rap_struct
+    CLASS-METHODS msg_check_struct
+      IMPORTING
+        val           TYPE any
+      RETURNING
+        VALUE(result) TYPE abap_bool.
 
     CLASS-METHODS msg_get_internal
       IMPORTING
@@ -893,7 +916,10 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
       RETURNING
         VALUE(result) TYPE ty_t_msg.
 
-    "! the rows of a table, the RAP shape decided on the first structured row
+    "! the rows of a table. Two things are properties of the row type and
+    "! decided on the first structured row: the RAP shape, and whether a row
+    "! can carry a message at all (msg_check_struct) - a table whose rows
+    "! cannot has no messages, and no row of it is mapped
     CLASS-METHODS msg_get_internal_tab
       IMPORTING
         it_tab        TYPE ANY TABLE
@@ -1389,12 +1415,11 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
   METHOD rtti_get_t_attri_by_include.
 
-    " `type` IS the include's descriptor - the component the caller took it
-    " from (as_include = abap_true) carries the structure descriptor, and
-    " RTTI descriptors are singletons. Re-describing it by name would be an
-    " RTTI lookup per include on the binding path that could only hand
-    " back the object already in hand - or fail for a local include type
-    " whose absolute name does not resolve, where the direct cast cannot
+    " the included view, not a walk of get_components( ) of its own: the
+    " view is the one place that resolves an include - its suffix, the
+    " include inside it - and the one rtti_get_flat_components, the
+    " namespace and wide number checks and ajson read. Two resolutions of
+    " the same structure are two chances to name a component differently
     DATA sdescr TYPE REF TO cl_abap_structdescr.
     TRY.
         sdescr ?= type.
@@ -1404,39 +1429,9 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
             val      = |Include type '{ type->absolute_name }' is not a structure|
             previous = lx_cast.
     ENDTRY.
-    result = expand_components( val   = sdescr->get_components( )
-                                depth = depth ).
-
-  ENDMETHOD.
-
-  METHOD expand_components.
-
-    " see the declaration: bounded so a cyclic include chain surfaces as a
-    " readable error instead of a stack-overflow dump. 16 nested include
-    " levels is far beyond any real DDIC structure
-    IF depth > 16.
-      RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
-        EXPORTING
-          val = `RTTI_INCLUDE_RECURSION - include expansion exceeded 16 levels (cyclic include?)`.
-    ENDIF.
-
-    LOOP AT val REFERENCE INTO DATA(lr_comp).
-      IF lr_comp->as_include = abap_true.
-        " INCLUDE ... RENAMING WITH SUFFIX: the structure's components are
-        " named <component><suffix>, and every nested level adds its own -
-        " the bare include names do not exist on the structure, so a
-        " binding path or ASSIGN COMPONENT built from them fails
-        DATA(lt_include) = rtti_get_t_attri_by_include( type  = lr_comp->type
-                                                        depth = depth + 1 ).
-        IF lr_comp->suffix IS NOT INITIAL.
-          LOOP AT lt_include REFERENCE INTO DATA(lr_include).
-            lr_include->name = lr_include->name && lr_comp->suffix.
-          ENDLOOP.
-        ENDIF.
-        INSERT LINES OF lt_include INTO TABLE result.
-      ELSE.
-        INSERT lr_comp->* INTO TABLE result.
-      ENDIF.
+    LOOP AT sdescr->get_included_view( ) REFERENCE INTO DATA(lr_view).
+      INSERT VALUE #( name = lr_view->name
+                      type = lr_view->type ) INTO TABLE result.
     ENDLOOP.
 
   ENDMETHOD.
@@ -1475,12 +1470,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     " type name
     lo_type = cl_abap_typedescr=>describe_by_data( val ).
     IF lo_type->kind = cl_abap_typedescr=>kind_ref.
-      " REFERENCE_IS_INITIAL - see rtti_get_t_attri_by_oref
-      cl_abap_typedescr=>describe_by_data_ref( EXPORTING  p_data_ref           = val
-                                               RECEIVING p_descr_ref           = lo_type
-                                               EXCEPTIONS reference_is_initial = 1
-                                                          OTHERS               = 2 ).
-      IF sy-subrc <> 0.
+      lo_type = rtti_describe_by_data_ref( val ).
+      IF lo_type IS NOT BOUND.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
             val = `RTTI_REFERENCE_IS_INITIAL`.
@@ -1516,7 +1507,7 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    result = expand_components( lo_struct->get_components( ) ).
+    result = rtti_get_t_attri_by_include( lo_struct ).
 
     IF lr_cache IS BOUND.
       lr_cache->o_struct = lo_struct.
@@ -2215,12 +2206,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
   METHOD rtti_get_typedescr_by_data_ref.
 
-    " REFERENCE_IS_INITIAL - see rtti_get_t_attri_by_oref
-    cl_abap_typedescr=>describe_by_data_ref( EXPORTING  p_data_ref           = val
-                                             RECEIVING p_descr_ref           = result
-                                             EXCEPTIONS reference_is_initial = 1
-                                                        OTHERS               = 2 ).
-    IF sy-subrc <> 0.
+    result = rtti_describe_by_data_ref( val ).
+    IF result IS NOT BOUND.
       RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
         EXPORTING
           val = `RTTI_REFERENCE_IS_INITIAL`.
@@ -2228,16 +2215,23 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD rtti_check_table_standard.
+  METHOD rtti_describe_by_data_ref.
 
-    DATA lo_type TYPE REF TO cl_abap_typedescr.
-
-    " REFERENCE_IS_INITIAL is a classic exception, the CATCH below cannot see it
+    " see the declaration: the one place this call is written
     cl_abap_typedescr=>describe_by_data_ref( EXPORTING  p_data_ref           = val
-                                             RECEIVING p_descr_ref           = lo_type
+                                             RECEIVING p_descr_ref           = result
                                              EXCEPTIONS reference_is_initial = 1
                                                         OTHERS               = 2 ).
     IF sy-subrc <> 0.
+      CLEAR result.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD rtti_check_table_standard.
+
+    DATA(lo_type) = rtti_describe_by_data_ref( val ).
+    IF lo_type IS NOT BOUND.
       RETURN.
     ENDIF.
     TRY.
@@ -2252,13 +2246,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
   METHOD rtti_check_namespaced.
 
-    DATA lo_type TYPE REF TO cl_abap_typedescr.
-    " REFERENCE_IS_INITIAL is a classic exception, the CATCH below cannot see it
-    cl_abap_typedescr=>describe_by_data_ref( EXPORTING  p_data_ref           = val
-                                             RECEIVING p_descr_ref           = lo_type
-                                             EXCEPTIONS reference_is_initial = 1
-                                                        OTHERS               = 2 ).
-    IF sy-subrc <> 0.
+    DATA(lo_type) = rtti_describe_by_data_ref( val ).
+    IF lo_type IS NOT BOUND.
       RETURN.
     ENDIF.
     TRY.
@@ -2271,13 +2260,8 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
   METHOD rtti_check_wide_numbers.
 
-    DATA lo_type TYPE REF TO cl_abap_typedescr.
-    " REFERENCE_IS_INITIAL is a classic exception, the CATCH below cannot see it
-    cl_abap_typedescr=>describe_by_data_ref( EXPORTING  p_data_ref           = val
-                                             RECEIVING p_descr_ref           = lo_type
-                                             EXCEPTIONS reference_is_initial = 1
-                                                        OTHERS               = 2 ).
-    IF sy-subrc <> 0.
+    DATA(lo_type) = rtti_describe_by_data_ref( val ).
+    IF lo_type IS NOT BOUND.
       RETURN.
     ENDIF.
     TRY.
@@ -2367,22 +2351,20 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
   METHOD rtti_get_flat_components.
 
-    DATA lo_type TYPE REF TO cl_abap_typedescr.
-    " REFERENCE_IS_INITIAL is a classic exception, the CATCH below cannot see it
-    cl_abap_typedescr=>describe_by_data_ref( EXPORTING  p_data_ref           = val
-                                             RECEIVING p_descr_ref           = lo_type
-                                             EXCEPTIONS reference_is_initial = 1
-                                                        OTHERS               = 2 ).
-    IF sy-subrc <> 0.
+    DATA(lo_type) = rtti_describe_by_data_ref( val ).
+    IF lo_type IS NOT BOUND.
       RETURN.
     ENDIF.
     TRY.
         IF lo_type->kind = cl_abap_typedescr=>kind_table.
-          DATA(lo_table) = CAST cl_abap_tabledescr( lo_type ).
-          IF lo_table->table_kind <> cl_abap_tabledescr=>tablekind_std.
-            RETURN.
-          ENDIF.
-          lo_type = lo_table->get_table_line_type( ).
+          " a table of any kind: the row type is all that is asked here, and
+          " a sorted or a hashed table has the same one. The answer was
+          " empty for them until 2026-12, so a keyed table of thousands of
+          " rows took the general road of its caller, or the caller asked
+          " through a line of the table. What the answer does NOT say is
+          " the table kind - a caller that types a field symbol for a
+          " standard table asks rtti_check_table_standard
+          lo_type = CAST cl_abap_tabledescr( lo_type )->get_table_line_type( ).
         ENDIF.
         IF lo_type->kind <> cl_abap_typedescr=>kind_struct.
           RETURN.
@@ -3439,11 +3421,9 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
   METHOD rtti_get_classes_impl_intf.
 
     IF check_abap_cloud( ).
-      result = rtti_get_classes_intf_cloud( val              = val
-                                            read_description = read_description ).
+      result = rtti_get_classes_intf_cloud( val ).
     ELSE.
-      result = rtti_get_classes_intf_std( val              = val
-                                          read_description = read_description ).
+      result = rtti_get_classes_intf_std( val ).
     ENDIF.
 
   ENDMETHOD.
@@ -3516,15 +3496,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
       CLEAR ls_class.
       ls_class-classname = implementation_name.
-      IF read_description = abap_true.
-        " a class the XCO layer cannot describe (deleted mid-list, locked)
-        " keeps its slot with a blank description - one broken implementer
-        " must not hide every other one from the caller
-        TRY.
-            ls_class-description = rtti_get_class_descr_on_cloud( implementation_name ).
-          CATCH cx_root ##NO_HANDLER.
-        ENDTRY.
-      ENDIF.
       INSERT ls_class INTO TABLE result.
     ENDLOOP.
 
@@ -3546,93 +3517,52 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     TYPES BEGIN OF ty_s_key.
     TYPES intkey TYPE c LENGTH 30.
     TYPES END OF ty_s_key.
-    DATA ls_key TYPE ty_s_key.
-    DATA BEGIN OF ls_clskey.
-    DATA clsname TYPE c LENGTH 30.
-    DATA END OF ls_clskey.
-    DATA class    TYPE REF TO data.
-    DATA type     TYPE c LENGTH 12.
-    FIELD-SYMBOLS <class> TYPE data.
+    DATA ls_key   TYPE ty_s_key.
     DATA lr_impl  TYPE REF TO ty_s_impl.
-    FIELD-SYMBOLS <description> TYPE any.
     DATA ls_class TYPE ty_s_class_descr.
     DATA lv_fm    TYPE string.
+    DATA lv_subrc TYPE i.
 
     ls_key-intkey = val.
 
+    " a lookup that fails leaves as the exception of this catalog, as on
+    " ABAP Cloud (rtti_get_classes_intf_cloud) - not as an empty list, which
+    " the caller reads as "nobody implements it": the user exit lookup of
+    " abap2UI5 then calls no exit, and nothing says why. NOT_EXISTING is
+    " the one answer that is no failure - an interface the repository does
+    " not know has no classes. A runtime without the function module
+    " (CX_SY_DYN_CALL_ILLEGAL_FUNC) is a lookup that failed
     lv_fm = `SEO_INTERFACE_IMPLEM_GET_ALL`.
-    CALL FUNCTION lv_fm
-      EXPORTING
-        intkey        = ls_key
-      IMPORTING
-        impkeys       = lt_impl
-      EXCEPTIONS
-        error_message = 1
-        OTHERS        = 2.
-    IF sy-subrc <> 0.
+    TRY.
+        CALL FUNCTION lv_fm
+          EXPORTING
+            intkey        = ls_key
+          IMPORTING
+            impkeys       = lt_impl
+          EXCEPTIONS
+            not_existing  = 1
+            error_message = 2
+            OTHERS        = 3.
+        lv_subrc = sy-subrc.
+      CATCH cx_root INTO DATA(lx_error).
+        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+          EXPORTING
+            val      = |RTTI_GET_CLASSES_IMPL_INTF: { val } cannot be read|
+            previous = lx_error.
+    ENDTRY.
+    IF lv_subrc = 1.
       RETURN.
+    ENDIF.
+    IF lv_subrc <> 0.
+      RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+        EXPORTING
+          val = |RTTI_GET_CLASSES_IMPL_INTF: { val } cannot be read (SEO_INTERFACE_IMPLEM_GET_ALL, sy-subrc { lv_subrc })|.
     ENDIF.
 
     LOOP AT lt_impl REFERENCE INTO lr_impl.
-
       CLEAR ls_class.
       ls_class-classname = lr_impl->clsname.
-
-      IF read_description = abap_true.
-
-        " the repository structure only when a description is asked for -
-        " the user-exit lookup (get_user_exit_class) never asks, and in a
-        " stateless ICF session it runs once per request, so the dynamic
-        " CREATE DATA of SEOC_CLASS_R would be paid on every request for nothing
-        IF class IS NOT BOUND.
-          type = `SEOC_CLASS_R`.
-          CREATE DATA class TYPE (type).
-          ASSIGN class->* TO <class>.
-        ENDIF.
-
-        CLEAR <class>.
-        ls_clskey-clsname = lr_impl->clsname.
-
-        lv_fm = `SEO_CLASS_READ`.
-        CALL FUNCTION lv_fm
-          EXPORTING
-            clskey        = ls_clskey
-          IMPORTING
-            class         = <class>
-          EXCEPTIONS
-            error_message = 1
-            OTHERS        = 2.
-        " a class the repository cannot read (deleted mid-list, inactive,
-        " locked) keeps its slot with a blank description. A RAISE here would
-        " turn ONE broken implementer into an empty result for the caller -
-        " and the framework caller swallows that into "no user exit
-        " configured anywhere", the #2564 damage picture, with no error to
-        " point at
-        IF sy-subrc = 0.
-          ASSIGN
-            COMPONENT `DESCRIPT`
-            OF STRUCTURE <class>
-            TO <description>.
-          " ...and the same for a structure that does not carry the
-          " component: skipped, blank description, not an ASSERT. An
-          " ASSERTION_FAILED is a short dump no TRY can take (the reasoning
-          " is written out at z2ui5_cl_ui5_view_builder=>a), so it would
-          " bypass the single top-level catch in
-          " z2ui5_cl_ui5_http_handler=>_main and answer the request with
-          " nothing at all - to report that one description is missing.
-          " sy-subrc is the right check HERE: ASSIGN COMPONENT sets it to
-          " tell "component not found" from "assigned", which is the one
-          " ASSIGN shape the #1937 rule does not cover (see unassign_data)
-          IF sy-subrc = 0.
-            ls_class-description = <description>.
-          ENDIF.
-        ENDIF.
-
-      ENDIF.
-
-      INSERT
-        ls_class
-        INTO TABLE result.
+      INSERT ls_class INTO TABLE result.
     ENDLOOP.
 
   ENDMETHOD.
@@ -3683,39 +3613,6 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
         RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
           EXPORTING
             val = lx_uuid.
-    ENDTRY.
-  ENDMETHOD.
-
-  METHOD rtti_get_class_descr_on_cloud.
-    TRY.
-
-        DATA obj          TYPE REF TO object.
-        DATA content      TYPE REF TO object.
-        DATA lv_classname   TYPE c LENGTH 30.
-        DATA xco_cp_abap    TYPE c LENGTH 11.
-        DATA lv_description TYPE c LENGTH 60.
-
-        lv_classname = classname.
-
-        xco_cp_abap = `XCO_CP_ABAP`.
-        CALL METHOD (xco_cp_abap)=>(`CLASS`)
-          EXPORTING
-            iv_name  = lv_classname
-          RECEIVING
-            ro_class = obj.
-
-        CALL METHOD obj->(`IF_XCO_AO_CLASS~CONTENT`)
-          RECEIVING
-            ro_content = content.
-
-        " sxco_ar_short_description, CHAR60 - typed exactly, for the same
-        " reason as the labels in rtti_get_dtel_texts_by_xco
-        CALL METHOD content->(`IF_XCO_CLAS_CONTENT~GET_SHORT_DESCRIPTION`)
-          RECEIVING
-            rv_short_description = lv_description.
-        result = lv_description.
-
-      CATCH cx_root ##NO_HANDLER.
     ENDTRY.
   ENDMETHOD.
 
@@ -3819,7 +3716,13 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     " structured row and handed down, not asked of every row - the check
     " describes every table component of a row, which a business table of a
     " few thousand rows paid a few thousand times before the box even
-    " decided it carries no message at all
+    " decided it carries no message at all.
+    " And so is "can a row carry a message": a row type without any of the
+    " components msg_map looks for maps to an entry with nothing in it, row
+    " by row - thousands of empty entries for a business table handed to a
+    " message box, which every reader drops again before the data renderer
+    " shows the first hundred rows. Such a table has no messages, and says
+    " so before its first row is mapped
     DATA(lv_rap)   = abap_false.
     DATA(lv_first) = abap_true.
     LOOP AT it_tab ASSIGNING FIELD-SYMBOL(<row>).
@@ -3829,6 +3732,9 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
         IF lv_row_kind = cl_abap_datadescr=>typekind_struct1
             OR lv_row_kind = cl_abap_datadescr=>typekind_struct2.
           lv_rap = check_is_rap_struct( <row> ).
+          IF lv_rap = abap_false AND msg_check_struct( <row> ) = abap_false.
+            RETURN.
+          ENDIF.
         ENDIF.
       ENDIF.
       IF lv_rap = abap_true AND <row> IS NOT INITIAL.
@@ -3922,6 +3828,13 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
     result = msg.
 
+    " the name first: most components of a business structure are no
+    " message component, and the type of their value need not be asked
+    DATA(lv_target) = msg_map_target( name ).
+    IF lv_target IS INITIAL.
+      RETURN.
+    ENDIF.
+
     " The value is a component of an ARBITRARY structure: msg_get_internal
     " walks whatever an app hands to message_box_display( ) and maps every
     " component BY NAME. A business structure with a component that happens
@@ -3942,24 +3855,24 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    CASE name.
-      WHEN `ID` OR `MSGID` OR `ARBGB`.
+    CASE lv_target.
+      WHEN `ID`.
         result-id = val.
-      WHEN `NO` OR `NUMBER` OR `MSGNO` OR `TXTNR`.
+      WHEN `NO`.
         result-no = val.
-      WHEN `MESSAGE` OR `TEXT`.
+      WHEN `TEXT`.
         result-text = val.
-      WHEN `TYPE` OR `MSGTY` OR `M_SEVERITY`.
+      WHEN `TYPE`.
         result-type = val.
-      WHEN `MESSAGE_V1` OR `MSGV1` OR `V1`.
+      WHEN `V1`.
         result-v1 = val.
-      WHEN `MESSAGE_V2` OR `MSGV2` OR `V2`.
+      WHEN `V2`.
         result-v2 = val.
-      WHEN `MESSAGE_V3` OR `MSGV3` OR `V3`.
+      WHEN `V3`.
         result-v3 = val.
-      WHEN `MESSAGE_V4` OR `MSGV4` OR `V4`.
+      WHEN `V4`.
         result-v4 = val.
-      WHEN `TIME_STMP`.
+      WHEN `TIMESTAMPL`.
         " the one target that is not a string: a printable but non-numeric
         " value (`2026-09-16 10:00` in a char field of that name) converts
         " into the packed timestamp with CX_SY_CONVERSION_NO_NUMBER, which
@@ -3970,6 +3883,53 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
           CATCH cx_root ##NO_HANDLER.
         ENDTRY.
     ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD msg_map_target.
+
+    CASE name.
+      WHEN `ID` OR `MSGID` OR `ARBGB`.
+        result = `ID`.
+      WHEN `NO` OR `NUMBER` OR `MSGNO` OR `TXTNR`.
+        result = `NO`.
+      WHEN `MESSAGE` OR `TEXT`.
+        result = `TEXT`.
+      WHEN `TYPE` OR `MSGTY` OR `M_SEVERITY`.
+        result = `TYPE`.
+      WHEN `MESSAGE_V1` OR `MSGV1` OR `V1`.
+        result = `V1`.
+      WHEN `MESSAGE_V2` OR `MSGV2` OR `V2`.
+        result = `V2`.
+      WHEN `MESSAGE_V3` OR `MSGV3` OR `V3`.
+        result = `V3`.
+      WHEN `MESSAGE_V4` OR `MSGV4` OR `V4`.
+        result = `V4`.
+      WHEN `TIME_STMP`.
+        result = `TIMESTAMPL`.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD msg_check_struct.
+
+    " the questions msg_get_internal and msg_map ask of every component of
+    " every row, asked once of the components of one row: the name and the
+    " kind of a component are the same in every row of a table
+    LOOP AT rtti_get_t_attri_by_any( val ) REFERENCE INTO DATA(lr_attri).
+      ASSIGN COMPONENT lr_attri->name OF STRUCTURE val TO FIELD-SYMBOL(<comp>).
+      IF sy-subrc <> 0.
+        CONTINUE.
+      ENDIF.
+      IF lr_attri->name = `ITEM` AND check_msg_container( <comp> ) = abap_true.
+        result = abap_true.
+        RETURN.
+      ENDIF.
+      IF msg_map_target( lr_attri->name ) IS NOT INITIAL AND rtti_check_printable( <comp> ) = abap_true.
+        result = abap_true.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
 
   ENDMETHOD.
 
