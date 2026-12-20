@@ -3475,6 +3475,33 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
                                                                                  field = `TM`
                                                                                  value = `12.30` ] ) ) ). "#EC CI_SORTSEQ
 
+    " A valid prefix does not excuse a stray suffix. A separator alone
+    " does not clear a field either. Preserve the old values in both cases.
+    CLEAR lo_model->mt_skipped.
+    lo_app->mt_tab[ 2 ]-tm = lv_time.
+    model_in( lo_model )->delta_apply_to_table(
+        io_val_front = delta( `{"__delta":{"0":{"DT":"2024-02-29xyz","TM":"12:30:46junk"},"1":{"DT":"---","TM":":"}}}` )
+        iv_name      = `MT_TAB` ).
+    cl_abap_unit_assert=>assert_equals( exp = 4
+                                        act = lines( lo_model->mt_skipped ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_date
+                                        act = lo_app->mt_tab[ 1 ]-dt ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_time
+                                        act = lo_app->mt_tab[ 1 ]-tm ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_date
+                                        act = lo_app->mt_tab[ 2 ]-dt ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_time
+                                        act = lo_app->mt_tab[ 2 ]-tm ).
+
+    " Keep the T boundary accepted by ajson for a timestamp in a date.
+    CLEAR lo_model->mt_skipped.
+    model_in( lo_model )->delta_apply_to_table(
+        io_val_front = delta( `{"__delta":{"0":{"DT":"2024-03-01T12:30:45Z"}}}` )
+        iv_name      = `MT_TAB` ).
+    cl_abap_unit_assert=>assert_equals( exp = `20240301`
+                                        act = CONV string( lo_app->mt_tab[ 1 ]-dt ) ).
+    cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
+
     " the two spellings that ARE read keep working: ISO and plain digits
     CLEAR lo_model->mt_skipped.
     model_in( lo_model )->delta_apply_to_table(

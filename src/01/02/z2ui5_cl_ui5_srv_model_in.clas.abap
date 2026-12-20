@@ -1086,14 +1086,19 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
 
   METHOD date_time_digits.
 
-    " blanks and the separators of the ISO form, and nothing else - which
-    " the empty text is too
-    IF iv_value CO ` -:`.
+    " Only an empty field or its blank wire representation clears a
+    " value. A stray separator is an invalid edit, not a request to clear.
+    IF iv_value IS INITIAL OR iv_value CO ` `
+        OR ( iv_type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_date AND iv_value = `    -  -  ` )
+        OR ( iv_type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_time AND iv_value = `  :  :  ` ).
       RETURN.
     ENDIF.
     result = iv_value.
     IF iv_type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_date.
-      IF strlen( result ) >= 10 AND result+4(1) = `-` AND result+7(1) = `-`.
+      " Match ajson's end-of-value or T boundary before slicing. Otherwise
+      " the slice silently accepts any suffix after a valid ISO prefix.
+      IF strlen( result ) >= 10 AND result+4(1) = `-` AND result+7(1) = `-`
+          AND ( strlen( result ) = 10 OR result+10(1) = `T` ).
         result = result(4) && result+5(2) && result+8(2).
       ENDIF.
       delta_check_digits( iv_value  = result
@@ -1101,7 +1106,8 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
                           iv_kind   = `date` ).
       RETURN.
     ENDIF.
-    IF strlen( result ) >= 8 AND result+2(1) = `:` AND result+5(1) = `:`.
+    IF strlen( result ) >= 8 AND result+2(1) = `:` AND result+5(1) = `:`
+        AND ( strlen( result ) = 8 OR result+8(1) = `T` ).
       result = result(2) && result+3(2) && result+6(2).
     ENDIF.
     delta_check_digits( iv_value  = result
