@@ -79,6 +79,22 @@ CLASS z2ui5_cl_ui5_http_get DEFINITION PUBLIC CREATE PROTECTED.
       RETURNING
         VALUE(result) TYPE abap_bool.
 
+    " WHICH bundle a GET asks for - the one answer every question about the
+    " request is answered from (_is_devtools_request, _is_cc_request,
+    " _is_cci_request, _is_bundle_versioned), so that what is served, under
+    " which tag, with which content type and for how long it may be kept
+    " are decided for the SAME bundle. A URL may carry c_bundle_param more
+    " than once, and asked one by one those questions each read another of
+    " its values: the body of one bundle went out under the tag of the
+    " next. Empty for a GET that asks for the page, c_bundle_param itself
+    " for the frontend bundle, and the value for the three that are asked
+    " for by one - c_bundle_devtools before c_bundle_cc before c_bundle_cci
+    CLASS-METHODS _bundle_kind
+      IMPORTING
+        it_params     TYPE z2ui5_if_client=>ty_t_name_value
+      RETURNING
+        VALUE(result) TYPE string.
+
     " a GET that asks for a bundle by its version: the frontend bundle with
     " the current build hash as the value of c_bundle_param, the custom
     " controls bundle with its own digest in c_bundle_version
@@ -824,6 +840,23 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD _bundle_kind.
+
+    " a handful of URL parameters, read sequentially
+    IF NOT line_exists( it_params[ n = c_bundle_param ] ). "#EC CI_SORTSEQ
+      RETURN.
+    ENDIF.
+    DATA(lt_kind) = VALUE string_table( ( c_bundle_devtools ) ( c_bundle_cc ) ( c_bundle_cci ) ).
+    LOOP AT lt_kind INTO result.
+      IF line_exists( it_params[ n = c_bundle_param
+                                 v = result ] ).         "#EC CI_SORTSEQ
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    result = c_bundle_param.
+
+  ENDMETHOD.
+
   METHOD _is_bundle_versioned.
 
     " The custom controls bundle carries its version in a parameter of its
@@ -831,7 +864,8 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " was loaded before the frontend was redeployed - it is still answered,
     " with the controls of today, and revalidated like a bundle asked for
     " without a version: the URL does not name these bytes.
-    IF _is_cc_request( it_params ) = abap_true.
+    DATA(lv_kind) = _bundle_kind( it_params ).
+    IF lv_kind = c_bundle_cc.
       result = xsdbool( line_exists( it_params[ n = c_bundle_version
                                                 v = z2ui5_cl_ui5f_preload=>cc_hash ] ) ). "#EC CI_SORTSEQ
       RETURN.
@@ -841,7 +875,7 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " addon gives for the name: its libraries are asked for by it (the
     " addon generates each URL with the digest of the file), its controls
     " without one, which revalidates.
-    IF _is_cci_request( it_params ) = abap_true.
+    IF lv_kind = c_bundle_cci.
       DATA(lv_cci_hash) = _cci_call( iv_method = `HASH`
                                      iv_name   = _cci_name( it_params ) ).
       result = xsdbool( lv_cci_hash IS NOT INITIAL
@@ -850,33 +884,35 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    " the one parameter with the one value - the hash is lower-case hex
-    result = xsdbool( line_exists( it_params[ n = c_bundle_param
-                                              v = z2ui5_cl_ui5f_preload=>build_hash ] ) ). "#EC CI_SORTSEQ
+    " the one parameter with the one value - the hash is lower-case hex.
+    " The frontend bundle only: the devtools bundle has no version to be
+    " asked by, whatever else its URL carries
+    result = xsdbool( lv_kind = c_bundle_param
+                      AND line_exists( it_params[ n = c_bundle_param
+                                                  v = z2ui5_cl_ui5f_preload=>build_hash ] ) ). "#EC CI_SORTSEQ
 
   ENDMETHOD.
 
   METHOD _is_devtools_request.
 
     " the one parameter with the one value - see c_bundle_devtools
-    result = xsdbool( line_exists( it_params[ n = c_bundle_param
-                                              v = c_bundle_devtools ] ) ). "#EC CI_SORTSEQ
+    result = xsdbool( _bundle_kind( it_params ) = c_bundle_devtools ).
 
   ENDMETHOD.
 
   METHOD _is_cc_request.
 
-    " the one parameter with the one value - see c_bundle_cc
-    result = xsdbool( line_exists( it_params[ n = c_bundle_param
-                                              v = c_bundle_cc ] ) ). "#EC CI_SORTSEQ
+    " the one parameter with the one value - see c_bundle_cc - on a
+    " request that asks for no bundle ahead of it (_bundle_kind)
+    result = xsdbool( _bundle_kind( it_params ) = c_bundle_cc ).
 
   ENDMETHOD.
 
   METHOD _is_cci_request.
 
-    " the one parameter with the one value - see c_bundle_cci
-    result = xsdbool( line_exists( it_params[ n = c_bundle_param
-                                              v = c_bundle_cci ] ) ). "#EC CI_SORTSEQ
+    " the one parameter with the one value - see c_bundle_cci - on a
+    " request that asks for no bundle ahead of it (_bundle_kind)
+    result = xsdbool( _bundle_kind( it_params ) = c_bundle_cci ).
 
   ENDMETHOD.
 

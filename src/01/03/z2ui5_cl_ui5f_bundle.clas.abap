@@ -4,7 +4,7 @@
 * once the handler has written the node's path into its tail. Source:
 * bundle/webapp/, every file outside the devtools bundle and the
 * custom controls bundle, and bundle/tail/embed.js behind them.
-* 37 files: z2ui5/Component.js, z2ui5/controller/App.controller.js,
+* 35 files: z2ui5/Component.js, z2ui5/controller/App.controller.js,
 * z2ui5/controller/View1.controller.js, z2ui5/core/AppState.js,
 * z2ui5/core/Context.js, z2ui5/core/CustomControls.js,
 * z2ui5/core/Embed.js, z2ui5/core/Env.js, z2ui5/core/ErrorView.js,
@@ -17,8 +17,7 @@
 * z2ui5/core/actions/Shortcuts.js, z2ui5/core/actions/Slots.js,
 * z2ui5/core/actions/Variants.js, z2ui5/core/actions/ViewOps.js,
 * z2ui5/css/style.css, z2ui5/devtools/Console.js,
-* z2ui5/devtools/DevTools.js, z2ui5/devtools/Diff.js,
-* z2ui5/devtools/Format.js, z2ui5/devtools/Persist.js,
+* z2ui5/devtools/DevTools.js, z2ui5/devtools/Persist.js,
 * z2ui5/devtools/Recorder.js, z2ui5/manifest.json,
 * z2ui5/model/clipboard.js, z2ui5/model/formatter.js,
 * z2ui5/model/models.js, z2ui5/view/App.view.xml
@@ -925,36 +924,37 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `      "z2ui5/css/style.css": '/* Enter your custom styles here */',` && |\n| &&
              `      "z2ui5/devtools/Console.js": function(){sap.ui.define(["z2ui5/devtools/Persist"],Persist=>{"use strict";const MAX_ENTRIES=300;const MAX_TEXT_CHARS=2e3;const MAX_DEPTH=4;const MAX_ITEMS=20;const ` &&
              `MAX_NODES=1e3;const RELOAD_KEY="z2ui5.devtools.console";const RELOAD_MAX_ENTRIES=40;const ALERT_KEY="z2ui5.devtools.openOnError";const METHODS=["log","info","warn","error","debug"];let entries=[];let ` &&
-             `dropped=0;const originals={};let users=0;let ui5Listener=null;let onWindowError=null;let onRejection=null;let onPageHide=null;const onErrorEntry=new Set;let capturing=false;let pendingUi5Echo=null;fun` &&
-             `ction push(level,source,text){if(entries.length>=MAX_ENTRIES){entries.shift();dropped+=1}let body=text;if(body.length>MAX_TEXT_CHARS){body=``${body.slice(0,MAX_TEXT_CHARS)}... (${body.length} chars)``` &&
-             `}const entry={ts:(new Date).toISOString(),level,source,text:body};entries.push(entry);if(level==="error"&&onErrorEntry.size&&isAlertOnError()){for(const fn of onErrorEntry){try{fn(entry)}catch{}}}}fun` &&
-             `ction addOnError(fn){if(typeof fn==="function")onErrorEntry.add(fn)}function removeOnError(fn){onErrorEntry.delete(fn)}function isAlertOnError(){return Persist.readFlag(ALERT_KEY)}function setAlertOnE` &&
-             `rror(enabled){Persist.writeFlag(ALERT_KEY,enabled)}function persist(){const errors=entries.filter(entry=>entry.level==="error"&&!entry.previousLoad).slice(-RELOAD_MAX_ENTRIES).map(entry=>({...entry,pr` &&
-             `eviousLoad:true}));Persist.saveList(RELOAD_KEY,errors)}function restore(){const stored=Persist.takeList(RELOAD_KEY);if(stored.length)entries=stored.slice(-RELOAD_MAX_ENTRIES)}function isErrorLike(valu` &&
-             `e){if(!value||typeof value!=="object")return false;if(Object.prototype.toString.call(value)==="[object Error]")return true;return typeof value.stack==="string"&&typeof value.message==="string"}functio` &&
-             `n renderArg(value){if(value===undefined)return"undefined";if(value===null)return"null";const type=typeof value;if(type==="string")return value;if(type==="number"||type==="boolean"||type==="bigint"){re` &&
-             `turn String(value)}if(type==="function")return``[function ${value.name||"anonymous"}]``;if(type==="symbol")return String(value);if(isErrorLike(value)){return value.stack||``${value.name||"Error"}: ${v` &&
-             `alue.message}``}try{const ancestors=[];const walked=new WeakMap;let nodes=0;return JSON.stringify(value,function replace(key,val){if(typeof val==="object"&&val!==null){if(++nodes>MAX_NODES)return"[...` &&
-             `]";const holder=walked.get(this)||this;while(ancestors.length>0&&ancestors[ancestors.length-1]!==holder){ancestors.pop()}if(ancestors.includes(val))return"[Circular]";if(ancestors.length>=MAX_DEPTH)re`.
+             `dropped=0;const originals={};let users=0;const hiddenChecks=new Set;function detailsHidden(){for(const check of hiddenChecks){try{if(check()===true)return true}catch{}}return false}let ui5Listener=nul` &&
+             `l;let onWindowError=null;let onRejection=null;let onPageHide=null;const onErrorEntry=new Set;let capturing=false;let pendingUi5Echo=null;function push(level,source,text){if(entries.length>=MAX_ENTRIES` &&
+             `){entries.shift();dropped+=1}let body=text;if(body.length>MAX_TEXT_CHARS){body=``${body.slice(0,MAX_TEXT_CHARS)}... (${body.length} chars)``}const entry={ts:(new Date).toISOString(),level,source,text:` &&
+             `body};entries.push(entry);if(level==="error"&&onErrorEntry.size&&isAlertOnError()){for(const fn of onErrorEntry){try{fn(entry)}catch{}}}}function addOnError(fn){if(typeof fn==="function")onErrorEntry.` &&
+             `add(fn)}function removeOnError(fn){onErrorEntry.delete(fn)}function isAlertOnError(){return Persist.readFlag(ALERT_KEY)}function setAlertOnError(enabled){Persist.writeFlag(ALERT_KEY,enabled)}function ` &&
+             `persist(){if(detailsHidden())return;const errors=entries.filter(entry=>entry.level==="error"&&!entry.previousLoad).slice(-RELOAD_MAX_ENTRIES).map(entry=>({...entry,previousLoad:true}));Persist.saveLis` &&
+             `t(RELOAD_KEY,errors)}function restore(){const stored=Persist.takeList(RELOAD_KEY);if(stored.length)entries=stored.slice(-RELOAD_MAX_ENTRIES)}function isErrorLike(value){if(!value||typeof value!=="obje` &&
+             `ct")return false;if(Object.prototype.toString.call(value)==="[object Error]")return true;return typeof value.stack==="string"&&typeof value.message==="string"}function renderArg(value){if(value===unde` &&
+             `fined)return"undefined";if(value===null)return"null";const type=typeof value;if(type==="string")return value;if(type==="number"||type==="boolean"||type==="bigint"){return String(value)}if(type==="func` &&
+             `tion")return``[function ${value.name||"anonymous"}]``;if(type==="symbol")return String(value);if(isErrorLike(value)){return value.stack||``${value.name||"Error"}: ${value.message}``}try{const ancestor` &&
+             `s=[];const walked=new WeakMap;let nodes=0;return JSON.stringify(value,function replace(key,val){if(typeof val==="object"&&val!==null){if(++nodes>MAX_NODES)return"[...]";const holder=walked.get(this)||`.
     result = result &&
-             `turn"[...]";ancestors.push(val);if(Array.isArray(val)&&val.length>MAX_ITEMS){const head=val.slice(0,MAX_ITEMS);head.push(``[... ${val.length-MAX_ITEMS} more]``);walked.set(head,val);return head}const ` &&
-             `keys=Object.keys(val);if(keys.length>MAX_ITEMS){const head={};for(const k of keys.slice(0,MAX_ITEMS))head[k]=val[k];head[``... ${keys.length-MAX_ITEMS} more``]="[...]";walked.set(head,val);return head` &&
-             `}}if(isErrorLike(val))return val.stack||String(val);return val})}catch{try{return String(value)}catch{return"[unrenderable]"}}}function renderArgs(args){return args.map(renderArg).join(" ")}function c` &&
-             `aptureConsole(level,args){if(capturing)return;capturing=true;try{const text=renderArgs(args);const echo=pendingUi5Echo;pendingUi5Echo=null;if(echo&&(text===echo||text.startsWith(``${echo} ``)))return;` &&
-             `push(level,"console",text)}catch{}finally{capturing=false}}const UI5_LEVELS={0:"error",1:"error",2:"warn",3:"info",4:"debug",5:"debug"};function captureUi5(logEntry){try{const level=UI5_LEVELS[logEntr` &&
-             `y?.level]||"info";const component=logEntry?.component?``[${logEntry.component}] ``:"";const details=logEntry?.details?`` - ${logEntry.details}``:"";if(logEntry?.component!=="z2ui5"){push(level,"ui5",` &&
-             ```${component}${logEntry?.message||""}${details}``)}pendingUi5Echo=``${logEntry?.date||""} ${logEntry?.time||""} ``+``${logEntry?.message||""} - ${logEntry?.details||""} ``+``${logEntry?.component||""` &&
-             `}``}catch{}}function installConsole(){for(const name of METHODS){const original=window.console?.[name];if(typeof original!=="function")continue;originals[name]=original;window.console[name]=function(.` &&
-             `..args){try{original.apply(window.console,args)}finally{captureConsole(name,args)}}}}function uninstallConsole(){for(const[name,original]of Object.entries(originals)){window.console[name]=original;del` &&
-             `ete originals[name]}}function installUi5Log(){const Log=sap.ui.require("sap/base/Log");if(!Log?.addLogListener)return;ui5Listener={onLogEntry:captureUi5};try{Log.addLogListener(ui5Listener)}catch{ui5L` &&
-             `istener=null}}function uninstallUi5Log(){if(!ui5Listener)return;const Log=sap.ui.require("sap/base/Log");try{Log?.removeLogListener?.(ui5Listener)}catch{}ui5Listener=null}function install(){users+=1;i` &&
-             `f(users>1)return;restore();onWindowError=event=>{const stack=event?.error?.stack;if(stack){push("error","uncaught",stack);return}const where=event?.filename?`` (${event.filename}:${event.lineno||0}:${` &&
-             `event.colno||0})``:"";push("error","uncaught",``${event?.message||"unknown error"}${where}``)};onRejection=event=>{const reason=event?.reason;push("error","rejection",reason?.stack||renderArg(reason)|` &&
-             `|"unhandled rejection")};onPageHide=persist;window.addEventListener("error",onWindowError);window.addEventListener("unhandledrejection",onRejection);window.addEventListener("pagehide",onPageHide);inst` &&
-             `allUi5Log();installConsole()}function uninstall(){if(!users)return;users-=1;if(users)return;uninstallConsole();uninstallUi5Log();if(onWindowError)window.removeEventListener("error",onWindowError);if(o` &&
-             `nRejection){window.removeEventListener("unhandledrejection",onRejection)}if(onPageHide)window.removeEventListener("pagehide",onPageHide);onWindowError=null;onRejection=null;onPageHide=null;onErrorEntr` &&
-             `y.clear();pendingUi5Echo=null;entries=[];dropped=0}function getEntries(){return entries}function getDropped(){return dropped}return{install,uninstall,addOnError,removeOnError,isAlertOnError,setAlertOn` &&
-             `Error,getEntries,getDropped,_internals:{renderArg,MAX_ENTRIES,MAX_TEXT_CHARS,MAX_ITEMS,MAX_NODES}}});` && |\n| &&
+             `this;while(ancestors.length>0&&ancestors[ancestors.length-1]!==holder){ancestors.pop()}if(ancestors.includes(val))return"[Circular]";if(ancestors.length>=MAX_DEPTH)return"[...]";ancestors.push(val);if` &&
+             `(Array.isArray(val)&&val.length>MAX_ITEMS){const head=val.slice(0,MAX_ITEMS);head.push(``[... ${val.length-MAX_ITEMS} more]``);walked.set(head,val);return head}const keys=Object.keys(val);if(keys.leng` &&
+             `th>MAX_ITEMS){const head={};for(const k of keys.slice(0,MAX_ITEMS))head[k]=val[k];head[``... ${keys.length-MAX_ITEMS} more``]="[...]";walked.set(head,val);return head}}if(isErrorLike(val))return val.s` &&
+             `tack||String(val);return val})}catch{try{return String(value)}catch{return"[unrenderable]"}}}function renderArgs(args){return args.map(renderArg).join(" ")}function captureConsole(level,args){if(captu` &&
+             `ring)return;capturing=true;try{const text=renderArgs(args);const echo=pendingUi5Echo;pendingUi5Echo=null;if(echo&&(text===echo||text.startsWith(``${echo} ``)))return;push(level,"console",text)}catch{}` &&
+             `finally{capturing=false}}const UI5_LEVELS={0:"error",1:"error",2:"warn",3:"info",4:"debug",5:"debug"};function captureUi5(logEntry){try{const level=UI5_LEVELS[logEntry?.level]||"info";const component=` &&
+             `logEntry?.component?``[${logEntry.component}] ``:"";const details=logEntry?.details?`` - ${logEntry.details}``:"";if(logEntry?.component!=="z2ui5"){push(level,"ui5",``${component}${logEntry?.message||` &&
+             `""}${details}``)}pendingUi5Echo=``${logEntry?.date||""} ${logEntry?.time||""} ``+``${logEntry?.message||""} - ${logEntry?.details||""} ``+``${logEntry?.component||""}``}catch{}}function installConsole` &&
+             `(){for(const name of METHODS){const original=window.console?.[name];if(typeof original!=="function")continue;originals[name]=original;window.console[name]=function(...args){try{original.apply(window.c` &&
+             `onsole,args)}finally{captureConsole(name,args)}}}}function uninstallConsole(){for(const[name,original]of Object.entries(originals)){window.console[name]=original;delete originals[name]}}function insta` &&
+             `llUi5Log(){const Log=sap.ui.require("sap/base/Log");if(!Log?.addLogListener)return;ui5Listener={onLogEntry:captureUi5};try{Log.addLogListener(ui5Listener)}catch{ui5Listener=null}}function uninstallUi5` &&
+             `Log(){if(!ui5Listener)return;const Log=sap.ui.require("sap/base/Log");try{Log?.removeLogListener?.(ui5Listener)}catch{}ui5Listener=null}function install(isHidden){if(typeof isHidden==="function")hidde` &&
+             `nChecks.add(isHidden);users+=1;if(users>1)return;restore();onWindowError=event=>{const stack=event?.error?.stack;if(stack){push("error","uncaught",stack);return}const where=event?.filename?`` (${event` &&
+             `.filename}:${event.lineno||0}:${event.colno||0})``:"";push("error","uncaught",``${event?.message||"unknown error"}${where}``)};onRejection=event=>{const reason=event?.reason;push("error","rejection",r` &&
+             `eason?.stack||renderArg(reason)||"unhandled rejection")};onPageHide=persist;window.addEventListener("error",onWindowError);window.addEventListener("unhandledrejection",onRejection);window.addEventList` &&
+             `ener("pagehide",onPageHide);installUi5Log();installConsole()}function uninstall(isHidden){hiddenChecks.delete(isHidden);if(!users)return;users-=1;if(users)return;uninstallConsole();uninstallUi5Log();i` &&
+             `f(onWindowError)window.removeEventListener("error",onWindowError);if(onRejection){window.removeEventListener("unhandledrejection",onRejection)}if(onPageHide)window.removeEventListener("pagehide",onPag` &&
+             `eHide);onWindowError=null;onRejection=null;onPageHide=null;onErrorEntry.clear();pendingUi5Echo=null;entries=[];dropped=0}function getEntries(){return entries}function getDropped(){return dropped}retur` &&
+             `n{install,uninstall,addOnError,removeOnError,isAlertOnError,setAlertOnError,getEntries,getDropped,_internals:{renderArg,MAX_ENTRIES,MAX_TEXT_CHARS,MAX_ITEMS,MAX_NODES}}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/devtools/DevTools.js": function(){sap.ui.define(["z2ui5/core/Lib","z2ui5/core/ErrorView","z2ui5/devtools/Console","z2ui5/devtools/Recorder"],(Lib,ErrorView,Console,Recorder)=>{"use strict` &&
@@ -976,60 +976,14 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `value.toUpperCase();return key==="1"||key==="X"?"":key}function onErrorDetails(ctx){const reopen=dialog=>{if(dialog)dialog.reopenErrorOnClose=false;ErrorView.reopenErrorDialog(ctx)};return get(ctx).ca` &&
              `tch(e=>{Lib.logError("DevTools: the error details could not be opened",e);return null}).then(dialog=>{if(!dialog){reopen(null);return undefined}dialog.reopenErrorOnClose=true;return Promise.resolve().` &&
              `then(()=>dialog.show("ERROR")).then(()=>{if(dialog._showPending)return;if(!dialog.oDialog?.isOpen?.())reopen(dialog)},e=>{Lib.logError("DevTools: the error details could not be opened",e);reopen(dialo` &&
-             `g)})})}function install(ctx){const record=recordOf(ctx);if(!record||record.keydown)return;Recorder.install(ctx);if(ctx.state?.ownsPage){Console.install();record.console=true;record.onConsoleError=()=>` &&
-             `{if(record.tools?.oDialog?.isOpen?.())return;show(ctx,"LOG")};Console.addOnError(record.onConsoleError)}record.errorDetailsHook=()=>onErrorDetails(ctx);Lib.registerCallback(ctx,"onErrorDetails",record` &&
-             `.errorDetailsHook);record.keydown=event=>{if(event.ctrlKey&&event.key==="F12")toggle(ctx)};document.addEventListener("keydown",record.keydown);if(isAutoOpenRequested())show(ctx,autoOpenTab()||undefine` &&
-             `d)}function exit(ctx){const record=recordOf(ctx);if(!record)return;if(record.keydown){document.removeEventListener("keydown",record.keydown);record.keydown=null}if(record.errorDetailsHook){Lib.unregis` &&
-             `terCallback(ctx,"onErrorDetails",record.errorDetailsHook);record.errorDetailsHook=null}if(record.onConsoleError){Console.removeOnError(record.onConsoleError);record.onConsoleError=null}if(record.tools` &&
-             `){record.tools.destroy();record.tools=null}if(record.console){record.console=false;Console.uninstall()}Recorder.uninstall(ctx);sap.ui.require(PICKER_MODULE)?.stop(ctx);sap.ui.require(JOURNEY_MODULE)?.` &&
-             `stop(ctx);record.loading=null}return{install,exit,toggle,show,isAutoOpenRequested,autoOpenTab}});` && |\n| &&
-             `` && |\n| &&
-             `},` && |\n| &&
-             `      "z2ui5/devtools/Diff.js": function(){sap.ui.define([],()=>{"use strict";const MAX_DIFF_ENTRIES=200;const MAX_DIFF_DEPTH=12;const MAX_DIFF_LINES=4e3;const DIFF_LOOKAHEAD=25;function isPlainObject` &&
-             `(value){return value!==null&&typeof value==="object"&&!Array.isArray(value)}function walk(before,after,path,out,depth){if(out.length>=MAX_DIFF_ENTRIES)return;if(before===after)return;if(depth>MAX_DIFF` &&
-             `_DEPTH){out.push({path,type:"changed",before:"(too deep)",after:""});return}const bothObjects=isPlainObject(before)&&isPlainObject(after);const bothArrays=Array.isArray(before)&&Array.isArray(after);i` &&
-             `f(bothObjects){const keys=new Set([...Object.keys(before),...Object.keys(after)]);for(const key of keys){walk(before[key],after[key],``${path}/${key}``,out,depth+1)}return}if(bothArrays){const length=` &&
-             `Math.max(before.length,after.length);for(let i=0;i<length;i++){walk(before[i],after[i],``${path}/${i}``,out,depth+1)}return}if(before===undefined){out.push({path,type:"added",before:undefined,after});` &&
-             `return}if(after===undefined){out.push({path,type:"removed",before,after:undefined});return}out.push({path,type:"changed",before,after})}function collectDiff(before,after){const out=[];walk(before,afte` &&
-             `r,"",out,0);return out}function diffLines(beforeText,afterText){const a=beforeText.split("\n").slice(0,MAX_DIFF_LINES);const b=afterText.split("\n").slice(0,MAX_DIFF_LINES);const out=[];let i=0;let j=` &&
-             `0;while((i<a.length||j<b.length)&&out.length<MAX_DIFF_ENTRIES){if(i<a.length&&j<b.length&&a[i]===b[j]){i+=1;j+=1;continue}let addedRun=-1;let removedRun=-1;for(let k=1;k<=DIFF_LOOKAHEAD;k+=1){if(added` &&
-             `Run<0&&i<a.length&&j+k<b.length&&a[i]===b[j+k]){addedRun=k}if(removedRun<0&&j<b.length&&i+k<a.length&&b[j]===a[i+k]){removedRun=k}if(addedRun>=0||removedRun>=0)break}if(addedRun>=0&&(removedRun<0||add` &&
-             `edRun<=removedRun)){for(let k=0;k<addedRun;k+=1){out.push({type:"+",line:b[j+k],number:j+k+1})}j+=addedRun}else if(removedRun>=0){for(let k=0;k<removedRun;k+=1){out.push({type:"-",line:a[i+k],number:i` &&
-             `+k+1})}i+=removedRun}else{if(i<a.length){out.push({type:"-",line:a[i],number:i+1});i+=1}if(j<b.length){out.push({type:"+",line:b[j],number:j+1});j+=1}}}return out}return{collectDiff,diffLines,MAX_DIFF` &&
-             `_ENTRIES,_internals:{MAX_DIFF_DEPTH,MAX_DIFF_LINES,DIFF_LOOKAHEAD}}});` && |\n| &&
-             `` && |\n| &&
-             `},` && |\n| &&
-             `      "z2ui5/devtools/Format.js": function(){sap.ui.define([],()=>{"use strict";const INDENT_UNIT=3;function toJson(val){const safe=val===undefined?null:val;const ancestors=[];try{return JSON.stringif` &&
-             `y(safe,function(key,value){if(typeof value==="object"&&value!==null){while(ancestors.length>0&&ancestors[ancestors.length-1]!==this){ancestors.pop()}if(ancestors.includes(value))return"[Circular]";anc` &&
-             `estors.push(value)}return value},INDENT_UNIT)}catch{return String(safe)}}const XML_INDENT_UNIT=2;const ELEMENT_NODE=1;const TEXT_NODE=3;const CDATA_SECTION_NODE=4;const PROCESSING_INSTRUCTION_NODE=7;c` &&
-             `onst COMMENT_NODE=8;let _domParser=null;function getDomParser(){if(!_domParser)_domParser=new DOMParser;return _domParser}function escapeText(text){return text.replace(/&/g,"&amp;").replace(/</g,"&lt;` &&
-             `").replace(/]]>/g,"]]&gt;")}function escapeAttribute(value){return value.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;").replace(/\t/g,"&#9;").replace(/\n/g,"&#10;").replace(/\r/g,"&` &&
-             `#13;")}function isTextLike(node){return node.nodeType===TEXT_NODE||node.nodeType===CDATA_SECTION_NODE}function isBlank(node){return isTextLike(node)&&!/\S/.test(node.nodeValue)}function serializeNode(` &&
-             `node,depth,indented){const pad=indented?" ".repeat(depth*XML_INDENT_UNIT):"";switch(node.nodeType){case ELEMENT_NODE:return pad+serializeElement(node,depth,indented);case TEXT_NODE:return pad+escapeTe` &&
-             `xt(node.nodeValue);case CDATA_SECTION_NODE:return``${pad}<![CDATA[${node.nodeValue}]]>``;case COMMENT_NODE:return``${pad}\x3c!--${node.nodeValue}--\x3e``;case PROCESSING_INSTRUCTION_NODE:return``${pad`.
-    result = result &&
-             `}<?${node.target} ${node.data}?>``;default:return""}}function serializeElement(el,depth,indented){let open=``<${el.nodeName}``;const attrs=el.attributes||[];for(let i=0;i<attrs.length;i++){open+=`` ${` &&
-             `attrs[i].name}="${escapeAttribute(attrs[i].value)}"``}const children=Array.prototype.slice.call(el.childNodes||[]);if(children.length===0)return``${open}/>``;const close=``</${el.nodeName}>``;const mi` &&
-             `xed=children.some(c=>isTextLike(c)&&!isBlank(c));if(mixed||!indented){return``${open}>${children.map(c=>serializeNode(c,0,false)).join("")}${close}``}const kept=children.filter(c=>!isBlank(c));if(kept` &&
-             `.length===0)return``${open}/>``;const pad=" ".repeat(depth*XML_INDENT_UNIT);return``${open}>\n${kept.map(c=>serializeNode(c,depth+1,true)).join("\n")}\n${pad}${close}``}function prettifyXml(sourceXml)` &&
-             `{if(!sourceXml)return"";try{const xmlDoc=getDomParser().parseFromString(sourceXml,"application/xml");if(!xmlDoc||!xmlDoc.documentElement)return sourceXml;if(xmlDoc.documentElement.nodeName==="parserer` &&
-             `ror"||xmlDoc.getElementsByTagName("parsererror").length>0){return sourceXml}return Array.prototype.slice.call(xmlDoc.childNodes).filter(node=>!isBlank(node)).map(node=>serializeNode(node,0,true)).join` &&
-             `("\n")}catch{return sourceXml}}function truncate(text,max){const str=String(text);if(str.length<=max)return str;return``${str.slice(0,max)}... (${str.length} chars)``}function formatBytes(bytes){if(by` &&
-             `tes===null||bytes===undefined)return"-";if(bytes<1024)return``${bytes} B``;if(bytes<1024*1024)return``${Math.round(bytes/1024)} KB``;return``${(bytes/(1024*1024)).toFixed(1)} MB``}function section(tit` &&
-             `le){return``\n${title}\n${"-".repeat(title.length)}``}function renderValue(value,max){if(value===undefined)return"(absent)";if(value===null)return"null";let text;if(typeof value==="object"){try{text=J` &&
-             `SON.stringify(value)}catch{text=String(value)}}else{text=String(value)}return truncate(text,max)}function describeValue(value,{max=60,typed=false,absent="(absent)",empty="(empty)"}={}){if(value===null` &&
-             `)return"null";if(value===undefined)return absent;if(Array.isArray(value))return``table, ${value.length} row(s)``;if(typeof value==="object"){return``structure, ${Object.keys(value).length} field(s)``}` &&
-             `if(value==="")return typed?``${typeof value} ${empty}``:empty;const preview=truncate(value,max);return typed?``${typeof value}  ${preview}``:preview}const SECRET_NAME=/(PASSW|PWD|SECRET|CREDENTIAL|API` &&
-             `_?KEY|BEARER|(?:ACCESS|AUTH|SESSION|REFRESH|CSRF|XSRF)[_-]?TOKEN)/i;const WEAK_SECRET_NAME=/_TOKEN$/i;const MASK="***";const UNKNOWN={};function isSecretName(name,value=UNKNOWN){if(typeof name!=="stri` &&
-             `ng")return false;if(SECRET_NAME.test(name))return true;if(!WEAK_SECRET_NAME.test(name))return false;return value===UNKNOWN||typeof value==="string"&&value!==""}function isMaskable(value){return typeof` &&
-             ` value==="string"&&value!==""||typeof value==="number"}const MIN_SMEAR_LENGTH=8;function isDistinctive(value){return value.length>=MIN_SMEAR_LENGTH&&!/^\d+$/.test(value)}const EVENT_ARGS="T_EVENT_ARG"` &&
-             `;function mapSecrets(value,secret,leaf){const ancestors=[];const visit=(val,under,inArgs)=>{if(val===null||typeof val!=="object"){return leaf(val,under,inArgs)}if(ancestors.includes(val))return"[Circu` &&
-             `lar]";ancestors.push(val);let out;if(Array.isArray(val)){out=val.map(item=>visit(item,under&&(item===null||typeof item!=="object"),inArgs))}else{out={};for(const key of Object.keys(val)){out[key]=visi` &&
-             `t(val[key],under||isSecretName(key,val[key]),inArgs||key===EVENT_ARGS)}}ancestors.pop();return out};return visit(value,secret,false)}function secretValues(value){const found=new Set;try{mapSecrets(val` &&
-             `ue,false,(val,under)=>{if(under&&typeof val==="string"&&val!=="")found.add(val);return val})}catch{}return found}function maskSecrets(value,{secret=false,values=null,inArgs=false}={}){try{return mapSe` &&
-             `crets(value,secret,(val,under,args)=>{if(under&&isMaskable(val))return MASK;if(values&&typeof val==="string"&&values.has(val)&&(inArgs||args||isDistinctive(val))){return MASK}return val})}catch{return` &&
-             ` MASK}}const FRAMEWORK_CALL=/\b(eB|eBP|eF)\s*\((?:[^[)"'&]*\[)?\s*(?:&apos;|&quot;|['"])([A-Za-z0-9_.-]+)/;return{toJson,prettifyXml,truncate,formatBytes,section,renderValue,describeValue,FRAMEWORK_CA` &&
-             `LL,MASK,isSecretName,maskSecrets,secretValues}});` && |\n| &&
+             `g)})})}function install(ctx){const record=recordOf(ctx);if(!record||record.keydown)return;Recorder.install(ctx);if(ctx.state?.ownsPage){record.detailsHidden=()=>ctx.state?.errorDetailsHidden===true;Co` &&
+             `nsole.install(record.detailsHidden);record.console=true;record.onConsoleError=()=>{if(record.tools?.oDialog?.isOpen?.())return;show(ctx,"LOG")};Console.addOnError(record.onConsoleError)}record.errorDe` &&
+             `tailsHook=()=>onErrorDetails(ctx);Lib.registerCallback(ctx,"onErrorDetails",record.errorDetailsHook);record.keydown=event=>{if(event.ctrlKey&&event.key==="F12")toggle(ctx)};document.addEventListener("` &&
+             `keydown",record.keydown);if(isAutoOpenRequested())show(ctx,autoOpenTab()||undefined)}function exit(ctx){const record=recordOf(ctx);if(!record)return;if(record.keydown){document.removeEventListener("ke` &&
+             `ydown",record.keydown);record.keydown=null}if(record.errorDetailsHook){Lib.unregisterCallback(ctx,"onErrorDetails",record.errorDetailsHook);record.errorDetailsHook=null}if(record.onConsoleError){Conso` &&
+             `le.removeOnError(record.onConsoleError);record.onConsoleError=null}if(record.tools){record.tools.destroy();record.tools=null}if(record.console){record.console=false;Console.uninstall(record.detailsHid` &&
+             `den);record.detailsHidden=null}Recorder.uninstall(ctx);sap.ui.require(PICKER_MODULE)?.stop(ctx);sap.ui.require(JOURNEY_MODULE)?.stop(ctx);record.loading=null}return{install,exit,toggle,show,isAutoOpen` &&
+             `Requested,autoOpenTab}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/devtools/Persist.js": function(){sap.ui.define([],()=>{"use strict";function read(key){try{return window.sessionStorage?.getItem(key)||""}catch{return""}}function write(key,value){try{win` &&
@@ -1039,87 +993,48 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `turn[]}}return{read,write,remove,readFlag,writeFlag,saveList,takeList}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
-             `      "z2ui5/devtools/Recorder.js": function(){sap.ui.define(["z2ui5/core/Lib","z2ui5/devtools/Format","z2ui5/devtools/Persist","z2ui5/devtools/Diff"],(Lib,Format,Persist,Diff)=>{"use strict";const{fo` &&
-             `rmatBytes,renderValue,isSecretName,maskSecrets,secretValues}=Format;const{collectDiff,diffLines,MAX_DIFF_ENTRIES}=Diff;const MAX_RECORDS=50;const PAYLOAD_BUDGET_BYTES=2*1024*1024;const PAYLOAD_FLAG_KE` &&
-             `Y="z2ui5.devtools.recordPayloads";const RELOAD_KEY="z2ui5.devtools.history";const RELOAD_MAX_RECORDS=30;const UNPAIRED_FLUSH_MS=5e3;const MAX_MESSAGE_CHARS=500;const MAX_DIFF_VALUE_CHARS=120;function ` &&
-             `recorderOf(ctx){return ctx?.devtools?.recorder||null}function createRecorder(){return{records:[],nextSeq:1,unpaired:[],lastEntryStart:-1,payloadBytes:0,observer:null,afterRenderingHook:null,onPageHide` &&
-             `:null}}function backendUrl(ctx){const url=ctx?.state?.url;if(!url)return"";try{return new URL(url,window.location.href).href}catch{return""}}function wallClockIso(mark){const origin=typeof performance` &&
-             `!=="undefined"?performance.timeOrigin:undefined;if(typeof origin==="number"&&typeof mark==="number"){return new Date(origin+mark).toISOString()}return(new Date).toISOString()}function now(){return typ` &&
-             `eof performance!=="undefined"&&performance.now?performance.now():0}function acceptEntry(rec,entry){if(!entry||entry.startTime<=rec.lastEntryStart)return;rec.lastEntryStart=entry.startTime;rec.unpaired` &&
-             `.push({start:entry.startTime,end:entry.responseEnd||entry.startTime,bytes:entry.decodedBodySize||null})}function sweepEntries(ctx,rec){const url=backendUrl(ctx);if(!url)return;const fresh=[];try{for(c` &&
-             `onst entry of rec.observer?.takeRecords?.()||[]){if(entry.name===url&&entry.startTime>rec.lastEntryStart){fresh.push(entry)}}}catch{}sweepBuffer(url,rec,fresh);fresh.sort((a,b)=>a.startTime-b.startTim` &&
-             `e);for(const entry of fresh)acceptEntry(rec,entry)}function sweepBuffer(url,rec,fresh){if(typeof performance==="undefined"||!performance.getEntriesByName){return}let entries;try{entries=performance.ge` &&
-             `tEntriesByName(url,"resource")}catch{return}for(let i=entries.length-1;i>=0;i-=1){if(entries[i].startTime<=rec.lastEntryStart)break;fresh.push(entries[i])}}function takeNetworkFor(rec,tRendered){const` &&
-             ` unpaired=rec.unpaired;let index=-1;for(let i=unpaired.length-1;i>=0;i--){if(unpaired[i].end<=tRendered){index=i;break}}if(index===-1)return null;const stale=unpaired.slice(0,index);const match=unpair` &&
-             `ed[index];rec.unpaired=unpaired.slice(index+1);for(const entry of stale)pushUnrendered(rec,entry);return match}function flushStaleUnpaired(rec){if(!rec.unpaired.length)return;const cutoff=now()-UNPAIR` &&
-             `ED_FLUSH_MS;const stale=rec.unpaired.filter(entry=>entry.end<cutoff);if(!stale.length)return;rec.unpaired=rec.unpaired.filter(entry=>entry.end>=cutoff);for(const entry of stale)pushUnrendered(rec,entr` &&
-             `y)}function pushUnrendered(rec,entry){pushRecord(rec,{ts:wallClockIso(entry.start),event:"",idSent:"",idReceived:"",app:"",reqBytes:null,respBytes:entry.bytes,backendMs:Math.round(entry.end-entry.star` &&
-             `t),renderMs:null,totalMs:null,viewCount:0,actionCount:0,messages:[],rendered:false,request:null,response:null});rec.records.sort((a,b)=>a.ts<b.ts?-1:a.ts>b.ts?1:0)}function extractMessages(response){c` &&
-             `onst custom=response?.S_FRONT?.ACTIONS;if(!Array.isArray(custom))return[];const out=[];for(const item of custom){if(!Array.isArray(item))continue;const call=item[0]==="CONTROL_GLOBAL"?item.slice(1):it` &&
-             `em;const target=call[0];if(target!=="MESSAGE_TOAST"&&target!=="MESSAGE_BOX")continue;let text=typeof call[2]==="string"?call[2]:"";if(text.length>MAX_MESSAGE_CHARS){text=``${text.slice(0,MAX_MESSAGE_C` &&
-             `HARS)}...``}out.push({target,method:call[1]||"",text})}return out}function recordBytes(record){if(!record.request&&!record.response)return 0;const resp=record.respBytes??record.respPayloadBytes;return` &&
-             `(record.reqBytes||0)+(resp||0)}function enforcePayloadBudget(rec){for(const record of rec.records){if(rec.payloadBytes<=PAYLOAD_BUDGET_BYTES)return;if(!record.request&&!record.response)continue;rec.pa` &&
-             `yloadBytes-=recordBytes(record);record.request=null;record.response=null;record.payloadEvicted=true}}function pushRecord(rec,record){record.seq=rec.nextSeq++;rec.records.push(record);rec.payloadBytes+` &&
-             `=recordBytes(record);while(rec.records.length>MAX_RECORDS){const dropped=rec.records.shift();rec.payloadBytes-=recordBytes(dropped)}enforcePayloadBudget(rec)}function isRecordingPayloads(){return Pers` &&
-             `ist.readFlag(PAYLOAD_FLAG_KEY)}function setRecordingPayloads(ctx,enabled){Persist.writeFlag(PAYLOAD_FLAG_KEY,enabled);if(!enabled)dropAllPayloads(recorderOf(ctx))}function dropAllPayloads(rec){if(!rec` &&
-             `)return;for(const record of rec.records){record.request=null;record.response=null}rec.payloadBytes=0}function measureRequest(ctx,oBody){if(!oBody)return null;const known=ctx.state.lastRequestBytes;if(` &&
-             `typeof known==="function")return known();if(typeof known==="number")return known;try{return Lib.byteLength(JSON.stringify({value:oBody}))}catch{return null}}function measureResponse(response){if(!resp` &&
-             `onse)return null;try{return Lib.byteLength(JSON.stringify(response))}catch{return null}}function onAfterRendering(ctx){try{const rec=recorderOf(ctx);if(!rec)return;const state=ctx.state;const tRendere` &&
-             `d=now();sweepEntries(ctx,rec);const net=takeNetworkFor(rec,tRendered);const response=state.responseData;const sFront=response?.S_FRONT;const keepPayloads=isRecordingPayloads();const reqBytes=measureRe` &&
-             `quest(ctx,state.oBody);const respBytes=net?.bytes??null;pushRecord(rec,{ts:(new Date).toISOString(),event:state.oBody?.S_FRONT?.EVENT||"",idSent:state.oBody?.S_FRONT?.ID||"",idReceived:sFront?.ID||"",` &&
-             `app:sFront?.APP||"",reqBytes,respBytes,respPayloadBytes:keepPayloads&&respBytes===null?measureResponse(response):null,backendMs:net?Math.round(net.end-net.start):null,renderMs:net?Math.round(tRendered` &&
-             `-net.end):null,totalMs:net?Math.round(tRendered-net.start):null,viewCount:Object.keys(sFront?.VIEWS||{}).length,actionCount:sFront?.ACTIONS?.length||0,messages:extractMessages(response),rendered:true,` &&
-             `request:keepPayloads?state.oBody:null,response:keepPayloads?response:null});flushStaleUnpaired(rec)}catch(e){Lib.logError("DevTools Recorder: onAfterRendering failed",e)}}function withoutPayloads(reco` &&
-             `rd){const copy={...record};delete copy.request;delete copy.response;delete copy.respPayloadBytes;return copy}function persist(rec){const slim=rec.records.slice(-RELOAD_MAX_RECORDS).map(record=>({...wi` &&
-             `thoutPayloads(record),previousLoad:true}));Persist.saveList(RELOAD_KEY,slim)}function restore(rec){const stored=Persist.takeList(RELOAD_KEY);if(!stored.length)return;rec.records=stored.slice(-RELOAD_M` &&
-             `AX_RECORDS);rec.nextSeq=(rec.records[rec.records.length-1]?.seq||0)+1}function install(ctx){if(!ctx?.devtools||recorderOf(ctx))return;const rec=createRecorder();ctx.devtools.recorder=rec;restore(rec);` &&
-             `rec.afterRenderingHook=()=>onAfterRendering(ctx);Lib.registerCallback(ctx,"onAfterRendering",rec.afterRenderingHook);rec.onPageHide=()=>persist(rec);window.addEventListener("pagehide",rec.onPageHide);` &&
-             `if(typeof PerformanceObserver==="undefined")return;try{rec.observer=new PerformanceObserver(list=>{const url=backendUrl(ctx);if(!url)return;for(const entry of list.getEntries()){if(entry.name===url)ac` &&
-             `ceptEntry(rec,entry)}});rec.observer.observe({type:"resource",buffered:true})}catch{rec.observer=null}}function uninstall(ctx){const rec=recorderOf(ctx);if(!rec)return;ctx.devtools.recorder=null;Lib.u` &&
-             `nregisterCallback(ctx,"onAfterRendering",rec.afterRenderingHook);rec.afterRenderingHook=null;if(rec.onPageHide){window.removeEventListener("pagehide",rec.onPageHide);rec.onPageHide=null}if(rec.observe` &&
-             `r){try{rec.observer.disconnect()}catch{}rec.observer=null}}function getRecords(ctx){const rec=recorderOf(ctx);if(!rec)return[];flushStaleUnpaired(rec);return rec.records}function pad(value,width,right` &&
-             `){const text=value===null||value===undefined?"-":String(value);if(text.length>=width)return text;const fill=" ".repeat(width-text.length);return right?fill+text:text+fill}function formatMs(ms){return ` &&
-             `ms===null||ms===undefined?"-":``${ms} ms``}function shortId(id){if(!id)return"-";return id.length>8?``..${id.slice(-6)}``:id}function navigationLines(list){const hops=[];let previous=null;for(const re` &&
-             `cord of list){if(!record.app||record.app===previous)continue;hops.push({seq:record.seq,from:previous,to:record.app,event:record.event,draft:record.idReceived});previous=record.app}if(hops.length<2)ret`.
+             `      "z2ui5/devtools/Recorder.js": function(){sap.ui.define(["z2ui5/core/Lib","z2ui5/devtools/Persist"],(Lib,Persist)=>{"use strict";const MAX_RECORDS=50;const PAYLOAD_BUDGET_BYTES=2*1024*1024;const ` &&
+             `PAYLOAD_FLAG_KEY="z2ui5.devtools.recordPayloads";const RELOAD_KEY="z2ui5.devtools.history";const RELOAD_MAX_RECORDS=30;const UNPAIRED_FLUSH_MS=5e3;const MAX_MESSAGE_CHARS=500;function recorderOf(ctx){` &&
+             `return ctx?.devtools?.recorder||null}function createRecorder(){return{records:[],nextSeq:1,unpaired:[],lastEntryStart:-1,payloadBytes:0,observer:null,afterRenderingHook:null,onPageHide:null}}function ` &&
+             `backendUrl(ctx){const url=ctx?.state?.url;if(!url)return"";try{return new URL(url,window.location.href).href}catch{return""}}function wallClockIso(mark){const origin=typeof performance!=="undefined"?p` &&
+             `erformance.timeOrigin:undefined;if(typeof origin==="number"&&typeof mark==="number"){return new Date(origin+mark).toISOString()}return(new Date).toISOString()}function now(){return typeof performance!` &&
+             `=="undefined"&&performance.now?performance.now():0}function acceptEntry(rec,entry){if(!entry||entry.startTime<=rec.lastEntryStart)return;rec.lastEntryStart=entry.startTime;rec.unpaired.push({start:ent` &&
+             `ry.startTime,end:entry.responseEnd||entry.startTime,bytes:entry.decodedBodySize||null})}function sweepEntries(ctx,rec){const url=backendUrl(ctx);if(!url)return;const fresh=[];try{for(const entry of re` &&
+             `c.observer?.takeRecords?.()||[]){if(entry.name===url&&entry.startTime>rec.lastEntryStart){fresh.push(entry)}}}catch{}sweepBuffer(url,rec,fresh);fresh.sort((a,b)=>a.startTime-b.startTime);for(const ent` &&
+             `ry of fresh)acceptEntry(rec,entry)}function sweepBuffer(url,rec,fresh){if(typeof performance==="undefined"||!performance.getEntriesByName){return}let entries;try{entries=performance.getEntriesByName(u` &&
+             `rl,"resource")}catch{return}for(let i=entries.length-1;i>=0;i-=1){if(entries[i].startTime<=rec.lastEntryStart)break;fresh.push(entries[i])}}function takeNetworkFor(rec,tRendered){const unpaired=rec.un` &&
+             `paired;let index=-1;for(let i=unpaired.length-1;i>=0;i--){if(unpaired[i].end<=tRendered){index=i;break}}if(index===-1)return null;const stale=unpaired.slice(0,index);const match=unpaired[index];rec.un` &&
+             `paired=unpaired.slice(index+1);for(const entry of stale)pushUnrendered(rec,entry);return match}function flushStaleUnpaired(rec){if(!rec.unpaired.length)return;const cutoff=now()-UNPAIRED_FLUSH_MS;cons` &&
+             `t stale=rec.unpaired.filter(entry=>entry.end<cutoff);if(!stale.length)return;rec.unpaired=rec.unpaired.filter(entry=>entry.end>=cutoff);for(const entry of stale)pushUnrendered(rec,entry)}function push`.
     result = result &&
-             `urn[];const out=["App navigation observed this session"];for(const hop of hops){out.push(``  #${String(hop.seq).padEnd(4)}``+``${hop.from?``${hop.from} -> ``:"start "}${hop.to}``+``${hop.event?``   vi` &&
-             `a ${hop.event}``:""}``+``   draft ${shortId(hop.draft)}``)}out.push("");return out}function summaryLines(list){const timed=list.filter(r=>r.backendMs!==null);if(!timed.length)return[];const out=["Summ` &&
-             `ary"];const backend=timed.map(r=>r.backendMs);const avg=Math.round(backend.reduce((a,b)=>a+b,0)/backend.length);const slowest=timed.reduce((a,b)=>b.backendMs>a.backendMs?b:a);out.push(``  Backend: avg` &&
-             ` ${avg} ms over ${timed.length} roundtrip(s),``+`` slowest #${slowest.seq} ${slowest.event||"(start)"}``+`` at ${slowest.backendMs} ms``);const sized=list.filter(r=>r.respBytes!==null);if(sized.length` &&
-             `){const biggest=sized.reduce((a,b)=>b.respBytes>a.respBytes?b:a);const total=sized.reduce((sum,r)=>sum+r.respBytes,0);out.push(``  Response: ${formatBytes(total)} total,``+`` largest #${biggest.seq} $` &&
-             `{biggest.event||"(start)"}``+`` at ${formatBytes(biggest.respBytes)}``)}const failed=list.filter(r=>!r.rendered).length;if(failed){out.push(``  ${failed} roundtrip(s) never reached the render phase.``` &&
-             `)}return out}function formatHistory(ctx){const list=getRecords(ctx);const lines=[];lines.push(``Roundtrip history - ${list.length} of max ${MAX_RECORDS} records``);const recording=isRecordingPayloads(` &&
-             `);lines.push(``Payload recording: ${recording?"ON":"OFF"}``+`` (retained ${formatBytes(recorderOf(ctx)?.payloadBytes||0)} of ``+``${formatBytes(PAYLOAD_BUDGET_BYTES)} budget)``);if(!recording){lines.p` &&
-             `ush(``Switch "Record Payloads" on to keep request/response bodies and``+`` enable the Model Diff and View Diff tabs.``)}lines.push("");if(!list.length){lines.push("(no roundtrip recorded yet)");return` &&
-             ` lines.join("\n")}lines.push(pad("#",5)+pad("TIME",14)+pad("EVENT",22)+pad("TOTAL",10,true)+pad("BACKEND",10,true)+pad("RENDER",10,true)+pad("REQ",10,true)+pad("RESP",10,true)+"  "+pad("DRAFT",10)+pad` &&
-             `("ACT",8)+"PAYLOAD");lines.push("-".repeat(118));for(const record of list){const time=record.ts.slice(11,23);const actions=``${record.viewCount}/${record.actionCount}``;let payload="-";if(record.reque` &&
-             `st||record.response)payload="kept";else if(record.payloadEvicted)payload="evicted";lines.push(pad(record.previousLoad?``${record.seq}*``:record.seq,5)+pad(time,14)+pad(record.rendered?record.event||"(` &&
-             `start)":"(no render)",22)+pad(formatMs(record.totalMs),10,true)+pad(formatMs(record.backendMs),10,true)+pad(formatMs(record.renderMs),10,true)+pad(formatBytes(record.reqBytes),10,true)+pad(formatBytes` &&
-             `(record.respBytes),10,true)+"  "+pad(shortId(record.idReceived),10)+pad(actions,8)+payload)}lines.push("");lines.push(...navigationLines(list));lines.push(...summaryLines(list));lines.push("");lines.p` &&
-             `ush("TOTAL = request start to rendered, BACKEND = network + ABAP,"+" RENDER = response end to rendered.");lines.push("ACT = slots changed / actions queued. A '(no render)' row is a"+" roundtrip that n` &&
-             `ever reached the render phase");lines.push("(error response, aborted request, or a parallel request whose"+" result was discarded as stale).");if(list.some(record=>record.previousLoad)){lines.push("A ` &&
-             `'*' after the number marks a roundtrip of the PREVIOUS page"+" load, carried across the reload.")}return lines.join("\n")}function displayedXml(response,slotKey){const xml=response?.S_FRONT?.VIEWS?.[s` &&
-             `lotKey]?.XML;return typeof xml==="string"?xml:""}function lastTwoViews(ctx,slotKey){const records=getRecords(ctx);const withView=[];for(let i=records.length-1;i>=0&&withView.length<2;i--){const xml=di` &&
-             `splayedXml(records[i].response,slotKey);if(xml)withView.unshift({record:records[i],xml})}return withView.length<2?null:withView}function formatViewDiff(ctx){if(!isRecordingPayloads()){return"View diff` &&
-             ` needs payload recording.\n\n"+'Switch "Record Payloads" on in the Roundtrips action bar, then'+" trigger at least two roundtrips that rebuild the view - the diff\n"+"compares the view XML of the two ` &&
-             `most recently recorded rebuilds."}const pair=lastTwoViews(ctx,"MAIN");if(!pair){return"Not enough recorded view rebuilds yet - the diff needs two.\n\n"+"Only a response that actually rebuilt the MAIN ` &&
-             `view counts; a\n"+"roundtrip that only pushed the model does not."}const[previous,current]=pair;const out=[``View XML diff: roundtrip #${previous.record.seq}``+`` (${previous.record.event||"(start)"})` &&
-             ` ->``+`` #${current.record.seq} (${current.record.event||"(start)"})``,""];const changes=diffLines(prettifyForDiff(previous.xml),prettifyForDiff(current.xml));if(!changes.length){out.push("(the two re` &&
-             `builds produced identical view XML)");return out.join("\n")}out.push(``${changes.length}${changes.length>=MAX_DIFF_ENTRIES?"+":""} changed line(s):``);out.push("");for(const change of changes){out.pus` &&
-             `h(``  ${change.type} ${String(change.number).padStart(5)}  ``+``${change.line.trim()}``)}if(changes.length>=MAX_DIFF_ENTRIES){out.push("");out.push(``(stopped after ${MAX_DIFF_ENTRIES} changes)``)}ret` &&
-             `urn out.join("\n")}function prettifyForDiff(xml){return xml.replace(/></g,">\n<")}function lastTwoResponses(ctx){const withPayload=getRecords(ctx).filter(record=>record.response?.MODEL!==undefined);if` &&
-             `(withPayload.length<2)return null;return withPayload.slice(-2)}function formatModelDiff(ctx){if(!isRecordingPayloads()){return"Model diff needs payload recording.\n\n"+'Switch "Record Payloads" on in ` &&
-             `the Roundtrips action bar, then'+" trigger at least two roundtrips - the diff compares the MODEL of\n"+"the two most recently recorded responses."}const pair=lastTwoResponses(ctx);if(!pair){return"Not` &&
-             ` enough recorded responses yet - the diff needs two.\n\n"+"Trigger another roundtrip and reopen this tab."}const[previous,current]=pair;const out=collectDiff(previous.response?.MODEL,current.response?` &&
-             `.MODEL);const header=[``Model diff: roundtrip #${previous.seq} (${previous.event||"(start)"})``+`` -> #${current.seq} (${current.event||"(start)"})``,""];if(!out.length){header.push("(the two response` &&
-             `s carry an identical MODEL)");return header.join("\n")}header.push(``${out.length}${out.length>=MAX_DIFF_ENTRIES?"+":""}``+`` differing path(s):``);header.push("");for(const entry of out){const path=e` &&
-             `ntry.path||"/";const show=value=>renderValue(maskSecrets(value,{secret:isSecretName(path,value)}),MAX_DIFF_VALUE_CHARS);if(entry.type==="added"){header.push(``+ ${path}``);header.push(``    ${show(ent` &&
-             `ry.after)}``)}else if(entry.type==="removed"){header.push(``- ${path}``);header.push(``    ${show(entry.before)}``)}else{header.push(``~ ${path}``);header.push(``    before: ${show(entry.before)}``);h` &&
-             `eader.push(``    after:  ${show(entry.after)}``)}}if(out.length>=MAX_DIFF_ENTRIES){header.push("");header.push(``(stopped after ${MAX_DIFF_ENTRIES} differences)``)}return header.join("\n")}function ma` &&
-             `skRecord(record){const values=secretValues([record.request,record.response]);return maskSecrets(record,{values})}function exportJson(ctx){const records=getRecords(ctx).map(maskRecord);const payload={e` &&
-             `xportedAt:(new Date).toISOString(),payloadsRecorded:isRecordingPayloads(),records};try{return JSON.stringify(payload,null,2)}catch{const metaOnly=records.map(withoutPayloads);return JSON.stringify({..` &&
-             `.payload,records:metaOnly},null,2)}}return{install,uninstall,getRecords,exportJson,isRecordingPayloads,setRecordingPayloads,formatHistory,formatModelDiff,formatViewDiff,extractMessages,displayedXml,_i` &&
-             `nternals:{MAX_RECORDS,PAYLOAD_BUDGET_BYTES,PAYLOAD_FLAG_KEY}}});` && |\n| &&
+             `Unrendered(rec,entry){pushRecord(rec,{ts:wallClockIso(entry.start),event:"",idSent:"",idReceived:"",app:"",reqBytes:null,respBytes:entry.bytes,backendMs:Math.round(entry.end-entry.start),renderMs:null` &&
+             `,totalMs:null,viewCount:0,actionCount:0,messages:[],rendered:false,request:null,response:null});rec.records.sort((a,b)=>a.ts<b.ts?-1:a.ts>b.ts?1:0)}function extractMessages(response){const custom=resp` &&
+             `onse?.S_FRONT?.ACTIONS;if(!Array.isArray(custom))return[];const out=[];for(const item of custom){if(!Array.isArray(item))continue;const call=item[0]==="CONTROL_GLOBAL"?item.slice(1):item;const target=` &&
+             `call[0];if(target!=="MESSAGE_TOAST"&&target!=="MESSAGE_BOX")continue;let text=typeof call[2]==="string"?call[2]:"";if(text.length>MAX_MESSAGE_CHARS){text=``${text.slice(0,MAX_MESSAGE_CHARS)}...``}out.` &&
+             `push({target,method:call[1]||"",text})}return out}function recordBytes(record){if(!record.request&&!record.response)return 0;const resp=record.respBytes??record.respPayloadBytes;return(record.reqBytes` &&
+             `||0)+(resp||0)}function enforcePayloadBudget(rec){for(const record of rec.records){if(rec.payloadBytes<=PAYLOAD_BUDGET_BYTES)return;if(!record.request&&!record.response)continue;rec.payloadBytes-=reco` &&
+             `rdBytes(record);record.request=null;record.response=null;record.payloadEvicted=true}}function pushRecord(rec,record){record.seq=rec.nextSeq++;rec.records.push(record);rec.payloadBytes+=recordBytes(rec` &&
+             `ord);while(rec.records.length>MAX_RECORDS){const dropped=rec.records.shift();rec.payloadBytes-=recordBytes(dropped)}enforcePayloadBudget(rec)}function isRecordingPayloads(){return Persist.readFlag(PAY` &&
+             `LOAD_FLAG_KEY)}function setRecordingPayloads(ctx,enabled){Persist.writeFlag(PAYLOAD_FLAG_KEY,enabled);if(!enabled)dropAllPayloads(recorderOf(ctx))}function dropAllPayloads(rec){if(!rec)return;for(cons` &&
+             `t record of rec.records){record.request=null;record.response=null}rec.payloadBytes=0}function measureRequest(ctx,oBody){if(!oBody)return null;const known=ctx.state.lastRequestBytes;if(typeof known==="` &&
+             `function")return known();if(typeof known==="number")return known;try{return Lib.byteLength(JSON.stringify({value:oBody}))}catch{return null}}function measureResponse(response){if(!response)return null` &&
+             `;try{return Lib.byteLength(JSON.stringify(response))}catch{return null}}function onAfterRendering(ctx){try{const rec=recorderOf(ctx);if(!rec)return;const state=ctx.state;const tRendered=now();sweepEnt` &&
+             `ries(ctx,rec);const net=takeNetworkFor(rec,tRendered);const response=state.responseData;const sFront=response?.S_FRONT;const keepPayloads=isRecordingPayloads();const reqBytes=measureRequest(ctx,state.` &&
+             `oBody);const respBytes=net?.bytes??null;pushRecord(rec,{ts:(new Date).toISOString(),event:state.oBody?.S_FRONT?.EVENT||"",idSent:state.oBody?.S_FRONT?.ID||"",idReceived:sFront?.ID||"",app:sFront?.APP|` &&
+             `|"",reqBytes,respBytes,respPayloadBytes:keepPayloads&&respBytes===null?measureResponse(response):null,backendMs:net?Math.round(net.end-net.start):null,renderMs:net?Math.round(tRendered-net.end):null,t` &&
+             `otalMs:net?Math.round(tRendered-net.start):null,viewCount:Object.keys(sFront?.VIEWS||{}).length,actionCount:sFront?.ACTIONS?.length||0,messages:extractMessages(response),rendered:true,request:keepPayl` &&
+             `oads?state.oBody:null,response:keepPayloads?response:null});flushStaleUnpaired(rec)}catch(e){Lib.logError("DevTools Recorder: onAfterRendering failed",e)}}function withoutPayloads(record){const copy={` &&
+             `...record};delete copy.request;delete copy.response;delete copy.respPayloadBytes;return copy}function persist(rec){const slim=rec.records.slice(-RELOAD_MAX_RECORDS).map(record=>({...withoutPayloads(re` &&
+             `cord),previousLoad:true}));Persist.saveList(RELOAD_KEY,slim)}function restore(rec){const stored=Persist.takeList(RELOAD_KEY);if(!stored.length)return;rec.records=stored.slice(-RELOAD_MAX_RECORDS);rec.` &&
+             `nextSeq=(rec.records[rec.records.length-1]?.seq||0)+1}function install(ctx){if(!ctx?.devtools||recorderOf(ctx))return;const rec=createRecorder();ctx.devtools.recorder=rec;restore(rec);rec.afterRenderi` &&
+             `ngHook=()=>onAfterRendering(ctx);Lib.registerCallback(ctx,"onAfterRendering",rec.afterRenderingHook);rec.onPageHide=()=>{if(ctx.state?.errorDetailsHidden===true)return;persist(rec)};window.addEventLis` &&
+             `tener("pagehide",rec.onPageHide);if(typeof PerformanceObserver==="undefined")return;try{rec.observer=new PerformanceObserver(list=>{const url=backendUrl(ctx);if(!url)return;for(const entry of list.get` &&
+             `Entries()){if(entry.name===url)acceptEntry(rec,entry)}});rec.observer.observe({type:"resource",buffered:true})}catch{rec.observer=null}}function uninstall(ctx){const rec=recorderOf(ctx);if(!rec)return` &&
+             `;ctx.devtools.recorder=null;Lib.unregisterCallback(ctx,"onAfterRendering",rec.afterRenderingHook);rec.afterRenderingHook=null;if(rec.onPageHide){window.removeEventListener("pagehide",rec.onPageHide);r` &&
+             `ec.onPageHide=null}if(rec.observer){try{rec.observer.disconnect()}catch{}rec.observer=null}}function getRecords(ctx){const rec=recorderOf(ctx);if(!rec)return[];flushStaleUnpaired(rec);return rec.recor` &&
+             `ds}function payloadBytes(ctx){return recorderOf(ctx)?.payloadBytes||0}function displayedXml(response,slotKey){const xml=response?.S_FRONT?.VIEWS?.[slotKey]?.XML;return typeof xml==="string"?xml:""}ret` &&
+             `urn{install,uninstall,getRecords,isRecordingPayloads,setRecordingPayloads,extractMessages,displayedXml,withoutPayloads,payloadBytes,MAX_RECORDS,PAYLOAD_BUDGET_BYTES,_internals:{MAX_RECORDS,PAYLOAD_BUD` &&
+             `GET_BYTES,PAYLOAD_FLAG_KEY}}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/manifest.json": '{  "_version": "1.65.0",  "sap.app": {    "id": "z2ui5",    "type": "application",    "applicationVersion": {      "version": "0.0.1"    },    "title": "abap2UI5",    "de` &&
@@ -1149,14 +1064,14 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `      "z2ui5/model/models.js": function(){sap.ui.define(["sap/ui/model/json/JSONModel","sap/ui/Device"],(JSONModel,Device)=>{"use strict";const RANGE_SET="Std";return{createDeviceModel(){const oModel=` &&
              `new JSONModel(Device);oModel.setDefaultBindingMode("OneWay");if(!Device.media.hasRangeSet(RANGE_SET)){Device.media.initRangeSet(RANGE_SET)}const refresh=()=>{const oRange=Device.media.getCurrentRange(` &&
              `RANGE_SET);oModel.setProperty("/media/range",oRange?oRange.name:"")};Device.resize.attachHandler(refresh);Device.orientation.attachHandler(refresh);Device.media.attachHandler(refresh,null,RANGE_SET);r` &&
-             `efresh();oModel.destroy=function(){Device.resize.detachHandler(refresh);Device.orientation.detachHandler(refresh);Device.media.detachHandler(refresh,null,RANGE_SET);JSONModel.prototype.destroy.apply(t`.
-    result = result &&
+             `efresh();oModel.destroy=function(){Device.resize.detachHandler(refresh);Device.orientation.detachHandler(refresh);Device.media.detachHandler(refresh,null,RANGE_SET);JSONModel.prototype.destroy.apply(t` &&
              `his,arguments)};return oModel}}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/view/App.view.xml": '\x3cmvc:View controllerName="z2ui5.controller.App"    xmlns:mvc="sap.ui.core.mvc" xmlns:z2ui5core="z2ui5.core"    displayBlock="true" height="100%">    \x3c!-- The ro` &&
              `ot control, id "app", is created by the controller: a         sap.m.App on a page of the app\'s own, a sap.m.NavContainer for an         embedded component (App.controller.js, createRoot). -->    \x3c` &&
-             `z2ui5core:RootSlot id="rootSlot"/>\x3c/mvc:View>',` && |\n| &&
+             `z2ui5core:RootSlot id="rootSlot"/>\x3c/mvc:View>',` && |\n|.
+    result = result &&
              `  };` && |\n| &&
              `  sap.ui.require.preload(entries);` && |\n| &&
              `  sap.ui.require.preload({` && |\n| &&

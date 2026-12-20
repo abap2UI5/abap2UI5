@@ -506,6 +506,22 @@ test.describe("surviving a page reload", () => {
     expect(entries[0].previousLoad).toBe(true);
   });
 
+  test("carries nothing across for a user the error details are hidden from", () => {
+    const storage = {};
+    const first = loadConsole({ storage });
+    let hidden = true;
+    const isHidden = () => hidden;
+    first.Console.install(isHidden);
+    first.consoleStub.error("not for this user");
+    first.windowListeners.pagehide();
+    expect(Object.keys(storage)).toEqual([]);
+
+    // the switch off again, or the component that said so gone: carried
+    hidden = false;
+    first.windowListeners.pagehide();
+    expect(Object.keys(storage).length).toBe(1);
+  });
+
   test("the stored entries are consumed, not replayed forever", () => {
     const storage = {};
     const first = loadConsole({ storage });

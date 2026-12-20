@@ -97,6 +97,23 @@ sap.ui.define(["z2ui5/devtools/Persist"], (Persist) => {
   const originals = {};
   // contexts that hold the capture installed - see the module header
   let users = 0;
+  // What each of them says about the exit's check_hide_error_details
+  // (state.errorDetailsHidden): the capture is page-wide and knows no
+  // component, so the one that installs it hands over how to ask
+  // (install( isHidden )). For a user the details are hidden from, nothing
+  // is written away for the next page load - the tools that would show it
+  // do not open for that user either (devtools/DevTools.js).
+  const hiddenChecks = new Set();
+  function detailsHidden() {
+    for (const check of hiddenChecks) {
+      try {
+        if (check() === true) return true;
+      } catch {
+        // a check that throws says nothing
+      }
+    }
+    return false;
+  }
   let ui5Listener = null;
   let onWindowError = null;
   let onRejection = null;
@@ -171,6 +188,7 @@ sap.ui.define(["z2ui5/devtools/Persist"], (Persist) => {
   // before is not carried on again, or an error of the first load came back
   // on every reload after it, for good.
   function persist() {
+    if (detailsHidden()) return;
     const errors = entries
       .filter((entry) => entry.level === "error" && !entry.previousLoad)
       .slice(-RELOAD_MAX_ENTRIES)
@@ -413,7 +431,8 @@ sap.ui.define(["z2ui5/devtools/Persist"], (Persist) => {
     ui5Listener = null;
   }
 
-  function install() {
+  function install(isHidden) {
+    if (typeof isHidden === "function") hiddenChecks.add(isHidden);
     users += 1;
     if (users > 1) return;
     restore();
@@ -449,7 +468,8 @@ sap.ui.define(["z2ui5/devtools/Persist"], (Persist) => {
     installConsole();
   }
 
-  function uninstall() {
+  function uninstall(isHidden) {
+    hiddenChecks.delete(isHidden);
     if (!users) return;
     users -= 1;
     if (users) return;

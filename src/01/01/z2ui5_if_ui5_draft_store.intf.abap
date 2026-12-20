@@ -75,7 +75,7 @@ INTERFACE z2ui5_if_ui5_draft_store
 
   "! Drop expired drafts. Called once per app first start by the handler
   "! (factory_first_start) - a page load with ?app_start=, and every bookmark
-  "! or route restore (#/z2ui5-xapp-state=, Back/Forward under KEEP routing),
+  "! or route restore (#/app/&lt;CLASS&gt;/&lt;DRAFT&gt;, Back/Forward under KEEP routing),
   "! each of which builds a fresh app - never on an event roundtrip, so it
   "! must be cheap. The shipped implementation ends with a COMMIT WORK. It may
   "! raise: the shipped implementation reads the expiry from the exit

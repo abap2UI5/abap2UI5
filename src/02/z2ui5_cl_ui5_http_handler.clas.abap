@@ -606,8 +606,8 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
 
     " the request itself is intentionally not wrapped - exceptions bubble up
     " to the single top-level catch in _dispatch( ), which turns them into a 500.
-    " Only the sticky-handler bookkeeping at the end has its own catch, which
-    " must never turn an already successful response into a 500
+    " The sticky-handler bookkeeping at the end raises nothing, so it never
+    " turns an already successful response into a 500
     IF so_sticky_handler IS NOT BOUND.
       DATA(lo_post) = NEW z2ui5_cl_ui5_handler( is_req-body ).
     ELSE.
@@ -621,21 +621,19 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     " on again with set_session_stateful( ), which a stale flag would turn
     " into a no-op
     lo_post->mv_session_sticky = xsdbool( so_sticky_handler IS BOUND ).
+    " ... and on ABAP Cloud there is none to switch on: the app is told so
+    " through the handler and stays stateless (see
+    " z2ui5_cl_ui5_handler->mv_session_stateless_only)
+    lo_post->mv_session_stateless_only = z2ui5_cl_ui5_util_context=>check_abap_cloud( ).
 
     " the only place the core's own response type meets the public one. Both
     " are structurally identical, so CORRESPONDING carries every field
     " including s_stateful - and the public signature stays free of a Layer 1
     " type (see ty_s_http_res above).
     "
-    " A sticky handler answers the NEXT request from whatever action it
-    " holds when this one ends. main( ) replaces the action on every nav
-    " hop, so an exception mid-hop would leave the CALLED app's action in
-    " place - the next request (factory_by_frontend ignores the id while
-    " the sticky container holds an app) would run against an app the
-    " frontend never saw, with the state main( ) had left it in. The action
-    " the request started with is put back and its queues cleared before
-    " the exception travels on to _dispatch( )'s single catch; the app's own
-    " state stays what main( ) made of it, like in any stateful ABAP session.
+    " A sticky handler that fails puts back the action the request started
+    " with before the exception travels on to _dispatch( )'s single catch
+    " (z2ui5_cl_ui5_handler->session_roll_back has the reasoning).
     " CLEANUP, not CATCH-and-RAISE: re-raising a variable typed cx_root is
     " "CX_STATIC_CHECK not caught or declared" for the extended check (the
     " static type could be one), while CLEANUP runs on the way out to the
@@ -645,30 +643,15 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
         result = CORRESPONDING #( BASE ( result ) lo_post->main( ) ).
       CLEANUP.
         IF so_sticky_handler IS BOUND.
-          lo_post->mo_action = lo_action_before.
-          CLEAR lo_post->mo_action->ms_next.
-          " ... and the sticky flag the app may have switched in this
-          " roundtrip (set_session_stateful) goes back to the request's
-          " start state too: the switch is applied to the ICF session only
-          " on the 200 path (set_response), so after a 500 the session is
-          " still stateful while a flag left at abap_false would clear
-          " so_sticky_handler below - the next event then ran on a fresh
-          " stateless handler against a draft that was never written
-          IF lo_action_before->mo_app IS BOUND.
-            lo_action_before->mo_app->mv_check_sticky = lo_action_before->mv_check_sticky_start.
-          ENDIF.
+          lo_post->session_roll_back( lo_action_before ).
         ENDIF.
     ENDTRY.
 
-    TRY.
-        IF lo_post->mo_action->mo_app->mv_check_sticky = abap_true.
-          so_sticky_handler = lo_post.
-        ELSE.
-          CLEAR so_sticky_handler.
-        ENDIF.
-      CATCH cx_root.
-        CLEAR so_sticky_handler.
-    ENDTRY.
+    IF lo_post->check_session_keep( ) = abap_true.
+      so_sticky_handler = lo_post.
+    ELSE.
+      CLEAR so_sticky_handler.
+    ENDIF.
 
   ENDMETHOD.
 

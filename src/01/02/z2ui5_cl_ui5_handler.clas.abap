@@ -20,6 +20,18 @@ CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC.
     " handler and z2ui5_cl_ui5_action reach it - neither is a friend
     DATA mv_session_sticky TYPE abap_bool.
 
+    " whether the platform this request is served on HAS a stateful session
+    " at all - set by z2ui5_cl_ui5_http_handler=>_http_post, the one place
+    " that knows the server. ABAP Cloud has none: the released HTTP
+    " interface offers no switch, z2ui5_cl_ui5_util_http=>
+    " set_session_stateful does nothing there and every request lands in a
+    " fresh session. set_session_stateful( abap_true ) of an app is dropped
+    " while this is up (z2ui5_cl_ui5_client), so the app runs stateless
+    " instead of sticky without a session. Down everywhere else, and for
+    " the test harness (z2ui5_cl_ui5_headless), which keeps the handler
+    " itself and so has a stateful session on any platform
+    DATA mv_session_stateless_only TYPE abap_bool.
+
     " the app INSTANCE a first start runs, in place of a new instance of
     " the class the request names - set by z2ui5_cl_ui5_headless->request(
     " app ) only (the core's tests and the harness z2ui5_cl_ui5_test go
@@ -38,6 +50,37 @@ CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC.
     METHODS main
       RETURNING
         VALUE(result) TYPE z2ui5_if_ui5_types=>ty_s_http_res.
+
+    "! The request of a KEPT handler failed: put back what it started with.
+    "! A kept handler answers the NEXT request from whatever action it
+    "! holds when this one ends. main( ) replaces the action on every nav
+    "! hop, so an exception mid-hop would leave the CALLED app's action in
+    "! place - the next request (factory_by_frontend ignores the id while
+    "! the sticky container holds an app) would run against an app the
+    "! frontend never saw, with the state main( ) had left it in. The action
+    "! the request started with is put back and its queues cleared; the
+    "! app's own state stays what main( ) made of it, like in any stateful
+    "! ABAP session.
+    "! The sticky flag the app may have switched in this roundtrip
+    "! (set_session_stateful) goes back to the request's start state too:
+    "! the switch is applied to the ICF session only on the 200 path, so
+    "! after a 500 the session is still stateful while a flag left at
+    "! abap_false would let the host drop the handler - the next event then
+    "! ran on a fresh stateless handler against a draft that was never
+    "! written.
+    "! Called from a CLEANUP block by whoever keeps handlers
+    "! (z2ui5_cl_ui5_http_handler=>_http_post, z2ui5_cl_ui5_headless), so it
+    "! raises nothing
+    METHODS session_roll_back
+      IMPORTING
+        io_action_before TYPE REF TO z2ui5_cl_ui5_action.
+
+    "! Whether the host keeps this handler for the next request - the app
+    "! the answered action holds asked for a stateful session. No app (a
+    "! request that failed before one was there) is no session
+    METHODS check_session_keep
+      RETURNING
+        VALUE(result) TYPE abap_bool.
 
     METHODS request_json_to_abap
       IMPORTING
@@ -883,6 +926,28 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " this roundtrip's queues and intents may leak into it
     CLEAR mo_action->ms_next.
     release_roundtrip( ).
+
+  ENDMETHOD.
+
+  METHOD session_roll_back.
+
+    IF io_action_before IS NOT BOUND.
+      RETURN.
+    ENDIF.
+    mo_action = io_action_before.
+    CLEAR mo_action->ms_next.
+    IF mo_action->mo_app IS BOUND.
+      mo_action->mo_app->mv_check_sticky = mo_action->mv_check_sticky_start.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD check_session_keep.
+
+    IF mo_action IS NOT BOUND OR mo_action->mo_app IS NOT BOUND.
+      RETURN.
+    ENDIF.
+    result = mo_action->mo_app->mv_check_sticky.
 
   ENDMETHOD.
 

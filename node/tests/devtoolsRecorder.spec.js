@@ -77,10 +77,9 @@ function loadRecorder({ storage = {} } = {}) {
   };
 
   const { module } = loadModule("devtools/Recorder.js", {
-    // devtools/Format.js (the shared formatBytes/renderValue),
-    // devtools/Persist.js (the sessionStorage access) and devtools/Diff.js
-    // (the two diff walks) are loaded for real: every other dependency is
-    // stubbed below, so autoLoad reaches only those
+    // devtools/Persist.js (the sessionStorage access) is loaded for real:
+    // every other dependency is stubbed below, so autoLoad reaches only
+    // that
     autoLoad: true,
     deps: {
       "z2ui5/core/Lib": Lib,
@@ -123,8 +122,18 @@ function loadRecorder({ storage = {} } = {}) {
     for (const fn of state.onAfterRendering || []) fn();
   }
 
+  // What the tools show of the records - devtools/History.js, loaded for
+  // real on THIS recorder (and the real Format and Diff), so the specs
+  // below read the text the way the History and diff tabs do.
+  const History = loadModule("devtools/History.js", {
+    autoLoad: true,
+    deps: { "z2ui5/core/Lib": Lib, "z2ui5/devtools/Recorder": module },
+    sandbox: { window: windowStub },
+  }).module;
+
   return {
     Recorder: module,
+    History,
     ctx,
     state,
     clock,
@@ -283,7 +292,7 @@ test.describe("network pairing", () => {
     // stamped with the time the request went OUT (origin + its start mark),
     // not with the time of the flush seconds later
     expect(list[0].ts).toBe("2026-01-01T12:00:00.010Z");
-    expect(h.Recorder.formatHistory(h.ctx)).toContain("(no render)");
+    expect(h.History.formatHistory(h.ctx)).toContain("(no render)");
   });
 
   // The flush appends, but the roundtrip it records happened BEFORE the
@@ -454,7 +463,7 @@ test.describe("Tier 2 - payloads", () => {
     expect(list[0].payloadEvicted).toBe(true);
     // the newest is always kept
     expect(list[list.length - 1].response).not.toBe(null);
-    expect(h.Recorder.formatHistory(h.ctx)).toContain("evicted");
+    expect(h.History.formatHistory(h.ctx)).toContain("evicted");
   });
 
   test("a response Resource Timing cannot size still counts against the budget", () => {
@@ -514,7 +523,7 @@ test.describe("model diff", () => {
       { NAME: "old", GONE: 1, KEEP: "same" },
       { NAME: "new", ADDED: 2, KEEP: "same" },
     );
-    const diff = h.Recorder.formatModelDiff(h.ctx);
+    const diff = h.History.formatModelDiff(h.ctx);
     expect(diff).toContain("~ /NAME");
     expect(diff).toContain("before: old");
     expect(diff).toContain("after:  new");
@@ -531,7 +540,7 @@ test.describe("model diff", () => {
       { TAB: [{ COL: "a" }, { COL: "b" }] },
       { TAB: [{ COL: "a" }, { COL: "z" }] },
     );
-    const diff = h.Recorder.formatModelDiff(h.ctx);
+    const diff = h.History.formatModelDiff(h.ctx);
     expect(diff).toContain("~ /TAB/1/COL");
     expect(diff).toContain("after:  z");
   });
@@ -543,7 +552,7 @@ test.describe("model diff", () => {
     h.state.oBody = fakeRequest({ event: "THIRD" });
     h.state.responseData = fakeResponse();
     h.fireAfterRendering();
-    const diff = h.Recorder.formatModelDiff(h.ctx);
+    const diff = h.History.formatModelDiff(h.ctx);
     expect(diff).toContain("~ /NAME");
     expect(diff).not.toContain("- /");
   });
@@ -552,7 +561,7 @@ test.describe("model diff", () => {
     const h = loadRecorder();
     h.Recorder.install(h.ctx);
     recordTwo(h, { A: 1 }, { A: 1 });
-    expect(h.Recorder.formatModelDiff(h.ctx)).toContain("identical MODEL");
+    expect(h.History.formatModelDiff(h.ctx)).toContain("identical MODEL");
   });
 
   test("explains what to do when payload recording is off", () => {
@@ -561,7 +570,7 @@ test.describe("model diff", () => {
     h.state.oBody = fakeRequest();
     h.state.responseData = fakeResponse({ model: { A: 1 } });
     h.fireAfterRendering();
-    expect(h.Recorder.formatModelDiff(h.ctx)).toContain("needs payload recording");
+    expect(h.History.formatModelDiff(h.ctx)).toContain("needs payload recording");
   });
 
   test("explains what to do with only one recorded response", () => {
@@ -571,7 +580,7 @@ test.describe("model diff", () => {
     h.state.oBody = fakeRequest();
     h.state.responseData = fakeResponse({ model: { A: 1 } });
     h.fireAfterRendering();
-    expect(h.Recorder.formatModelDiff(h.ctx)).toContain("needs two");
+    expect(h.History.formatModelDiff(h.ctx)).toContain("needs two");
   });
 });
 
@@ -650,7 +659,7 @@ test.describe("history rendering", () => {
   test("renders an empty history without a table", () => {
     const h = loadRecorder();
     h.Recorder.install(h.ctx);
-    const text = h.Recorder.formatHistory(h.ctx);
+    const text = h.History.formatHistory(h.ctx);
     expect(text).toContain("no roundtrip recorded yet");
     expect(text).toContain("Payload recording: OFF");
   });
@@ -661,7 +670,7 @@ test.describe("history rendering", () => {
     h.state.oBody = fakeRequest({ event: "BUTTON_SAVE" });
     h.state.responseData = fakeResponse();
     h.fireAfterRendering();
-    const text = h.Recorder.formatHistory(h.ctx);
+    const text = h.History.formatHistory(h.ctx);
     expect(text).toContain("BUTTON_SAVE");
     expect(text).toContain("TOTAL");
   });
@@ -680,7 +689,7 @@ test.describe("history rendering", () => {
     rt("SLOW", 100, 1100, 900000);
     rt("FAST_B", 2000, 2020, 100);
 
-    const text = h.Recorder.formatHistory(h.ctx);
+    const text = h.History.formatHistory(h.ctx);
     expect(text).toContain("Summary");
     // avg over 20/1000/20 ms
     expect(text).toContain("avg 347 ms over 3 roundtrip(s)");
@@ -701,7 +710,7 @@ test.describe("history rendering", () => {
     h.deliverToObserver();
     h.clock.value = 20000;
 
-    expect(h.Recorder.formatHistory(h.ctx)).toContain(
+    expect(h.History.formatHistory(h.ctx)).toContain(
       "1 roundtrip(s) never reached the render phase",
     );
   });
@@ -712,11 +721,26 @@ test.describe("history rendering", () => {
     h.state.oBody = {};
     h.state.responseData = fakeResponse();
     h.fireAfterRendering();
-    expect(h.Recorder.formatHistory(h.ctx)).toContain("(start)");
+    expect(h.History.formatHistory(h.ctx)).toContain("(start)");
   });
 });
 
 test.describe("surviving a page reload", () => {
+  test("writes nothing away for a user the error details are hidden from", () => {
+    const storage = {};
+    const first = loadRecorder({ storage });
+    first.Recorder.install(first.ctx);
+    first.state.oBody = fakeRequest({ event: "HIDDEN" });
+    first.state.responseData = fakeResponse();
+    first.fireAfterRendering();
+    first.state.errorDetailsHidden = true;
+    first.pagehide();
+
+    const second = loadRecorder({ storage });
+    second.Recorder.install(second.ctx);
+    expect(second.Recorder.getRecords(second.ctx).length).toBe(0);
+  });
+
   test("writes the metadata away on pagehide and reads it back", () => {
     const storage = {};
     const first = loadRecorder({ storage });
@@ -733,7 +757,7 @@ test.describe("surviving a page reload", () => {
     expect(list.length).toBe(1);
     expect(list[0].event).toBe("BEFORE_RELOAD");
     expect(list[0].previousLoad).toBe(true);
-    const text = second.Recorder.formatHistory(second.ctx);
+    const text = second.History.formatHistory(second.ctx);
     expect(text).toContain("PREVIOUS page");
     // the '*' footnote appears only on such a session, and it must not land
     // between the two halves of the sentence above it
@@ -811,7 +835,7 @@ test.describe("app navigation", () => {
     hop("ZCL_DETAIL", "OPEN_ITEM");
     hop("ZCL_START", "BACK");
 
-    const text = h.Recorder.formatHistory(h.ctx);
+    const text = h.History.formatHistory(h.ctx);
     expect(text).toContain("App navigation observed this session");
     expect(text).toContain("start ZCL_START");
     expect(text).toContain("ZCL_START -> ZCL_DETAIL");
@@ -825,7 +849,7 @@ test.describe("app navigation", () => {
     h.state.oBody = fakeRequest();
     h.state.responseData = fakeResponse({ app: "ZCL_ONLY" });
     h.fireAfterRendering();
-    expect(h.Recorder.formatHistory(h.ctx)).not.toContain("App navigation");
+    expect(h.History.formatHistory(h.ctx)).not.toContain("App navigation");
   });
 });
 
@@ -850,7 +874,7 @@ test.describe("view diff", () => {
       "<View><Button text='a'/><Input/></View>",
       "<View><Button text='a'/><Text text='new'/><Input/></View>",
     );
-    const diff = h.Recorder.formatViewDiff(h.ctx);
+    const diff = h.History.formatViewDiff(h.ctx);
     expect(diff).toContain("+");
     expect(diff).toContain("Text text='new'");
     // the unchanged lines are not listed
@@ -865,7 +889,7 @@ test.describe("view diff", () => {
       "<View><Button text='old'/></View>",
       "<View><Button text='new'/></View>",
     );
-    const diff = h.Recorder.formatViewDiff(h.ctx);
+    const diff = h.History.formatViewDiff(h.ctx);
     expect(diff).toContain("Button text='old'");
     expect(diff).toContain("Button text='new'");
   });
@@ -874,7 +898,7 @@ test.describe("view diff", () => {
     const h = loadRecorder();
     h.Recorder.install(h.ctx);
     recordViews(h, "<View><A/></View>", "<View><A/></View>");
-    expect(h.Recorder.formatViewDiff(h.ctx)).toContain("identical view XML");
+    expect(h.History.formatViewDiff(h.ctx)).toContain("identical view XML");
   });
 
   test("a roundtrip that only pushed the model does not count", () => {
@@ -888,13 +912,13 @@ test.describe("view diff", () => {
     h.state.oBody = fakeRequest();
     h.state.responseData = fakeResponse({ views: {} });
     h.fireAfterRendering();
-    expect(h.Recorder.formatViewDiff(h.ctx)).toContain("needs two");
+    expect(h.History.formatViewDiff(h.ctx)).toContain("needs two");
   });
 
   test("explains what to do when payload recording is off", () => {
     const h = loadRecorder();
     h.Recorder.install(h.ctx);
-    expect(h.Recorder.formatViewDiff(h.ctx)).toContain("needs payload recording");
+    expect(h.History.formatViewDiff(h.ctx)).toContain("needs payload recording");
   });
 
   test("ignores a display into another slot", () => {
@@ -908,7 +932,7 @@ test.describe("view diff", () => {
       });
       h.fireAfterRendering();
     }
-    expect(h.Recorder.formatViewDiff(h.ctx)).toContain("needs two");
+    expect(h.History.formatViewDiff(h.ctx)).toContain("needs two");
   });
 });
 
@@ -945,7 +969,7 @@ test.describe("secrets", () => {
       model: { PASSWORD: "new-pw", NAME: "b", S_LOGIN: { USER: "u", PWD: "pw2" } },
     });
     h.fireAfterRendering();
-    const diff = h.Recorder.formatModelDiff(h.ctx);
+    const diff = h.History.formatModelDiff(h.ctx);
     // still reported as a change - only its values are hidden
     expect(diff).toContain("~ /PASSWORD");
     expect(diff).toContain("+ /S_LOGIN");
@@ -964,7 +988,7 @@ test.describe("secrets", () => {
     h.state.oBody = body;
     h.state.responseData = fakeResponse({ model: { MV_PASSWORD: "hunter2" } });
     h.fireAfterRendering();
-    const json = h.Recorder.exportJson(h.ctx);
+    const json = h.History.exportJson(h.ctx);
     expect(json).not.toContain("hunter2");
     expect(json).toContain("keep-me");
     // the live record is untouched - the export masks a copy
@@ -993,7 +1017,7 @@ test.describe("secrets", () => {
     h.state.oBody = body;
     h.state.responseData = fakeResponse({ model: { PLANT: "1000" } });
     h.fireAfterRendering();
-    const { records } = JSON.parse(h.Recorder.exportJson(h.ctx));
+    const { records } = JSON.parse(h.History.exportJson(h.ctx));
     const record = records[records.length - 1];
     const model = record.request.MODEL;
     expect(model.MT_TOKEN).toEqual([{ KEY: "EQ", TEXT: "1000" }]);

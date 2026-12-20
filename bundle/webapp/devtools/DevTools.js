@@ -415,7 +415,11 @@ sap.ui.define(
       // z2ui5.embed.Container filling an empty page - so its console is
       // the app's, as on any page of the app's own.
       if (ctx.state?.ownsPage) {
-        Console.install();
+        // ... and told how to ask this component whether the exit hides
+        // the error details from the user: then it carries nothing over
+        // into the next page load
+        record.detailsHidden = () => ctx.state?.errorDetailsHidden === true;
+        Console.install(record.detailsHidden);
         record.console = true;
 
         // Console only announces an error when its "open on error" option
@@ -470,7 +474,8 @@ sap.ui.define(
       // idempotent, so a partially failed install still gets cleaned up.
       if (record.console) {
         record.console = false;
-        Console.uninstall();
+        Console.uninstall(record.detailsHidden);
+        record.detailsHidden = null;
       }
       Recorder.uninstall(ctx);
       // A pick still running at teardown left its three capture listeners

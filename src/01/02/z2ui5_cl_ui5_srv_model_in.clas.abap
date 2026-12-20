@@ -39,11 +39,19 @@ CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
     " the owning model's attribute table - the same reference, never reassigned there
     DATA mt_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
 
+    " the type kind of a fixed-length character field, as
+    " z2ui5_cl_ui5_util_context=>rtti_get_type_kind answers it - the kind
+    " the utility class has no constant of its own for
+    CONSTANTS c_type_kind_char TYPE string VALUE `C`.
+
 
     "! the row delta of a SORTED or HASHED table: applied to a standard copy
     "! in the table's own order (the order the model wrote the array in) and
     "! written back as a whole - a key the edit makes a duplicate is refused
-    "! and traced, the table kept as it was
+    "! and traced, the table kept as it was. An edit that moves a row - a
+    "! key column of a sorted table - leaves the client's array in an order
+    "! the table no longer has: the model is flagged for a push
+    "! (z2ui5_cl_ui5_srv_model->mv_client_stale)
     METHODS delta_apply_keyed
       IMPORTING
         io_delta      TYPE REF TO z2ui5_if_ui5_ajs
@@ -53,6 +61,19 @@ CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
         ir_tab        TYPE REF TO data
       RAISING
         z2ui5_cx_ui5_ajs_error.
+
+    "! the rows of it_std, one by one, into the empty keyed table behind
+    "! ir_new - first to last, or last to first with iv_backward. abap_false
+    "! for a row the table refuses (a duplicate of a unique key); the table
+    "! is then left half filled. Last to first is the order that keeps rows
+    "! of one non-unique sorted key as they were (see delta_apply_keyed)
+    METHODS delta_keyed_rebuild
+      IMPORTING
+        it_std        TYPE STANDARD TABLE
+        ir_new        TYPE REF TO data
+        iv_backward   TYPE abap_bool DEFAULT abap_false
+      RETURNING
+        VALUE(result) TYPE abap_bool.
 
     "! iv_row_parent carries the 1-based row index of the IMMEDIATE parent
     "! into a nested-table recursion, so a skipped inner cell can name the
@@ -241,6 +262,31 @@ CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
       IMPORTING
         iv_value TYPE string
         iv_comp  TYPE any.
+
+    "! A character field (c) takes as many characters as it has and drops
+    "! the rest - no exception, no t_model_skipped entry, and the browser
+    "! went on showing the whole text while the app worked with the front
+    "! of it. Refused like a numeric text that does not fit
+    "! (delta_check_numc): the old value stands and t_model_skipped says
+    "! why. Called after the assignment, with the text that was assigned
+    METHODS delta_check_fits
+      IMPORTING
+        iv_value TYPE string
+        iv_comp  TYPE any.
+
+    "! Whether a member name the client sent may address a component at
+    "! all. ASSIGN COMPONENT reads more than a name out of a text: digits
+    "! only are a POSITION (`0` the whole row), `SUB-FIELD` reaches into a
+    "! nested structure, `FIELD+2(3)` into a part of a field and
+    "! `OREF->ATTR` into an object a column points to. The frontend sends
+    "! none of these - a cell is always addressed by the name of its column
+    "! - so a name carrying one names no column, and is passed over like
+    "! one that is not there
+    METHODS check_member_name
+      IMPORTING
+        iv_name       TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
 
     "! the namespaced components below ir_ref filled from the node iv_path
     "! of io_json (`/ABC/FIELD` from `&lt;iv_path&gt;/ABC/FIELD`) - the rows
@@ -474,10 +520,14 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     FIELD-SYMBOLS <keyed> TYPE ANY TABLE.
     FIELD-SYMBOLS <new>   TYPE ANY TABLE.
     FIELD-SYMBOLS <std>   TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <back>  TYPE ANY TABLE.
+    FIELD-SYMBOLS <check> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <line>  TYPE any.
-    DATA lr_line TYPE REF TO data.
-    DATA lr_std  TYPE REF TO data.
-    DATA lr_new  TYPE REF TO data.
+    DATA lr_line  TYPE REF TO data.
+    DATA lr_std   TYPE REF TO data.
+    DATA lr_new   TYPE REF TO data.
+    DATA lr_back  TYPE REF TO data.
+    DATA lr_check TYPE REF TO data.
 
     " a __delta on what is no table at all (a malformed request, a cell
     " of another kind) - traced like a row no table can take
@@ -517,20 +567,77 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " (ITAB_DUPLICATE_KEY) - a single-row INSERT answers sy-subrc 4. An
     " edited key that another row already has: the table stays as it was,
     " and the edit is traced like any other refused cell
-    LOOP AT <std> ASSIGNING <line>.
+    IF delta_keyed_rebuild( it_std = <std>
+                            ir_new = lr_new ) = abap_false.
+      IF lines( mo_model->mt_skipped ) > lv_skipped_before.
+        DELETE mo_model->mt_skipped FROM lv_skipped_before + 1.
+      ENDIF.
+      delta_skip_nodes( io_delta      = io_delta
+                        iv_base       = iv_base
+                        iv_table      = iv_table
+                        iv_row_parent = iv_row_parent ).
+      RETURN.
+    ENDIF.
+
+    " the client holds the rows in the order of <std> and addresses the
+    " next delta by that position. The rebuilt table may disagree:
+    " - rows that share a NON-UNIQUE sorted key: an INSERT INTO TABLE puts
+    "   a row BEFORE the rows that already have its key, so the forward
+    "   rebuild turned every such group round - on every delta, whether or
+    "   not it touched a key. Rebuilt last row first, the group keeps its
+    "   order (a hashed table, whose order is the insert order, never gets
+    "   here: forward is already right for it)
+    " - an edit that changed a sort key: the row moved, by design of the
+    "   table. Nothing can keep the position, so the client is told - the
+    "   model goes out with this response, in the new order. Without it the
+    "   next edit of "row 1" landed in whatever row is first now
+    CREATE DATA lr_check LIKE <std>.
+    ASSIGN lr_check->* TO <check>.
+    <check> = <new>.
+    IF <check> <> <std>.
+      CREATE DATA lr_back LIKE <keyed>.
+      ASSIGN lr_back->* TO <back>.
+      IF delta_keyed_rebuild( it_std      = <std>
+                              ir_new      = lr_back
+                              iv_backward = abap_true ) = abap_true.
+        <new>   = <back>.
+        <check> = <new>.
+      ENDIF.
+      IF <check> <> <std>.
+        mo_model->mv_client_stale = abap_true.
+      ENDIF.
+    ENDIF.
+    <keyed> = <new>.
+
+  ENDMETHOD.
+
+  METHOD delta_keyed_rebuild.
+
+    FIELD-SYMBOLS <new>  TYPE ANY TABLE.
+    FIELD-SYMBOLS <line> TYPE any.
+    ASSIGN ir_new->* TO <new>.
+
+    IF iv_backward = abap_false.
+      LOOP AT it_std ASSIGNING <line>.
+        INSERT <line> INTO TABLE <new>.
+        IF sy-subrc <> 0.
+          RETURN.
+        ENDIF.
+      ENDLOOP.
+      result = abap_true.
+      RETURN.
+    ENDIF.
+
+    DATA(lv_index) = lines( it_std ).
+    WHILE lv_index > 0.
+      ASSIGN it_std[ lv_index ] TO <line>.
       INSERT <line> INTO TABLE <new>.
       IF sy-subrc <> 0.
-        IF lines( mo_model->mt_skipped ) > lv_skipped_before.
-          DELETE mo_model->mt_skipped FROM lv_skipped_before + 1.
-        ENDIF.
-        delta_skip_nodes( io_delta      = io_delta
-                          iv_base       = iv_base
-                          iv_table      = iv_table
-                          iv_row_parent = iv_row_parent ).
         RETURN.
       ENDIF.
-    ENDLOOP.
-    <keyed> = <new>.
+      lv_index = lv_index - 1.
+    ENDWHILE.
+    result = abap_true.
 
   ENDMETHOD.
 
@@ -685,10 +792,9 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     DATA(lt_fld) = io_delta->members( iv_row_path ).
     LOOP AT lt_fld INTO DATA(lv_fld).
       FIELD-SYMBOLS <comp> TYPE any.
-      " a component is addressed by NAME: a digit-only key addresses it
-      " by position on a system (and `0` the whole row), which is nothing
-      " the frontend ever sends - skipped like an unknown name
-      IF lv_fld CO `0123456789`.
+      " a component is addressed by NAME, and by nothing else a text can
+      " carry (check_member_name) - skipped like an unknown name
+      IF check_member_name( lv_fld ) = abap_false.
         CONTINUE.
       ENDIF.
       " a namespace of the row's columns (`CWM` for `/CWM/XCWMAT`) - the
@@ -729,6 +835,16 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
                                    ir_before   = REF #( <before> )
                          CHANGING  ct_col_kind = ct_col_kind ).
     ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD check_member_name.
+
+    " digits only: a position. The rest: the selectors and the offset a
+    " dynamic component name may carry - no column has one in its name
+    result = xsdbool( iv_name IS NOT INITIAL
+                      AND iv_name CN `0123456789`
+                      AND iv_name NA `-+(>` ).
 
   ENDMETHOD.
 
@@ -776,6 +892,9 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " component `/<member>/<name>` - only then is the object taken here
     DATA(lt_sub) = io_delta->members( lv_path ).
     LOOP AT lt_sub INTO DATA(lv_sub).
+      IF check_member_name( lv_sub ) = abap_false.
+        CONTINUE.
+      ENDIF.
       DATA(lv_name) = |/{ iv_fld }/{ lv_sub }|.
       ASSIGN COMPONENT lv_name OF STRUCTURE <row> TO <comp>.
       IF sy-subrc <> 0.
@@ -936,6 +1055,32 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     ENDCASE.
 
     <comp> = lv_value.
+    IF iv_type_kind = c_type_kind_char.
+      delta_check_fits( iv_value = lv_value
+                        iv_comp  = <comp> ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD delta_check_fits.
+
+    " what the field holds, read back: shorter than what arrived when the
+    " assignment cut it. Trailing blanks are no characters of a
+    " fixed-length text, so losing them is no loss
+    DATA lv_held TYPE string.
+    lv_held = iv_comp.
+    DATA(lv_len) = strlen( lv_held ).
+    IF strlen( iv_value ) <= lv_len.
+      RETURN.
+    ENDIF.
+    DATA(lv_rest) = substring( val = iv_value
+                               off = lv_len ).
+    IF lv_rest CO ` `.
+      RETURN.
+    ENDIF.
+    RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+      EXPORTING
+        val = |MODEL_VALUE_REFUSED - '{ iv_value }' has more characters than this field holds|.
 
   ENDMETHOD.
 
@@ -1356,6 +1501,10 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
         LOOP AT lt_member INTO DATA(lv_member).
           " matched the way to_abap( ) matches it - by the upper-case name
           lv_name = to_upper( lv_member ).
+          " ...and what to_abap( ) finds no component for it leaves alone
+          IF check_member_name( lv_name ) = abap_false.
+            CONTINUE.
+          ENDIF.
           ASSIGN COMPONENT lv_name OF STRUCTURE <val> TO <comp>.
           IF sy-subrc <> 0.
             CONTINUE.
@@ -1398,6 +1547,8 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     "    structure with it (the transpiled runtime gives an initial date
     "    there, which is why the suite does not show it). What is neither is
     "    left as it came: to_abap( ) refuses it
+    "  - a text for a CHARACTER field that is longer than the field is
+    "    refused (delta_check_fits), as it is in a cell
     "  - a STRUCTURE or a TABLE is walked into
     CASE iv_type_kind.
 
@@ -1429,6 +1580,21 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
           io_json->set_string( iv_path = iv_path
                                iv_val  = |{ lv_digits(2) }:{ lv_digits+2(2) }:{ lv_digits+4(2) }| ).
         ENDIF.
+
+      WHEN c_type_kind_char.
+        " to_abap( ) assigns the text as it comes, and the field keeps the
+        " front of it. Assigned here first - into the target to_abap( ) is
+        " about to fill anyway, or into the scratch line of a table - and
+        " refused with the whole value when it does not fit
+        IF io_json->get_node_type( iv_path ) <> z2ui5_if_ui5_ajs_types=>node_type-string.
+          RETURN.
+        ENDIF.
+        FIELD-SYMBOLS <comp> TYPE any.
+        ASSIGN ir_comp->* TO <comp>.
+        DATA(lv_text) = io_json->get_string( iv_path ).
+        <comp> = lv_text.
+        delta_check_fits( iv_value = lv_text
+                          iv_comp  = <comp> ).
 
       WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
           OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2

@@ -31,13 +31,14 @@ sap.ui.define(
   [
     "z2ui5/core/ViewSlots",
     "z2ui5/devtools/Format",
+    "z2ui5/devtools/History",
     "z2ui5/devtools/Inspect",
     "z2ui5/devtools/Journey",
     "z2ui5/devtools/Picker",
     "z2ui5/devtools/Recorder",
     "z2ui5/devtools/SlotXml",
   ],
-  (ViewSlots, Format, Inspect, Journey, Picker, Recorder, SlotXml) => {
+  (ViewSlots, Format, History, Inspect, Journey, Picker, Recorder, SlotXml) => {
     "use strict";
 
     // ------------------------------------------------------------------
@@ -176,7 +177,7 @@ sap.ui.define(
         group: "ROUNDTRIPS",
         label: "History",
         kind: "text",
-        produce: (ctx) => Recorder.formatHistory(ctx),
+        produce: (ctx) => History.formatHistory(ctx),
         exportOrder: 40,
       },
       {
@@ -208,7 +209,7 @@ sap.ui.define(
         group: "ROUNDTRIPS",
         label: "Model Diff",
         kind: "text",
-        produce: (ctx) => Recorder.formatModelDiff(ctx),
+        produce: (ctx) => History.formatModelDiff(ctx),
         // Only in the export when it says something: without payload
         // recording it is a one-line "switch it on" notice, and a report
         // full of those reads as if the tools were broken.
@@ -220,7 +221,7 @@ sap.ui.define(
         group: "ROUNDTRIPS",
         label: "View Diff",
         kind: "text",
-        produce: (ctx) => Recorder.formatViewDiff(ctx),
+        produce: (ctx) => History.formatViewDiff(ctx),
         exportOrder: 51,
         inExport: (_ctx) => Recorder.isRecordingPayloads(),
       },

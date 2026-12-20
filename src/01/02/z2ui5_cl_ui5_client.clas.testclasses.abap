@@ -126,6 +126,8 @@ CLASS ltcl_test_client DEFINITION FINAL
     METHODS test_start_param_sources  FOR TESTING RAISING cx_static_check.
     METHODS test_get_nav_flags_live   FOR TESTING RAISING cx_static_check.
     METHODS test_check_nav_pending    FOR TESTING RAISING cx_static_check.
+    " a platform without a stateful session: the switch-on does nothing
+    METHODS test_stateful_unavailable FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
 CLASS z2ui5_cl_ui5_client DEFINITION LOCAL FRIENDS ltcl_test_client.
@@ -155,6 +157,40 @@ CLASS ltcl_test_client IMPLEMENTATION.
     mo_action->mo_app->mo_app = mo_test_app.
     mo_action->mo_app->mv_check_initialized = abap_false.
     mo_client = NEW #( mo_action ).
+
+  ENDMETHOD.
+
+  METHOD test_stateful_unavailable.
+
+    " ABAP Cloud, as the HTTP handler reports it
+    mo_action->mo_handler->mv_session_stateless_only = abap_true.
+
+    mo_client->z2ui5_if_client~set_session_stateful( abap_true ).
+
+    " the container's flag stays down: with it up the roundtrip saves no
+    " draft (z2ui5_cl_ui5_handler=>main_end_save), and on a platform
+    " without a stateful session the next event of the app found none -
+    " "session expired" on the second roundtrip
+    cl_abap_unit_assert=>assert_false( mo_action->mo_app->mv_check_sticky ).
+    cl_abap_unit_assert=>assert_false( mo_action->ms_next-s_stateful-switched ).
+    cl_abap_unit_assert=>assert_equals( exp = 0
+                                        act = mo_action->ms_next-s_stateful-active ).
+
+    " a switch-off is what it is anywhere else
+    mo_client->z2ui5_if_client~set_session_stateful( abap_false ).
+
+    cl_abap_unit_assert=>assert_false( mo_action->mo_app->mv_check_sticky ).
+    cl_abap_unit_assert=>assert_false( mo_action->ms_next-s_stateful-switched ).
+
+    " ... and where the platform has one, the switch-on goes through
+    mo_action->mo_handler->mv_session_stateless_only = abap_false.
+
+    mo_client->z2ui5_if_client~set_session_stateful( abap_true ).
+
+    cl_abap_unit_assert=>assert_true( mo_action->mo_app->mv_check_sticky ).
+    cl_abap_unit_assert=>assert_true( mo_action->ms_next-s_stateful-switched ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = mo_action->ms_next-s_stateful-active ).
 
   ENDMETHOD.
 

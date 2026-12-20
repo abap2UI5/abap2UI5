@@ -16,18 +16,18 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC.
     " even when the app in between ran with a different one.
     DATA mv_nav_mode TYPE string.
 
-    " Whether THIS app wants its draft id carried in the URL hash
-    " (z2ui5-xapp-state), set via client->app_state_set_active( ) or
-    " follow_up_action( cs_event-app_state_set_active ). On the app - and
-    " therefore in its draft - for the same reason as mv_nav_mode above, and
-    " it has to be: the intent is re-asserted on every response, but
-    " ms_next-s_nav is per-request (z2ui5_cl_ui5_handler=>main clears it) and
-    " the frontend reads a missing setAppStateActive as "clear the hash"
-    " (bundle/webapp/core/Router.js). Held only on ms_next, the flag would
-    " survive exactly one response: opening a bookmarked app-state URL would
-    " restore the draft, and the first button click then wipe z2ui5-xapp-state
-    " from the address bar - the bookmark would stop tracking its app.
-    " main_end re-sends it, the way it re-sends mv_nav_mode.
+    " Whether THIS app handed out app-state links, set via
+    " client->app_state_set_active( ) or
+    " follow_up_action( cs_event-app_state_set_active ). The app state IS
+    " KEEP routing (mv_nav_mode above, which app_state_set_active sets with
+    " it): the URL carries the route #/app/<CLASS>/<DRAFT>, and there is no
+    " hash format and no frontend action of its own. The flag stays for the
+    " two things the routing mode alone does not say: the chain of such an
+    " app is not pruned (db_save) - every URL it handed out names a draft a
+    " bookmark may hold - and a draft saved before the two were one carries
+    " only the flag, from which z2ui5_cl_ui5_handler=>main_end_nav gives it
+    " the mode. On the app - and therefore in its draft - for the same
+    " reason as mv_nav_mode.
     DATA mv_app_state_active TYPE abap_bool.
 
     " What the browser told us about itself. It lives on the app - and
@@ -495,6 +495,12 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     NEW z2ui5_cl_ui5_srv_model_in( lo_model )->main_json_to_attri( model     = io_model
                                                                    iv_prefix = iv_path ).
     result = lo_model->mt_skipped.
+    " a delta that moved a row: the client's array has the old order, and
+    " the pre-main( ) snapshot is taken AFTER this parse - the automatic
+    " model update compares against the moved table and finds no change
+    IF lo_model->mv_client_stale = abap_true.
+      mv_model_client_stale = abap_true.
+    ENDIF.
 
   ENDMETHOD.
 

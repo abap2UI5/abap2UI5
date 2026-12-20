@@ -401,6 +401,10 @@ INTERFACE z2ui5_if_client
   "! apps that need GUI-like locking; see the Statefulness chapter. Two calls
   "! in one roundtrip cancel out - the state at the END of the roundtrip is what
   "! the server gets. Pair every switch on with a switch off on every exit path.
+  "! The session is the user's, not one app's: an app reached with
+  "! nav_app_call( ) runs in it as well, until one of them switches it off.
+  "! ABAP Cloud has no stateful session - there the switch on does nothing and
+  "! the app runs stateless.
   "! The framework still writes the draft of a stateful app when the URL
   "! carries the app (hash routing, app state), on a roundtrip that hands
   "! out app_state_get_href( ), and on every nav_app_call( ) /
