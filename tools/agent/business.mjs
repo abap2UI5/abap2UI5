@@ -51,7 +51,7 @@ export async function play(page, contract) {
         case "checked": await expect(row(a).getByRole("checkbox")).toBeChecked(); break;
       }
     } catch (e) {
-      throw new Error("Step " + (i + 1) + " " + op + " " + (a ?? "") + " failed\n" + e.message);
+      throw new Error("Step " + (i + 1) + " " + op + " " + (a ?? "") + " failed\n" + e.message, { cause: e });
     }
   }
 }
