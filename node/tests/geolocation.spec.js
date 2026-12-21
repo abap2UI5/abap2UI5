@@ -157,7 +157,7 @@ test("a missing geolocation API is reported through the error event", () => {
   expect(errors.some((m) => m.includes("Geolocation error (0)"))).toBe(true);
 });
 
-test("a synchronously throwing getCurrentPosition is logged, not thrown", () => {
+test("a synchronous geolocation failure is logged and reported once", () => {
   const { makeInstance, errors } = load({
     navigator: {
       geolocation: {
@@ -171,9 +171,10 @@ test("a synchronously throwing getCurrentPosition is logged, not thrown", () => 
 
   inst.onAfterRendering();
 
-  expect(errors.some((m) => m.includes("getCurrentPosition failed"))).toBe(
-    true,
-  );
+  inst.onAfterRendering();
+  expect(errors).toHaveLength(1);
+  expect(inst.errorEvents).toEqual([{ code: "0", message: "insecure context" }]);
+  expect(inst.finished).toBe(0);
 });
 
 test("callbacks landing after destroy are silent no-ops", () => {

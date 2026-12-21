@@ -116,6 +116,13 @@ test.describe("normalizeShortcut (the spelling an app writes)", () => {
     expect(Shortcuts.normalizeShortcut("+")).toBe("+");
   });
 
+  // UI5's own spelling (ShortcutHelper maps plus to "+")
+  test("Plus is the + key, as UI5 spells it", () => {
+    const { Shortcuts } = load();
+    expect(Shortcuts.normalizeShortcut("Ctrl+Plus")).toBe("ctrl++");
+    expect(Shortcuts.normalizeShortcut("ctrl+plus")).toBe("ctrl++");
+  });
+
   test("a prototype name is not looked up on the alias table", () => {
     const { Shortcuts } = load();
     // `constructor` off the wire must not resolve to Object.prototype's
@@ -308,6 +315,26 @@ test("the + key round-trips from the registration to the keydown", () => {
   expect(press("+", { ctrlKey: true })).toBe(true);
   expect(press("+")).toBe(false);
   expect(fired).toEqual([["ZOOM_IN"]]);
+});
+
+test("Ctrl+Plus fires on the + key", () => {
+  const { register, press, fired, errors } = load();
+  register("Ctrl+Plus", "ZOOM_IN");
+  expect(errors).toEqual([]);
+  expect(press("+", { ctrlKey: true })).toBe(true);
+  expect(fired).toEqual([["ZOOM_IN"]]);
+});
+
+// UI5's ShortcutHelper rule: an arrow key in a text field is the field's -
+// the caret, the suggestion list - and a registered ArrowDown took both
+test("an arrow key inside a text field is left to the field", () => {
+  const { register, press, fired } = load();
+  register("ArrowDown", "NEXT");
+  expect(press("ArrowDown", { target: { tagName: "INPUT" } })).toBe(false);
+  expect(press("ArrowDown", { target: { tagName: "TEXTAREA" } })).toBe(false);
+  expect(fired).toEqual([]);
+  expect(press("ArrowDown", { target: { tagName: "DIV" } })).toBe(true);
+  expect(fired).toEqual([["NEXT"]]);
 });
 
 // A character the layout produces only with Shift ("+" and "?" on a US

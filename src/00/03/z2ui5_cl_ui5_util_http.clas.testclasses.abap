@@ -152,6 +152,46 @@ CLASS ltcl_fake_server IMPLEMENTATION.
 ENDCLASS.
 
 
+" A transport with the dynamic methods client_send_std uses. Nothing
+" leaves the test process and the timeout default is deliberately distinct.
+CLASS ltcl_transport DEFINITION FINAL.
+  PUBLIC SECTION.
+    DATA request TYPE REF TO ltcl_transport.
+    DATA mv_method TYPE string.
+    DATA mv_body TYPE string.
+    DATA mt_headers TYPE z2ui5_cl_ui5_util_context=>ty_t_name_value.
+    DATA mv_timeout TYPE i.
+    DATA mv_received TYPE abap_bool.
+    METHODS set_method IMPORTING !method TYPE string.
+    METHODS set_cdata IMPORTING !data TYPE string.
+    METHODS set_header_field IMPORTING !name  TYPE string
+                                       !value TYPE string.
+    METHODS send IMPORTING timeout TYPE i DEFAULT -1.
+    METHODS receive.
+ENDCLASS.
+
+CLASS ltcl_transport IMPLEMENTATION.
+  METHOD set_method.
+    mv_method = method.
+  ENDMETHOD.
+
+  METHOD set_cdata.
+    mv_body = data.
+  ENDMETHOD.
+
+  METHOD set_header_field.
+    INSERT VALUE #( n = name v = value ) INTO TABLE mt_headers.
+  ENDMETHOD.
+
+  METHOD send.
+    mv_timeout = timeout.
+  ENDMETHOD.
+
+  METHOD receive.
+    mv_received = abap_true.
+  ENDMETHOD.
+ENDCLASS.
+
 CLASS ltcl_test DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
@@ -161,6 +201,10 @@ CLASS ltcl_test DEFINITION FINAL
 
     METHODS setup.
 
+    METHODS send_with_timeout FOR TESTING RAISING cx_static_check.
+    METHODS send_default_timeout FOR TESTING RAISING cx_static_check.
+    METHODS send_missing_request FOR TESTING RAISING cx_static_check.
+    METHODS response_and_session FOR TESTING RAISING cx_static_check.
     METHODS test_factory              FOR TESTING RAISING cx_static_check.
     METHODS test_factory_cloud        FOR TESTING RAISING cx_static_check.
     METHODS test_get_cdata            FOR TESTING RAISING cx_static_check.
@@ -192,6 +236,76 @@ CLASS ltcl_test IMPLEMENTATION.
 
     mo_server = NEW #( ).
     mo_cut = z2ui5_cl_ui5_util_http=>factory( mo_server ).
+
+  ENDMETHOD.
+
+  METHOD send_with_timeout.
+
+    DATA(lo_client) = NEW ltcl_transport( ).
+    lo_client->request = NEW #( ).
+    z2ui5_cl_ui5_util_http=>client_send_std(
+        io_client   = lo_client
+        request_uri = `/items?q=a%20b`
+        is_req      = VALUE #( method   = `post`
+                               body     = `{"ok":true}`
+                               timeout  = 17
+                               t_header = VALUE #( ( n = `Accept` v = `application/json` ) ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `POST`
+                                        act = lo_client->request->mv_method ).
+    cl_abap_unit_assert=>assert_equals( exp = `{"ok":true}`
+                                        act = lo_client->request->mv_body ).
+    cl_abap_unit_assert=>assert_equals( exp = `/items?q=a%20b`
+                                        act = lo_client->request->mt_headers[ n = `~request_uri` ]-v ).
+    cl_abap_unit_assert=>assert_equals( exp = `application/json`
+                                        act = lo_client->request->mt_headers[ n = `Accept` ]-v ).
+    cl_abap_unit_assert=>assert_equals( exp = 17
+                                        act = lo_client->mv_timeout ).
+    cl_abap_unit_assert=>assert_true( lo_client->mv_received ).
+
+  ENDMETHOD.
+
+  METHOD send_default_timeout.
+
+    DATA(lo_client) = NEW ltcl_transport( ).
+    lo_client->request = NEW #( ).
+    z2ui5_cl_ui5_util_http=>client_send_std( io_client   = lo_client
+                                             request_uri = ``
+                                             is_req      = VALUE #( method = `get` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = -1
+                                        act = lo_client->mv_timeout ).
+    cl_abap_unit_assert=>assert_initial( lo_client->request->mt_headers ).
+    cl_abap_unit_assert=>assert_true( lo_client->mv_received ).
+
+  ENDMETHOD.
+
+  METHOD send_missing_request.
+
+    TRY.
+        z2ui5_cl_ui5_util_http=>client_send_std( io_client   = NEW ltcl_fake_bare_server( )
+                                                 request_uri = ``
+                                                 is_req      = VALUE #( ) ).
+        cl_abap_unit_assert=>fail( `missing REQUEST must raise` ).
+      CATCH z2ui5_cx_ui5_util_error INTO DATA(lx).
+        cl_abap_unit_assert=>assert_char_cp( exp = `*HTTP_CLIENT_REQUEST_NOT_FOUND*`
+                                             act = lx->get_text( ) ).
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD response_and_session.
+
+    DATA(lo_first) = mo_server->response.
+    mo_cut->set_header_field( n = `X-Mode`
+                              v = `active` ).
+    mo_server->response = NEW #( ).
+    mo_cut->set_cdata( `done` ).
+    cl_abap_unit_assert=>assert_equals( exp = `done`
+                                        act = lo_first->mv_cdata ).
+    cl_abap_unit_assert=>assert_initial( mo_server->response->mv_cdata ).
+    mo_cut->set_session_stateful( 1 ).
+    mo_cut->set_session_stateful( 0 ).
+    cl_abap_unit_assert=>assert_equals( exp = 0
+                                        act = mo_server->mv_stateful ).
 
   ENDMETHOD.
 

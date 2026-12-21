@@ -50,8 +50,6 @@ const GATES = [
   { npm: "check:atc", script: "extended-check-gate.mjs" },
   { npm: "check:cause", script: "exception-cause-gate.mjs" },
   { npm: "check:rule-options", script: "rule-options-gate.mjs" },
-  { npm: "check_visibility", script: "testclass-visibility-gate.mjs" },
-  { npm: "check:members", script: "member-visibility-gate.mjs" },
   { npm: "check:naming", script: "object-naming-gate.mjs" },
   { npm: "check:dynamic", script: "dynamic-name-gate.mjs" },
   { npm: "check:rename", script: "rename-literal-gate.mjs" },

@@ -6,6 +6,8 @@ name: sync
 # under settled with its reason) fails here - AGENTS.md, "Utilities". The
 # differences to abap-util's main are reported without failing: that is what
 # a refresh brings, and abap-util's workflow consumers fails on them.
+# ajson and S-RTTI (src/00/01, src/00/02, .github/vendor-mirror.json) are
+# compared with abap-util's main the same way: a warning, never a failure.
 
 on:
   pull_request:
@@ -43,3 +45,23 @@ jobs:
         cd "$RUNNER_TEMP/abap-util"
         git checkout -q origin/main
         node .github/scripts/sync-check.mjs --consumer "$GITHUB_WORKSPACE" --report
+    # ajson (src/00/01) and S-RTTI (src/00/02) are not in abap-util.json, so
+    # sync-check above does not see them (abap-util's consumers.yaml compares
+    # them weekly with its mirror-check.mjs). Same rule as the step above:
+    # being behind abap-util's main is what the next refresh brings
+    # (bump-deps.yaml, monthly), so it warns and never fails.
+    - name: Report - ajson and S-RTTI against abap-util main
+      run: |
+        if out=$(node .github/scripts/vendor-mirror.mjs --check "$RUNNER_TEMP/abap-util" "$RUNNER_TEMP/abap-util" 2>&1); then
+          echo "$out"
+        else
+          echo "$out"
+          echo "::warning title=vendor-mirror::src/00/01 or src/00/02 is behind abap-util main - dispatch vendor-mirror.yaml (or wait for bump-deps.yaml) to refresh it"
+          {
+            echo '### ajson / S-RTTI behind abap-util main'
+            echo
+            echo '```'
+            echo "$out"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+        fi

@@ -970,6 +970,37 @@ test("an impossible ISO date and the ABAP initial date stay text", () => {
   expect(m.formats[2]).toEqual(["yyyy-mm-dd hh:mm:ss"]);
 });
 
+// Excel counts a 1900-02-29 that never was (serial 60): serial 1 is
+// 1900-01-01, and below 61 the 1899-12-30 epoch is a day off
+test("January and February 1900 map to Excel's own serials, both ways", () => {
+  const { ExcelBridge } = load();
+  const m = ExcelBridge._buildMatrix({
+    rows: [
+      { D: "1900-01-01" },
+      { D: "1900-02-28" },
+      { D: "1900-03-01" },
+      { D: "2024-01-15" },
+    ],
+    columns: null,
+    numberFormats: null,
+    header: false,
+  });
+  expect(m.values).toEqual([[1], [59], [61], [45306]]);
+  const rows = ExcelBridge._toRows(
+    [[1, 59, 61, 45306, 1.5]],
+    [["yyyy-mm-dd", "yyyy-mm-dd", "yyyy-mm-dd", "yyyy-mm-dd", "yyyy-mm-dd hh:mm"]],
+  );
+  expect(rows).toEqual([
+    {
+      COL1: "1900-01-01",
+      COL2: "1900-02-28",
+      COL3: "1900-03-01",
+      COL4: "2024-01-15",
+      COL5: "1900-01-01T12:00:00",
+    },
+  ]);
+});
+
 test("a month, hour or minute out of range stays text too", () => {
   const { ExcelBridge } = load();
   // Date.UTC rolls each over and the day-of-month check alone let them through

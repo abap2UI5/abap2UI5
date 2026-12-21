@@ -11,7 +11,12 @@ transpiled to JS (`npm run auto_transpile`), and is linted against
 `check` (standard ABAP) and `check:cloud`. A construct can be valid ABAP and still
 break one of those four.
 
-**Backlog:** open-abap · core-seo-interface-implem-get-all, core-transformation-empty-table-keeps-target
+**Backlog:** open-abap · core-seo-interface-implem-get-all
+
+- **An empty table in the XML** (`<DATA/>`, `<DATA></DATA>`) left the rows of
+  the `RESULT` target, and a table with rows appended to them. open-abap-core
+  clears a table target before it reads the rows from
+  open-abap/open-abap-core#1398 on (merged 2026-12-16).
 
 - **A `REF TO data` inside a structure or a table line** came back from
   `CALL TRANSFORMATION id` without its type, so `ASSIGN ref->* TO <table>`

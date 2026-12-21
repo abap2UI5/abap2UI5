@@ -62,6 +62,7 @@ function loadForExit(
     destroyedSlots = [],
     shortcutResets = [],
     sessionResets = [],
+    errorDialogsClosed = [],
   } = {},
 ) {
   const noop = () => {};
@@ -103,6 +104,9 @@ function loadForExit(
       "z2ui5/core/actions/Shortcuts": {
         handlers: {},
         reset: () => shortcutResets.push(true),
+      },
+      "z2ui5/core/ErrorView": {
+        closeErrorDialog: (ctx) => errorDialogsClosed.push(ctx),
       },
     },
     // exit() probes for the loaded custom controls that keep module state
@@ -170,7 +174,7 @@ function runExit(appState, options, prepare = () => {}) {
   inst._boundUnload = () => {};
   inst._boundScroll = () => {};
   inst._launchpad = null;
-  prepare(inst, def);
+  prepare(inst, def, sandbox);
   inst.exit();
   return { inst, def, cleared, destroyedSlots, shortcutResets };
 }
@@ -244,6 +248,16 @@ test("exit() tears the popup and popover slots down", () => {
 // the page - the one addEventListener in bundle/webapp with no removeEventListener
 // anywhere, so on an FLP re-launch it went on running a registry lookup per
 // keystroke of whatever came after, and could never be collected.
+// the fatal-error dialog sits in the static area and the raw overlay in
+// document.body - neither falls with the component, and a Retry pressed on
+// what was left POSTed to a state without a url
+test("exit() takes the fatal-error surface down", () => {
+  const appState = fakeAppState();
+  const errorDialogsClosed = [];
+  runExit(appState, { errorDialogsClosed });
+  expect(errorDialogsClosed).toEqual([appState.ctx]);
+});
+
 test("exit() takes the app's keyboard shortcut listener off document", () => {
   const { shortcutResets } = runExit(fakeAppState());
   expect(shortcutResets).toEqual([true]);
@@ -370,4 +384,31 @@ test("exit() leaves the FLP dirty flag to cc/Dirty", () => {
   expect(writes).toEqual([]);
   // the reference itself still goes - pending init promises check it
   expect(inst._launchpad).toBeNull();
+});
+
+test("each component removes its own capture listener and destroys its device model", () => {
+  const scrolls = new Set();
+  const doc = {
+    addEventListener(type, fn, options) {
+      expect(type).toBe("scroll");
+      expect(options.capture).toBe(true);
+      scrolls.add(fn);
+    },
+    removeEventListener(type, fn, options) {
+      if (type === "scroll" && options.capture) scrolls.delete(fn);
+    },
+  };
+  const host = () => {};
+  scrolls.add(host);
+  let destroyed = 0;
+  for (let i = 0; i < 3; i++) {
+    const state = fakeAppState({ oDeviceModel: { destroy() { destroyed++; } } });
+    runExit(state, {}, (inst, _, sandbox) => {
+      sandbox.document = doc;
+      inst._installScrollListener();
+      expect(scrolls.size).toBe(2);
+    });
+    expect([...scrolls]).toEqual([host]);
+    expect(destroyed).toBe(i + 1);
+  }
 });

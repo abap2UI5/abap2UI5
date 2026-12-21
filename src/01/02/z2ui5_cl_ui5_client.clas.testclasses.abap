@@ -103,6 +103,7 @@ CLASS ltcl_test_client DEFINITION FINAL
     METHODS test_omit_initial_paths   FOR TESTING RAISING cx_static_check.
     METHODS test_omit_initial_keeps_rows FOR TESTING RAISING cx_static_check.
     METHODS test_omit_initial_decimals FOR TESTING RAISING cx_static_check.
+    METHODS test_omit_initial_stamps FOR TESTING RAISING cx_static_check.
     METHODS test_omit_filters_serial  FOR TESTING RAISING cx_static_check.
     METHODS test_omit_initial_db_save FOR TESTING RAISING cx_static_check.
     " what _bind( ) WIRES, as opposed to what the filter classes do
@@ -125,6 +126,8 @@ CLASS ltcl_test_client DEFINITION FINAL
     METHODS test_start_param_sources  FOR TESTING RAISING cx_static_check.
     METHODS test_get_nav_flags_live   FOR TESTING RAISING cx_static_check.
     METHODS test_check_nav_pending    FOR TESTING RAISING cx_static_check.
+    " a platform without a stateful session: the switch-on does nothing
+    METHODS test_stateful_unavailable FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
 CLASS z2ui5_cl_ui5_client DEFINITION LOCAL FRIENDS ltcl_test_client.
@@ -154,6 +157,40 @@ CLASS ltcl_test_client IMPLEMENTATION.
     mo_action->mo_app->mo_app = mo_test_app.
     mo_action->mo_app->mv_check_initialized = abap_false.
     mo_client = NEW #( mo_action ).
+
+  ENDMETHOD.
+
+  METHOD test_stateful_unavailable.
+
+    " ABAP Cloud, as the HTTP handler reports it
+    mo_action->mo_handler->mv_session_stateless_only = abap_true.
+
+    mo_client->z2ui5_if_client~set_session_stateful( abap_true ).
+
+    " the container's flag stays down: with it up the roundtrip saves no
+    " draft (z2ui5_cl_ui5_handler=>main_end_save), and on a platform
+    " without a stateful session the next event of the app found none -
+    " "session expired" on the second roundtrip
+    cl_abap_unit_assert=>assert_false( mo_action->mo_app->mv_check_sticky ).
+    cl_abap_unit_assert=>assert_false( mo_action->ms_next-s_stateful-switched ).
+    cl_abap_unit_assert=>assert_equals( exp = 0
+                                        act = mo_action->ms_next-s_stateful-active ).
+
+    " a switch-off is what it is anywhere else
+    mo_client->z2ui5_if_client~set_session_stateful( abap_false ).
+
+    cl_abap_unit_assert=>assert_false( mo_action->mo_app->mv_check_sticky ).
+    cl_abap_unit_assert=>assert_false( mo_action->ms_next-s_stateful-switched ).
+
+    " ... and where the platform has one, the switch-on goes through
+    mo_action->mo_handler->mv_session_stateless_only = abap_false.
+
+    mo_client->z2ui5_if_client~set_session_stateful( abap_true ).
+
+    cl_abap_unit_assert=>assert_true( mo_action->mo_app->mv_check_sticky ).
+    cl_abap_unit_assert=>assert_true( mo_action->ms_next-s_stateful-switched ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = mo_action->ms_next-s_stateful-active ).
 
   ENDMETHOD.
 
@@ -1322,6 +1359,40 @@ CLASS ltcl_test_client IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals(
         exp = `{"row":{"name":"A","price":0.01}}`
+        act = lo_ajson->filter( NEW lcl_empty_filter_keep_rows( ) )->stringify( ) ).
+
+  ENDMETHOD.
+
+  METHOD test_omit_initial_stamps.
+
+    " an initial time stamp is no empty text but the zero instant ajson
+    " writes for it - initial all the same, so omitted; a set one stays
+    TYPES:
+      BEGIN OF ty_s_row,
+        name TYPE string,
+        ts   TYPE timestamp,
+        tsl  TYPE timestampl,
+      END OF ty_s_row.
+
+    DATA(ls_row) = VALUE ty_s_row( name = `A` ).
+
+    DATA(lo_ajson) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>create_empty( ) ).
+    lo_ajson->set( iv_ignore_empty = abap_false
+                   iv_path         = `/row`
+                   iv_val          = ls_row ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = `{"row":{"name":"A"}}`
+        act = lo_ajson->filter( NEW lcl_empty_filter_keep_rows( ) )->stringify( ) ).
+
+    ls_row-ts = '20240115123000'.
+    lo_ajson = z2ui5_cl_ui5_ajs=>create_empty( ).
+    lo_ajson->set( iv_ignore_empty = abap_false
+                   iv_path         = `/row`
+                   iv_val          = ls_row ).
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = `{"row":{"name":"A","ts":"2024-01-15T12:30:00Z"}}`
         act = lo_ajson->filter( NEW lcl_empty_filter_keep_rows( ) )->stringify( ) ).
 
   ENDMETHOD.

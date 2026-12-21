@@ -15,6 +15,7 @@ evidence:
   - 'probed 2026-12-14 with @abaplint/cli 2.120.144, check_syntax only, v750: zcl_x with INTERFACES zif_x, ALIASES stop FOR zif_x~stop in the PROTECTED SECTION and ALIASES run FOR zif_x~run in the PRIVATE SECTION; a local test class of zcl_x without LOCAL FRIENDS calling lo->run( ) and lo->stop( ), and an unrelated global class zcl_y calling lo->run( ) - 0 issues. The same probe with a private TYPES is reported since 2.120.139 (#4990)'
   - 'PR abaplint/abaplint#5126 (2026-12-14): an alias in the PROTECTED or PRIVATE SECTION is checked with its own visibility for method calls (-> and =>) and attributes; 8 new tests, the 5 error cases fail without the change; full core suite 25003 passing'
   - 'abap2UI5 main: .github/scripts/member-visibility-gate.mjs and testclass-visibility-gate.mjs record ALIASES only since 2026-12-14 (docs/agents/decisions.md, "The visibility gates keep ALIASES only")'
+  - 'released 2026-12-17 in @abaplint/core and @abaplint/cli 2.120.147 (git tag --contains of the merge commit)'
 ---
 
 # A private or protected `ALIASES` called from outside its class

@@ -42,6 +42,13 @@ const PINS = [
     sha: "cf8ca6123601e503d6aa040e6f4dfe2d374904d6",
   },
   {
+    // HOLD this pin before open-abap-core#1396 (2026-12-14): from that change
+    // on CALL TRANSFORMATION id raises for every object without
+    // IF_SERIALIZABLE_OBJECT, and every app holding `client`
+    // (Z2UI5_CL_UI5_CLIENT) fails its first roundtrip - npm run unit stops at
+    // Z2UI5_CL_UI5_APP_HI_WORLD (measured 2026-12-18 on 7aae1a1). Real systems
+    // serialize that app. Do not move it until backlog item
+    // core-call-transformation-serializable is settled.
     name: "open-abap-core",
     url: "https://github.com/open-abap/open-abap-core",
     sha: "73e0289030c33db171ef4f5b038d8251eb26d5ed",

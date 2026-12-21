@@ -21,10 +21,10 @@ sap.ui.define(
   [
     "z2ui5/core/Lib",
     "z2ui5/devtools/Format",
-    "z2ui5/devtools/Recorder",
+    "z2ui5/devtools/History",
     "z2ui5/devtools/Tabs",
   ],
-  (Lib, Format, Recorder, Tabs) => {
+  (Lib, Format, History, Tabs) => {
     "use strict";
 
     // Max characters per section; long ones are truncated so the export
@@ -48,9 +48,35 @@ sap.ui.define(
     // the body as text, and a name is what it can judge. The tabs that are
     // not JSON (Bindings, Journey, Model Diff) already mask at render time
     // with the same test, Format.isSecretName - one test, not a copy here.
-    const { isSecretName, MASK } = Format;
+    // A section that is a JSON document goes through the walk itself
+    // (redactJson); the pattern is what is left for text with JSON in it.
+    const { isSecretName, maskSecrets, secretValues, MASK } = Format;
+
+    // A section that IS a JSON document - the request, the response, a
+    // slot's model - is masked as the value it is, by the walk every other
+    // tab masks with (Format.maskSecrets): below a secret name a structure
+    // goes field by field and a table of scalars entry by entry, and a
+    // secret handed on as an event argument goes with it. The pattern
+    // below cannot follow that - it sees the name in front of a brace and
+    // the fields behind it under names of their own, so
+    // "S_LOGIN_PASSWORD": { "VALUE": "hunter2" } left with the report.
+    // null for a text that is no JSON object or array.
+    function redactJson(text) {
+      const trimmed = text.trim();
+      if (!/^[{[]/.test(trimmed)) return null;
+      let value;
+      try {
+        value = JSON.parse(trimmed);
+      } catch {
+        return null;
+      }
+      if (value === null || typeof value !== "object") return null;
+      return Format.toJson(maskSecrets(value, { values: secretValues(value) }));
+    }
 
     function redactForExport(text) {
+      const json = redactJson(String(text));
+      if (json !== null) return json;
       return String(text)
         .replace(/^(\s*sap-contextid\s+)(\S.*)$/gim, (_m, lead, value) =>
           value === "-" ? lead + value : lead + MASK,
@@ -296,7 +322,7 @@ sap.ui.define(
                 press: () =>
                   downloadText(
                     exportFileName(appName, "json"),
-                    Recorder.exportJson(ctx),
+                    History.exportJson(ctx),
                     "application/json",
                   ),
               }),

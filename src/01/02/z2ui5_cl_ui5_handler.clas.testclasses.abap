@@ -3053,9 +3053,20 @@ ENDCLASS.
 CLASS ltcl_app_boom IMPLEMENTATION.
 
   METHOD z2ui5_if_app~main.
-    IF client->get( )-event = `BOOM`.
-      RAISE EXCEPTION TYPE cx_sy_zerodivide.
-    ENDIF.
+    DATA ls_db TYPE z2ui5_t_01.
+    CASE client->get( )-event.
+      WHEN `BOOM`.
+        RAISE EXCEPTION TYPE cx_sy_zerodivide.
+      WHEN `STICKY_BOOM`.
+        " switches the session on, writes, then fails - the 500 never
+        " switches the session, so the write must not survive either
+        client->set_session_stateful( ).
+        ls_db-id    = `TEST_ROLLBACK_STICKY_BOOM`.
+        ls_db-uname = sy-uname.
+        ls_db-data  = `written before the raise`.
+        MODIFY z2ui5_t_01 FROM @ls_db ##SUBRC_OK.
+        RAISE EXCEPTION TYPE cx_sy_zerodivide.
+    ENDCASE.
   ENDMETHOD.
 
 ENDCLASS.
@@ -3077,6 +3088,9 @@ CLASS ltcl_05_monitor DEFINITION FINAL INHERITING FROM ltcl_00_base
     METHODS start_and_event_reported FOR TESTING RAISING cx_static_check.
     METHODS client_prev_read_safely FOR TESTING RAISING cx_static_check.
     METHODS failure_reported FOR TESTING RAISING cx_static_check.
+    " a non-sticky request whose app switches the session on and then
+    " raises is rolled back like any other failed non-sticky request
+    METHODS failure_rollback_sticky_on FOR TESTING RAISING cx_static_check.
     METHODS broken_monitor_fails_open FOR TESTING RAISING cx_static_check.
     METHODS durations_per_phase FOR TESTING RAISING cx_static_check.
     METHODS durations_failed_in_main FOR TESTING RAISING cx_static_check.
@@ -3188,6 +3202,34 @@ CLASS ltcl_05_monitor IMPLEMENTATION.
     ls_request = lo_handler->request_json_to_abap( `{"value":{"S_FRONT":{"ID":"A","MS_CLIENT_PREV":48}}}` ).
     cl_abap_unit_assert=>assert_equals( exp = 48
                                         act = ls_request-s_front-ms_client_prev ).
+
+  ENDMETHOD.
+
+  METHOD failure_rollback_sticky_on.
+
+    DELETE FROM z2ui5_t_01 WHERE id = @( `TEST_ROLLBACK_STICKY_BOOM` ) ##SUBRC_OK.
+    COMMIT WORK.
+
+    DATA(lo_first) = started_with( NEW ltcl_app_boom( ) ).
+    DATA(lv_id) = lo_first->mo_action->mo_app->ms_draft-id.
+
+    DATA(lo_second) = NEW z2ui5_cl_ui5_handler(
+        `{"value":{"S_FRONT":{"ID":"` && lv_id && `","EVENT":"STICKY_BOOM","ORIGIN":"O","PATHNAME":"/","SEARCH":""}}}` ).
+    TRY.
+        lo_second->main( ).
+        cl_abap_unit_assert=>fail( `the app raises on STICKY_BOOM` ).
+      CATCH z2ui5_cx_ui5_util_error ##NO_HANDLER.
+    ENDTRY.
+
+    SELECT SINGLE data FROM z2ui5_t_01
+      WHERE id = @( `TEST_ROLLBACK_STICKY_BOOM` )
+      INTO @DATA(lv_data).
+    cl_abap_unit_assert=>assert_subrc( exp = 4
+                                       msg = `the write of the failed roundtrip must be rolled back` ).
+    cl_abap_unit_assert=>assert_initial( lv_data ).
+
+    DELETE FROM z2ui5_t_01 WHERE id = @( `TEST_ROLLBACK_STICKY_BOOM` ) ##SUBRC_OK.
+    COMMIT WORK.
 
   ENDMETHOD.
 
@@ -4096,6 +4138,34 @@ CLASS ltcl_app_harness IMPLEMENTATION.
 ENDCLASS.
 
 
+" a bound SORTED table - the row the user edits can move
+CLASS ltcl_app_sorted DEFINITION FINAL.
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_app.
+    TYPES:
+      BEGIN OF ty_s_row,
+        name TYPE string,
+        qty  TYPE i,
+      END OF ty_s_row.
+    TYPES ty_t_row TYPE SORTED TABLE OF ty_s_row WITH UNIQUE KEY name.
+    DATA mt_sorted TYPE ty_t_row.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+CLASS ltcl_app_sorted IMPLEMENTATION.
+
+  METHOD z2ui5_if_app~main.
+    IF client->check_on_init( ).
+      mt_sorted = VALUE #( ( name = `a` qty = 1 ) ( name = `b` qty = 2 ) ( name = `c` qty = 3 ) ).
+      client->view_display( |<mvc:View><Table items="{ client->_bind( mt_sorted ) }"/>| &&
+                            |<Button press="{ client->_event( `NONE` ) }"/></mvc:View>| ).
+    ENDIF.
+  ENDMETHOD.
+
+ENDCLASS.
+
+
 CLASS ltcl_08_harness DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION MEDIUM.
 
@@ -4110,10 +4180,46 @@ CLASS ltcl_08_harness DEFINITION FINAL
     " a cell of a table behind a data reference travels as the browser
     " sends it: the __delta on the node /MR_TAB/*
     METHODS cell_edit_behind_ref FOR TESTING RAISING cx_static_check.
+    " an edited sort key moves the row in the backend: the response carries
+    " the model, so the browser's next "row 0" is the backend's
+    METHODS sorted_key_edit_pushes FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
 
 CLASS ltcl_08_harness IMPLEMENTATION.
+
+  METHOD sorted_key_edit_pushes.
+
+    DATA(lo_test) = z2ui5_cl_ui5_test=>start( NEW ltcl_app_sorted( ) ).
+
+    " a non-key cell: the row stays, nothing to send
+    lo_test->set_model( path = `/MT_SORTED/0/QTY`
+                        val  = 10 )->event( `NONE` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_test->response( ) NS `"MT_SORTED"` ) ).
+
+    " the key of the first row: it is the last row now. main( ) changed
+    " nothing, and the snapshot it is compared against was taken after the
+    " delta - without the push the browser went on calling it row 0
+    lo_test->set_model( path = `/MT_SORTED/0/NAME`
+                        val  = `z` )->event( `NONE` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_test->response( ) CS `"MT_SORTED"` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `b`
+                                        act = lo_test->model( `/MT_SORTED/0/NAME` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `z`
+                                        act = lo_test->model( `/MT_SORTED/2/NAME` ) ).
+
+    " the next edit of row 0 lands in the row the browser shows there
+    lo_test->set_model( path = `/MT_SORTED/0/QTY`
+                        val  = 20 )->event( `NONE` ).
+    DATA(lo_app) = CAST ltcl_app_sorted( lo_test->app( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 20
+                                        act = lo_app->mt_sorted[ name = `b` ]-qty ).
+    cl_abap_unit_assert=>assert_equals( exp = 10
+                                        act = lo_app->mt_sorted[ name = `z` ]-qty ).
+    " ... and settled: no push for an edit that moves nothing
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_test->response( ) NS `"MT_SORTED"` ) ).
+
+  ENDMETHOD.
 
   METHOD cell_edit_behind_ref.
 

@@ -15,6 +15,7 @@ evidence:
   - 'probed 2026-12-12 with abaplint 2.120.144, syntax v702, rule downport, one class with METHODS constructor IMPORTING parent TYPE REF TO zcl_repro OPTIONAL and METHODS get IMPORTING row TYPE i column TYPE i RETURNING VALUE(result) TYPE REF TO zcl_repro: lo_child = NEW #( get( row = 1 column = 2 ) ). became CREATE OBJECT lo_child EXPORTING row = 1 column = 2. and lo_child = NEW #( NEW zcl_repro( parent = me ) ). became CREATE OBJECT lo_child EXPORTING parent = me. - the first fails check_syntax, the second passes it and creates an object with parent = me instead of a new zcl_repro'
   - 'worked around in the addon by assigning the argument to a variable first (DATA(lo_top) = obj->get_container( ... ). mo_x = NEW #( lo_top ).), which both omit_parameter_name and the downport accept'
   - 'merged 2026-12-16 as abaplint/abaplint#5145, in no release yet (latest 2.120.146)'
+  - 'released 2026-12-17 in @abaplint/core and @abaplint/cli 2.120.147 (git tag --contains of the merge commit)'
 ---
 
 # The 702 downport: the positional argument of `NEW #( ... )` is lost

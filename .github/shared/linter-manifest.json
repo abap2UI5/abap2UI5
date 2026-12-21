@@ -436,6 +436,9 @@
   "controlMethodDenyExact": [
     "destroy",
     "exit",
+    "init",
+    "onBeforeRendering",
+    "onAfterRendering",
     "fireEvent",
     "clone",
     "applySettings",
@@ -539,7 +542,8 @@
     "del": "delete",
     "ins": "insert",
     "return": "enter",
-    "space": " "
+    "space": " ",
+    "plus": "+"
   },
   "urlHelperActions": [
     "REDIRECT",
@@ -557,10 +561,12 @@
       "pageId"
     ],
     "toDetail": [
-      "controlId"
+      "controlId",
+      "string"
     ],
     "toMaster": [
-      "controlId"
+      "controlId",
+      "string"
     ],
     "backDetail": [],
     "backMaster": [],

@@ -457,6 +457,9 @@ test("pressing Upload twice does not queue the same selection twice", () => {
   );
   inst.oUploadButton.settings.press();
   readers[0].finish();
+  expect(inst.oUploadButton.enabled).toBe(false);
+  render(inst);
+  expect(inst.oUploadButton.enabled).toBe(false);
   inst.oUploadButton.settings.press();
 
   expect(readers).toHaveLength(1);
@@ -569,4 +572,87 @@ test("the metadata declares typeMissmatch next to fileSizeExceed", () => {
   expect(Object.keys(events || {})).toEqual(
     expect.arrayContaining(["fileSizeExceed", "typeMissmatch", "upload"]),
   );
+});
+
+for (const rejection of ["fileSizeExceed", "typeMissmatch"]) {
+  test(`${rejection} discards a previous selection before notifying the app`, () => {
+    const { makeInstance, render, changeEvent, readers } = load();
+    const inst = makeInstance();
+    render(inst);
+    const inner = inst.oFileUploader.settings;
+    inner.value = "first.txt";
+    inner.change(changeEvent(inst.oFileUploader, { name: inner.value }));
+    inner.value = "";
+    inst.fireFileSizeExceed = inst.fireTypeMissmatch = () => {
+      expect(inst._props.path).toBe("");
+      expect(inst.oUploadButton.enabled).toBe(false);
+    };
+    inner[rejection]({ getParameter: () => "1" });
+    render(inst);
+    inst.oUploadButton.settings.press();
+    expect(readers).toHaveLength(0);
+  });
+}
+
+test("disabling the picker also blocks an already selected upload", () => {
+  const { makeInstance, render, changeEvent, readers } = load();
+  const inst = makeInstance();
+  render(inst);
+  const inner = inst.oFileUploader.settings;
+  inner.value = "doc.txt";
+  inner.change(changeEvent(inst.oFileUploader, { name: inner.value }));
+  inst.setProperty("enabled", false);
+  render(inst);
+  expect(inst.oUploadButton.enabled).toBe(false);
+  inst.oUploadButton.settings.press();
+  expect(readers).toHaveLength(0);
+  inst.setProperty("enabled", true);
+  render(inst);
+  expect(inst.oUploadButton.enabled).toBe(true);
+  inst.oUploadButton.settings.press();
+  expect(readers).toHaveLength(1);
+});
+
+test("a displayed path alone cannot enable Upload", () => {
+  const { makeInstance, render } = load();
+  const inst = makeInstance({ path: "previous.txt" });
+  render(inst);
+  expect(inst.oUploadButton.enabled).toBe(false);
+});
+
+test("a throwing upload listener does not stall the queue", () => {
+  const { makeInstance, render, readers } = load();
+  const inst = makeInstance({ multiple: true });
+  render(inst);
+  const inner = inst.oFileUploader.settings;
+  inner.value = "a.txt";
+  inner.change({
+    getParameter: () => [{ name: "a.txt" }, { name: "b.txt" }],
+    getSource: () => inst.oFileUploader,
+  });
+  const upload = inst.fireUpload;
+  inst.fireUpload = () => {
+    throw new Error("listener failed");
+  };
+  inst.oUploadButton.settings.press();
+  expect(() => readers[0].finish()).toThrow("listener failed");
+  inst.fireUpload = upload;
+  expect(readers).toHaveLength(2);
+  readers[1].finish();
+  expect(inst.uploads).toBe(1);
+  expect(inst._props.value).toBe("data:mock;base64,b.txt");
+});
+
+test("rebinding the path cannot send a different pending file", () => {
+  const { makeInstance, render, readers, changeEvent } = load();
+  const inst = makeInstance();
+  render(inst);
+  const inner = inst.oFileUploader.settings;
+  inner.value = "a.txt";
+  inner.change(changeEvent(inst.oFileUploader, { name: inner.value }));
+  inst.setProperty("path", "b.txt");
+  render(inst);
+  expect(inst.oUploadButton.enabled).toBe(false);
+  inst.oUploadButton.settings.press();
+  expect(readers).toHaveLength(0);
 });

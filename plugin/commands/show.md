@@ -1,7 +1,7 @@
 ---
 description: Show an abap2UI5 app class running - a link that runs it in the browser playground, pictures of the running app, or a static page - without an SAP system.
 argument-hint: <app class or file> [link | pictures | page]
-allowed-tools: Read, Grep, Glob, mcp__plugin_abap2ui5_abap2ui5__playground_link, mcp__plugin_abap2ui5_abap2ui5__setup_status
+allowed-tools: Read, Grep, Glob, mcp__plugin_abap2ui5_abap2ui5__playground_link, mcp__plugin_abap2ui5_abap2ui5__test_data, mcp__plugin_abap2ui5_abap2ui5__setup_status
 ---
 
 Show this abap2UI5 app running: **$ARGUMENTS**
@@ -50,6 +50,13 @@ Give the URL on a line of its own, unshortened. Say with it:
   files in the link alone: a class that reads a table of the system, or
   needs a class that is not in the link, does not start there. Do not hand
   out a link for such an app - take the pictures.
+- A table of the PROJECT (a `.tabl.xml` in the folder) is in the link with
+  `path`, but empty unless its rows are: where the server lists
+  `test_data`, run `test_data { path }` first - it writes
+  `data/<table>.tabu.json` beside the project folder, outside the package,
+  and `playground_link { path }`,
+  the pictures (after `verify_project { path }`) and `build_static` all
+  carry those rows. Say that the rows are made up.
 
 ## Pictures - the running app, photographed
 

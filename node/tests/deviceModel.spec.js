@@ -33,9 +33,12 @@ function loadModels({ range = "Desktop" } = {}) {
   let refreshed = 0;
   const oModel = {
     setDefaultBindingMode(mode) { this.mode = mode; },
-    setProperty(path, value) { set[path] = value; },
-    // the unforced sweep the handler asks for - refresh(true) on top of it
-    // used to force a change on every device> binding per resize frame
+    // as JSONModel.setProperty does it (1.71 and current): the write is
+    // followed by one unforced sweep over every binding - the handler needs
+    // no second one of its own
+    setProperty(path, value) { set[path] = value; this.checkUpdate(false); },
+    // refresh(true) on top of it used to force a change on every device>
+    // binding per resize frame
     checkUpdate() { refreshed += 1; },
     refresh() { throw new Error("refresh(true) forces every device> binding"); },
   };
@@ -114,4 +117,54 @@ test.describe("createDeviceModel", () => {
     models.createDeviceModel();
     expect(set["/media/range"]).toBe("");
   });
+});
+
+test("destroy detaches only that model's three Device listeners across relaunches", () => {
+  const listeners = new Set();
+  const destroyed = [];
+  function source(range) {
+    return {
+      attachHandler(fn, ctx, name) {
+        expect(name).toBe(range);
+        listeners.add({ fn, ctx, name, source: this });
+      },
+      detachHandler(fn, ctx, name) {
+        for (const entry of listeners) {
+          if (entry.source === this && entry.fn === fn && entry.ctx === ctx && entry.name === name)
+            listeners.delete(entry);
+        }
+      },
+    };
+  }
+  const Device = {
+    resize: source(undefined),
+    orientation: source(undefined),
+    media: Object.assign(source("Std"), {
+      hasRangeSet: () => true,
+      getCurrentRange: () => ({ name: "Desktop" }),
+    }),
+  };
+  class Model {
+    updates = 0;
+    setDefaultBindingMode() {}
+    setProperty() { this.updates++; }
+    destroy() { destroyed.push(this); }
+  }
+  const { module: models } = loadModule("model/models.js", {
+    deps: { "sap/ui/model/json/JSONModel": Model, "sap/ui/Device": Device },
+  });
+  const host = models.createDeviceModel();
+  for (let i = 0; i < 3; i++) {
+    const guest = models.createDeviceModel();
+    expect(listeners.size).toBe(6);
+    guest.destroy();
+    expect(destroyed[i]).toBe(guest);
+    expect(listeners.size).toBe(3);
+    for (const entry of listeners) entry.fn();
+    expect(guest.updates).toBe(1);
+  }
+  expect(host.updates).toBe(10);
+  host.destroy();
+  expect(listeners.size).toBe(0);
+  expect(destroyed).toHaveLength(4);
 });

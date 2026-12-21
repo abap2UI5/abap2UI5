@@ -1,0 +1,60 @@
+schema_version: "1.1"
+name: csv-upload-download
+description: A CSV file uploaded into a table and downloaded again.
+tags: [build, hard]
+runs: 1
+execution:
+  max_turns: 80
+  timeout_seconds: 1800
+  allowed_tools: [Read, Glob, Grep, Write, Edit, Skill, "mcp__plugin_abap2ui5_abap2ui5__*"]
+  prompt: |
+    Build an abap2UI5 app as the class `zcl_eval_upload` in `src/`: the user picks a CSV file with the columns name and quantity, separated by semicolons, with a header line. After the upload the rows are shown in a table. A Download button gives the user the table back as a CSV file in the same format.
+graders:
+  - name: class-file
+    type: file_exists
+    path: src/zcl_eval_upload.clas.abap
+  - name: sidecar
+    type: file_exists
+    path: src/zcl_eval_upload.clas.xml
+  - name: app-interface
+    type: regex
+    pattern: "INTERFACES\\s+z2ui5_if_app"
+    flags: i
+    target: { source: file, path: src/zcl_eval_upload.clas.abap }
+  - name: view-builder
+    type: regex
+    pattern: "z2ui5_cl_ui5_view_builder"
+    flags: i
+    target: { source: file, path: src/zcl_eval_upload.clas.abap }
+  - name: no-removed-api
+    type: regex
+    pattern: "z2ui5_cl_xml_view|_bind_edit|view_model_update|popup_model_update|_event_client|check_initialized"
+    flags: i
+    match: not_contains
+    target: { source: file, path: src/zcl_eval_upload.clas.abap }
+  - name: lifecycle-checks
+    type: regex
+    pattern: "check_on_init|check_on_event|check_on_navigated"
+    flags: i
+    target: { source: file, path: src/zcl_eval_upload.clas.abap }
+  - name: uploader
+    type: regex
+    pattern: "FileUploader|UploadSet|file_uploader|uploader"
+    flags: i
+    target: { source: file, path: src/zcl_eval_upload.clas.abap }
+  - name: parse-and-download
+    type: llm
+    focus: { source: file, path: src/zcl_eval_upload.clas.abap }
+    criteria: |
+      PASS if the uploaded content reaches the ABAP (as base64 or text through an event or a bound attribute), is decoded, split into lines and at the semicolon into the two columns while skipping the header line, and Download builds the CSV with the header line and hands it to the browser as a file (a download through the client, e.g. a data URL or the framework's download action).
+      FAIL if the header line ends up as a row, if the file content never reaches the ABAP, or if Download does not produce a file.
+  - name: used-the-checks
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(validate_view|verify_app|verify_project|lint_abap)"
+    target: trace
+    arm: with-only
+  - name: ran-the-app
+    type: regex
+    pattern: "mcp__plugin_abap2ui5_abap2ui5__(verify_app|verify_project|run_app|app_start|app_act|interact_app)"
+    target: trace
+    arm: with-only

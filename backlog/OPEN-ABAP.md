@@ -15,6 +15,16 @@ that nobody stands behind. See [README](README.md) for the mechanism.
 
 ---
 
+## Ready to file
+
+_nothing exists upstream yet — this is the stock_
+
+| Item | What | Priority | In stock since | Upstream |
+|---|---|---|---|---|
+| [`core-call-transformation-serializable`](items/core-call-transformation-serializable.md) | 'REOPENED 2026-12-18 - open-abap-core#1396 (merged 2026-12-14) raises CX_XSLT_SERIALIZATION_ERROR for every object without IF_SERIALIZABLE_OBJECT, which is too strict: every abap2UI5 app holding `client` (Z2UI5_CL_UI5_CLIENT) fails at its first roundtrip, while that works on real systems; the ajson filter case did fail on a system. Neither the old behaviour (always an empty element) nor #1396 (always raise) matches SAP. NEXT: run the probe report Z_XSLT_SERIALIZE_PROBE below on a system (maintainer, when one is available), then fix open-abap-core to the measured rule - or revert #1396 first. abap2UI5 is safe while node/setup/fetch-deps.mjs pins open-abap-core 73e0289 (before #1396); do not move that pin before this is settled' | high | 2026-10-22 | open-abap/open-abap-core |
+
+---
+
 ## Filed upstream
 
 _an issue or PR exists; when it merges the item moves to done_
@@ -22,9 +32,7 @@ _an issue or PR exists; when it merges the item moves to done_
 | Item | What | Priority | In stock since | Upstream |
 |---|---|---|---|---|
 | [`runtime-importing-reference-write-protected`](items/runtime-importing-reference-write-protected.md) | 'a helper assigns a component of its IMPORTING parameter and returns a reference to it; the caller writes through it. Transpiled the write lands in the caller''s structure; a system ends in MOVE_TO_LIT_NOTALLOWED_NODATA, or raises CX_SY_DYN_CALL_ILLEGAL_TYPE when the field is passed on as a CHANGING parameter'<br><sub>written up in [Five the same run found one level down, in the catalog the addons vendor (2026-12-10)](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/abaplint/transpiler/pull/2345</sub> | high | 2026-12-10 | abaplint/transpiler |
-| [`core-rtti-attribute-read-only`](items/core-rtti-attribute-read-only.md) | 'cl_abap_objectdescr=>attributes never fills is_read_only, so code that asks RTTI for READ-ONLY attributes before a dynamic write (a system ends that write with MOVE_TO_LIT_NOTALLOWED_NODATA) cannot be tested in the transpiled build; the transpiler emits the flag since abaplint/transpiler#2353, add_attributes does not copy it'<br><sub>written up in [Three the run of a second user found, and a dump that hid the rest (2026-12-10)](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/open-abap/open-abap-core/pull/1397</sub> | medium | 2026-11-30 | open-abap/open-abap-core |
 | [`core-seo-interface-implem-get-all`](items/core-seo-interface-implem-get-all.md) | abap2UI5 looks its user exit and its roundtrip monitor up by interface (`z2ui5_cl_ui5_util_context=>rtti_get_classes_intf_std`, the function module `SEO_INTERFACE_IMPLEM_GET_ALL` on standard ABAP, XCO on cloud); open-abap-core has neither, so the dynamic CALL FUNCTION raises `cx_sy_dyn_call_illegal_func` and every lookup-found branch of both services stays cold under `npm run unit` - a function module over `abap.Classes` (every transpiled class lists its `IMPLEMENTED_INTERFACES`) would answer it<br><sub>written up in [4. Downport and transpile — one source, three targets plus a JS runtime](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/open-abap/open-abap-seo/pull/12</sub> | medium | 2026-10-13 | open-abap/open-abap-seo |
-| [`core-transformation-empty-table-keeps-target`](items/core-transformation-empty-table-keeps-target.md) | 'the asXML of an empty table is `<DATA></DATA>`; read back with CALL TRANSFORMATION id SOURCE XML ... RESULT data = itab into a table that has rows, the rows stay - for a table of strings and for a table of structures. An elementary field is overwritten (an initial i over 420 gives 0). The target has to be cleared by hand to get what the document says. The ABAP side was not measured on a system for this item'<br><sub>written up in [4. Downport and transpile — one source, three targets plus a JS runtime](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/open-abap/open-abap-core/pull/1398</sub> | medium | 2026-12-01 | open-abap/open-abap-core |
 | [`runtime-loop-field-symbol-reassign`](items/runtime-loop-field-symbol-reassign.md) | '`INSERT <line> INTO TABLE <keep> ASSIGNING <line>` or `UNASSIGN <line>` inside `LOOP AT ... ASSIGNING <line>`, and `CLEAR dref` inside `LOOP AT ... REFERENCE INTO dref`, run transpiled; a system ends in the runtime error ITAB_ILLEGAL_REG (illegal reassignment of a LOOP field symbol) or MOVE_TO_LOOP_REF'<br><sub>written up in [Five the same run found one level down, in the catalog the addons vendor (2026-12-10)](../.claude/skills/abap-check/SKILL.md), [Four a third run found, in a mock catalog and an addon (2026-12-11)](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/abaplint/transpiler/pull/2354</sub> | medium | 2026-12-10 | abaplint/transpiler |
 | [`runtime-read-only-attribute-dynamic-assign`](items/runtime-read-only-attribute-dynamic-assign.md) | 'ASSIGN (''LO->MV_RO'') TO <fs> from outside the class of a READ-ONLY attribute is write-protected on a system (a write ends in MOVE_TO_LIT_NOTALLOWED_NODATA), transpiled the write goes through - code that writes object attributes by name is green transpiled and dumps on a system'<br><sub>written up in [Three the run of a second user found, and a dump that hid the rest (2026-12-10)](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/abaplint/transpiler/pull/2345</sub> | medium | 2026-11-30 | abaplint/transpiler |
 | [`transpiler-local-named-abap`](items/transpiler-local-named-abap.md) | '`DATA abap TYPE i` becomes `let abap = …` in a scope where the generated code reads the `abap` global (`abap.types`, `abap.statements`); the module fails with `Identifier ''abap'' has already been declared` at top level or `Cannot access ''abap'' before initialization` in a method. Reserved JS words are escaped since #1840; `abap` is not, and samples-controls'' overview app was down a week for a local named `abap`'<br><sub>https://github.com/abaplint/transpiler/pull/2023</sub> | medium | 2026-10-22 | abaplint/transpiler |
@@ -64,9 +72,10 @@ _merged or fixed upstream - it may not be in a release yet_
 - 2026-12-16 [`core-crypto-browser`](items/core-crypto-browser.md) — open-abap/open-abap-core#1402
 - 2026-12-16 [`core-deserialize-nested-data-ref`](items/core-deserialize-nested-data-ref.md) — open-abap/open-abap-core#1400
 - 2026-12-16 [`core-http-entity-cookies-compression`](items/core-http-entity-cookies-compression.md) — open-abap/open-abap-core#1401
+- 2026-12-16 [`core-rtti-attribute-read-only`](items/core-rtti-attribute-read-only.md) — open-abap/open-abap-core#1397
+- 2026-12-16 [`core-transformation-empty-table-keeps-target`](items/core-transformation-empty-table-keeps-target.md) — open-abap/open-abap-core#1398
 - 2026-12-15 [`core-ixml-parse-quadratic`](items/core-ixml-parse-quadratic.md) — abaplint/transpiler#1933
 - 2026-12-15 [`shim-session-stateful`](items/shim-session-stateful.md) — open-abap/express-icf-shim#47
-- 2026-12-14 [`core-call-transformation-serializable`](items/core-call-transformation-serializable.md) — open-abap/open-abap-core#1396
 - 2026-12-12 [`runtime-rtti-constructor-name`](items/runtime-rtti-constructor-name.md) — abaplint/transpiler#2351
 - 2026-12-11 [`core-abap-matcher-create`](items/core-abap-matcher-create.md) — open-abap/open-abap-core#1345
 - 2026-12-11 [`runtime-absolute-class-name`](items/runtime-absolute-class-name.md) — abaplint/transpiler#2337

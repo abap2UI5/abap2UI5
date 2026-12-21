@@ -98,3 +98,25 @@ test("without sap-contextid-accept the session travels as an HttpOnly cookie, as
   expect([s.dHit.app, s.dHit.hits]).toEqual(["ZCL_TST_STICKY", 1]);
   expect(s.dHit.cookie).toBe(s.dStart.cookie);
 });
+
+test("an app called from inside a stateful session runs in it, and the session is there when it leaves", () => {
+  const s = steps();
+  const session = s.eStart.contextId;
+  expect(session).toMatch(/^SID:ANON:[0-9A-F]{32}$/);
+  // the callee never calls set_session_stateful( ) - it used to answer as a
+  // stateless app: the framework dropped the handler it kept, the response
+  // named no session and the server was never told
+  expect([s.eCall.status, s.eCall.app, s.eCall.contextId]).toEqual([200, "ZCL_TST_STICKY_CALLEE", session]);
+  expect([s.eCalleeHit.app, s.eCalleeHit.hits, s.eCalleeHit.contextId]).toEqual(["ZCL_TST_STICKY_CALLEE", 1, session]);
+  // back in the caller: its own count, still in the session
+  expect([s.eBack.status, s.eBack.app, s.eBack.hits, s.eBack.contextId]).toEqual([200, "ZCL_TST_STICKY", 1, session]);
+  expect([s.eHit2.hits, s.eHit2.contextId]).toEqual([2, session]);
+});
+
+test("the caller's switch-off after such a round trip ends the session", () => {
+  const s = steps();
+  // compared against a request that had started stateless, the switch-off
+  // was no change and never reached the server - the session stayed pinned
+  expect(s.eStop.status).toBe(200);
+  expect(s.eStop.contextId).toBeNull();
+});

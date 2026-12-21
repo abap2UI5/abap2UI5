@@ -62,6 +62,12 @@ sap.ui.define(
     // quirk absorbed for every date from March 1900 on)
     const EXCEL_EPOCH_MS = Date.UTC(1899, 11, 30);
     const DAY_MS = 86400000;
+    // ... and not before it: Excel counts a 1900-02-29 that never was
+    // (serial 60), so serial 1 is 1900-01-01 and every serial below 61 is
+    // one day less than the epoch above makes it. Without the shift
+    // 1900-01-01 - a common low date of a validity range - went out as
+    // 1900-01-02 and every January/February 1900 date came back a day early
+    const EXCEL_FIRST_REAL_SERIAL = 61;
     // anchored at BOTH ends: the whole string is a date, a timestamp, or a
     // timestamp with fraction, Z or offset. Open at the end, any text that
     // merely BEGINS with a date ("2024-01-15 delivery", a document number
@@ -189,8 +195,9 @@ sap.ui.define(
         dt.getUTCSeconds() !== +s
       )
         return undefined;
+      const serial = (ms - EXCEL_EPOCH_MS) / DAY_MS;
       return {
-        serial: (ms - EXCEL_EPOCH_MS) / DAY_MS,
+        serial: serial < EXCEL_FIRST_REAL_SERIAL ? serial - 1 : serial,
         hasTime: m[4] !== undefined,
       };
     }
@@ -305,7 +312,12 @@ sap.ui.define(
     function serialToIso(serial, format) {
       const { hasDate, hasTime, elapsed } = formatParts(format);
       if (elapsed && !hasDate) return serialToDuration(serial);
-      const ms = Math.round(serial * DAY_MS) + EXCEL_EPOCH_MS;
+      // serials 1 - 60 sit a day before the epoch's count (60 itself, the
+      // 1900-02-29 Excel invents, reads as 1900-03-01); a bare time below 1
+      // has no date to shift
+      const shifted =
+        serial >= 1 && serial < EXCEL_FIRST_REAL_SERIAL ? serial + 1 : serial;
+      const ms = Math.round(shifted * DAY_MS) + EXCEL_EPOCH_MS;
       const iso = new Date(ms).toISOString();
       if (hasDate && hasTime) return iso.slice(0, 19);
       if (hasTime) return iso.slice(11, 19);

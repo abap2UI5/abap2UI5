@@ -36,18 +36,18 @@ sap.ui.define(
       const limit = hasLimit ? Number(args[1]) : NaN;
 
       const isValidLimit = Number.isFinite(limit) && limit > 0;
-      const previous = oController.ctx.state.viewSizeLimits[viewKey];
-      if (isValidLimit) {
-        oController.ctx.state.viewSizeLimits[viewKey] = limit;
-      } else {
-        delete oController.ctx.state.viewSizeLimits[viewKey];
-      }
-      // The action is not one-shot - an app that sends it from its render
-      // path re-sends it every roundtrip. When the stored limit did not
-      // change, neither did the effective one (the max over the root
-      // slots), and the forced refresh below would re-evaluate every
-      // binding of the model for nothing.
-      if (previous === oController.ctx.state.viewSizeLimits[viewKey]) return;
+      const limits = oController.ctx.state.viewSizeLimits;
+      const next = isValidLimit ? limit : undefined;
+      if (limits[viewKey] === next) return;
+
+      // Keep every slot's preference for when the largest one is reset.
+      // Refreshing a shared model while its maximum stays put needlessly
+      // re-evaluates every binding in all three views.
+      const before = Lib.effectiveSizeLimit(limits, viewKey);
+      if (isValidLimit) limits[viewKey] = limit;
+      else delete limits[viewKey];
+      const effective = Lib.effectiveSizeLimit(limits, viewKey);
+      if (before === effective) return;
 
       // MAIN and the two nested views share one root model via propagation, so
       // resolve the model through MAIN for those slots and apply the effective
@@ -62,10 +62,6 @@ sap.ui.define(
         ? (ViewSlots.trackedModel(view) ?? view.getModel())
         : undefined;
       if (model) {
-        const effective = Lib.effectiveSizeLimit(
-          oController.ctx.state.viewSizeLimits,
-          viewKey,
-        );
         // 100 is the UI5 JSONModel default size limit.
         model.setSizeLimit(effective ?? 100);
         model.refresh(true);

@@ -147,12 +147,14 @@ test.describe("the devtools bundle split", () => {
       "devtools/Console.js",
       "devtools/Recorder.js",
       "devtools/Persist.js",
-      "devtools/Format.js",
-      "devtools/Diff.js",
     ]) {
       expect(GEN.isDeferredDevtools(eager), eager).toBe(false);
     }
     for (const deferred of [
+      // what reads the records, and the two modules only it needs
+      "devtools/History.js",
+      "devtools/Format.js",
+      "devtools/Diff.js",
       "devtools/DeveloperTools.js",
       "devtools/DeveloperTools.fragment.xml",
       "devtools/Inspect.js",
@@ -284,7 +286,7 @@ test.describe("the custom controls bundle split", () => {
     // the eager half of the tools is the frontend bundle's - a control may name it
     expect(() =>
       GEN.assertNoEagerDependencyOnDeferred(
-        new Map([["cc/Tree.js", 'sap.ui.define(["z2ui5/devtools/Format"], () => {});']]),
+        new Map([["cc/Tree.js", 'sap.ui.define(["z2ui5/devtools/Persist"], () => {});']]),
       ),
     ).not.toThrow();
   });

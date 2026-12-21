@@ -72,6 +72,8 @@ function loadReport({
       "z2ui5/devtools/Picker": { lastReport: () => "" },
       "z2ui5/devtools/Recorder": {
         isRecordingPayloads: () => recording,
+      },
+      "z2ui5/devtools/History": {
         formatHistory: () => "ROUNDTRIP TABLE",
         formatModelDiff: () => "~ /NAME",
         formatViewDiff: () => "~ <Input/>",
@@ -341,7 +343,7 @@ test.describe("copyMarkdown", () => {
           copyToClipboard: () => Promise.resolve(false),
           logError() {},
         },
-        "z2ui5/devtools/Recorder": {},
+        "z2ui5/devtools/History": {},
         "z2ui5/devtools/Tabs": { exportTabs: () => [], exportTitle: () => "" },
       },
     });
@@ -361,7 +363,7 @@ test.describe("copyMarkdown", () => {
           },
           logError() {},
         },
-        "z2ui5/devtools/Recorder": {},
+        "z2ui5/devtools/History": {},
         "z2ui5/devtools/Tabs": { exportTabs: () => [], exportTitle: () => "" },
       },
     });
@@ -400,6 +402,38 @@ test.describe("redactForExport", () => {
     expect(out).toContain('"api_key": "***"');
     expect(out).toContain('"MV_AMOUNT": 12');
     expect(out).not.toContain("hunter2");
+  });
+
+  test("a JSON section is masked as a value: structures and tables below a secret name", () => {
+    const { Report } = loadReport();
+    const text = JSON.stringify(
+      {
+        MODEL: {
+          MV_USER: "alice",
+          S_LOGIN_PASSWORD: { VALUE: "hunter2-long", HINT: "", TRIES: 3 },
+          T_API_KEY: ["k-one", "k-two"],
+          T_ROWS: [{ NAME: "a", PASSWORD: "row-secret" }],
+        },
+        S_FRONT: { T_EVENT_ARG: ["hunter2-long", "plain"] },
+      },
+      null,
+      2,
+    );
+    const out = Report.redactForExport(text);
+    const parsed = JSON.parse(out);
+    expect(parsed.MODEL.MV_USER).toBe("alice");
+    expect(parsed.MODEL.S_LOGIN_PASSWORD).toEqual({
+      VALUE: "***",
+      HINT: "",
+      TRIES: "***",
+    });
+    expect(parsed.MODEL.T_API_KEY).toEqual(["***", "***"]);
+    expect(parsed.MODEL.T_ROWS).toEqual([{ NAME: "a", PASSWORD: "***" }]);
+    // the same secret handed on as an event argument goes with it
+    expect(parsed.S_FRONT.T_EVENT_ARG).toEqual(["***", "plain"]);
+    expect(out).not.toContain("hunter2");
+    expect(out).not.toContain("k-one");
+    expect(out).not.toContain("row-secret");
   });
 
   test("an empty session id stays a dash", () => {

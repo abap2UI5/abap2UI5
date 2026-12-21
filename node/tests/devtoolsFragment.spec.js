@@ -124,6 +124,8 @@ function loadDialogModel() {
         isRecordingPayloads: () => false,
         setRecordingPayloads() {},
         getRecords: () => [],
+      },
+      "z2ui5/devtools/History": {
         formatHistory: () => "history",
         formatModelDiff: () => "diff",
         formatViewDiff: () => "viewdiff",
