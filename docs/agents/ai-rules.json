@@ -70,6 +70,20 @@
     "correct": "ELSEIF client->check_on_navigated( ).\n  view_display( )."
   },
   {
+    "id": "LOCAL_NAMES", "severity": "warning", "appliesTo": ["*"],
+    "rules": [],
+    "rule": "Use lowercase local names like row_code. The local transpiler can produce undefined JS references for mixed-case builder variables. Keep UI5 strings case-sensitive.",
+    "incorrect": "DATA(rowCode) = items->ele( `CustomListItem` ). rowCode->tag( `Text` ).",
+    "correct": "DATA(row_code) = items->ele( `CustomListItem` ). row_code->tag( `Text` )."
+  },
+  {
+    "id": "DATA_TYPE", "severity": "error", "appliesTo": ["*"],
+    "rules": [],
+    "rule": "Declare DATA names TYPE string_table. Use DATA(names) only for inline declarations with inferred type.",
+    "incorrect": "DATA(names) TYPE string_table.",
+    "correct": "DATA names TYPE string_table."
+  },
+  {
     "id": "CLEAN_SOURCE", "severity": "error", "appliesTo": ["*"],
     "rules": ["foreign-source"],
     "rule": "Only emit ABAP. Omit unused constructors. In JS generators read own properties only.",

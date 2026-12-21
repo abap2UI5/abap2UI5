@@ -71,6 +71,15 @@ test("model failure regressions point to the matching rule and a positive exampl
     assert.ok(rule.correct && rule.incorrect && rule.rule && rule.appliesTo.length);
     assert.notEqual(rule.correct, rule.incorrect);
   }
+  const advice = context("value-help");
+  assert.ok(advice.rules.includes("LOCAL_NAMES"));
+  assert.ok(context("table").rules.includes("DATA_TYPE"));
+  for (const { features } of golden) {
+    for (const source of Object.values(generate("zcl_test", features))) {
+      assert.doesNotMatch(source, /DATA\(\w*[A-Z]\w*\)/);
+      assert.doesNotMatch(source, /DATA\(\w+\)\s+TYPE\b/i);
+    }
+  }
   const code = generate("zcl_test", "product-list").zcl_test;
   for (const [from, to, expected] of [
     ["view->ele( `Page`", "root->ele( `Page`", "second-root"],
