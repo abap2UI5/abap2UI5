@@ -103,3 +103,62 @@ Commit the resulting examples. `npm run check:starters` checks snapshot drift,
 negative examples, names, context limits, component snippets and static lint.
 `npm run agent:golden` compiles the examples together and exercises every
 workflow in a fresh browser context with a separate server. CI runs both.
+
+## Describe the required behavior before generating the app
+
+Write down the local IDs and UI5 types, the exact clickable target for each
+event, the affected state and the result a user can observe. Keep the
+acceptance criteria independent of the implementation. For a migration, record
+the original data, text and event sequences before changing the builder.
+Keep the first generated sources for comparison.
+
+Use `node tools/agent.mjs recipe` to list the ten [business
+recipes](business-recipes.json). Each links a working starter to a versioned
+JSON contract. For example, from a checkout prepared for preflight:
+
+```sh
+node tools/agent.mjs recipe calculated-field > area.json
+node tools/agent.mjs scaffold --class zcl_calculated_field --features calculation --out ../area/src
+npm run --silent agent:verify -- --src ../area/src --contract area.json --linter ../linter/cli.mjs --browser
+```
+
+Use a sibling checkout of the linter with `--contract` support and run
+`npm ci` there. The version pinned for the framework's ordinary lint gate
+predates contracts. Omit `--linter` only when the installed CLI supports
+contracts. The verifier checks the manifest, static requirements, agent lint
+errors and local compilation. `--browser` exercises the declared interactions.
+`--autofix` opts into verified edits **in place** before the final checks.
+Use a copy. Later browser or build failures do not undo edits. Only execute
+trusted sources in an isolated environment. This is a local transpiler run,
+without SAP activation. Exit codes are 0 for pass, 1 for failed checks and
+2 for setup or input errors. Warnings and review hints remain visible.
+
+The first lowercase class in `classes` owns the controls and actions. List all
+other global classes separately. `controls` pairs local `id` with a local
+sap.m `type`. `actions` pairs a literal `trigger` (ID or displayed text)
+with the backend `event`. `outputs` lists public fields bound to visible
+properties. Optional `forbiddenTexts` names demo literals to review.
+`state` documents initial assumptions. Express observable expectations in
+`steps`. No expressions are evaluated. Each step is an array:
+
+| Operation | Arguments |
+|---|---|
+| `fill`, `value` | Local ID, new or expected string |
+| `help` | Input ID |
+| `click`, `link` | Button or link label |
+| `text`, `toast`, `dialog` | Visible text, toast text or dialog substring |
+| `closed` | None |
+| `count`, `row` | Row count, or zero-based row index and expected text |
+| `rowClick` | Exact row text, button label |
+| `search`, `query` | Submitted or expected query |
+| `check`, `checked` | Row text identifying a checkbox to toggle or assert |
+
+Combine `table,search,sort,multiselect,undo` to preserve checked rows by ID,
+sort visible data and restore one confirmed deletion at its original
+position. `clickable` makes the name a link to a popup or a navigation target.
+`nested` adds two navigation levels. `lookup` separates the clickable key
+from its label. `calculation` binds the formatted result.
+
+Run `npm run agent:business` for all ten interactions. The two additional
+benchmark prompts use `npm run --silent benchmark:apps -- --suite extension --prompts`.
+Report them separately from the original 16 tasks in `--suite all`.

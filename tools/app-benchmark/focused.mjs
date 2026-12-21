@@ -1,11 +1,12 @@
 // Feature selection is explicit. No expected output, assertion or test data
 // is included in the references.
 const features = {
+  "stock-limit": "calculation", "ticket-cycle": "table,edit",
   "hello-app": "hello", "form-save": "form", "table-search": "table-search",
-  "delete-confirm": "table,delete", "row-popup": "popup-details", "two-apps": "table,navigation",
-  "value-help": "value-help", "duplicate-delete": "table,delete", "nav-keep-state": "master-detail",
-  "migrate-old-table": "table,edit,popup", "order-total": "hello", "customer-validation": "form",
-  "pick-orders": "table-search", "nested-return": "navigation", "undo-change": "table,crud",
+  "delete-confirm": "table,delete", "row-popup": "table,popup,clickable", "two-apps": "table,navigation,clickable",
+  "value-help": "lookup", "duplicate-delete": "table,delete", "nav-keep-state": "table,search,navigation,clickable",
+  "migrate-old-table": "table,edit,popup", "order-total": "calculation", "customer-validation": "form",
+  "pick-orders": "table,search,sort,multiselect", "nested-return": "navigation", "undo-change": "table,crud,undo",
   "migrate-counter": "dashboard",
 };
 

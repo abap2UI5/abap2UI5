@@ -22,6 +22,7 @@ const input = (field, label) => [
 const indent = (s, n) => s.split("\n").map(line => line && " ".repeat(n) + line).join("\n");
 
 function app(name, { title, fields, state = "", init, events = {}, body, helpers = {}, namespaces = {} }) {
+  if (body.some(line => line.includes("ns = `core`"))) namespaces.core = "sap.ui.core";
   const branches = Object.entries(events).map(([key, code]) => `  WHEN ${literal(key)}.\n${indent(code, 4)}`);
   const actions = branches.length ? { on_event: `CASE client->get_event( ).\n${branches.join("\n")}\nENDCASE.` } : {};
   const view = [
@@ -91,6 +92,7 @@ function table(features, detail) {
          quantity TYPE i,
        END OF ty_row.
 DATA rows TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.`];
+  if (has("multiselect")) fields[0] = fields[0].replace("END OF", "  selected TYPE abap_bool,\n       END OF");
   const state = [];
   const controls = [];
   const events = {};
@@ -103,6 +105,26 @@ DATA rows TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.`];
     ["Product", tag("cells", "Text", { text: "`{NAME}`" })],
     ["Quantity", tag("cells", "Text", { text: "`{QUANTITY}`" })],
   ]);
+  if (has("sort")) {
+    state.push("DATA sorted TYPE abap_bool.");
+    controls.push(button("Sort", event("SORT")));
+    events.SORT = "sorted = abap_true.\nSORT rows STABLE BY name.";
+  }
+  if (has("multiselect")) {
+    cells.set("Selected", tag("cells", "CheckBox", { selected: "`{SELECTED}`" }));
+    controls.push(button("Pick", event("PICK")));
+    events.PICK = `DATA summary TYPE string.
+LOOP AT rows INTO DATA(item) WHERE selected = abap_true.
+  IF summary IS NOT INITIAL.
+    summary = |{ summary },|.
+  ENDIF.
+  summary = |{ summary }{ item-name }|.
+ENDLOOP.
+client->message_toast_display( summary ).`;
+  }
+  if (has("clickable")) cells.set("Product", tag("cells", "Link", {
+    text: "`{NAME}`", press: byKey(has("popup") ? "SHOW" : "OPEN"),
+  }));
   if (has("search")) {
     fields.push("DATA query TYPE string.");
     controls.push(tag("page", "SearchField", { value: bind("query"), search: event("SEARCH") }));
@@ -143,7 +165,7 @@ refresh( ).`;
     }
   }
   if (has("popup")) {
-    cells.set("Inspect", button("Details", byKey("SHOW"), "cells"));
+    if (!has("clickable")) cells.set("Inspect", button("Details", byKey("SHOW"), "cells"));
     events.SHOW = `DATA(selected) = VALUE ty_row( rows[ id = client->get_event_arg( ) ] OPTIONAL ).
 IF selected-id IS INITIAL.
   RETURN.
@@ -151,7 +173,7 @@ ENDIF.
 ${dialog("Details", ["dialog->tag( `Text` ).", "dialog->a( n = `text` t = selected-name )."])}`;
   }
   if (detail) {
-    cells.set("Open", button("Open", byKey("OPEN"), "cells"));
+    if (!has("clickable") || has("popup")) cells.set("Open", button("Open", byKey("OPEN"), "cells"));
     events.OPEN = `DATA(chosen) = VALUE ty_row( rows[ id = client->get_event_arg( ) ] OPTIONAL ).
 IF chosen-id IS NOT INITIAL.
   DATA(child) = NEW ${detail}( ).
@@ -186,6 +208,31 @@ LOOP AT catalog INTO DATA(row).
   ENDIF.
 ENDLOOP.` : "rows = catalog.";
   }
+  if (has("undo")) {
+    state.push("DATA removed TYPE ty_row.", "DATA removed_index TYPE i.");
+    controls.push(button("Undo", event("UNDO")));
+    events.ANSWER = events.ANSWER.replace("DELETE catalog WHERE id = pending_id.", `READ TABLE catalog INTO removed WITH KEY id = pending_id.
+  IF sy-subrc = 0.
+    removed_index = sy-tabix.
+    DELETE catalog INDEX removed_index.
+  ENDIF.`);
+    events.UNDO = `IF removed_index > 0 AND NOT line_exists( catalog[ id = removed-id ] ).
+  INSERT removed INTO catalog INDEX removed_index.
+  CLEAR: removed, removed_index.
+  refresh( ).
+ENDIF.`;
+  }
+  if (helpers.refresh && has("sort")) helpers.refresh += "\nIF sorted = abap_true.\n  SORT rows STABLE BY name.\nENDIF.";
+  if (helpers.refresh && has("multiselect")) {
+    helpers.sync_selection = `LOOP AT rows INTO DATA(shown).
+  LOOP AT catalog REFERENCE INTO DATA(stored) WHERE id = shown-id.
+    stored->selected = shown-selected.
+  ENDLOOP.
+ENDLOOP.`;
+    for (const key of Object.keys(events)) {
+      if (events[key].includes("refresh( ).")) events[key] = "sync_selection( ).\n" + events[key];
+    }
+  }
   controls.push("DATA(grid) = page->ele( `Table` ).", "grid->a( n = `items` v = client->_bind( rows ) ).",
     "DATA(columns) = grid->ele( `columns` ).");
   for (const label of cells.keys()) controls.push(`columns->ele( \`Column\` )->tag( \`Text\` )->a( n = \`text\` v = ${literal(label)} ).`);
@@ -194,6 +241,31 @@ ENDLOOP.` : "rows = catalog.";
 }
 
 const starters = {
+  calculation: () => ({
+    title: "Area", fields: "DATA width TYPE i.\nDATA height TYPE i.\nDATA caption TYPE string.",
+    init: "width = 2.\nheight = 4.\ncalculate( ).",
+    body: [input("width", "Width"), input("height", "Height"), button("Apply", event("APPLY")),
+      tag("page", "Text", { text: bind("caption") })],
+    helpers: { calculate: "caption = |Area { width * height }|." },
+    events: { APPLY: "calculate( )." },
+  }),
+  lookup: () => ({
+    title: "Unit", fields: "DATA unit TYPE string.",
+    body: [tag("page", "Input", { id: "`unit`", value: bind("unit"), showValueHelp: "`true`", valueHelpRequest: event("HELP") })],
+    events: {
+      HELP: dialog("Choose", ["DATA(items) = dialog->ele( `List` )->ele( `items` ).",
+        ...[["KG", "Kilogram"], ["M", "Metre"]].flatMap(([code, label], i) => [
+          "DATA(line" + i + ") = items->ele( `CustomListItem` )->ele( `HBox` ).",
+          tag("line" + i, "Link", { text: literal(code), press: "client->_event( val = `PICK` arg = " + literal(code) + " )" }),
+          tag("line" + i, "Text", { text: literal(label) }),
+        ])]),
+      PICK: `DATA(key) = client->get_event_arg( ).
+IF key = \`KG\` OR key = \`M\`.
+  unit = key.
+  client->popup_destroy( ).
+ENDIF.`,
+    },
+  }),
   hello: () => ({
     title: "Greeting", fields: "DATA name TYPE string.",
     body: [input("name", "Name"), button("Send", event("SEND"))],
@@ -201,7 +273,6 @@ const starters = {
   }),
   form: () => ({
     title: "Registration", fields: "DATA name TYPE string.\nDATA birthday TYPE string.\nDATA country TYPE string.\nDATA active TYPE abap_bool.",
-    namespaces: { core: "sap.ui.core" },
     body: [input("name", "Name"), tag("page", "CheckBox", { text: "`Active`", selected: bind("active") }),
       tag("page", "DatePicker", { id: "`birthday`", value: bind("birthday") }),
       "DATA(options) = page->ele( `Select` ).", "options->a( n = `selectedKey` v = client->_bind( country ) ).",
@@ -275,9 +346,12 @@ export const examples = {
 export function resolveFeatures(input) {
   const features = new Set((Object.hasOwn(examples, input) ? examples[input] : input).split(",").map(f => f.trim()));
   if (features.delete("crud")) ["create", "edit", "delete"].forEach(f => features.add(f));
+  if (features.has("nested")) features.add("navigation");
+  if (features.has("undo")) features.add("delete");
+  if (features.has("clickable") && !features.has("navigation")) features.add("popup");
   if (features.has("create")) features.add("edit");
   if (features.size === 1 && Object.hasOwn(starters, [...features][0])) return [...features];
-  const tableFlags = ["table", "search", "edit", "create", "popup", "delete", "navigation"];
+  const tableFlags = ["table", "search", "edit", "create", "popup", "delete", "navigation", "sort", "multiselect", "undo", "clickable", "nested"];
   if ([...features].some(f => !tableFlags.includes(f))) throw new Error("Choose one starter or combine " + tableFlags.join(", "));
   features.add("table");
   return tableFlags.filter(f => features.has(f));
@@ -292,11 +366,19 @@ export function generate(name, input, detailClass) {
     throw new Error("Expected a distinct lowercase Z/Y detail class");
   }
   if (detail?.length > 30) throw new Error("Leave seven characters for _detail");
+  const nested = flags.includes("nested") ? name + "_more" : null;
+  if (nested && (nested === detail || nested.length > 30)) throw new Error("Leave space for a distinct _more class");
   const spec = flags.includes("table") ? table(flags, detail) : starters[flags[0]](detail);
   const sources = { [name]: app(name, spec) };
   if (detail) sources[detail] = app(detail, {
     title: "Details", fields: "DATA product TYPE string.",
-    body: [tag("page", "Text", { text: bind("product") }), button("Back", "client->_event_nav_app_leave( )")],
+    body: [tag("page", "Text", { text: bind("product") }),
+      ...(nested ? [button("More", event("MORE"))] : []), button("Back", "client->_event_nav_app_leave( )")],
+    events: nested ? { MORE: "DATA(next_app) = NEW " + nested + "( ).\nnext_app->product = product.\nclient->nav_app_call( next_app )." } : {},
+  });
+  if (nested) sources[nested] = app(nested, {
+    title: "More", fields: "DATA product TYPE string.",
+    body: [tag("page", "Text", { text: bind("product") }), button("Return", "client->_event_nav_app_leave( )")],
   });
   return sources;
 }

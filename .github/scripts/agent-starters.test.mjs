@@ -102,3 +102,27 @@ test("model failure regressions point to the matching rule and a positive exampl
   assert.ok(crud.includes("DELETE catalog WHERE id = pending_id."));
   assert.ok(!crud.includes("[native code]"));
 });
+
+test("business contracts match class manifests and use closed browser operations", async () => {
+  const { recipes, validate } = await import("../../tools/agent/business.mjs");
+  assert.equal(Object.keys(recipes).length, 10);
+  for (const { features, contract } of Object.values(recipes)) {
+    validate(contract);
+    const files = generate(contract.classes[0], features);
+    assert.deepEqual(Object.keys(files), contract.classes);
+    for (const code of Object.values(files)) {
+      assert.equal((code.match(/ DEFINITION PUBLIC/g) ?? []).length, 1);
+      assert.ok(code.split("\n").every(s => s.length <= 255));
+      assert.deepEqual(findings(code), []);
+    }
+  }
+  const c = recipes["calculated-field"].contract;
+  assert.deepEqual(JSON.parse(run("recipe", "calculated-field").stdout), c);
+  assert.throws(() => validate({ ...c, classes: ["../x"] }));
+  assert.throws(() => validate({ ...c, steps: [["evaluate", "anything"]] }));
+  assert.throws(() => validate({ ...c, steps: [["row", -1, "X"]] }));
+  assert.throws(() => validate({ ...c, steps: [["fill", "'X", "Y"]] }));
+  const combined = generate("zcl_combo", "search,sort,multiselect,undo,crud").zcl_combo;
+  assert.match(combined, /sync_selection\( \)\./);
+  assert.deepEqual(findings(combined), []);
+});

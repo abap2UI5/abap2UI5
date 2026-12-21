@@ -114,3 +114,13 @@ test("repeated trials separate original answers, preflight snapshots and model r
   assert.throws(() => aggregate([a, { ...b, condition: "guided" }]));
   assert.throws(() => aggregate([a, { ...b, suite: "different" }]));
 });
+
+test("extension leaves the original suite intact and discloses prompts only", async () => {
+  const tasks = JSON.parse(run("--suite", "extension", "--prompts").stdout);
+  const { focused } = await import("../../tools/app-benchmark/focused.mjs");
+  assert.equal(tasks.length, 2);
+  for (const task of tasks) {
+    assert.deepEqual(Object.keys(task).sort(), ["classes", "id", "prompt"]);
+    assert.ok((await focused(task)).tokens < 5000);
+  }
+});

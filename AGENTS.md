@@ -3,6 +3,7 @@
 ## Choose the task
 
 **Starting a new app?** Choose a [tested starter](docs/agents/first-pass.md).
+Use `node tools/agent.mjs recipe` for executable acceptance criteria.
 Run `node tools/agent.mjs context --features table,search` for a compact
 example. Use `scaffold` with an explicit output directory in the consumer project.
 

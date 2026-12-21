@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
++ Agents: compose table actions and verify application contracts with ten browser-tested business recipes
 ! Performance: reuse flat table metadata, support live session patches and refresh affected property bindings
 + Events: optional debounce_ms combines rapid input events before sending them
 ! Performance: send sparse cell changes for eligible bound tables to clients that request them
