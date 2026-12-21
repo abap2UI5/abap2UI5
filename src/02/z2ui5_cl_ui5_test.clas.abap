@@ -486,6 +486,11 @@ CLASS z2ui5_cl_ui5_test IMPLEMENTATION.
     LOOP AT mt_edit INTO DATA(lv_path).
       SPLIT substring( val = lv_path
                        off = 1 ) AT `/` INTO TABLE DATA(lt_part).
+      " a path `/` names no attribute: nothing to ship, and lt_part[ 1 ]
+      " would raise CX_SY_ITAB_LINE_NOT_FOUND on the empty table
+      IF lt_part IS INITIAL.
+        CONTINUE.
+      ENDIF.
       DATA(lv_attr) = |/{ lt_part[ 1 ] }|.
       IF line_exists( lt_whole[ table_line = lv_attr ] ). "#EC CI_SORTSEQ
         CONTINUE.
