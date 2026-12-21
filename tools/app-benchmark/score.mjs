@@ -1,11 +1,14 @@
+import { transfer } from "./transfer.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 // A changed prompt or browser criterion makes the old score incomparable.
 // Leave the framework revision out deliberately. Comparing releases is the point.
 export function suiteId(tasks, ui5) {
-  return createHash("sha256").update(JSON.stringify({ tasks, ui5 }))
-    .update(readFileSync(new URL("./cases.mjs", import.meta.url))).digest("hex");
+  const hash = createHash("sha256").update(JSON.stringify({ tasks, ui5 }));
+  if (tasks.some(t => !Object.hasOwn(transfer, t.id))) hash.update(readFileSync(new URL("./cases.mjs", import.meta.url)));
+  if (tasks.some(t => Object.hasOwn(transfer, t.id))) hash.update(readFileSync(new URL("./transfer.mjs", import.meta.url)));
+  return hash.digest("hex");
 }
 
 export function summarize(rows) {

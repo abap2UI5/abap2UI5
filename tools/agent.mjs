@@ -6,9 +6,20 @@ const [topic, key, ...extra] = process.argv.slice(2);
 const usage = [
   "node tools/agent.mjs guide [section]   List chapters or print one (e.g. 2)",
   "node tools/agent.mjs api [method]      List client methods or print one (e.g. _bind)",
+  "node tools/agent.mjs scaffold --class zcl_app --features table,search,popup,delete [--out src]",
+  "node tools/agent.mjs context --features table,crud [--budget 5000] [--json]",
+  "node tools/agent.mjs component [sap.m.Table]",
 ].join("\n");
 
-if (extra.length || (topic && !["guide", "api", "--help"].includes(topic)) ||
+if (["context", "scaffold", "component"].includes(topic)) {
+  try {
+    const { run } = await import("./agent/cli.mjs");
+    await run(topic, process.argv.slice(3));
+  } catch (error) {
+    console.error(error.message + "\n" + usage);
+    process.exitCode = 1;
+  }
+} else if (extra.length || (topic && !["guide", "api", "--help"].includes(topic)) ||
     (topic === "--help" && key !== undefined)) {
   console.error(usage);
   process.exitCode = 1;
