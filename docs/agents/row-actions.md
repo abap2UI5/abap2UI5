@@ -5,7 +5,6 @@ or inspect the [browser test](../../node/tests/e2e/row-actions.spec.js).
 Both documents have the same title. Open the second one, cancel a delete on
 the first one and confirm on the second. Only document 17 should remain.
 
-
 **Splitting a chain.** Each ABAP source line must fit in 255 characters.
 Continue the chain on the next line or keep the child returned by `ele( )`.
 Calling `root->ele( … )` again creates a sibling. A second root is invalid.
@@ -21,6 +20,7 @@ DATA(page) = view->ele( `Page` ).
 page->tag( `Text` )->a( n = `text` v = `Hello` ).
 client->view_display( root->stringify( ) ).
 ```
+
 - **Repeated titles and sorted lists.** Use a stable key even when two rows
   have the same title. Write `` client->_event( val = `OPEN` arg = `${ID}` ) ``.
   Name every parameter when passing more than one. In the handler check
