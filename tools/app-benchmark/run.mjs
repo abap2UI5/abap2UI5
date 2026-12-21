@@ -72,6 +72,10 @@ async function run() {
         if (result.passed) break;
       }
       if (!row.attempts.length) console.error(task.id, "MISSING");
+      // An adapter may save a second snapshot before receiving any browser
+      // feedback. Grade it separately. Never let it replace the raw answer.
+      const checked = path.join(input, task.id, "1", "preflight");
+      if (row.attempts.length && fs.existsSync(checked)) row.preflight = await grade(browser, task, checked);
     }
   } finally {
     await browser.close();

@@ -51,3 +51,25 @@ export function compare(report, baseline) {
   }
   return changes;
 }
+
+export function aggregate(reports) {
+  if (!reports.length) throw new Error("No benchmark trials");
+  const base = reports[0];
+  for (const report of reports) {
+    if (report.condition !== base.condition || report.revision !== base.revision) {
+      throw new Error("Do not pool different revisions or conditions");
+    }
+    compare(report, base);
+  }
+  const rows = reports.flatMap(report => report.rows);
+  const tokens = rows.map(r => r.referenceTokens).filter(Number.isInteger);
+  const checked = rows.filter(r => r.preflight);
+  return {
+    label: base.label, condition: base.condition, revision: base.revision, suite: base.suite, runs: reports.length,
+    totals: summarize(rows),
+    references: { measured: tokens.length, max: tokens.length ? Math.max(...tokens) : null,
+      mean: tokens.length ? tokens.reduce((sum, n) => sum + n, 0) / tokens.length : null },
+    afterPreflight: { submitted: checked.length, passed: checked.filter(r => r.preflight.passed).length },
+    tasks: base.rows.map(r => ({ id: r.id, ...summarize(rows.filter(row => row.id === r.id)) })),
+  };
+}

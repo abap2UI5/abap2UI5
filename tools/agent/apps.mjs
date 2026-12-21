@@ -148,7 +148,7 @@ refresh( ).`;
 IF selected-id IS INITIAL.
   RETURN.
 ENDIF.
-${dialog("Details", ["dialog->tag( \`Text\` ).", "dialog->a( n = \`text\` t = selected-name )."])}`;
+${dialog("Details", ["dialog->tag( `Text` ).", "dialog->a( n = `text` t = selected-name )."])}`;
   }
   if (detail) {
     cells.set("Open", button("Open", byKey("OPEN"), "cells"));

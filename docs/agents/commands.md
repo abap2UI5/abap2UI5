@@ -104,10 +104,15 @@ edit the SHAs in `fetch-deps.mjs`, `npm run verify`. Without network the tools
 fall back to a floating HEAD clone — treat unexplained lint/transpile failures
 in untouched code as a possible upstream move only in that fallback case.
 
+## App starters
+
+See [starter setup](first-pass.md). Use `npm run check:starters` for snapshots and context budgets, `npm run agent:golden` for browser flows and `npm run agent:check -- <directory>` for one app.
+
 ## AI app benchmark
 
 See [the benchmark guide](app-benchmark.md) for input layout, scoring and release comparisons.
 
+- `npm run benchmark:study -- --runs 5 --label model-A --input trials --out reports` summarizes independent runs.
 - `npm run benchmark:apps -- --prompts` lists the app tasks. Use `--input` and `--label` to score a run.
 - `npm run benchmark:pair -- --input answers --label model-A --out reports` compares saved unaided and guided answers.
 - `npm run check:benchmark` tests prompts and scoring without a model or browser.
