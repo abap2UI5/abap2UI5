@@ -778,6 +778,7 @@ DATA lt_refs TYPE temp2.
     " elementary children carry is written and dropped with the parent
     " (attri_update_refs_children, entry_refs_recheck)
     DATA lt_resolved TYPE ty_t_resolved.
+    DATA lt_structs  TYPE ty_t_resolved.
     FIELD-SYMBOLS <ref> TYPE any.
 
     DATA temp750 LIKE LINE OF mt_attri->*.
@@ -816,6 +817,12 @@ DATA lt_refs TYPE temp2.
     " the aliases already known come first: one that no longer holds is
     " dropped here and paired again below
     LOOP AT lt_resolved REFERENCE INTO lr_res.
+      " Only structures can own a dereferenced value. Keep name order for
+      " equal-length ties and the live attribute references for rechecks.
+      IF lr_res->type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_struct1
+          OR lr_res->type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_struct2.
+        INSERT lr_res->* INTO TABLE lt_structs.
+      ENDIF.
       IF lr_res->attri->name_ref IS NOT INITIAL.
         entry_refs_recheck( ir_res      = lr_res
                             it_resolved = lt_resolved ).
@@ -831,8 +838,10 @@ DATA lt_refs TYPE temp2.
           entry_refs_pair_table( ir_res      = lr_res
                                  it_resolved = lt_resolved ).
         WHEN /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_dref.
-          entry_refs_pair_dref( ir_res      = lr_res
-                                it_resolved = lt_resolved ).
+          IF lt_structs IS NOT INITIAL.
+            entry_refs_pair_dref( ir_res      = lr_res
+                                  it_resolved = lt_structs ).
+          ENDIF.
       ENDCASE.
     ENDLOOP.
 
@@ -933,9 +942,7 @@ DATA lt_refs TYPE temp2.
     ENDIF.
 
     LOOP AT it_resolved REFERENCE INTO lr_other "#EC CI_SORTSEQ
-         WHERE (    type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_struct1
-                 OR type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_struct2 )
-               AND ref = ir_res->deref
+         WHERE ref = ir_res->deref
                AND name <> ir_res->name.
       IF lr_other->attri->name_ref IS NOT INITIAL.
         CONTINUE.
