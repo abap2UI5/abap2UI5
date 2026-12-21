@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const root = new URL("../../", import.meta.url);
@@ -33,6 +35,20 @@ assert.equal(input.properties.value.owner, "sap.m.InputBase");
 assert.equal(input.properties.valueHelpIconSrc.since, "1.84.0");
 assert.ok(input.events.change);
 
+const fixture = "node/srv/zcl_tst_row_actions.clas.abap";
+assert.deepEqual(query("lint", fileURLToPath(new URL(fixture, root))), []);
+const dir = mkdtempSync(join(tmpdir(), "agent-check-"));
+try {
+  const file = join(dir, "broken.clas.abap");
+  writeFileSync(file, read(fixture).replace("arg = `${ID}`", "arg = `{ID}`"));
+  const unresolved = query("lint", file).find(f => f.rule === "event-arg-unresolved");
+  assert.equal(unresolved.file, file);
+  assert.ok(unresolved.line > 0);
+  assert.match(unresolved.example, /\$\{ID\}/);
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
+
 const recipes = query("recipe");
 for (const { id } of recipes) {
   const recipe = query("recipe", id);
@@ -61,7 +77,7 @@ assert.equal(query("migrate", "_bind.custom_mapper").of, "_bind");
 assert.equal(query("migrate", "z2ui5_cl_pop_bal").name, "z2ui5_cl_pop_bal");
 assert.equal(query("migrate", "z2ui5_cl_util_api_demo").name, "z2ui5_cl_util_api*");
 
-for (const args of [["api", "constructor"], ["source", "../"], ["recipe", "unknown"],
+for (const args of [["lint", "package.json"], ["api", "constructor"], ["source", "../"], ["recipe", "unknown"],
   ["migrate", "unknown"], ["control", "sap.m.Unknown"], ["api", "get", "extra"]]) {
   const result = spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
   assert.equal(result.status, 1);

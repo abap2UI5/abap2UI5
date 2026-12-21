@@ -10,6 +10,7 @@ const usage = [
   "node tools/agent-data.mjs migrate [name | method.parameter]",
   "node tools/agent-data.mjs recipe [id]",
   "node tools/agent-data.mjs source <id>",
+  "node tools/agent-data.mjs lint <file.clas.abap>",
 ];
 
 function lookup(table, key) {
@@ -73,6 +74,14 @@ async function query(topic, key, ...extra) {
     case "api": {
       const api = catalog("app-api");
       return name ? method(api, name) : api;
+    }
+    case "lint": {
+      if (!name?.endsWith(".clas.abap")) throw new Error("Supply one .clas.abap file");
+      const { checkAbapSource } = await import("@abap2ui5/linter/check");
+      const { diagnostic } = await import("./app-benchmark/feedback.mjs");
+      const { findings } = checkAbapSource(readFileSync(key, "utf8"));
+      return findings.filter(f => f.severity === "error" || f.severity === "warning")
+        .map(f => diagnostic(key, f));
     }
     case "control": return control(key);
     case "migrate": return migration(name);

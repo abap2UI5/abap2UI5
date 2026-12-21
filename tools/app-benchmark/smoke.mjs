@@ -1,3 +1,4 @@
+import { checkCounterexamples } from "./negative.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -19,6 +20,7 @@ try {
   assert.equal(report.guided.firstPass, 0);
   assert.equal(report.guided.passed, 1);
   assert.equal(report.guided.meanRepairsToPass, 1);
+  await checkCounterexamples(dir);
   console.log("Benchmark smoke test passed");
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });

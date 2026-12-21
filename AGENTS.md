@@ -16,6 +16,7 @@ node tools/agent.mjs guide 2
 node tools/agent.mjs api _bind
 node tools/agent-data.mjs api message_box_display
 node tools/agent-data.mjs source row-actions
+node tools/agent-data.mjs lint node/srv/zcl_tst_row_actions.clas.abap
 ```
 
 For builder nesting, keyed row events and confirmation callbacks, see

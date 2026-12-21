@@ -24,7 +24,8 @@ npm run benchmark:smoke
 
 The smoke test submits a wrong greeting and repairs it in both conditions.
 It passes only if the app renders both times and the repair changes the
-outcome. CI runs this check on the Chromium job. The static gate
+outcome. Three additional counterexamples must render and then fail for a
+plain birthday input, missing product fields and a missing airport name. CI runs this check on the Chromium job. The static gate
 `npm run check:benchmark` verifies task loading, scoring and comparisons.
 Neither check measures a model or sends prompts to a provider.
 
