@@ -37,7 +37,7 @@ export async function play(page, contract) {
         case "value": await expect(field(a)).toHaveValue(b); break;
         case "help": await page.locator('[id$="--' + a + '"] .sapMInputBaseIcon').click(); break;
         case "click": await click(page, a); break;
-        case "link": await page.getByRole("link", { name: a, exact: true }).click(); break;
+        case "link": await page.getByRole("link").and(text(a)).click(); break;
         case "text": await expect(text(a)).toBeVisible(); break;
         case "toast": await expect(page.locator(".sapMMessageToast:visible").last()).toHaveText(a); break;
         case "dialog": await expect(dialog).toContainText(a); break;
