@@ -205,19 +205,38 @@ for (const s of structures) {
 }
 out.push('');
 
+// ABAP Doc continuations belong to the preceding parameter until the next annotation.
+function parameterDocs(doc) {
+  const descriptions = new Map();
+  let key;
+  for (const line of doc) {
+    if (line.startsWith('@')) {
+      const match = /^@parameter\s+!?(\w+)\s*\|\s*(.*)$/i.exec(line);
+      key = match?.[1].toLowerCase();
+      if (key) descriptions.set(key, match[2]);
+    } else if (key && line) {
+      descriptions.set(key, (descriptions.get(key) + ' ' + line).trim());
+    }
+  }
+  return descriptions;
+}
+
 // Keep default expressions as ABAP literals (including backticks).
 function describe(list) {
-  return Object.fromEntries(list.map((m) => [m.name, {
-    summary: summary(m.doc),
-    static: m.static,
-    obsolete: isObsolete(m),
-    preferred: m.preferred,
-    parameters: m.params.map(({ name, type, mode, byValue, extra }) => ({
-      name, type, mode, byValue, optional: Boolean(extra),
-      default: /^DEFAULT\s+/i.test(extra) ? extra.replace(/^DEFAULT\s+/i, '') : null,
-    })),
-    returning: m.result && { name: m.result.name, type: m.result.type },
-  }]));
+  return Object.fromEntries(list.map((m) => {
+    const docs = parameterDocs(m.doc);
+    return [m.name, {
+      summary: summary(m.doc),
+      static: m.static,
+      obsolete: isObsolete(m),
+      preferred: m.preferred,
+      parameters: m.params.map(({ name, type, mode, byValue, extra }) => ({
+        name, type, mode, byValue, description: docs.get(name), optional: Boolean(extra),
+        default: /^DEFAULT\s+/i.test(extra) ? extra.replace(/^DEFAULT\s+/i, '') : null,
+      })),
+      returning: m.result && { name: m.result.name, type: m.result.type, description: docs.get(m.result.name) },
+    }];
+  }));
 }
 
 const api = {

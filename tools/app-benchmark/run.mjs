@@ -1,0 +1,81 @@
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { parseArgs } from "node:util";
+import { fileURLToPath } from "node:url";
+import { references } from "./conditions.mjs";
+import { tasks } from "./cases.mjs";
+import { grade, launch, ui5 } from "./grade.mjs";
+import { compare, suiteId, summarize } from "./score.mjs";
+
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const json = file => JSON.parse(fs.readFileSync(file, "utf8"));
+const print = data => JSON.stringify(data, null, 2) + "\n";
+const string = { type: "string" };
+
+async function run() {
+  const { values } = parseArgs({ options: {
+    prompts: { type: "boolean" }, case: string, input: string, adapter: string,
+    condition: string, attempts: string, label: string, baseline: string, out: string,
+  } });
+  const selected = tasks().filter(t => values.case === undefined || values.case === t.id);
+  if (!selected.length) throw new Error("Unknown case. Use --prompts for the list.");
+  if (values.prompts) {
+    process.stdout.write(print(selected));
+    return;
+  }
+  if (!values.input || !values.label) throw new Error("Supply --input <folder> --label <model/setup> or --prompts");
+  const limit = Number(values.attempts ?? 1);
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 10) throw new Error("Use 1 to 10 attempts");
+  const input = path.resolve(values.input);
+  const context = values.condition && references(values.condition);
+  const report = {
+    condition: values.condition,
+    schema: 1, label: values.label, suite: suiteId(selected, ui5), limit, ui5,
+    revision: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
+    framework: json(path.join(root, "package.json")).version,
+    rows: selected.map(t => ({ id: t.id, attempts: [] })),
+  };
+  const baseline = values.baseline && json(values.baseline);
+  if (baseline) compare(report, baseline); // reject incompatible runs before a paid adapter starts
+  if (values.out && fs.existsSync(values.out)) throw new Error("Choose a new report file");
+  if (values.adapter) fs.mkdirSync(input); // never overwrite earlier model answers
+  else if (!fs.statSync(input).isDirectory()) throw new Error("Expected an input directory");
+
+  const browser = await launch();
+  try {
+    for (const [index, task] of selected.entries()) {
+      const row = report.rows[index];
+      for (let attempt = 1; attempt <= limit; attempt++) {
+        const dir = path.join(input, task.id, String(attempt));
+        if (values.adapter) {
+          fs.mkdirSync(path.join(dir, "src"), { recursive: true });
+          execFileSync(process.execPath, [path.resolve(values.adapter)], {
+            cwd: dir, timeout: 1200000, stdio: ["pipe", "ignore", "inherit"],
+            input: print({ task, attempt, condition: values.condition, references: context, previous: row.attempts.at(-1) ?? null }),
+          });
+        } else if (!fs.existsSync(dir)) break;
+        const usage = path.join(dir, "usage.json");
+        const tokens = fs.existsSync(usage) ? json(usage).tokens : null;
+        if (tokens !== null && (!Number.isSafeInteger(tokens) || tokens < 0)) throw new Error("Invalid token count in " + usage);
+        const result = await grade(browser, task, dir);
+        row.attempts.push({ ...result, tokens });
+        console.error(task.id, attempt, result.passed ? "PASS" : result.reason);
+        if (result.passed) break;
+      }
+      if (!row.attempts.length) console.error(task.id, "MISSING");
+    }
+  } finally {
+    await browser.close();
+  }
+  report.summary = summarize(report.rows);
+  if (baseline) report.comparison = compare(report, baseline);
+  if (values.out) fs.writeFileSync(values.out, print(report), { flag: "wx" });
+  process.stdout.write(print(report));
+  if (report.summary.passed !== selected.length) process.exitCode = 1;
+}
+
+run().catch(error => {
+  console.error(error.message);
+  process.exitCode = 2;
+});

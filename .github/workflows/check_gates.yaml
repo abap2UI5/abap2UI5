@@ -278,6 +278,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node .github/scripts/plugin-formats.test.mjs # npm run check:plugin-formats
 
+      - name: app benchmark prompts, scoring and release comparison
+        if: ${{ !cancelled() }}
+        run: node .github/scripts/app-benchmark.test.mjs # npm run check:benchmark
+
       # plugin/evals/ is the suite `npm run eval:plugin` runs with a model,
       # for money, by hand. A case with a misspelled key is a load error
       # there, found by whoever pays for the next run - so the cases' shape

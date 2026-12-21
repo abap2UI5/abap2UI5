@@ -68,8 +68,9 @@ const DEV_BOOTSTRAP_HASHES = [
  *
  * @param {import('@playwright/test').Page} page
  * @param {{ ui5Src?: string, ui5Theme?: string }} options
+ * @param {string} [origin] The benchmark serves each attempt on its own loopback port.
  */
-async function pinUi5(page, { ui5Src, ui5Theme } = {}) {
+async function pinUi5(page, { ui5Src, ui5Theme } = {}, origin = "http://localhost:3000") {
   if (ui5Src) {
     const localResources = process.env.UI5_PINNED_RESOURCES;
     if (localResources) {
@@ -96,7 +97,7 @@ async function pinUi5(page, { ui5Src, ui5Theme } = {}) {
       );
     }
     await page.route(
-      (url) => url.origin === "http://localhost:3000",
+      (url) => url.origin === origin,
       async (route) => {
         if (route.request().resourceType() !== "document") {
           return route.fallback();

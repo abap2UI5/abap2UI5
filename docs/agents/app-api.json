@@ -39,6 +39,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the view XML - what z2ui5_cl_ui5_view_builder=>stringify( ) returns, a sap.ui.core.mvc.View with everything inside it.",
           "optional": false,
           "default": null
         },
@@ -47,6 +48,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the annotation file URI of the OData service named in switch_default_model_path, for the smart controls that read annotations (optional).",
           "optional": true,
           "default": null
         },
@@ -55,6 +57,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the service URL of an OData V2 service to install as the view's DEFAULT model, for smart controls that bind against OData metadata (`/sap/opu/odata/IWBEP/GWSAMPLE_BASIC/`). abap2UI5's own data then lives in the named `http` model, reached with `_bind( val = ... switch_default_model = abap_true )`.",
           "optional": true,
           "default": null
         },
@@ -63,6 +66,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the page transition the new view arrives with - a cs_transition value. The old view stays on screen until the new one is built and then leaves with the animation. Empty: the view is swapped without one, as before. Pass it where the SCREEN changes - the check_on_navigated( ) branch - not on every re-render. Going back plays the sap.m.NavContainer rule: the page being left runs the transition it arrived with in reverse, whatever is passed here, and this value is what the new page will leave with on the next way back.",
           "optional": true,
           "default": null
         },
@@ -71,6 +75,7 @@
           "type": "abap_bool",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "abap_true plays the change as a way BACK - for an app that steps back between its own screens, a wizard's Previous button. Not needed after nav_app_leave( ) or the browser Back button under hash_routing: both are recognized.",
           "optional": true,
           "default": "abap_false"
         }
@@ -88,6 +93,7 @@
           "type": "abap_bool",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "abap_true (the default) makes the session stateful, abap_false makes it stateless again.",
           "optional": true,
           "default": "abap_true"
         }
@@ -105,6 +111,7 @@
           "type": "abap_bool",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "abap_true (the default) switches it on, abap_false switches it off.",
           "optional": true,
           "default": "abap_true"
         }
@@ -133,6 +140,7 @@
           "type": "string",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the whole app hash to write (`/Page2`).",
           "optional": true,
           "default": null
         }
@@ -150,6 +158,7 @@
           "type": "string",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the hash to write, spelled as for hash_set( ).",
           "optional": true,
           "default": null
         }
@@ -167,6 +176,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the XML of the nested view - a sap.ui.core.mvc.View built like the main one, its root element (a Page, a VBox) is what the anchor receives.",
           "optional": false,
           "default": null
         },
@@ -175,6 +185,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the id of the control in the main view that receives the fragment - any control with an aggregation to insert into.",
           "optional": false,
           "default": null
         },
@@ -183,6 +194,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the UI5 mutator called on that control to add the fragment (`addContent` for a Page or a VBox, `addItem` for a List, `addPage` for a NavContainer).",
           "optional": false,
           "default": null
         },
@@ -191,6 +203,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the mutator that removes the previous content of the control first (`removeAllContent`, `removeAllItems`). The previous nested view itself is destroyed on every call either way - without this, only the control's OTHER content stays in place.",
           "optional": true,
           "default": null
         }
@@ -216,6 +229,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "as nest_view_display( ).",
           "optional": false,
           "default": null
         },
@@ -224,6 +238,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "as nest_view_display( ) - a control of the main view or of the first nested view.",
           "optional": false,
           "default": null
         },
@@ -232,6 +247,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "as nest_view_display( ).",
           "optional": false,
           "default": null
         },
@@ -240,6 +256,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "as nest_view_display( ).",
           "optional": true,
           "default": null
         }
@@ -265,6 +282,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the popup XML: a core:FragmentDefinition with the Dialog inside it, as z2ui5_cl_ui5_view_builder=>factory( )->ele( n = `FragmentDefinition` ns = `core` ) ... ->stringify( ) produces it.",
           "optional": false,
           "default": null
         }
@@ -290,6 +308,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the popover XML: a core:FragmentDefinition with the Popover inside it, from the view builder.",
           "optional": false,
           "default": null
         },
@@ -298,6 +317,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the id of the control the popover opens by - usually the button whose press event this roundtrip handles.",
           "optional": false,
           "default": null
         }
@@ -334,6 +354,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the parameter's name, in any case.",
           "optional": false,
           "default": null
         }
@@ -365,6 +386,7 @@
           "type": "i",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the 1-based position in t_arg. The default 1 is the first argument - the only one a wire written with `arg =` carries.",
           "optional": true,
           "default": "1"
         }
@@ -385,6 +407,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the draft id of the instance to load (get( )-s_draft-id, -id_prev_app, -id_prev_app_stack); empty for the running app.",
           "optional": true,
           "default": null
         }
@@ -416,6 +439,7 @@
           "type": "REF TO z2ui5_if_app",
           "mode": "IMPORTING",
           "byValue": true,
+          "description": "the app to show next; not supplied, the app this one was called from. With nothing to return to - a root app, or a caller whose draft has expired (announced with a toast) - the leave is dropped: the roundtrip ends on this app, which keeps the screen. Guard the call with check_app_prev_stack( ).",
           "optional": true,
           "default": null
         },
@@ -424,6 +448,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "an event name the target finds in check_on_event( ) on arrival, so a return WITH a result can be told from a plain return. check_on_navigated( ) is true on that arrival too: ask for the event inside that branch (or before it) - an ELSEIF check_on_event( ) below it is never reached.",
           "optional": true,
           "default": null
         },
@@ -432,6 +457,7 @@
           "type": "data",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "data handed to the target, read there as get( )-r_event_data (a reference to a copy of it). An intentionally empty value still arrives.",
           "optional": true,
           "default": null
         },
@@ -440,6 +466,7 @@
           "type": "abap_bool",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "abap_true: the message toasts and boxes this app queued in this roundtrip (message_toast_display( ), message_box_display( ), a follow_up_action( ) of cs_event-control_global on MESSAGE_TOAST/MESSAGE_BOX) are shown after the target has rendered, ahead of the target's own - `Saved.` survives the return to the list. Not supplied, everything this app queued is dropped with its screen, as always. A box carried over keeps its onclose: that event is raised in the target app, which has to know it. Appended at the END of the list (rule 5).",
           "optional": true,
           "default": "abap_false"
         }
@@ -460,6 +487,7 @@
           "type": "REF TO z2ui5_if_app",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "a bound instance of the app to call - NEW zcl_other_app( ) with whatever it needs set on it before the call; an unbound reference raises NAV_APP_TARGET_NOT_BOUND.",
           "optional": false,
           "default": null
         },
@@ -468,6 +496,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "a name of the caller's own for WHY it calls - `CONFIRM_DELETE`, `PICK_UNIT`. It comes back with the screen: when the called app has left and this main( ) runs again, get_nav_tag( ) answers it, so an app that opens the same popup class for several purposes tells the returns apart without a flag attribute per purpose. Not supplied, the app has no tag. Appended at the END of the list (rule 5).",
           "optional": true,
           "default": null
         },
@@ -476,6 +505,7 @@
           "type": "abap_bool",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "abap_true: the message toasts and boxes this app queued in this roundtrip are shown after the called app has rendered, ahead of its own (see nav_app_leave( )). Not supplied, they are dropped with this app's screen.",
           "optional": true,
           "default": "abap_false"
         }
@@ -496,6 +526,7 @@
           "type": "any",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "what to show - a text, or any of the shapes above.",
           "optional": false,
           "default": null
         },
@@ -504,6 +535,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the kind of box, which decides icon and default title: `information` (the default), `warning`, `error`, `success`, `confirm`, `alert` or `show` (a plain box without an icon). Messages in `text` bring their own type and this one is not read; with nothing to show at all, `error` is the one type that still opens a box (see above).",
           "optional": true,
           "default": "`information`"
         },
@@ -512,6 +544,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the title bar text; the type's own title when empty.",
           "optional": true,
           "default": null
         },
@@ -520,6 +553,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "one or more CSS classes added to the box.",
           "optional": true,
           "default": null
         },
@@ -528,6 +562,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "a BACKEND event name raised when the box closes; the action the user pressed arrives as the first event argument (get_event_arg( )), so one handler tells DELETE from CANCEL.",
           "optional": true,
           "default": null
         },
@@ -536,6 +571,7 @@
           "type": "string_table",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the buttons, as sap.m.MessageBox.Action names (`OK`, `CANCEL`, `YES`, `NO`, `ABORT`, `RETRY`, `IGNORE`, `CLOSE`, `DELETE`) or as free texts. Not supplied, UI5's default for the type applies - `OK` for information and success, `CLOSE` for error, `OK` and `CANCEL` for confirm - so an onclose handler should not expect `OK` alone.",
           "optional": true,
           "default": null
         },
@@ -544,6 +580,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the one of the actions rendered as the emphasized button.",
           "optional": true,
           "default": null
         },
@@ -552,6 +589,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the action (or control id) that has the focus when the box opens.",
           "optional": true,
           "default": null
         },
@@ -560,6 +598,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "a further text (or JSON) shown below the message, already unfolded (the box's \"Show details\" link is hidden).",
           "optional": true,
           "default": null
         },
@@ -568,6 +607,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the icon of the box instead of the type's own: a sap.m.MessageBox.Icon name (`WARNING`) or a `sap-icon://` URI.",
           "optional": true,
           "default": null
         }
@@ -585,6 +625,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the text shown.",
           "optional": false,
           "default": null
         },
@@ -593,6 +634,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "milliseconds the toast stays (UI5 default 3000).",
           "optional": true,
           "default": null
         },
@@ -601,6 +643,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "a BACKEND event name raised when the toast closes.",
           "optional": true,
           "default": "``"
         }
@@ -618,6 +661,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the event name the handler checks with check_on_event( `SAVE` ) - upper case by convention, unique within the app.",
           "optional": true,
           "default": null
         },
@@ -626,6 +670,7 @@
           "type": "string_table",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "arguments sent with the event and read back with get_event_arg( n ) in the same order: a literal, a `$\\{$source>/...\\}` or `$\\{$parameters>/...\\}` client expression evaluated when the event fires, or `$event>...` for a field of the UI5 event itself. A bare `$event` arrives as a JSON object: the event's ID, the SOURCE control's id and its PARAMETERS. Two controller helpers reach what no binding path can, because a `$\\{...\\}` addresses DATA and these address the live control tree: `$controller.textPath( $\\{$parameters>/item\\} )` - the ancestor-text breadcrumb of the control that fired; and `$controller.slotValue( 'POPUP', 'myId', 'getValue' )` - what a control in ANOTHER view slot currently holds. An id is local to the view or fragment it was written in, so a control in a dialog is not reachable otherwise; the slot keys are those of cs_view, and an empty one searches every open slot. The getter takes no arguments on purpose - to CALL a control use cs_event-control_by_id, which has a denylist in front of it. Every miss (slot closed, id unknown, no such method, a getter that raises) is logged and sent as the empty string: an argument expression is evaluated while UI5 dispatches the handler, so one that throws loses the whole EVENT. `$controller.slotById( 'POPUP', 'myId' )` hands the control itself over for a null-tolerant reader such as textPath( ) - it answers null on a miss, which a method call on it would then throw over.",
           "optional": true,
           "default": null
         },
@@ -634,6 +679,7 @@
           "type": "ty_s_event_control",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the per-wire options (ty_s_event_control): keep the last firing until the running roundtrip has landed, cancel the control's default, quote every argument as a literal, leave the global busy indicator down.",
           "optional": true,
           "default": null
         },
@@ -642,6 +688,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the ONE-VALUE spelling of t_arg: `arg = x` is exactly `t_arg = VALUE #( ( x ) )`, byte for byte, and the handler reads it back with the same `get_event_arg( )`. It exists because the single argument is what most wires carry - a row key, a `$\\{$source>/...\\}`, one event parameter - and there the table constructor is longer than the value inside it. From two values on, t_arg is the right parameter and stays it; arg deliberately does not grow into arg2/arg3, which would only put the positional numbering the table already spells out back into the parameter names. Passing both APPENDS arg behind the t_arg rows - a defined composition, not a guess between two readings. An argument that starts with `$` or `\\{` (or an .eB( expression) is written RAW, as live UI5 expression syntax - that is how `$\\{$source>/KEY\\}` reaches the handler as the row's value. Data that may start with those characters (text a user typed, a key from a foreign system) is therefore evaluated, not passed: set s_ctrl-check_arg_literal to have every argument of the wire quoted as a string instead. An argument whose braces do not close (a lone opening brace, a truncated placeholder) is no expression and is quoted either way.",
           "optional": true,
           "default": null
         }
@@ -662,6 +709,7 @@
           "type": "data",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the attribute to bind - a PUBLIC attribute of the app (or a component of one), passed by reference: the framework reaches it by name on the next roundtrip, so a local variable, a copy or a protected attribute cannot be bound (BINDING_ERROR). Or a DATA REFERENCE to it - REF #( mt_rows ), an attribute TYPE REF TO data holding a table typed at runtime - bound as what it points to, so no ASSIGN is needed to bind it. A reference that points nowhere yet raises BINDING_ERROR.",
           "optional": false,
           "default": null
         },
@@ -670,6 +718,7 @@
           "type": "abap_bool",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "abap_true returns the model PATH of val instead of the value binding - what a bound aggregation, a binding_call filter or sorter and bindElement need; _bind_path( ) is the readable spelling of it.",
           "optional": true,
           "default": "abap_false"
         },
@@ -678,6 +727,7 @@
           "type": "data",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "bind ONE CELL of an internal table instead of a whole attribute: pass the table here (or a data reference to it, as for val) and the row number in tab_index, and the bound value as val - the row component itself, e.g. `_bind( val       = mt_emp[ 1 ]-name tab       = mt_emp tab_index = 1 )` -> `\\{/MT_EMP/0/NAME\\}`. The cell is identified by REFERENCE: val has to BE the component of that row, not a copy of its value (a helper variable holding the same string is refused with BINDING_ERROR_TAB_CELL_LEVEL). One toolchain caveat, not an ABAP one, and only for an app that DOWNPORTS with abaplint older than 2.120.51: that downport lowered a table expression read at COMPONENT level to `READ TABLE ... INTO &lt;wa&gt;` - a copy - so the cell was refused on code correct at the v750 target. Fixed upstream (abaplint/abaplint#4276): the outline is `ASSIGNING` from 2.120.51 on, which is what the write path of the same rule always emitted. On an older abaplint, assign the row first - `ASSIGN tab[ n ] TO &lt;row&gt;`, then `val = &lt;row&gt;-comp` - which that rule already lowered with ASSIGNING and which is 7.02-native. Measured, not assumed: the transpiler resolves every form correctly; only the old downport lost the reference. What travels is still the whole table - this only writes a row-qualified path into the view, so the model keeps the ARRAY shape while the view addresses single rows. Use it where the original model is an array but the view repeats controls instead of binding an aggregation (six statically written panels over /Employee/0..5), which is otherwise written as a series of flat attributes (emp1_name, emp2_name, ...) and loses that shape. For a REPEATING aggregation bind the table itself (`items = _bind( mt_emp )`) and keep the template's fields relative.",
           "optional": true,
           "default": null
         },
@@ -686,6 +736,7 @@
           "type": "i",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the row of tab to address, counted the ABAP way from 1 - the client path is 0-based, so tab_index = 1 renders as `/0/`. A row that does not exist raises BINDING_ERROR_TAB_CELL_LEVEL instead of dumping, but note that writing the val argument as `tab[ n ]` already dumps on the ABAP side when row n is missing - seed the table before building the view.",
           "optional": true,
           "default": null
         },
@@ -694,6 +745,7 @@
           "type": "abap_bool",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "abap_true writes the binding against the named `http` model - where abap2UI5's own data lives once view_display( switch_default_model_path = ... ) has made an OData service the view's default model.",
           "optional": true,
           "default": "abap_false"
         },
@@ -702,6 +754,7 @@
           "type": "abap_bool",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "keep INITIAL fields out of the serialized model instead of sending them as `` / 0 / false. An ABAP field is never absent - it is initial - so by default every field reaches the client as an explicit value, which overrides the UI5 property default the original view relies on (and an enum-typed property rejects the empty string outright). Set it when a bound template's rows fill different subsets of the same properties.",
           "optional": true,
           "default": "abap_false"
         },
@@ -710,6 +763,7 @@
           "type": "string_table",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the same omission SCOPED to the listed fields (upper-cased column names, the last path segment). Use it when the blanket flag is too coarse: an abap_false that MUST reach the client is itself initial, so omit_initial would drop it and the control would fall back to its own default - list the numeric/enum columns instead and leave the booleans.",
           "optional": true,
           "default": null
         },
@@ -718,6 +772,7 @@
           "type": "abap_bool",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the bound string already CONTAINS JSON - splice it into the model as a JSON node instead of sending it as a quoted string. For a control property that must receive an OBJECT, which no typed ABAP value can be (a sap.ui.integration Card manifest: its keys `sap.app`/`sap.card` are not valid ABAP field names, and a string is read as a manifest URL). Outbound only - see z2ui5_cl_ui5_srv_model. Ignored for a CELL (tab supplied): whether a value is JSON is decided on the table's bind. The omit_initial pair is passed on to the table there, like a _bind( ) of the table itself would store it.",
           "optional": true,
           "default": "abap_false"
         }
@@ -738,6 +793,7 @@
           "type": "data",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the public attribute whose model path is returned - the same reference rule as _bind( ).",
           "optional": false,
           "default": null
         }
@@ -758,6 +814,7 @@
           "type": "string",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the frontend event - a cs_event-* constant.",
           "optional": false,
           "default": null
         },
@@ -766,6 +823,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the view slot the action's control id is resolved in: cs_view-main, the default, searches every open view; cs_view-popup, -popover, -nested, -nested2 scope the lookup to that slot.",
           "optional": true,
           "default": "cs_view-main"
         },
@@ -774,6 +832,7 @@
           "type": "string_table",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the positional arguments of the event - each family above says what they are; an empty argument between filled ones keeps its slot as ``.",
           "optional": true,
           "default": null
         }
@@ -794,6 +853,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the event name to compare with, or empty for \"any event\".",
           "optional": true,
           "default": null
         }
@@ -891,6 +951,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "the backend event of every tick (check_on_event( )). Empty: the same as timer_stop( ).",
           "optional": false,
           "default": null
         },
@@ -899,6 +960,7 @@
           "type": "i",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "milliseconds between two ticks. 0 or less: the same as timer_stop( ).",
           "optional": false,
           "default": null
         },
@@ -907,6 +969,7 @@
           "type": "abap_bool",
           "mode": "IMPORTING",
           "byValue": false,
+          "description": "abap_true keeps the global busy indicator down during a tick - the check_no_busy of _event( ).",
           "optional": true,
           "default": "abap_false"
         }

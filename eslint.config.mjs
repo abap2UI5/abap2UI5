@@ -33,6 +33,8 @@ export default [
       // (tools/out/ is git-ignored, but ESLint does not read .gitignore.)
       "bundle/**",
       "tools/out/**",
+      // Each live benchmark deletes its transpiled output after grading.
+      ".github/out/benchmark-*/**",
       "node/downport/**",
       "node/output/**",
       "node/deps/**",

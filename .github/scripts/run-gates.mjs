@@ -73,6 +73,7 @@ const GATES = [
   { npm: "check:agent-data", script: "agent-data.test.mjs" },
   { npm: "check:plugin-hook", script: "plugin-hook.test.mjs" },
   { npm: "check:plugin-formats", script: "plugin-formats.test.mjs" },
+  { npm: "check:benchmark", script: "app-benchmark.test.mjs" },
   { npm: "check:plugin-eval", script: "plugin-eval.test.mjs" },
   { npm: "check:version", script: "version-sync-gate.mjs" },
   { npm: "check:icons", script: "ui5-icon-gate.mjs" },
