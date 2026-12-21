@@ -430,6 +430,12 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp29 TYPE string_table.
     CREATE OBJECT lo_event.
 
+    ls_ctrl-debounce_ms = 150.
+    cl_abap_unit_assert=>assert_equals(
+        exp = `.eB(['LIVE_CHANGE',{debounceMs:150}])`
+        act = lo_event->get_event( val   = `LIVE_CHANGE`
+                                   s_cnt = ls_ctrl ) ).
+    CLEAR ls_ctrl.
     ls_ctrl-check_no_busy = abap_true.
 
     " the flag rides in the same options object - and only the flag that is

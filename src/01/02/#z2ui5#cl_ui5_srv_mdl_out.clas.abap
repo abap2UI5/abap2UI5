@@ -14,7 +14,17 @@ CLASS /z2ui5/cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
         model TYPE REF TO /z2ui5/cl_ui5_srv_model.
 
 
+    TYPES ty_t_names TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+    TYPES:
+      BEGIN OF ty_s_changes,
+        changed TYPE abap_bool,
+        skip    TYPE ty_t_names,
+        cells   TYPE string,
+      END OF ty_s_changes.
+
     METHODS main_json_stringify
+      IMPORTING
+        it_skip       TYPE ty_t_names OPTIONAL
       RETURNING
         VALUE(result) TYPE string.
 
@@ -66,7 +76,38 @@ CLASS /z2ui5/cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE abap_bool.
 
+    " A nonempty skip set is a partial update. Empty skips with changed
+    " set means that only a full replacement can express the change.
+    METHODS main_changes
+      IMPORTING
+        snapshot      TYPE ty_t_snapshot
+        iv_collect    TYPE abap_bool DEFAULT abap_false
+        iv_cells      TYPE abap_bool DEFAULT abap_false
+        it_submitted  TYPE string_table OPTIONAL
+      RETURNING
+        VALUE(result) TYPE ty_s_changes.
+
   PROTECTED SECTION.
+    METHODS json_changed_row
+      IMPORTING
+        is_before TYPE any
+        is_after  TYPE any
+        iv_index  TYPE i
+        iv_limit  TYPE i
+        it_comp   TYPE /z2ui5/cl_ui5_util_context=>ty_t_flat_comp
+      EXPORTING
+        ev_ok     TYPE abap_bool
+      CHANGING
+        ct_set    TYPE string_table.
+
+    METHODS json_cells
+      IMPORTING
+        ir_before     TYPE REF TO data
+        ir_after      TYPE REF TO data
+      RETURNING
+        VALUE(result) TYPE string.
+
+
     DATA mo_model TYPE REF TO /z2ui5/cl_ui5_srv_model.
     " the owning model's attribute table - the same reference, never reassigned there
     DATA mt_attri TYPE REF TO /z2ui5/if_ui5_types=>ty_t_attri.
@@ -388,6 +429,23 @@ CLASS /z2ui5/cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
         iv_json   TYPE any
       RAISING
         /z2ui5/cx_ui5_ajs_error.
+    " One descriptor per internal session. Identity distinguishes dynamic
+    " types with the same name. Never retain app instances or row data.
+    CLASS-DATA go_flat_type TYPE REF TO cl_abap_typedescr.
+    CLASS-DATA gt_flat TYPE /z2ui5/cl_ui5_util_context=>ty_t_flat_comp.
+    CLASS-METHODS flat_components
+      IMPORTING
+        ir_ref        TYPE REF TO data
+      RETURNING
+        VALUE(result) TYPE /z2ui5/cl_ui5_util_context=>ty_t_flat_comp.
+
+    METHODS values_differ
+      IMPORTING
+        ir_before     TYPE REF TO data
+        ir_after      TYPE REF TO data
+        iv_kind       TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
   PRIVATE SECTION.
 ENDCLASS.
 
@@ -401,14 +459,78 @@ CLASS /z2ui5/cl_ui5_srv_mdl_out IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD flat_components.
+
+    DATA lo_type TYPE REF TO cl_abap_typedescr.
+    lo_type = /z2ui5/cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( ir_ref ).
+    IF lo_type IS BOUND AND lo_type = go_flat_type.
+      result = gt_flat.
+      RETURN.
+    ENDIF.
+    result = /z2ui5/cl_ui5_util_context=>rtti_get_flat_components( ir_ref ).
+    IF lo_type IS BOUND AND result IS NOT INITIAL.
+      go_flat_type = lo_type.
+      gt_flat = result.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD values_differ.
+
+    FIELD-SYMBOLS <old> TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <new> TYPE STANDARD TABLE.
+      DATA lv_count TYPE i.
+      FIELD-SYMBOLS <temp135> TYPE any.
+      DATA temp136 LIKE sy-tabix.
+      FIELD-SYMBOLS <temp49> TYPE any.
+      DATA temp50 LIKE sy-tabix.
+    FIELD-SYMBOLS <before> TYPE data.
+    FIELD-SYMBOLS <after> TYPE data.
+    DATA temp2 TYPE xsdboolean.
+    " A late edit otherwise compares the entire unchanged prefix twice,
+    " first here and then to collect cells. Keep native equality for
+    " shared, unchanged tables and for changes away from the last row.
+    IF iv_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_table
+        AND /z2ui5/cl_ui5_util_context=>rtti_check_table_standard( ir_after ) = abap_true.
+      ASSIGN ir_before->* TO <old>.
+      ASSIGN ir_after->* TO <new>.
+      lv_count = lines( <new> ).
+      IF NOT ( lines( <old> ) <> lv_count ) AND lv_count >= 8.
+        temp136 = sy-tabix.
+        READ TABLE <old> INDEX lv_count ASSIGNING <temp135>.
+        sy-tabix = temp136.
+        IF sy-subrc <> 0.
+          ASSERT 1 = 0.
+        ENDIF.
+      ENDIF.
+      IF NOT ( lines( <old> ) <> lv_count ) AND lv_count >= 8.
+        temp50 = sy-tabix.
+        READ TABLE <new> INDEX lv_count ASSIGNING <temp49>.
+        sy-tabix = temp50.
+        IF sy-subrc <> 0.
+          ASSERT 1 = 0.
+        ENDIF.
+      ENDIF.
+      IF lines( <old> ) <> lv_count OR ( lv_count >= 8 AND <temp135> <> <temp49> ).
+        result = abap_true.
+        RETURN.
+      ENDIF.
+    ENDIF.
+    ASSIGN ir_before->* TO <before>.
+    ASSIGN ir_after->* TO <after>.
+    temp2 = boolc( <before> <> <after> ).
+    result = temp2.
+
+  ENDMETHOD.
+
   METHOD main_snapshot.
 
     FIELD-SYMBOLS <val>  TYPE any.
     FIELD-SYMBOLS <copy> TYPE any.
     DATA ls_snapshot TYPE ty_s_snapshot.
 
-    DATA temp125 LIKE LINE OF mt_attri->*.
-    DATA lr_attri LIKE REF TO temp125.
+    DATA temp137 LIKE LINE OF mt_attri->*.
+    DATA lr_attri LIKE REF TO temp137.
           DATA lr_ref TYPE REF TO data.
     LOOP AT mt_attri->* REFERENCE INTO lr_attri "#EC CI_SORTSEQ
          WHERE bind = abap_true
@@ -431,7 +553,10 @@ CLASS /z2ui5/cl_ui5_srv_mdl_out IMPLEMENTATION.
 
       " a value that holds data references: what they point to - see
       " ty_s_snapshot
-      IF check_holds_reference( lr_ref ) = abap_true.
+      " Scalar bindings and flat structures cannot contain references.
+      IF ( lr_attri->type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_struct2
+          OR lr_attri->type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_table
+          OR lr_attri->type_kind IS INITIAL ) AND check_holds_reference( lr_ref ) = abap_true.
         snapshot_refs_collect( EXPORTING ir_val = lr_ref
                                CHANGING  ct_ref = ls_snapshot-t_ref ).
       ENDIF.
@@ -443,62 +568,195 @@ CLASS /z2ui5/cl_ui5_srv_mdl_out IMPLEMENTATION.
 
   METHOD main_snapshot_changed.
 
-    FIELD-SYMBOLS <val>  TYPE any.
-    FIELD-SYMBOLS <copy> TYPE any.
+    result = main_changes( snapshot )-changed.
 
-    DATA temp126 LIKE LINE OF mt_attri->*.
-    DATA lr_attri LIKE REF TO temp126.
+  ENDMETHOD.
+
+  METHOD main_changes.
+
+    DATA lv_collect LIKE iv_collect.
+    DATA lt_cells TYPE string_table.
+    DATA temp138 LIKE LINE OF mt_attri->*.
+    DATA lr_attri LIKE REF TO temp138.
       DATA lr_snap TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out=>ty_s_snapshot.
       DATA lv_in_snapshot TYPE abap_bool.
-      DATA temp2 TYPE xsdboolean.
+      DATA temp3 TYPE xsdboolean.
           DATA lr_ref TYPE REF TO data.
+        DATA temp139 LIKE sy-subrc.
+        DATA temp140 LIKE sy-subrc.
+          DATA lv_delta TYPE string.
+            DATA temp141 LIKE LINE OF lt_cells.
+    DATA temp142 TYPE /z2ui5/cl_ui5_srv_mdl_out=>ty_s_changes-cells.
+    lv_collect = iv_collect.
+
     LOOP AT mt_attri->* REFERENCE INTO lr_attri "#EC CI_SORTSEQ
          WHERE bind = abap_true
                AND type_kind <> /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_dref
                AND type_kind <> /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_oref.
 
+      " A skipped root must not share a path with another binding.
+      " Filters, embedded JSON and aliases can depend on other values.
+      IF lv_collect = abap_true AND ( lr_attri->name_client <> |/{ lr_attri->name }|
+          OR lr_attri->name CS `/` OR lr_attri->custom_filter IS BOUND
+          OR lr_attri->check_json = abap_true OR lr_attri->name_ref IS NOT INITIAL ).
+        lv_collect = abap_false.
+        CLEAR result-skip.
+      ENDIF.
       READ TABLE snapshot REFERENCE INTO lr_snap WITH TABLE KEY name = lr_attri->name.
-      temp2 = boolc( sy-subrc = 0 ).
-      lv_in_snapshot = temp2.
-
-      " a row whose path does not resolve has no value. One main_snapshot
-      " left out as well is no change - read as "bound anew" it would push
-      " the whole model on every roundtrip. One the snapshot HOLDS had a
-      " value before main( ) and has none now: main( ) cleared the reference
-      " it sits behind, and the client still shows the rows - a change, and
-      " only on this roundtrip (the next snapshot leaves the row out)
+      temp3 = boolc( sy-subrc = 0 ).
+      lv_in_snapshot = temp3.
       TRY.
           lr_ref = mo_model->attri_get_val_ref( lr_attri->name ).
         CATCH cx_root.
+          " A value that disappeared cannot be expressed as a SET.
+          CLEAR result-skip.
+          lv_collect = abap_false.
           IF lv_in_snapshot = abap_true.
-            result = abap_true.
+            result-changed = abap_true.
             RETURN.
           ENDIF.
           CONTINUE.
       ENDTRY.
-
-      " bound by this main( ): the client holds no value for it yet
       IF lv_in_snapshot = abap_false.
-        result = abap_true.
+        CLEAR result-skip.
+        result-changed = abap_true.
         RETURN.
       ENDIF.
 
-      ASSIGN lr_ref->* TO <val>.
-      ASSIGN lr_snap->o_data->* TO <copy>.
-      IF <val> <> <copy>.
-        result = abap_true.
-        RETURN.
+      IF values_differ( ir_before = lr_snap->o_data
+                        ir_after  = lr_ref
+                        iv_kind   = lr_attri->type_kind ) = abap_true OR ( lr_snap->t_ref IS NOT INITIAL
+          AND snapshot_refs_changed( lr_snap->t_ref ) = abap_true ).
+        result-changed = abap_true.
+        IF lv_collect = abap_false.
+          RETURN.
+        ENDIF.
+        " A submitted table may contain conversions made before the snapshot.
+        " Echo that root in full, even if main changed a different column.
+        IF iv_cells = abap_true AND lr_attri->type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_table.
+          temp140 = sy-subrc.
+          READ TABLE it_submitted WITH KEY table_line = lr_attri->name TRANSPORTING NO FIELDS.
+          temp139 = sy-subrc.
+          sy-subrc = temp140.
+        ENDIF.
+        IF iv_cells = abap_true AND lr_attri->type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_table
+            AND NOT temp139 = 0. "#EC CI_SORTSEQ
+          lv_delta = json_cells( ir_before = lr_snap->o_data
+                                       ir_after  = lr_ref ).
+          IF lv_delta IS NOT INITIAL.
+            INSERT lr_attri->name INTO TABLE result-skip.
+            temp141 = |"{ lr_attri->name }":{ lv_delta }|.
+            INSERT temp141 INTO TABLE lt_cells.
+          ENDIF.
+        ENDIF.
+      ELSEIF lv_collect = abap_true.
+        INSERT lr_attri->name INTO TABLE result-skip.
       ENDIF.
-
-      " equal - so the references in it are the ones the snapshot found:
-      " what lies behind them
-      IF lr_snap->t_ref IS NOT INITIAL AND snapshot_refs_changed( lr_snap->t_ref ) = abap_true.
-        result = abap_true.
-        RETURN.
-      ENDIF.
-
     ENDLOOP.
+    " A later binding can still invalidate the entire partial update.
+    IF lv_collect = abap_true.
+      temp142 = concat_lines_of( table = lt_cells
+sep = `,` ).
+    ELSE.
+      CLEAR temp142.
+    ENDIF.
+    result-cells = temp142.
+  ENDMETHOD.
 
+  METHOD json_cells.
+
+    " Only an index-stable shape with the same renderer as a full push.
+    FIELD-SYMBOLS <old> TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <new> TYPE STANDARD TABLE.
+    DATA lt_set TYPE string_table.
+    DATA lt_comp TYPE /z2ui5/cl_ui5_util_context=>ty_t_flat_comp.
+    DATA temp143 LIKE LINE OF lt_comp.
+    DATA lr_field LIKE REF TO temp143.
+    DATA lv_limit TYPE i.
+    FIELD-SYMBOLS <row> TYPE ANY.
+      FIELD-SYMBOLS <prior> TYPE data.
+      DATA lv_index LIKE sy-tabix.
+      DATA lv_ok TYPE abap_bool.
+      DATA lv_set TYPE string.
+
+    IF /z2ui5/cl_ui5_util_context=>rtti_check_table_standard( ir_after ) = abap_false.
+      RETURN.
+    ENDIF.
+    ASSIGN ir_before->* TO <old>.
+    ASSIGN ir_after->* TO <new>.
+    IF lines( <new> ) <> lines( <old> ) OR lines( <new> ) < 8.
+      RETURN.
+    ENDIF.
+    lt_comp = flat_components( ir_after ).
+    IF lt_comp IS INITIAL.
+      RETURN.
+    ENDIF.
+    LOOP AT lt_comp REFERENCE INTO lr_field.
+      IF lr_field->name CS `/`.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    lv_limit = lines( <new> ) DIV 4.
+    LOOP AT <new> ASSIGNING <row>.
+      " A successful indexed read leaves sy-tabix at that very index.
+      READ TABLE <old> INDEX sy-tabix ASSIGNING <prior>.
+      IF sy-subrc <> 0.
+        RETURN.
+      ENDIF.
+      IF <prior> = <row>.
+        CONTINUE.
+      ENDIF.
+      lv_index = sy-tabix.
+      json_changed_row( EXPORTING is_before = <prior>
+                                  is_after  = <row>
+                                  iv_index  = lv_index
+                                  iv_limit  = lv_limit
+                                  it_comp   = lt_comp
+                        IMPORTING ev_ok     = lv_ok
+                        CHANGING  ct_set    = lt_set ).
+      IF lv_ok = abap_false.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    IF lt_set IS NOT INITIAL.
+      lv_set = concat_lines_of( table = lt_set
+                                      sep   = `,` ).
+      result = |\{"LENGTH":{ lines( <new> ) },"SET":[{ lv_set }]\}|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD json_changed_row.
+
+    FIELD-SYMBOLS <before> TYPE any.
+    FIELD-SYMBOLS <after> TYPE any.
+    DATA temp144 LIKE LINE OF it_comp.
+    DATA lr_field LIKE REF TO temp144.
+      DATA lv_value TYPE string.
+      DATA temp145 LIKE LINE OF ct_set.
+
+    ev_ok = abap_false.
+    LOOP AT it_comp REFERENCE INTO lr_field.
+      ASSIGN COMPONENT lr_field->name OF STRUCTURE is_before TO <before>.
+      IF sy-subrc <> 0.
+        RETURN.
+      ENDIF.
+      ASSIGN COMPONENT lr_field->name OF STRUCTURE is_after TO <after>.
+      IF sy-subrc <> 0.
+        RETURN.
+      ENDIF.
+      IF <before> = <after>.
+        CONTINUE.
+      ENDIF.
+      " Bound the extra work on bulk updates and reorders.
+      IF lines( ct_set ) >= iv_limit OR lines( ct_set ) >= 128.
+        RETURN.
+      ENDIF.
+      lv_value = json_cell( iv_cell = <after>
+                                  iv_kind = lr_field->json_kind ).
+      temp145 = |[{ iv_index - 1 },"{ lr_field->name }",{ lv_value }]|.
+      INSERT temp145 INTO TABLE ct_set.
+    ENDLOOP.
+    ev_ok = abap_true.
   ENDMETHOD.
 
   METHOD check_holds_reference.
@@ -508,9 +766,9 @@ CLASS /z2ui5/cl_ui5_srv_mdl_out IMPLEMENTATION.
     FIELD-SYMBOLS <comp> TYPE any.
     DATA lr_line TYPE REF TO data.
             DATA lt_comp TYPE abap_component_tab.
-        DATA temp127 LIKE LINE OF lt_comp.
-        DATA lr_comp LIKE REF TO temp127.
-              DATA temp128 TYPE REF TO data.
+        DATA temp146 LIKE LINE OF lt_comp.
+        DATA lr_comp LIKE REF TO temp146.
+              DATA temp147 TYPE REF TO data.
 
     " the depth is a guard, not a limit anyone meets: every level is a
     " nested table or structure of the TYPE, and a type has no cycles
@@ -525,6 +783,10 @@ CLASS /z2ui5/cl_ui5_srv_mdl_out IMPLEMENTATION.
         result = abap_true.
 
       WHEN /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_table.
+        " Reuse the flat schema for snapshot, cell and whole-table paths.
+        IF flat_components( ir_val ) IS NOT INITIAL.
+          RETURN.
+        ENDIF.
         " the line type, through an initial line - the rows are not read
         ASSIGN ir_val->* TO <tab>.
         CREATE DATA lr_line LIKE LINE OF <tab>.
@@ -551,8 +813,8 @@ CLASS /z2ui5/cl_ui5_srv_mdl_out IMPLEMENTATION.
               IF <comp> IS NOT ASSIGNED.
                 CONTINUE.
               ENDIF.
-GET REFERENCE OF <comp> INTO temp128.
-result = check_holds_reference( ir_val   = temp128
+GET REFERENCE OF <comp> INTO temp147.
+result = check_holds_reference( ir_val   = temp147
                                               iv_depth = iv_depth + 1 ).
               IF result = abap_true.
                 RETURN.
@@ -569,9 +831,9 @@ result = check_holds_reference( ir_val   = temp128
     FIELD-SYMBOLS <struct> TYPE any.
     FIELD-SYMBOLS <comp>   TYPE any.
         DATA lt_comp TYPE abap_component_tab.
-    DATA temp129 LIKE LINE OF lt_comp.
-    DATA lr_comp LIKE REF TO temp129.
-      DATA temp130 TYPE REF TO data.
+    DATA temp148 LIKE LINE OF lt_comp.
+    DATA lr_comp LIKE REF TO temp148.
+      DATA temp149 TYPE REF TO data.
 
     ASSIGN ir_struct->* TO <struct>.
     IF <struct> IS NOT ASSIGNED
@@ -591,8 +853,8 @@ result = check_holds_reference( ir_val   = temp128
       IF <comp> IS NOT ASSIGNED.
         CONTINUE.
       ENDIF.
-GET REFERENCE OF <comp> INTO temp130.
-IF check_holds_reference( temp130 ) = abap_true.
+GET REFERENCE OF <comp> INTO temp149.
+IF check_holds_reference( temp149 ) = abap_true.
         INSERT lr_comp->name INTO TABLE result.
       ENDIF.
     ENDLOOP.
@@ -609,8 +871,8 @@ IF check_holds_reference( temp130 ) = abap_true.
     DATA lr_line   TYPE REF TO data.
     DATA ls_behind TYPE ty_s_snapshot_ref.
         DATA lt_name TYPE string_table.
-            DATA temp131 TYPE REF TO data.
-            DATA temp132 TYPE REF TO data.
+            DATA temp150 TYPE REF TO data.
+            DATA temp151 TYPE REF TO data.
 
     ASSIGN ir_val->* TO <val>.
     IF <val> IS NOT ASSIGNED OR iv_depth > 32.
@@ -649,13 +911,13 @@ IF check_holds_reference( temp130 ) = abap_true.
         LOOP AT <tab> ASSIGNING <row>.
           IF lt_name IS INITIAL.
             " the line itself is the reference, or a table of them
-GET REFERENCE OF <row> INTO temp131.
-snapshot_refs_collect( EXPORTING ir_val   = temp131
+GET REFERENCE OF <row> INTO temp150.
+snapshot_refs_collect( EXPORTING ir_val   = temp150
                                              iv_depth = iv_depth + 1
                                    CHANGING  ct_ref   = ct_ref ).
           ELSE.
-GET REFERENCE OF <row> INTO temp132.
-snapshot_refs_struct( EXPORTING ir_struct = temp132
+GET REFERENCE OF <row> INTO temp151.
+snapshot_refs_struct( EXPORTING ir_struct = temp151
                                             it_name   = lt_name
                                             iv_depth  = iv_depth + 1
                                   CHANGING  ct_ref    = ct_ref ).
@@ -677,7 +939,7 @@ snapshot_refs_struct( EXPORTING ir_struct = temp132
     FIELD-SYMBOLS <struct> TYPE any.
     FIELD-SYMBOLS <comp>   TYPE any.
     DATA lv_name LIKE LINE OF it_name.
-      DATA temp133 TYPE REF TO data.
+      DATA temp152 TYPE REF TO data.
 
     ASSIGN ir_struct->* TO <struct>.
     IF <struct> IS NOT ASSIGNED.
@@ -690,8 +952,8 @@ snapshot_refs_struct( EXPORTING ir_struct = temp132
       IF <comp> IS NOT ASSIGNED.
         CONTINUE.
       ENDIF.
-GET REFERENCE OF <comp> INTO temp133.
-snapshot_refs_collect( EXPORTING ir_val   = temp133
+GET REFERENCE OF <comp> INTO temp152.
+snapshot_refs_collect( EXPORTING ir_val   = temp152
                                        iv_depth = iv_depth
                              CHANGING  ct_ref   = ct_ref ).
     ENDLOOP.
@@ -703,8 +965,8 @@ snapshot_refs_collect( EXPORTING ir_val   = temp133
     FIELD-SYMBOLS <target> TYPE any.
     FIELD-SYMBOLS <copy>   TYPE any.
 
-    DATA temp134 LIKE LINE OF it_ref.
-    DATA lr_behind LIKE REF TO temp134.
+    DATA temp153 LIKE LINE OF it_ref.
+    DATA lr_behind LIKE REF TO temp153.
     LOOP AT it_ref REFERENCE INTO lr_behind.
       UNASSIGN <target>.
       ASSIGN lr_behind->o_ref->* TO <target>.
@@ -723,12 +985,13 @@ snapshot_refs_collect( EXPORTING ir_val   = temp133
   ENDMETHOD.
 
   METHOD main_json_stringify.
-        DATA temp135 TYPE REF TO /z2ui5/if_ui5_ajs.
-        DATA li_ajson_result LIKE temp135.
+        DATA temp154 TYPE REF TO /z2ui5/if_ui5_ajs.
+        DATA li_ajson_result LIKE temp154.
         DATA li_ajson_default TYPE REF TO /z2ui5/if_ui5_ajs.
         DATA ls_fast TYPE ty_s_fast_state.
-        DATA temp136 LIKE LINE OF mt_attri->*.
-        DATA lr_attri LIKE REF TO temp136.
+        DATA temp155 LIKE LINE OF mt_attri->*.
+        DATA lr_attri LIKE REF TO temp155.
+          DATA temp156 LIKE sy-subrc.
               DATA lr_ref TYPE REF TO data.
           FIELD-SYMBOLS <val> TYPE data.
             DATA lv_taken TYPE abap_bool.
@@ -743,8 +1006,8 @@ snapshot_refs_collect( EXPORTING ir_val   = temp133
         " same either way; the path leaf (name_client) is upper case by
         " construction (attribute names come from RTTI), so the mapping is
         " a no-op on it
-        temp135 ?= /z2ui5/cl_ui5_ajs=>create_empty( ii_custom_mapping = /z2ui5/cl_ui5_util_json_fl=>mapper_upper( ) ).
-        li_ajson_result = temp135.
+        temp154 ?= /z2ui5/cl_ui5_ajs=>create_empty( ii_custom_mapping = /z2ui5/cl_ui5_util_json_fl=>mapper_upper( ) ).
+        li_ajson_result = temp154.
         " the scratch instance for a filtered attribute - created when the
         " first such attribute asks for it
 
@@ -757,6 +1020,13 @@ snapshot_refs_collect( EXPORTING ir_val   = temp133
                    AND type_kind <> /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_dref
                    AND type_kind <> /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_oref.
 
+          IF it_skip IS NOT INITIAL.
+            READ TABLE it_skip WITH KEY table_line = lr_attri->name TRANSPORTING NO FIELDS.
+            temp156 = sy-subrc.
+          ENDIF.
+          IF it_skip IS NOT INITIAL AND temp156 = 0. "#EC CI_SORTSEQ
+            CONTINUE.
+          ENDIF.
           TRY.
               lr_ref = mo_model->attri_get_val_ref( lr_attri->name ).
             CATCH cx_root.
@@ -924,8 +1194,8 @@ snapshot_refs_collect( EXPORTING ir_val   = temp133
   ENDMETHOD.
 
   METHOD json_fast_token.
-    DATA temp137 TYPE ty_s_fast.
-    DATA ls_token LIKE temp137.
+    DATA temp157 TYPE ty_s_fast.
+    DATA ls_token LIKE temp157.
 
     " The tree keeps deciding the shape of the document - the order of the
     " keys, a dissolved structure's nesting (/MS/T is an object MS around
@@ -936,11 +1206,11 @@ snapshot_refs_collect( EXPORTING ir_val   = temp133
     IF cs_fast-uuid IS INITIAL.
       cs_fast-uuid = /z2ui5/cl_ui5_util_context=>uuid_get_c32( ).
     ENDIF.
-    CLEAR temp137.
-    temp137-token = |z2ui5-fast-{ cs_fast-uuid }-{ lines( cs_fast-t_token ) + 1 }|.
-    temp137-json = iv_json.
-    temp137-path = iv_path.
-    ls_token = temp137.
+    CLEAR temp157.
+    temp157-token = |z2ui5-fast-{ cs_fast-uuid }-{ lines( cs_fast-t_token ) + 1 }|.
+    temp157-json = iv_json.
+    temp157-path = iv_path.
+    ls_token = temp157.
     INSERT ls_token INTO TABLE cs_fast-t_token.
     io_result->set( iv_path = iv_path
                     iv_val  = ls_token-token ).
@@ -949,8 +1219,8 @@ snapshot_refs_collect( EXPORTING ir_val   = temp133
 
   METHOD json_ns_set.
     FIELD-SYMBOLS <val> TYPE any.
-    DATA temp138 TYPE REF TO /z2ui5/if_ui5_ajs.
-    DATA li_scratch LIKE temp138.
+    DATA temp158 TYPE REF TO /z2ui5/if_ui5_ajs.
+    DATA li_scratch LIKE temp158.
 
     ev_taken = abap_false.
     " the common value has no namespaced component anywhere and is set
@@ -963,8 +1233,8 @@ snapshot_refs_collect( EXPORTING ir_val   = temp133
     ASSIGN ir_ref->* TO <val>.
     " the scratch is the result's twin - the same mapping, the same
     " options - so every node is the one the result would have held
-    temp138 ?= /z2ui5/cl_ui5_ajs=>create_empty( ii_custom_mapping = /z2ui5/cl_ui5_util_json_fl=>mapper_upper( ) ).
-    li_scratch = temp138.
+    temp158 ?= /z2ui5/cl_ui5_ajs=>create_empty( ii_custom_mapping = /z2ui5/cl_ui5_util_json_fl=>mapper_upper( ) ).
+    li_scratch = temp158.
     li_scratch->set( iv_ignore_empty = abap_false
                      iv_path         = `/`
                      iv_val          = <val> ).
@@ -999,7 +1269,7 @@ snapshot_refs_collect( EXPORTING ir_val   = temp133
         DATA lv_path TYPE string.
         DATA lv_first LIKE abap_true.
         DATA ls_item LIKE LINE OF it_tree.
-        DATA temp139 LIKE LINE OF ct_buffer.
+        DATA temp159 LIKE LINE OF ct_buffer.
 
     " ajson's own serializer, compact (lcl_json_serializer): an array by
     " index, an object by name, a string escaped as the fast path escapes
@@ -1026,8 +1296,8 @@ snapshot_refs_collect( EXPORTING ir_val   = temp133
                         CHANGING  ct_buffer = ct_buffer ).
         INSERT `}` INTO TABLE ct_buffer.
       WHEN /z2ui5/if_ui5_ajs_types=>node_type-string.
-        temp139 = |"{ /z2ui5/cl_ui5_util_context=>c_escape_json( is_node-value ) }"|.
-        INSERT temp139 INTO TABLE ct_buffer.
+        temp159 = |"{ /z2ui5/cl_ui5_util_context=>c_escape_json( is_node-value ) }"|.
+        INSERT temp159 INTO TABLE ct_buffer.
       WHEN /z2ui5/if_ui5_ajs_types=>node_type-null.
         INSERT `null` INTO TABLE ct_buffer.
       WHEN OTHERS.
@@ -1043,11 +1313,11 @@ snapshot_refs_collect( EXPORTING ir_val   = temp133
     DATA lv_first TYPE abap_bool VALUE abap_true.
 
     DATA lt_member TYPE /z2ui5/cl_ui5_srv_mdl_out=>ty_t_ns_member.
-    DATA temp140 LIKE LINE OF lt_member.
-    DATA lr_member LIKE REF TO temp140.
-        DATA temp141 LIKE LINE OF ct_buffer.
-        DATA temp142 LIKE LINE OF ct_buffer.
-        DATA temp143 LIKE LINE OF ct_buffer.
+    DATA temp160 LIKE LINE OF lt_member.
+    DATA lr_member LIKE REF TO temp160.
+        DATA temp161 LIKE LINE OF ct_buffer.
+        DATA temp162 LIKE LINE OF ct_buffer.
+        DATA temp163 LIKE LINE OF ct_buffer.
     lt_member = json_ns_object_members( it_tree = it_tree
                                               iv_path = iv_path ).
     LOOP AT lt_member REFERENCE INTO lr_member.
@@ -1062,15 +1332,15 @@ snapshot_refs_collect( EXPORTING ir_val   = temp133
       ENDIF.
       lv_first = abap_false.
       IF lr_member->sub IS INITIAL.
-        temp141 = |"{ lr_member->key }":|.
-        INSERT temp141 INTO TABLE ct_buffer.
+        temp161 = |"{ lr_member->key }":|.
+        INSERT temp161 INTO TABLE ct_buffer.
       ELSEIF lr_member->key = lv_group.
-        temp142 = |"{ lr_member->sub }":|.
-        INSERT temp142 INTO TABLE ct_buffer.
+        temp162 = |"{ lr_member->sub }":|.
+        INSERT temp162 INTO TABLE ct_buffer.
       ELSE.
         lv_group = lr_member->key.
-        temp143 = |"{ lr_member->key }":\{"{ lr_member->sub }":|.
-        INSERT temp143 INTO TABLE ct_buffer.
+        temp163 = |"{ lr_member->key }":\{"{ lr_member->sub }":|.
+        INSERT temp163 INTO TABLE ct_buffer.
       ENDIF.
       json_ns_node( EXPORTING it_tree   = it_tree
                               is_node   = lr_member->node
@@ -1116,10 +1386,13 @@ snapshot_refs_collect( EXPORTING ir_val   = temp133
 
   METHOD ns_members_order.
 
-    DATA lt_ns TYPE string_table.
+    " Each namespace can shadow just one plain member. Delete it once
+    " even when many columns belong to the same namespace.
+    TYPES temp1 TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+DATA lt_ns TYPE temp1.
 
-    DATA temp144 LIKE LINE OF ct_member.
-    DATA lr_member LIKE REF TO temp144.
+    DATA temp164 LIKE LINE OF ct_member.
+    DATA lr_member LIKE REF TO temp164.
     DATA lv_ns LIKE LINE OF lt_ns.
     LOOP AT ct_member REFERENCE INTO lr_member WHERE sub IS NOT INITIAL. "#EC CI_SORTSEQ
       INSERT lr_member->key INTO TABLE lt_ns.
@@ -1149,8 +1422,8 @@ snapshot_refs_collect( EXPORTING ir_val   = temp133
     DATA lt_segment TYPE string_table.
     DATA lv_path    TYPE string.
 
-    DATA temp145 LIKE LINE OF cs_fast-t_token.
-    DATA lr_fast LIKE REF TO temp145.
+    DATA temp165 LIKE LINE OF cs_fast-t_token.
+    DATA lr_fast LIKE REF TO temp165.
       DATA lv_last TYPE i.
       DATA lv_segment LIKE LINE OF lt_segment.
         DATA lv_type TYPE /z2ui5/if_ui5_ajs_types=>ty_node_type.
@@ -1181,8 +1454,8 @@ snapshot_refs_collect( EXPORTING ir_val   = temp133
   METHOD json_fast_splice.
     DATA lt_piece TYPE string_table.
     FIELD-SYMBOLS <fast> TYPE ty_s_fast.
-    TYPES temp1 TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line.
-DATA lt_used TYPE temp1.
+    TYPES temp2 TYPE SORTED TABLE OF i WITH UNIQUE KEY table_line.
+DATA lt_used TYPE temp2.
     DATA lv_index TYPE i.
     DATA lv_start TYPE string.
     DATA lv_start_len TYPE i.
@@ -1191,9 +1464,9 @@ DATA lt_used TYPE temp1.
       DATA lv_off TYPE i.
       DATA lv_num_off TYPE i.
       DATA lv_end TYPE i.
-      DATA temp2 TYPE string.
+      DATA temp1 TYPE string.
     DATA lv_expected TYPE i.
-    DATA temp48 TYPE string.
+    DATA temp50 TYPE string.
 
     " ONE pass over the document: every token is located from where the
     " previous one ended, the text between them and the JSON each stands for
@@ -1259,8 +1532,8 @@ DATA lt_used TYPE temp1.
       ENDIF.
       " never empty: a token is a member's value, so the document has at
       " least `{"NAME":` before the first one and `,"NAME":` between two
-      temp2 = substring( val = cv_json off = lv_pos len = lv_off - lv_pos ).
-      INSERT temp2 INTO TABLE lt_piece.
+      temp1 = substring( val = cv_json off = lv_pos len = lv_off - lv_pos ).
+      INSERT temp1 INTO TABLE lt_piece.
       INSERT <fast>-json INTO TABLE lt_piece.
       lv_pos = lv_end + 1.
       lv_found = lv_found + 1.
@@ -1282,8 +1555,8 @@ DATA lt_used TYPE temp1.
     ENDIF.
 
     " what follows the last token - at least the closing brace
-    temp48 = substring( val = cv_json off = lv_pos ).
-    INSERT temp48 INTO TABLE lt_piece.
+    temp50 = substring( val = cv_json off = lv_pos ).
+    INSERT temp50 INTO TABLE lt_piece.
     cv_json = concat_lines_of( lt_piece ).
 
   ENDMETHOD.
@@ -1306,7 +1579,7 @@ DATA lt_used TYPE temp1.
       RETURN.
     ENDIF.
 
-    lt_comp = /z2ui5/cl_ui5_util_context=>rtti_get_flat_components( ir_ref ).
+    lt_comp = flat_components( ir_ref ).
     IF lines( lt_comp ) = 0.
       RETURN.
     ENDIF.
@@ -1339,9 +1612,9 @@ DATA lt_used TYPE temp1.
   ENDMETHOD.
 
   METHOD json_cell.
-        DATA temp146 TYPE string.
-        DATA temp147 TYPE string.
-        DATA temp148 TYPE string.
+        DATA temp166 TYPE string.
+        DATA temp167 TYPE string.
+        DATA temp168 TYPE string.
 
     " the one rendering ajson uses for every elementary value: the string
     " template, which decides the sign, the decimals and the exponent by
@@ -1351,28 +1624,34 @@ DATA lt_used TYPE temp1.
     result = |{ iv_cell }|.
     CASE iv_kind.
       WHEN `S`.
-        result = |"{ /z2ui5/cl_ui5_util_context=>c_escape_json( result ) }"|.
+        " Keep the empty string and ordinary text on the same path.
+        " The character set matches c_escape_json (see string_cells).
+        IF result NA |"\\\t\n\r|.
+          result = |"{ result }"|.
+        ELSE.
+          result = |"{ /z2ui5/cl_ui5_util_context=>c_escape_json( result ) }"|.
+        ENDIF.
       WHEN `D`.
         IF iv_cell IS INITIAL.
-          temp146 = `""`.
+          temp166 = `""`.
         ELSE.
-          temp146 = |"{ result(4) }-{ result+4(2) }-{ result+6(2) }"|.
+          temp166 = |"{ result(4) }-{ result+4(2) }-{ result+6(2) }"|.
         ENDIF.
-        result = temp146.
+        result = temp166.
       WHEN `T`.
         IF iv_cell IS INITIAL.
-          temp147 = `""`.
+          temp167 = `""`.
         ELSE.
-          temp147 = |"{ result(2) }:{ result+2(2) }:{ result+4(2) }"|.
+          temp167 = |"{ result(2) }:{ result+2(2) }:{ result+4(2) }"|.
         ENDIF.
-        result = temp147.
+        result = temp167.
       WHEN `B`.
         IF iv_cell IS NOT INITIAL.
-          temp148 = `true`.
+          temp168 = `true`.
         ELSE.
-          temp148 = `false`.
+          temp168 = `false`.
         ENDIF.
-        result = temp148.
+        result = temp168.
       WHEN `U`.
         " a packed field typed timestamp or timestampl: ajson's
         " format_timestamp / format_timestampl, an ISO instant in UTC -
@@ -1394,7 +1673,7 @@ DATA lt_used TYPE temp1.
   METHOD json_number_lossy.
     DATA lv_digits TYPE string.
     DATA lv_exp TYPE i.
-    DATA temp3 TYPE xsdboolean.
+    DATA temp4 TYPE xsdboolean.
 
     " A browser parses a JSON number into a double, which keeps 15
     " significant digits for sure - any decimal text of at most 15 comes
@@ -1427,8 +1706,8 @@ DATA lt_used TYPE temp1.
                             sub = `0` ).
     lv_digits = shift_right( val = lv_digits
                              sub = `0` ).
-    temp3 = boolc( strlen( lv_digits ) > 15 ).
-    result = temp3.
+    temp4 = boolc( strlen( lv_digits ) > 15 ).
+    result = temp4.
 
   ENDMETHOD.
 
@@ -1467,12 +1746,13 @@ DATA lt_used TYPE temp1.
     FIELD-SYMBOLS <tab>  TYPE ANY TABLE.
     DATA lv_name TYPE string.
     DATA lv_index TYPE i.
+        DATA lv_number TYPE string.
         DATA lv_kind TYPE string.
         DATA lt_member TYPE string_table.
         DATA lv_member LIKE LINE OF lt_member.
-          DATA temp149 TYPE REF TO data.
+          DATA temp169 TYPE REF TO data.
         FIELD-SYMBOLS <row> TYPE ANY.
-          DATA temp150 TYPE REF TO data.
+          DATA temp170 TYPE REF TO data.
     ASSIGN ir_ref->* TO <val>.
 
     CASE io_json->get_node_type( iv_path ).
@@ -1481,10 +1761,13 @@ DATA lt_used TYPE temp1.
         " the only number with that many digits that is no wide one is a
         " float - a double already, it survives the browser as it is
         IF /z2ui5/cl_ui5_util_context=>rtti_get_type_kind( <val> )
-            <> /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_float
-            AND json_number_lossy( io_json->get( iv_path ) ) = abap_true.
+            = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_float.
+          RETURN.
+        ENDIF.
+        lv_number = io_json->get( iv_path ).
+        IF json_number_lossy( lv_number ) = abap_true.
           io_json->set_string( iv_path = iv_path
-                               iv_val  = io_json->get( iv_path ) ).
+                               iv_val  = lv_number ).
         ENDIF.
 
       WHEN /z2ui5/if_ui5_ajs_types=>node_type-object.
@@ -1506,10 +1789,10 @@ DATA lt_used TYPE temp1.
                                     sub = `/` ) >= 0.
             CONTINUE.
           ENDIF.
-GET REFERENCE OF <comp> INTO temp149.
+GET REFERENCE OF <comp> INTO temp169.
 json_quote_lossy( io_json = io_json
                             iv_path = |{ iv_path }/{ lv_member }|
-                            ir_ref  = temp149 ).
+                            ir_ref  = temp169 ).
         ENDLOOP.
 
       WHEN /z2ui5/if_ui5_ajs_types=>node_type-array.
@@ -1524,10 +1807,10 @@ json_quote_lossy( io_json = io_json
         lv_index = 0.
         LOOP AT <tab> ASSIGNING <row>.
           lv_index = lv_index + 1.
-GET REFERENCE OF <row> INTO temp150.
+GET REFERENCE OF <row> INTO temp170.
 json_quote_lossy( io_json = io_json
                             iv_path = |{ iv_path }/{ lv_index }|
-                            ir_ref  = temp150 ).
+                            ir_ref  = temp170 ).
         ENDLOOP.
 
     ENDCASE.
@@ -1536,8 +1819,8 @@ json_quote_lossy( io_json = io_json
 
   METHOD json_ns_members.
 
-    DATA temp151 LIKE LINE OF it_comp.
-    DATA lr_comp LIKE REF TO temp151.
+    DATA temp171 LIKE LINE OF it_comp.
+    DATA lr_comp LIKE REF TO temp171.
       DATA ls_member TYPE /z2ui5/cl_ui5_srv_mdl_out=>ty_s_ns_member.
     LOOP AT it_comp REFERENCE INTO lr_comp.
       ls_member = ns_member( lr_comp->name ).
@@ -1557,13 +1840,13 @@ json_quote_lossy( io_json = io_json
     DATA lt_inner  TYPE string_table.
     DATA lv_group  TYPE string.
 
-    DATA temp152 LIKE LINE OF it_member.
-    DATA lr_member LIKE REF TO temp152.
+    DATA temp172 LIKE LINE OF it_member.
+    DATA lr_member LIKE REF TO temp172.
       DATA lv_text TYPE string.
-        DATA temp153 LIKE LINE OF lt_member.
-        DATA temp154 LIKE LINE OF lt_member.
-        DATA temp155 LIKE LINE OF lt_inner.
-      DATA temp156 LIKE LINE OF lt_member.
+        DATA temp173 LIKE LINE OF lt_member.
+        DATA temp174 LIKE LINE OF lt_member.
+        DATA temp175 LIKE LINE OF lt_inner.
+      DATA temp176 LIKE LINE OF lt_member.
     LOOP AT it_member REFERENCE INTO lr_member.
       ASSIGN COMPONENT lr_member->name OF STRUCTURE is_row TO <cell>.
       IF sy-subrc <> 0.
@@ -1577,24 +1860,24 @@ json_quote_lossy( io_json = io_json
       " the members are sorted by key and sub, so a namespace's columns
       " follow each other and its object closes at the first other key
       IF lv_group IS NOT INITIAL AND lr_member->key <> lv_group.
-        temp153 = |"{ lv_group }":\{{ concat_lines_of( table = lt_inner
+        temp173 = |"{ lv_group }":\{{ concat_lines_of( table = lt_inner
 sep = `,` ) }\}|.
-        INSERT temp153 INTO TABLE lt_member.
+        INSERT temp173 INTO TABLE lt_member.
         CLEAR: lv_group, lt_inner.
       ENDIF.
       IF lr_member->sub IS INITIAL.
-        temp154 = |"{ lr_member->key }":{ lv_text }|.
-        INSERT temp154 INTO TABLE lt_member.
+        temp174 = |"{ lr_member->key }":{ lv_text }|.
+        INSERT temp174 INTO TABLE lt_member.
       ELSE.
         lv_group = lr_member->key.
-        temp155 = |"{ lr_member->sub }":{ lv_text }|.
-        INSERT temp155 INTO TABLE lt_inner.
+        temp175 = |"{ lr_member->sub }":{ lv_text }|.
+        INSERT temp175 INTO TABLE lt_inner.
       ENDIF.
     ENDLOOP.
     IF lv_group IS NOT INITIAL.
-      temp156 = |"{ lv_group }":\{{ concat_lines_of( table = lt_inner
+      temp176 = |"{ lv_group }":\{{ concat_lines_of( table = lt_inner
 sep = `,` ) }\}|.
-      INSERT temp156 INTO TABLE lt_member.
+      INSERT temp176 INTO TABLE lt_member.
     ENDIF.
     result = |\{{ concat_lines_of( table = lt_member
                                    sep   = `,` ) }\}|.
@@ -1609,10 +1892,10 @@ sep = `,` ) }\}|.
     " app filled it, a card manifest loaded later
     " assigned first, not tested inline: a built-in in an IS INITIAL
     " operand does not compile after the 7.02 downport (#2664)
-    DATA temp157 TYPE string.
+    DATA temp177 TYPE string.
     DATA lv_json TYPE string.
-    temp157 = iv_json.
-    lv_json = condense( temp157 ).
+    temp177 = iv_json.
+    lv_json = condense( temp177 ).
     IF lv_json IS INITIAL.
       io_result->set_null( iv_path ).
       RETURN.

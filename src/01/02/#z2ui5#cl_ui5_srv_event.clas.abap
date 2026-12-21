@@ -117,7 +117,7 @@ CLASS /z2ui5/cl_ui5_srv_event IMPLEMENTATION.
     " and a wire without one stays the bare ['NAME']. UI5 parses the object
     " with its own expression parser, as it does an object an app passes as
     " an argument (a map literal, in 1.71 as well).
-    IF s_cnt-check_queue_last = abap_true OR s_cnt-check_no_busy = abap_true.
+    IF s_cnt-check_queue_last = abap_true OR s_cnt-check_no_busy = abap_true OR s_cnt-debounce_ms > 0.
       IF s_cnt-check_queue_last = abap_true.
         temp124 = `queueLast:true`.
       ELSE.
@@ -129,6 +129,12 @@ CLASS /z2ui5/cl_ui5_srv_event IMPLEMENTATION.
           lv_opt = |{ lv_opt },|.
         ENDIF.
         lv_opt = |{ lv_opt }noBusy:true|.
+      ENDIF.
+      IF s_cnt-debounce_ms > 0.
+        IF lv_opt IS NOT INITIAL.
+          lv_opt = |{ lv_opt },|.
+        ENDIF.
+        lv_opt = |{ lv_opt }debounceMs:{ s_cnt-debounce_ms }|.
       ENDIF.
       result = |{ result },\{{ lv_opt }\}|.
     ENDIF.

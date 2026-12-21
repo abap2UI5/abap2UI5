@@ -455,6 +455,8 @@ CLASS ltcl_fast_json DEFINITION FINAL
     " (`"CWM":{"XCWMAT":...}`), so a row template can bind it relatively -
     " the fast path and the general road alike, and every other row as
     " before, byte for byte
+    METHODS string_cells             FOR TESTING RAISING cx_static_check.
+    METHODS ns_duplicate_groups      FOR TESTING RAISING cx_static_check.
     METHODS ns_fast_path_grouped     FOR TESTING RAISING cx_static_check.
     METHODS ns_struct_grouped        FOR TESTING RAISING cx_static_check.
     METHODS ns_general_road_grouped  FOR TESTING RAISING cx_static_check.
@@ -1561,6 +1563,97 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp44 ) ).
 
   ENDMETHOD.
 
+  METHOD string_cells.
+
+    DATA temp76 TYPE string_table.
+    DATA temp31 LIKE LINE OF temp76.
+    DATA temp32 LIKE LINE OF temp76.
+    DATA temp33 LIKE LINE OF temp76.
+    DATA lt_text LIKE temp76.
+    DATA lv_text LIKE LINE OF lt_text.
+    CLEAR temp76.
+    INSERT `` INTO TABLE temp76.
+    INSERT ` ` INTO TABLE temp76.
+    INSERT `text` INTO TABLE temp76.
+    INSERT `a"b` INTO TABLE temp76.
+    INSERT `a\b` INTO TABLE temp76.
+    temp31 = |a\tb|.
+    INSERT temp31 INTO TABLE temp76.
+    temp32 = |a\nb|.
+    INSERT temp32 INTO TABLE temp76.
+    temp33 = |a\rb|.
+    INSERT temp33 INTO TABLE temp76.
+    lt_text = temp76.
+    LOOP AT lt_text INTO lv_text.
+      cl_abap_unit_assert=>assert_equals(
+          exp = |"{ /z2ui5/cl_ui5_util_context=>c_escape_json( lv_text ) }"|
+          act = /z2ui5/cl_ui5_srv_mdl_out=>json_cell( iv_cell = lv_text
+                                                     iv_kind = `S` ) ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD ns_duplicate_groups.
+
+    DATA lt_member TYPE /z2ui5/cl_ui5_srv_mdl_out=>ty_t_ns_member.
+    DATA temp78 TYPE /z2ui5/cl_ui5_srv_mdl_out=>ty_t_ns_member.
+    DATA temp79 LIKE LINE OF temp78.
+    FIELD-SYMBOLS <temp80> LIKE LINE OF lt_member.
+    DATA temp81 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp82> LIKE LINE OF lt_member.
+    DATA temp83 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp84> LIKE LINE OF lt_member.
+    DATA temp85 LIKE sy-tabix.
+    CLEAR temp78.
+    CLEAR temp79.
+    temp79-key = `ABC`.
+    temp79-sub = `Z`.
+    INSERT temp79 INTO TABLE temp78.
+    CLEAR temp79.
+    temp79-key = `DEF`.
+    INSERT temp79 INTO TABLE temp78.
+    CLEAR temp79.
+    temp79-key = `ABC`.
+    INSERT temp79 INTO TABLE temp78.
+    CLEAR temp79.
+    temp79-key = `DEF`.
+    temp79-sub = `X`.
+    INSERT temp79 INTO TABLE temp78.
+    CLEAR temp79.
+    temp79-key = `ABC`.
+    temp79-sub = `A`.
+    INSERT temp79 INTO TABLE temp78.
+    lt_member = temp78.
+    /z2ui5/cl_ui5_srv_mdl_out=>ns_members_order( CHANGING ct_member = lt_member ).
+    cl_abap_unit_assert=>assert_equals( exp = 3
+                                        act = lines( lt_member ) ).
+    temp81 = sy-tabix.
+    READ TABLE lt_member INDEX 1 ASSIGNING <temp80>.
+    sy-tabix = temp81.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( exp = `A`
+                                        act = <temp80>-sub ).
+    temp83 = sy-tabix.
+    READ TABLE lt_member INDEX 2 ASSIGNING <temp82>.
+    sy-tabix = temp83.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( exp = `Z`
+                                        act = <temp82>-sub ).
+    temp85 = sy-tabix.
+    READ TABLE lt_member INDEX 3 ASSIGNING <temp84>.
+    sy-tabix = temp85.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( exp = `X`
+                                        act = <temp84>-sub ).
+
+  ENDMETHOD.
+
   METHOD ns_fast_path_grouped.
 
     DATA lo_app TYPE REF TO ltcl_app_ns.
@@ -1568,13 +1661,13 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp44 ) ).
     DATA lt_path TYPE string_table.
     DATA lo_model TYPE REF TO /z2ui5/cl_ui5_srv_model.
     DATA lv_exp TYPE string.
-    DATA temp76 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
+    DATA temp86 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
     DATA li_tree TYPE REF TO /z2ui5/cl_ui5_ajs.
     FIELD-SYMBOLS <tab> TYPE any.
     DATA li_doc TYPE REF TO /z2ui5/cl_ui5_ajs.
-    DATA temp31 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
-    FIELD-SYMBOLS <temp77> LIKE LINE OF lt_path.
-    DATA temp78 LIKE sy-tabix.
+    DATA temp34 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
+    FIELD-SYMBOLS <temp87> LIKE LINE OF lt_path.
+    DATA temp88 LIKE sy-tabix.
     ns_setup( IMPORTING eo_app  = lo_app
                         eo_cont = lo_cont
                         et_path = lt_path ).
@@ -1582,9 +1675,9 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp44 ) ).
 
     lv_exp = |[\{"AA_FIRST":"A1","CWM":\{"VALUM":10,"XCWMAT":"X1"\},"MATNR":"M1","VSO":\{"R_TILT":"T1"\}\},| &&
                    |\{"AA_FIRST":"A2","CWM":\{"VALUM":20,"XCWMAT":"X2"\},"MATNR":"M2","VSO":\{"R_TILT":"T2"\}\}]|.
-    CREATE OBJECT temp76 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
+    CREATE OBJECT temp86 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
     cl_abap_unit_assert=>assert_equals( exp = lv_exp
-                                        act = temp76->attri_json_fast( lo_app->mr_tab ) ).
+                                        act = temp86->attri_json_fast( lo_app->mr_tab ) ).
 
     " the general road writes the same text for the same table
     li_tree = /z2ui5/cl_ui5_ajs=>create_empty( ii_custom_mapping = /z2ui5/cl_ui5_util_json_fl=>mapper_upper( ) ).
@@ -1596,16 +1689,16 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp44 ) ).
                                         act = /z2ui5/cl_ui5_srv_mdl_out=>json_ns_text( li_tree->mt_json_tree ) ).
 
     " and the model carries it, a relative row path resolves in it
-    CREATE OBJECT temp31 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
-    li_doc = /z2ui5/cl_ui5_ajs=>parse( temp31->main_json_stringify( ) ).
-    temp78 = sy-tabix.
-    READ TABLE lt_path INDEX 1 ASSIGNING <temp77>.
-    sy-tabix = temp78.
+    CREATE OBJECT temp34 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
+    li_doc = /z2ui5/cl_ui5_ajs=>parse( temp34->main_json_stringify( ) ).
+    temp88 = sy-tabix.
+    READ TABLE lt_path INDEX 1 ASSIGNING <temp87>.
+    sy-tabix = temp88.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `X2`
-                                        act = li_doc->get_string( |{ <temp77> }/2/CWM/XCWMAT| ) ).
+                                        act = li_doc->get_string( |{ <temp87> }/2/CWM/XCWMAT| ) ).
     cl_abap_unit_assert=>assert_equals( exp = `CWM/XCWMAT`
                                         act = /z2ui5/cl_ui5_view_builder=>component_path( `/CWM/XCWMAT` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `MATNR`
@@ -1630,26 +1723,26 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp44 ) ).
     DATA lo_cont TYPE REF TO /z2ui5/cl_ui5_app_cont.
     DATA lt_path TYPE string_table.
     DATA lo_model TYPE REF TO /z2ui5/cl_ui5_srv_model.
-    DATA temp79 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
+    DATA temp89 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
     DATA lv_act TYPE string.
-    DATA temp32 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
+    DATA temp35 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
     DATA temp40 TYPE xsdboolean.
     DATA temp41 TYPE xsdboolean.
     DATA temp42 TYPE xsdboolean.
     DATA temp43 TYPE xsdboolean.
     DATA li_doc TYPE REF TO /z2ui5/cl_ui5_ajs.
-    FIELD-SYMBOLS <temp80> LIKE LINE OF lt_path.
-    DATA temp81 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp90> LIKE LINE OF lt_path.
+    DATA temp91 LIKE sy-tabix.
     ns_setup( IMPORTING eo_app  = lo_app
                         eo_cont = lo_cont
                         et_path = lt_path ).
     CREATE OBJECT lo_model TYPE /z2ui5/cl_ui5_srv_model EXPORTING attri = lo_cont->mt_attri app = lo_app.
     " a deep row is no fast path case
-    CREATE OBJECT temp79 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
-    cl_abap_unit_assert=>assert_initial( temp79->attri_json_fast( lo_app->mr_deep ) ).
+    CREATE OBJECT temp89 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
+    cl_abap_unit_assert=>assert_initial( temp89->attri_json_fast( lo_app->mr_deep ) ).
 
-    CREATE OBJECT temp32 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
-    lv_act = temp32->main_json_stringify( ).
+    CREATE OBJECT temp35 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
+    lv_act = temp35->main_json_stringify( ).
     temp40 = boolc( lv_act CS `z2ui5-fast-` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp40 ).
     temp41 = boolc( lv_act CS `"/` ).
@@ -1660,14 +1753,14 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp44 ) ).
     temp43 = boolc( lv_act CS `],"NOTE":"note"},"ID":1}]` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp43 ).
     li_doc = /z2ui5/cl_ui5_ajs=>parse( lv_act ).
-    temp81 = sy-tabix.
-    READ TABLE lt_path INDEX 2 ASSIGNING <temp80>.
-    sy-tabix = temp81.
+    temp91 = sy-tabix.
+    READ TABLE lt_path INDEX 2 ASSIGNING <temp90>.
+    sy-tabix = temp91.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `X2`
-                                        act = li_doc->get_string( |{ <temp80> }/1/ABC/ITEMS/2/CWM/XCWMAT| ) ).
+                                        act = li_doc->get_string( |{ <temp90> }/1/ABC/ITEMS/2/CWM/XCWMAT| ) ).
 
   ENDMETHOD.
 
@@ -1678,9 +1771,9 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp44 ) ).
     DATA lt_rows TYPE ltcl_fast_json=>ty_t_kinds.
     DATA li_tree TYPE REF TO /z2ui5/cl_ui5_ajs.
     DATA lt_nested TYPE ty_t_nested.
-    DATA temp82 TYPE ltcl_fast_json=>ty_t_nested.
-    DATA temp83 LIKE LINE OF temp82.
-    DATA temp84 LIKE REF TO lt_rows.
+    DATA temp92 TYPE ltcl_fast_json=>ty_t_nested.
+    DATA temp93 LIKE LINE OF temp92.
+    DATA temp94 LIKE REF TO lt_rows.
     lt_rows = rows( ).
     li_tree = /z2ui5/cl_ui5_ajs=>create_empty( ii_custom_mapping = /z2ui5/cl_ui5_util_json_fl=>mapper_upper( ) ).
     li_tree->set( iv_ignore_empty = abap_false
@@ -1689,12 +1782,12 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp44 ) ).
     cl_abap_unit_assert=>assert_equals( exp = li_tree->stringify( )
                                         act = /z2ui5/cl_ui5_srv_mdl_out=>json_ns_text( li_tree->mt_json_tree ) ).
 
-    CLEAR temp82.
-    temp83-id = 1.
-    INSERT temp83 INTO TABLE temp82.
-    temp83-id = 2.
-    INSERT temp83 INTO TABLE temp82.
-    lt_nested = temp82.
+    CLEAR temp92.
+    temp93-id = 1.
+    INSERT temp93 INTO TABLE temp92.
+    temp93-id = 2.
+    INSERT temp93 INTO TABLE temp92.
+    lt_nested = temp92.
     li_tree = /z2ui5/cl_ui5_ajs=>create_empty( ii_custom_mapping = /z2ui5/cl_ui5_util_json_fl=>mapper_upper( ) ).
     li_tree->set( iv_ignore_empty = abap_false
                   iv_path         = `/`
@@ -1703,9 +1796,9 @@ cl_abap_unit_assert=>assert_not_initial( mo_out->attri_json_fast( temp44 ) ).
                                         act = /z2ui5/cl_ui5_srv_mdl_out=>json_ns_text( li_tree->mt_json_tree ) ).
 
     " and the plain table on the fast path is the text ajson writes
-    GET REFERENCE OF lt_rows INTO temp84.
+    GET REFERENCE OF lt_rows INTO temp94.
 cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
-                                        act = mo_out->attri_json_fast( temp84 ) ).
+                                        act = mo_out->attri_json_fast( temp94 ) ).
 
   ENDMETHOD.
 
@@ -1721,10 +1814,10 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     FIELD-SYMBOLS <cell> TYPE any.
     DATA lo_cont TYPE REF TO /z2ui5/cl_ui5_app_cont.
     DATA lo_client TYPE REF TO /z2ui5/cl_ui5_srv_bind.
-    DATA temp85 TYPE /z2ui5/if_ui5_types=>ty_s_bind_config.
+    DATA temp95 TYPE /z2ui5/if_ui5_types=>ty_s_bind_config.
     DATA lo_model TYPE REF TO /z2ui5/cl_ui5_srv_model.
     DATA lv_act TYPE string.
-    DATA temp33 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
+    DATA temp36 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
     DATA temp45 TYPE xsdboolean.
     CREATE OBJECT lo_app TYPE ltcl_app_ns.
     lo_app->build( ).
@@ -1744,14 +1837,14 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     CREATE OBJECT lo_cont TYPE /z2ui5/cl_ui5_app_cont.
     lo_cont->mo_app = lo_app.
     CREATE OBJECT lo_client TYPE /z2ui5/cl_ui5_srv_bind EXPORTING APP = lo_cont.
-    CLEAR temp85.
-    temp85-path_only = abap_true.
-    CREATE OBJECT temp85-custom_filter TYPE ltcl_shp_filter.
+    CLEAR temp95.
+    temp95-path_only = abap_true.
+    CREATE OBJECT temp95-custom_filter TYPE ltcl_shp_filter.
     lo_client->main( val    = lo_app->mr_tab
-                     config = temp85 ).
+                     config = temp95 ).
     CREATE OBJECT lo_model TYPE /z2ui5/cl_ui5_srv_model EXPORTING attri = lo_cont->mt_attri app = lo_app.
-    CREATE OBJECT temp33 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
-    lv_act = temp33->main_json_stringify( ).
+    CREATE OBJECT temp36 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
+    lv_act = temp36->main_json_stringify( ).
     temp45 = boolc( lv_act CS `[{"AA_FIRST":"A1","CWM":{"VALUM":10},"MATNR":"M1"}]` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true
         act = temp45
@@ -1765,56 +1858,56 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     DATA lo_cont TYPE REF TO /z2ui5/cl_ui5_app_cont.
     DATA lt_path TYPE string_table.
     DATA lo_model TYPE REF TO /z2ui5/cl_ui5_srv_model.
-    DATA temp86 TYPE REF TO /z2ui5/if_ui5_ajs.
-    DATA li_front LIKE temp86.
-    FIELD-SYMBOLS <temp87> LIKE LINE OF lt_path.
-    DATA temp88 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp89> LIKE LINE OF lt_path.
-    DATA temp90 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp91> LIKE LINE OF lt_path.
-    DATA temp92 LIKE sy-tabix.
-    DATA temp93 TYPE REF TO /z2ui5/cl_ui5_srv_model_in.
+    DATA temp96 TYPE REF TO /z2ui5/if_ui5_ajs.
+    DATA li_front LIKE temp96.
+    FIELD-SYMBOLS <temp97> LIKE LINE OF lt_path.
+    DATA temp98 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp99> LIKE LINE OF lt_path.
+    DATA temp100 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp101> LIKE LINE OF lt_path.
+    DATA temp102 LIKE sy-tabix.
+    DATA temp103 TYPE REF TO /z2ui5/cl_ui5_srv_model_in.
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <row_1> TYPE data.
     FIELD-SYMBOLS <row_2> TYPE data.
-    FIELD-SYMBOLS <temp94> LIKE LINE OF lo_model->mt_skipped.
-    DATA temp95 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp96> LIKE LINE OF lo_model->mt_skipped.
-    DATA temp97 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp104> LIKE LINE OF lo_model->mt_skipped.
+    DATA temp105 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp106> LIKE LINE OF lo_model->mt_skipped.
+    DATA temp107 LIKE sy-tabix.
     ns_setup( IMPORTING eo_app  = lo_app
                         eo_cont = lo_cont
                         et_path = lt_path ).
     CREATE OBJECT lo_model TYPE /z2ui5/cl_ui5_srv_model EXPORTING attri = lo_cont->mt_attri app = lo_app.
     " what Lib.buildDeltaFromPaths sends for an edit at /<table>/1/CWM/XCWMAT:
     " the row's member CWM whole, read from the client's model
-    temp86 ?= /z2ui5/cl_ui5_ajs=>create_empty( ).
-    li_front = temp86.
-    temp88 = sy-tabix.
-    READ TABLE lt_path INDEX 1 ASSIGNING <temp87>.
-    sy-tabix = temp88.
+    temp96 ?= /z2ui5/cl_ui5_ajs=>create_empty( ).
+    li_front = temp96.
+    temp98 = sy-tabix.
+    READ TABLE lt_path INDEX 1 ASSIGNING <temp97>.
+    sy-tabix = temp98.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    li_front->set( iv_path = |{ <temp87> }/__delta/1/CWM/XCWMAT|
+    li_front->set( iv_path = |{ <temp97> }/__delta/1/CWM/XCWMAT|
                    iv_val  = `edited` ).
-    temp90 = sy-tabix.
-    READ TABLE lt_path INDEX 1 ASSIGNING <temp89>.
-    sy-tabix = temp90.
+    temp100 = sy-tabix.
+    READ TABLE lt_path INDEX 1 ASSIGNING <temp99>.
+    sy-tabix = temp100.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    li_front->set( iv_path = |{ <temp89> }/__delta/1/CWM/VALUM|
+    li_front->set( iv_path = |{ <temp99> }/__delta/1/CWM/VALUM|
                    iv_val  = `abc` ).
-    temp92 = sy-tabix.
-    READ TABLE lt_path INDEX 1 ASSIGNING <temp91>.
-    sy-tabix = temp92.
+    temp102 = sy-tabix.
+    READ TABLE lt_path INDEX 1 ASSIGNING <temp101>.
+    sy-tabix = temp102.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    li_front->set( iv_path = |{ <temp91> }/__delta/1/MATNR|
+    li_front->set( iv_path = |{ <temp101> }/__delta/1/MATNR|
                    iv_val  = `M-edited` ).
-    CREATE OBJECT temp93 TYPE /z2ui5/cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp93->main_json_to_attri( li_front ).
+    CREATE OBJECT temp103 TYPE /z2ui5/cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp103->main_json_to_attri( li_front ).
 
     ASSIGN lo_app->mr_tab->* TO <tab>.
     READ TABLE <tab> INDEX 1 ASSIGNING <row_1>.
@@ -1836,22 +1929,22 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
                                                                            iv_name = `/CWM/VALUM` ) ) ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( lo_model->mt_skipped ) ).
-    temp95 = sy-tabix.
-    READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp94>.
-    sy-tabix = temp95.
+    temp105 = sy-tabix.
+    READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp104>.
+    sy-tabix = temp105.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `/CWM/VALUM`
-                                        act = <temp94>-field ).
-    temp97 = sy-tabix.
-    READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp96>.
-    sy-tabix = temp97.
+                                        act = <temp104>-field ).
+    temp107 = sy-tabix.
+    READ TABLE lo_model->mt_skipped INDEX 1 ASSIGNING <temp106>.
+    sy-tabix = temp107.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 2
-                                        act = <temp96>-row ).
+                                        act = <temp106>-row ).
 
   ENDMETHOD.
 
@@ -1865,18 +1958,18 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     DATA lt_path TYPE string_table.
     DATA lo_model TYPE REF TO /z2ui5/cl_ui5_srv_model.
     DATA li_out TYPE REF TO /z2ui5/cl_ui5_ajs.
-    DATA temp34 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
-    DATA temp98 TYPE REF TO /z2ui5/if_ui5_ajs.
-    DATA li_front LIKE temp98.
-    FIELD-SYMBOLS <temp99> LIKE LINE OF lt_path.
-    DATA temp100 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp35> LIKE LINE OF lt_path.
-    DATA temp36 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp101> LIKE LINE OF lt_path.
-    DATA temp102 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp103> LIKE LINE OF lt_path.
-    DATA temp104 LIKE sy-tabix.
-    DATA temp105 TYPE REF TO /z2ui5/cl_ui5_srv_model_in.
+    DATA temp37 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
+    DATA temp108 TYPE REF TO /z2ui5/if_ui5_ajs.
+    DATA li_front LIKE temp108.
+    FIELD-SYMBOLS <temp109> LIKE LINE OF lt_path.
+    DATA temp110 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp38> LIKE LINE OF lt_path.
+    DATA temp39 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp111> LIKE LINE OF lt_path.
+    DATA temp112 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp113> LIKE LINE OF lt_path.
+    DATA temp114 LIKE sy-tabix.
+    DATA temp115 TYPE REF TO /z2ui5/cl_ui5_srv_model_in.
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <row_1> TYPE data.
     FIELD-SYMBOLS <row_2> TYPE data.
@@ -1884,42 +1977,42 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
                         eo_cont = lo_cont
                         et_path = lt_path ).
     CREATE OBJECT lo_model TYPE /z2ui5/cl_ui5_srv_model EXPORTING attri = lo_cont->mt_attri app = lo_app.
-    CREATE OBJECT temp34 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
-    li_out = /z2ui5/cl_ui5_ajs=>parse( temp34->main_json_stringify( ) ).
-    temp98 ?= /z2ui5/cl_ui5_ajs=>create_empty( ).
-    li_front = temp98.
-    temp100 = sy-tabix.
-    READ TABLE lt_path INDEX 1 ASSIGNING <temp99>.
-    sy-tabix = temp100.
+    CREATE OBJECT temp37 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
+    li_out = /z2ui5/cl_ui5_ajs=>parse( temp37->main_json_stringify( ) ).
+    temp108 ?= /z2ui5/cl_ui5_ajs=>create_empty( ).
+    li_front = temp108.
+    temp110 = sy-tabix.
+    READ TABLE lt_path INDEX 1 ASSIGNING <temp109>.
+    sy-tabix = temp110.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp36 = sy-tabix.
-    READ TABLE lt_path INDEX 1 ASSIGNING <temp35>.
-    sy-tabix = temp36.
+    temp39 = sy-tabix.
+    READ TABLE lt_path INDEX 1 ASSIGNING <temp38>.
+    sy-tabix = temp39.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    li_front->set( iv_path = <temp99>
-                   iv_val  = li_out->slice( <temp35> ) ).
-    temp102 = sy-tabix.
-    READ TABLE lt_path INDEX 1 ASSIGNING <temp101>.
-    sy-tabix = temp102.
+    li_front->set( iv_path = <temp109>
+                   iv_val  = li_out->slice( <temp38> ) ).
+    temp112 = sy-tabix.
+    READ TABLE lt_path INDEX 1 ASSIGNING <temp111>.
+    sy-tabix = temp112.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    li_front->set( iv_path = |{ <temp101> }/1/CWM/XCWMAT|
+    li_front->set( iv_path = |{ <temp111> }/1/CWM/XCWMAT|
                    iv_val  = `whole` ).
-    temp104 = sy-tabix.
-    READ TABLE lt_path INDEX 1 ASSIGNING <temp103>.
-    sy-tabix = temp104.
+    temp114 = sy-tabix.
+    READ TABLE lt_path INDEX 1 ASSIGNING <temp113>.
+    sy-tabix = temp114.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    li_front->set( iv_path = |{ <temp103> }/2/VSO/R_TILT|
+    li_front->set( iv_path = |{ <temp113> }/2/VSO/R_TILT|
                    iv_val  = `tilt` ).
-    CREATE OBJECT temp105 TYPE /z2ui5/cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp105->main_json_to_attri( li_front ).
+    CREATE OBJECT temp115 TYPE /z2ui5/cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp115->main_json_to_attri( li_front ).
 
     ASSIGN lo_app->mr_tab->* TO <tab>.
     READ TABLE <tab> INDEX 1 ASSIGNING <row_1>.
@@ -1950,71 +2043,71 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     DATA lt_path TYPE string_table.
     DATA lo_app TYPE REF TO ltcl_app_ns.
     DATA lo_cont TYPE REF TO /z2ui5/cl_ui5_app_cont.
-    DATA temp106 TYPE /z2ui5/if_ui5_types=>ty_s_bind_config.
-    DATA temp37 TYPE REF TO /z2ui5/cl_ui5_srv_bind.
+    DATA temp116 TYPE /z2ui5/if_ui5_types=>ty_s_bind_config.
+    DATA temp40 TYPE REF TO /z2ui5/cl_ui5_srv_bind.
     DATA lo_model TYPE REF TO /z2ui5/cl_ui5_srv_model.
     DATA li_out TYPE REF TO /z2ui5/cl_ui5_ajs.
-    DATA temp38 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
-    DATA temp107 TYPE REF TO /z2ui5/if_ui5_ajs.
-    DATA li_front LIKE temp107.
-    FIELD-SYMBOLS <temp108> LIKE LINE OF lt_path.
-    DATA temp109 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp39> LIKE LINE OF lt_path.
-    DATA temp40 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp110> LIKE LINE OF lt_path.
-    DATA temp111 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp112> LIKE LINE OF lt_path.
-    DATA temp113 LIKE sy-tabix.
-    DATA temp114 TYPE REF TO /z2ui5/cl_ui5_srv_model_in.
+    DATA temp41 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
+    DATA temp117 TYPE REF TO /z2ui5/if_ui5_ajs.
+    DATA li_front LIKE temp117.
+    FIELD-SYMBOLS <temp118> LIKE LINE OF lt_path.
+    DATA temp119 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp42> LIKE LINE OF lt_path.
+    DATA temp43 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp120> LIKE LINE OF lt_path.
+    DATA temp121 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp122> LIKE LINE OF lt_path.
+    DATA temp123 LIKE sy-tabix.
+    DATA temp124 TYPE REF TO /z2ui5/cl_ui5_srv_model_in.
     FIELD-SYMBOLS <tab> TYPE SORTED TABLE.
     FIELD-SYMBOLS <row> TYPE ANY.
     CREATE OBJECT lo_app TYPE ltcl_app_ns.
     lo_app->build( ).
     CREATE OBJECT lo_cont TYPE /z2ui5/cl_ui5_app_cont.
     lo_cont->mo_app = lo_app.
-    CLEAR temp106.
-    temp106-path_only = abap_true.
-    CREATE OBJECT temp37 TYPE /z2ui5/cl_ui5_srv_bind EXPORTING APP = lo_cont.
-    INSERT temp37->main( val     = lo_app->mr_sorted
-                                                        config = temp106 ) INTO TABLE lt_path.
+    CLEAR temp116.
+    temp116-path_only = abap_true.
+    CREATE OBJECT temp40 TYPE /z2ui5/cl_ui5_srv_bind EXPORTING APP = lo_cont.
+    INSERT temp40->main( val     = lo_app->mr_sorted
+                                                        config = temp116 ) INTO TABLE lt_path.
     CREATE OBJECT lo_model TYPE /z2ui5/cl_ui5_srv_model EXPORTING attri = lo_cont->mt_attri app = lo_app.
-    CREATE OBJECT temp38 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
-    li_out = /z2ui5/cl_ui5_ajs=>parse( temp38->main_json_stringify( ) ).
-    temp107 ?= /z2ui5/cl_ui5_ajs=>create_empty( ).
-    li_front = temp107.
-    temp109 = sy-tabix.
-    READ TABLE lt_path INDEX 1 ASSIGNING <temp108>.
-    sy-tabix = temp109.
+    CREATE OBJECT temp41 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
+    li_out = /z2ui5/cl_ui5_ajs=>parse( temp41->main_json_stringify( ) ).
+    temp117 ?= /z2ui5/cl_ui5_ajs=>create_empty( ).
+    li_front = temp117.
+    temp119 = sy-tabix.
+    READ TABLE lt_path INDEX 1 ASSIGNING <temp118>.
+    sy-tabix = temp119.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp40 = sy-tabix.
-    READ TABLE lt_path INDEX 1 ASSIGNING <temp39>.
-    sy-tabix = temp40.
+    temp43 = sy-tabix.
+    READ TABLE lt_path INDEX 1 ASSIGNING <temp42>.
+    sy-tabix = temp43.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    li_front->set( iv_path = <temp108>
-                   iv_val  = li_out->slice( <temp39> ) ).
-    temp111 = sy-tabix.
-    READ TABLE lt_path INDEX 1 ASSIGNING <temp110>.
-    sy-tabix = temp111.
+    li_front->set( iv_path = <temp118>
+                   iv_val  = li_out->slice( <temp42> ) ).
+    temp121 = sy-tabix.
+    READ TABLE lt_path INDEX 1 ASSIGNING <temp120>.
+    sy-tabix = temp121.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    li_front->set( iv_path = |{ <temp110> }/1/CWM/XCWMAT|
+    li_front->set( iv_path = |{ <temp120> }/1/CWM/XCWMAT|
                    iv_val  = `whole` ).
     " Move the first row behind the second. Its namespace must follow it.
-    temp113 = sy-tabix.
-    READ TABLE lt_path INDEX 1 ASSIGNING <temp112>.
-    sy-tabix = temp113.
+    temp123 = sy-tabix.
+    READ TABLE lt_path INDEX 1 ASSIGNING <temp122>.
+    sy-tabix = temp123.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    li_front->set( iv_path = |{ <temp112> }/1/MATNR|
+    li_front->set( iv_path = |{ <temp122> }/1/MATNR|
                    iv_val  = `M3` ).
-    CREATE OBJECT temp114 TYPE /z2ui5/cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp114->main_json_to_attri( li_front ).
+    CREATE OBJECT temp124 TYPE /z2ui5/cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp124->main_json_to_attri( li_front ).
 
     ASSIGN lo_app->mr_sorted->* TO <tab>.
     cl_abap_unit_assert=>assert_equals( exp = 2
@@ -2048,69 +2141,69 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     DATA lt_path TYPE string_table.
     DATA lo_model TYPE REF TO /z2ui5/cl_ui5_srv_model.
     DATA li_out TYPE REF TO /z2ui5/cl_ui5_ajs.
-    DATA temp41 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
-    DATA temp115 TYPE REF TO /z2ui5/if_ui5_ajs.
-    DATA li_front LIKE temp115.
-    FIELD-SYMBOLS <temp116> LIKE LINE OF lt_path.
-    DATA temp117 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp42> LIKE LINE OF lt_path.
-    DATA temp43 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp118> LIKE LINE OF lt_path.
-    DATA temp119 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp120> LIKE LINE OF lt_path.
-    DATA temp121 LIKE sy-tabix.
-    DATA temp122 TYPE REF TO /z2ui5/cl_ui5_srv_model_in.
+    DATA temp44 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
+    DATA temp125 TYPE REF TO /z2ui5/if_ui5_ajs.
+    DATA li_front LIKE temp125.
+    FIELD-SYMBOLS <temp126> LIKE LINE OF lt_path.
+    DATA temp127 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp45> LIKE LINE OF lt_path.
+    DATA temp46 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp128> LIKE LINE OF lt_path.
+    DATA temp129 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp130> LIKE LINE OF lt_path.
+    DATA temp131 LIKE sy-tabix.
+    DATA temp132 TYPE REF TO /z2ui5/cl_ui5_srv_model_in.
     FIELD-SYMBOLS <deep> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <items> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <deep_row> TYPE data.
-    DATA temp46 TYPE xsdboolean.
+    DATA temp47 TYPE xsdboolean.
     FIELD-SYMBOLS <item_1> TYPE data.
     FIELD-SYMBOLS <item_2> TYPE data.
     ns_setup( IMPORTING eo_app  = lo_app
                         eo_cont = lo_cont
                         et_path = lt_path ).
     CREATE OBJECT lo_model TYPE /z2ui5/cl_ui5_srv_model EXPORTING attri = lo_cont->mt_attri app = lo_app.
-    CREATE OBJECT temp41 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
-    li_out = /z2ui5/cl_ui5_ajs=>parse( temp41->main_json_stringify( ) ).
-    temp115 ?= /z2ui5/cl_ui5_ajs=>create_empty( ).
-    li_front = temp115.
-    temp117 = sy-tabix.
-    READ TABLE lt_path INDEX 2 ASSIGNING <temp116>.
-    sy-tabix = temp117.
+    CREATE OBJECT temp44 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
+    li_out = /z2ui5/cl_ui5_ajs=>parse( temp44->main_json_stringify( ) ).
+    temp125 ?= /z2ui5/cl_ui5_ajs=>create_empty( ).
+    li_front = temp125.
+    temp127 = sy-tabix.
+    READ TABLE lt_path INDEX 2 ASSIGNING <temp126>.
+    sy-tabix = temp127.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    temp43 = sy-tabix.
-    READ TABLE lt_path INDEX 2 ASSIGNING <temp42>.
-    sy-tabix = temp43.
+    temp46 = sy-tabix.
+    READ TABLE lt_path INDEX 2 ASSIGNING <temp45>.
+    sy-tabix = temp46.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    li_front->set( iv_path = |{ <temp116> }/__delta/0/ABC|
-                   iv_val  = li_out->slice( |{ <temp42> }/1/ABC| ) ).
-    temp119 = sy-tabix.
-    READ TABLE lt_path INDEX 2 ASSIGNING <temp118>.
-    sy-tabix = temp119.
+    li_front->set( iv_path = |{ <temp126> }/__delta/0/ABC|
+                   iv_val  = li_out->slice( |{ <temp45> }/1/ABC| ) ).
+    temp129 = sy-tabix.
+    READ TABLE lt_path INDEX 2 ASSIGNING <temp128>.
+    sy-tabix = temp129.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    li_front->set( iv_path = |{ <temp118> }/__delta/0/ABC/ITEMS/2/CWM/XCWMAT|
+    li_front->set( iv_path = |{ <temp128> }/__delta/0/ABC/ITEMS/2/CWM/XCWMAT|
                    iv_val  = `deep` ).
-    temp121 = sy-tabix.
-    READ TABLE lt_path INDEX 2 ASSIGNING <temp120>.
-    sy-tabix = temp121.
+    temp131 = sy-tabix.
+    READ TABLE lt_path INDEX 2 ASSIGNING <temp130>.
+    sy-tabix = temp131.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    li_front->set( iv_path = |{ <temp120> }/__delta/0/ABC/NOTE|
+    li_front->set( iv_path = |{ <temp130> }/__delta/0/ABC/NOTE|
                    iv_val  = `note2` ).
-    CREATE OBJECT temp122 TYPE /z2ui5/cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp122->main_json_to_attri( li_front ).
+    CREATE OBJECT temp132 TYPE /z2ui5/cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp132->main_json_to_attri( li_front ).
 
     ASSIGN lo_app->mr_deep->* TO <deep>.
     READ TABLE <deep> INDEX 1 ASSIGNING <deep_row>.
-    temp46 = boolc( <deep_row> IS ASSIGNED ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp46 ).
+    temp47 = boolc( <deep_row> IS ASSIGNED ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp47 ).
     cl_abap_unit_assert=>assert_equals( exp = `note2`
                                         act = ltcl_app_ns=>cell( is_row  = <deep_row>
                                                                  iv_name = `/ABC/NOTE` ) ).
@@ -2141,47 +2234,47 @@ cl_abap_unit_assert=>assert_equals( exp = ajson_text( lt_rows )
     DATA lo_cont TYPE REF TO /z2ui5/cl_ui5_app_cont.
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <row> TYPE data.
-    DATA temp47 TYPE xsdboolean.
+    DATA temp49 TYPE xsdboolean.
     FIELD-SYMBOLS <cell> TYPE any.
     DATA lo_bind TYPE REF TO /z2ui5/cl_ui5_srv_bind.
-    DATA temp123 TYPE REF TO data.
-DATA temp44 TYPE /z2ui5/if_ui5_types=>ty_s_bind_config.
+    DATA temp133 TYPE REF TO data.
+DATA temp47 TYPE /z2ui5/if_ui5_types=>ty_s_bind_config.
 DATA lv_path TYPE string.
-    DATA temp124 TYPE /z2ui5/if_ui5_types=>ty_s_bind_config.
+    DATA temp134 TYPE /z2ui5/if_ui5_types=>ty_s_bind_config.
     DATA lv_tab TYPE string.
     DATA lo_model TYPE REF TO /z2ui5/cl_ui5_srv_model.
     DATA li_doc TYPE REF TO /z2ui5/cl_ui5_ajs.
-    DATA temp45 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
+    DATA temp48 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
     CREATE OBJECT lo_app TYPE ltcl_app_ns.
     lo_app->build( ).
     CREATE OBJECT lo_cont TYPE /z2ui5/cl_ui5_app_cont.
     lo_cont->mo_app = lo_app.
     ASSIGN lo_app->mr_tab->* TO <tab>.
     READ TABLE <tab> INDEX 2 ASSIGNING <row>.
-    temp47 = boolc( <row> IS ASSIGNED ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp47 ).
+    temp49 = boolc( <row> IS ASSIGNED ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp49 ).
     ASSIGN COMPONENT `/CWM/XCWMAT` OF STRUCTURE <row> TO <cell>.
     cl_abap_unit_assert=>assert_subrc( ).
     CREATE OBJECT lo_bind TYPE /z2ui5/cl_ui5_srv_bind EXPORTING APP = lo_cont.
-GET REFERENCE OF <cell> INTO temp123.
-CLEAR temp44.
-temp44-tab = lo_app->mr_tab.
-temp44-tab_index = 2.
-temp44-path_only = abap_true.
-lv_path = lo_bind->main( val    = temp123
-                                   config = temp44 ).
-    CLEAR temp124.
-    temp124-path_only = abap_true.
+GET REFERENCE OF <cell> INTO temp133.
+CLEAR temp47.
+temp47-tab = lo_app->mr_tab.
+temp47-tab_index = 2.
+temp47-path_only = abap_true.
+lv_path = lo_bind->main( val    = temp133
+                                   config = temp47 ).
+    CLEAR temp134.
+    temp134-path_only = abap_true.
     lv_tab = lo_bind->main( val    = lo_app->mr_tab
-                                  config = temp124 ).
+                                  config = temp134 ).
     " UI5 counts the rows from 0
     cl_abap_unit_assert=>assert_equals( exp = |{ lv_tab }/1/CWM/XCWMAT|
                                         act = lv_path ).
 
     " and the model holds the cell there - ajson counts from 1
     CREATE OBJECT lo_model TYPE /z2ui5/cl_ui5_srv_model EXPORTING attri = lo_cont->mt_attri app = lo_app.
-    CREATE OBJECT temp45 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
-    li_doc = /z2ui5/cl_ui5_ajs=>parse( temp45->main_json_stringify( ) ).
+    CREATE OBJECT temp48 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = lo_model.
+    li_doc = /z2ui5/cl_ui5_ajs=>parse( temp48->main_json_stringify( ) ).
     cl_abap_unit_assert=>assert_equals( exp = `X2`
                                         act = li_doc->get_string( |{ lv_tab }/2/CWM/XCWMAT| ) ).
 

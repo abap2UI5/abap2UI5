@@ -113,6 +113,15 @@ CLASS /z2ui5/cl_ui5_app_cont DEFINITION PUBLIC.
     "! follow ms_draft-id whenever that changes.
     METHODS app_refresh_draft_id.
 
+    METHODS model_update
+      IMPORTING
+        it_before  TYPE /z2ui5/cl_ui5_srv_mdl_out=>ty_t_snapshot
+        is_request TYPE /z2ui5/if_ui5_types=>ty_s_request
+      EXPORTING
+        ev_model   TYPE string
+        ev_base    TYPE string
+        ev_cells   TYPE string.
+
     METHODS model_json_stringify
       RETURNING
         VALUE(result) TYPE string.
@@ -540,6 +549,42 @@ CLASS /z2ui5/cl_ui5_app_cont IMPLEMENTATION.
     " model update compares against the moved table and finds no change
     IF lo_model->mv_client_stale = abap_true.
       mv_model_client_stale = abap_true.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD model_update.
+    DATA lo_out TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
+    DATA lt_keys TYPE string_table.
+    DATA ls_changes TYPE /z2ui5/cl_ui5_srv_mdl_out=>ty_s_changes.
+      DATA lv_key LIKE LINE OF lt_keys.
+
+    CLEAR ev_base.
+    CLEAR ev_cells.
+    ev_model = `{}`.
+    CREATE OBJECT lo_out TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = create_model( ).
+    IF is_request-model_path IS NOT INITIAL.
+      lt_keys = is_request-o_model->members( is_request-model_path ).
+    ENDIF.
+    ls_changes = lo_out->main_changes( snapshot     = it_before
+                                             iv_collect   = abap_true
+                                             iv_cells     = is_request-cell_patch
+                                             it_submitted = lt_keys ).
+    IF ls_changes-changed = abap_false.
+      RETURN.
+    ENDIF.
+
+    " The snapshot is taken AFTER parsing the edit. Echo submitted roots
+    " on a push as well, including any conversion the server performed.
+    IF is_request-model_path IS NOT INITIAL AND ls_changes-skip IS NOT INITIAL.
+      LOOP AT lt_keys INTO lv_key.
+        DELETE TABLE ls_changes-skip FROM lv_key.
+      ENDLOOP.
+    ENDIF.
+    ev_model = lo_out->main_json_stringify( ls_changes-skip ).
+    ev_cells = ls_changes-cells.
+    IF ls_changes-skip IS NOT INITIAL AND ( ev_model <> `{}` OR ev_cells IS NOT INITIAL ).
+      ev_base = is_request-model_base.
     ENDIF.
 
   ENDMETHOD.

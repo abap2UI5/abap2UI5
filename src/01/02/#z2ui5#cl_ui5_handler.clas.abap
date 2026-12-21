@@ -508,6 +508,8 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
     ENDIF.
 
     result-s_front-id          = lo_ajson->get_string( lv_front && `/ID` ).
+    result-cell_patch          = lo_ajson->get_boolean( lv_front && `/CELL_PATCH` ).
+    result-model_base          = lo_ajson->get_string( lv_front && `/MODEL_BASE` ).
     result-s_front-event       = lo_ajson->get_string( lv_front && `/EVENT` ).
     result-s_front-hash        = lo_ajson->get_string( lv_front && `/HASH` ).
     result-s_front-origin      = lo_ajson->get_string( lv_front && `/ORIGIN` ).
@@ -828,6 +830,8 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
         DATA li_ajson_result LIKE temp150.
         DATA lv_frontend TYPE string.
         DATA temp151 TYPE string.
+        DATA lv_cells LIKE temp151.
+        DATA temp152 TYPE string.
         DATA x TYPE REF TO cx_root.
     TRY.
 
@@ -881,12 +885,21 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
         " than carrying an empty object. Most round-trips are events that
         " change nothing bound, so this is the common case, and the frontend
         " reads a missing MODEL exactly as it read the empty one.
-        IF val-model IS INITIAL OR val-model = `{}`.
-          temp151 = |\{"S_FRONT":{ lv_frontend }\}|.
+        IF val-model_cells IS NOT INITIAL.
+          temp151 = `,"CELLS":{` && val-model_cells && `}`.
         ELSE.
-          temp151 = |\{"S_FRONT":{ lv_frontend },"MODEL":{ val-model }\}|.
+          CLEAR temp151.
         ENDIF.
-        result = temp151.
+        lv_cells = temp151.
+        IF ( val-model IS INITIAL OR val-model = `{}` ) AND lv_cells IS INITIAL.
+          temp152 = |\{"S_FRONT":{ lv_frontend }\}|.
+        ELSEIF val-model_base IS NOT INITIAL.
+          temp152 = |\{"S_FRONT":{ lv_frontend },"MODEL_PATCH":\{| &&
+|"BASE_ID":"{ /z2ui5/cl_ui5_util_context=>c_escape_json( val-model_base ) }","SET":{ val-model }{ lv_cells }\}\}|.
+        ELSE.
+          temp152 = |\{"S_FRONT":{ lv_frontend },"MODEL":{ val-model }\}|.
+        ENDIF.
+        result = temp152.
 
         " the one door to the browser's JSON.parse: a raw U+0001 in a bound
         " value would make it refuse the whole response - see escape_controls
@@ -1026,7 +1039,7 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
     DATA lv_draft TYPE string.
     DATA lv_url TYPE string.
     DATA lv_app_start TYPE string.
-    DATA temp152 TYPE string.
+    DATA temp153 TYPE string.
     DATA temp51 TYPE string.
     DATA temp2 TYPE string.
     DATA temp1 TYPE string.
@@ -1068,9 +1081,9 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
     lv_app_start = /z2ui5/cl_ui5_action=>app_start_safe( ms_request-s_control-app_start ).
 
     IF lv_app IS NOT INITIAL.
-      temp152 = | in app { lv_app }|.
+      temp153 = | in app { lv_app }|.
     ELSE.
-      CLEAR temp152.
+      CLEAR temp153.
     ENDIF.
     IF mv_request_parsed = abap_false.
       temp51 = |, request not parsed|.
@@ -1095,7 +1108,7 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
       CLEAR temp3.
     ENDIF.
     result = |Request failed| &&
-             temp152 &&
+             temp153 &&
              temp51 &&
              temp2 &&
              temp1 &&
@@ -1317,8 +1330,8 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
   ENDMETHOD.
 
   METHOD actions_serialize.
-    DATA temp153 LIKE LINE OF t_action.
-    DATA lr_action LIKE REF TO temp153.
+    DATA temp154 LIKE LINE OF t_action.
+    DATA lr_action LIKE REF TO temp154.
 
     IF t_action IS INITIAL.
       RETURN.
@@ -1418,8 +1431,8 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
         DATA ls_stop TYPE /z2ui5/if_ui5_types=>ty_s_queued_action.
         FIELD-SYMBOLS <temp52> LIKE LINE OF mo_action->ms_next-s_action-t_custom.
         DATA temp53 LIKE sy-tabix.
-    DATA temp154 TYPE string_table.
-    DATA temp54 LIKE LINE OF temp154.
+    DATA temp155 TYPE string_table.
+    DATA temp54 LIKE LINE OF temp155.
     DATA temp55 TYPE string.
     lo_app = mo_action->mo_app.
     CREATE OBJECT lo_front TYPE /z2ui5/cl_ui5_frontend EXPORTING ACTION = mo_action.
@@ -1453,19 +1466,19 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
       RETURN.
     ENDIF.
 
-    CLEAR temp154.
-    INSERT lo_app->ms_timer-event INTO TABLE temp154.
+    CLEAR temp155.
+    INSERT lo_app->ms_timer-event INTO TABLE temp155.
     temp54 = |{ lo_app->ms_timer-delay_ms }|.
-    INSERT temp54 INTO TABLE temp154.
+    INSERT temp54 INTO TABLE temp155.
     IF lo_app->ms_timer-no_busy = abap_true.
       temp55 = `X`.
     ELSE.
       CLEAR temp55.
     ENDIF.
-    INSERT temp55 INTO TABLE temp154.
-    INSERT `X` INTO TABLE temp154.
+    INSERT temp55 INTO TABLE temp155.
+    INSERT `X` INTO TABLE temp155.
     lo_front->queue_app_event( val   = /z2ui5/if_client=>cs_event-start_timer
-                               t_arg = temp154 ).
+                               t_arg = temp155 ).
     lo_app->ms_timer_sent = lo_app->ms_timer.
 
   ENDMETHOD.
@@ -1474,12 +1487,14 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
     DATA lo_front TYPE REF TO /z2ui5/cl_ui5_frontend.
     DATA li_views TYPE REF TO /z2ui5/if_ui5_ajs.
     DATA lv_model TYPE string.
+    DATA lv_base TYPE string.
+    DATA lv_cells TYPE string.
     DATA lv_check_display TYPE abap_bool.
     DATA temp56 LIKE sy-subrc.
     DATA temp98 TYPE xsdboolean.
     DATA li_nav TYPE REF TO /z2ui5/if_ui5_ajs.
-    DATA temp156 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
-    DATA ls_config LIKE temp156.
+    DATA temp157 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
+    DATA ls_config LIKE temp157.
 
     ms_monitor_time-render_start = monitor_clock( ).
 
@@ -1512,8 +1527,22 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
       " (main_snapshot_changed): the model is serialized only when it will
       " be sent. A change this app made and never pushed - it left through
       " nav_app_call, see mv_model_client_stale - counts as changed too
+      " Only a continuation of the exact loaded draft can use a patch.
+      " A live continuation must match the id before the action advanced it.
       IF mo_action->mo_app->mv_model_client_stale = abap_true
-          OR mo_action->mo_app->model_snapshot_changed( mt_model_before ) = abap_true.
+          OR ( ms_request-model_base IS NOT INITIAL AND ( ms_request-model_base <> ms_request-s_front-id
+          OR ( mo_action->mv_live_base IS NOT INITIAL AND mo_action->mv_live_base <> ms_request-model_base ) ) ).
+        lv_model = mo_action->mo_app->model_json_stringify( ).
+      ELSEIF ms_request-model_base IS NOT INITIAL AND ( mo_action->ms_loaded-id = ms_request-model_base
+          OR mo_action->mv_live_base = ms_request-model_base )
+          AND mo_action->ms_actual-t_model_skipped IS INITIAL
+          AND mo_action->ms_next-t_action_front IS INITIAL AND mo_action->ms_next-s_nav IS INITIAL.
+        mo_action->mo_app->model_update( EXPORTING it_before = mt_model_before
+                                                  is_request = ms_request
+                                       IMPORTING ev_model    = lv_model
+                                                 ev_base     = lv_base
+                                                 ev_cells    = lv_cells ).
+      ELSEIF mo_action->mo_app->model_snapshot_changed( mt_model_before ) = abap_true.
         lv_model = mo_action->mo_app->model_json_stringify( ).
       ENDIF.
     ENDIF.
@@ -1543,8 +1572,8 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
     " the request's POST config - the exit has usually answered it already
     " (the CSRF gate), then this is no call into customer code. Read before
     " the response is built: check_hide_error_details travels with it
-    CLEAR temp156.
-    ls_config = temp156.
+    CLEAR temp157.
+    ls_config = temp157.
     /z2ui5/cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config ).
 
     CLEAR ms_response.
@@ -1554,6 +1583,8 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
     ms_response-s_front-id = mo_action->mo_app->ms_draft-id.
     ms_response-s_front-app = /z2ui5/cl_ui5_util_context=>rtti_get_classname_by_ref( mo_action->mo_app->mo_app ).
     ms_response-s_front-check_hide_error_details = ls_config-check_hide_error_details.
+    ms_response-model_cells = lv_cells.
+    ms_response-model_base = lv_base.
     ms_response-model = lv_model.
 
     mv_response = response_abap_to_json( ms_response ).
@@ -1604,10 +1635,10 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
 
   METHOD main_end_save.
 
-    DATA temp157 LIKE sy-subrc.
+    DATA temp158 LIKE sy-subrc.
       DATA lv_due TYPE timestampl.
     READ TABLE mo_action->mo_app->mt_draft_keep WITH KEY table_line = mo_action->mo_app->ms_draft-id TRANSPORTING NO FIELDS.
-    temp157 = sy-subrc.
+    temp158 = sy-subrc.
     IF mv_draft_reused = abap_true.
       " nothing to write - but cleanup( ) counts a draft's age from its
       " write, and a poll that finds nothing new for longer than
@@ -1624,7 +1655,7 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
       mo_action->mo_app->db_save( ).
     ELSEIF mo_action->mo_app->mv_nav_mode = /z2ui5/if_client=>cs_nav_mode-keep
         OR mo_action->mo_app->mv_app_state_active = abap_true
-        OR temp157 = 0. "#EC CI_SORTSEQ
+        OR temp158 = 0. "#EC CI_SORTSEQ
       " a sticky app whose route (KEEP) or app-state link carries this
       " draft id: the id is written into the URL and into copied links
       " either way, and without a saved draft every Back/Forward, reload or
@@ -1659,14 +1690,14 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
 
   METHOD main_process.
 
-    DATA temp158 TYPE REF TO /z2ui5/if_client.
-    DATA li_client LIKE temp158.
-    DATA temp159 TYPE REF TO /z2ui5/if_app.
-    DATA li_app LIKE temp159.
-    CREATE OBJECT temp158 TYPE /z2ui5/cl_ui5_client EXPORTING ACTION = mo_action.
-    li_client = temp158.
-    temp159 ?= mo_action->mo_app->mo_app.
-    li_app = temp159.
+    DATA temp159 TYPE REF TO /z2ui5/if_client.
+    DATA li_client LIKE temp159.
+    DATA temp160 TYPE REF TO /z2ui5/if_app.
+    DATA li_app LIKE temp160.
+    CREATE OBJECT temp159 TYPE /z2ui5/cl_ui5_client EXPORTING ACTION = mo_action.
+    li_client = temp159.
+    temp160 ?= mo_action->mo_app->mo_app.
+    li_app = temp160.
 
     " automatic model update: snapshot the bound values AFTER the incoming
     " client deltas were applied (factory_by_frontend) and BEFORE main( )
@@ -1684,7 +1715,12 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
     " every variant without it turns the saved pass into a FULL-MODEL PUSH
     " on every edit roundtrip whose main( ) changed nothing bound, which is
     " exactly the transfer the compare in main_end exists to suppress.
-    mt_model_before = mo_action->mo_app->model_snapshot( ).
+    " A stale client already needs a full push. Do not copy or compare
+    " its values, including on an intermediate app hop.
+    CLEAR mt_model_before.
+    IF mo_action->mo_app->mv_model_client_stale = abap_false.
+      mt_model_before = mo_action->mo_app->model_snapshot( ).
+    ENDIF.
     mv_model_before_taken = abap_true.
 
     IF mo_action->mo_app->mv_check_sticky = abap_false.
@@ -1733,7 +1769,8 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
       " changed right before the hop would never reach the client. Remember
       " it on the app - the draft prepare_app_stack saves carries it - so the
       " roundtrip that brings the user back pushes the model
-      IF mo_action->mo_app->model_snapshot_changed( mt_model_before ) = abap_true.
+      IF mo_action->mo_app->mv_model_client_stale = abap_false
+          AND mo_action->mo_app->model_snapshot_changed( mt_model_before ) = abap_true.
         mo_action->mo_app->mv_model_client_stale = abap_true.
       ENDIF.
       mo_action = mo_action->factory_stack_call( ).
@@ -1855,8 +1892,8 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
   ENDMETHOD.
 
   METHOD monitor_durations.
-    DATA temp160 TYPE timestampl.
-    DATA lv_render_end LIKE temp160.
+    DATA temp161 TYPE timestampl.
+    DATA lv_render_end LIKE temp161.
 
     cs_roundtrip-ms_total = /z2ui5/cl_ui5_util_context=>time_diff_milliseconds( time_from = ms_monitor_time-start
                                                                               time_to    = iv_now ).
@@ -1879,11 +1916,11 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
                                                                              time_to    = ms_monitor_time-render_start ).
 
     IF ms_monitor_time-render_end IS INITIAL.
-      temp160 = iv_now.
+      temp161 = iv_now.
     ELSE.
-      temp160 = ms_monitor_time-render_end.
+      temp161 = ms_monitor_time-render_end.
     ENDIF.
-    lv_render_end = temp160.
+    lv_render_end = temp161.
     cs_roundtrip-ms_render = /z2ui5/cl_ui5_util_context=>time_diff_milliseconds( time_from = ms_monitor_time-render_start
                                                                                time_to    = lv_render_end ).
 
