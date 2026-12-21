@@ -3,14 +3,16 @@ target: abaplint
 title: 'Report a character variable assigned to a shorter character target (silent truncation)'
 summary: 'lv_c3 = lv_c10. cuts the value without a message - the code inspector reports "Truncate in Conversion to ABAP Type C", abaplint covers the literal source only (abaplint-literal-exceeds-target)'
 priority: medium
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/5242
 first_seen: 2026-11-24
-checked_upstream: 2026-12-14
+checked_upstream: 2026-12-21
 upstream: abaplint/abaplint
 evidence:
   - 'ATC export of a consumer system on S/4HANA (2026-11-24), check "Suspect Conversions": 121 findings in consumer classes and the abap2UI5 classes installed there - 74 "Suspect Conversion from Literal to ABAP Type", 36 "Truncate in Conversion to ABAP Type C", 11 "Suspect Conversion (a Structure) to ABAP Type CHAR"; 58 of the 121 in Z2UI5_ classes (Z2UI5_CL_UI5_SRV_MODEL 24, Z2UI5_CL_UI5_UTIL_CONTEXT 11), the truncations in Z2UI5_CL_POPUP_CONTEXT, Z2UI5_CL_UI5_UTIL_CONTEXT and 20 consumer classes'
   - 'probed 2026-11-24 against abaplint 2.120.116, every rule on from `abaplint --default`, open-abap-core as dependency, an isolated project with a control finding firing: DATA lv_c10 TYPE c LENGTH 10. DATA lv_c3 TYPE c LENGTH 3. lv_c3 = lv_c10. - no finding'
   - 'checked 2026-12-14 against abaplint main bc7814cf3: literal_exceeds_target (#5068, 2.120.143) covers literal sources; a variable source is not covered'
+  - 'abaplint/abaplint#5242 (opened 2026-12-21): option variables of literal_exceeds_target (c/n field chain into a shorter target of the same type, MOVE and VALUE components; actual parameters not checked); probe over abap2UI5 and samples: 0 findings - 427 c/n moves all keep or widen the length'
 ---
 
 # Report a character variable assigned to a shorter character target (silent truncation)
