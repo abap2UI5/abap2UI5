@@ -1293,33 +1293,20 @@ DATA lt_used TYPE temp1.
     FIELD-SYMBOLS <val> TYPE any.
     FIELD-SYMBOLS <tab> TYPE ANY TABLE.
     FIELD-SYMBOLS <row> TYPE any.
-
-    " A table of ANY kind: the rows of a sorted or a hashed table are
-    " written in the order LOOP reads them, which is the order ajson writes
-    " them in. The utility's answer is for a standard table or a structure,
-    " so the row type is asked through a line of the table - only the
-    " field symbol was ever typed for a standard table, and every keyed
-    " table paid the general road for it
-    DATA lr_line LIKE ir_ref.
-    DATA lv_table TYPE abap_bool.
-    DATA temp3 TYPE xsdboolean.
     DATA lt_comp TYPE /z2ui5/cl_ui5_util_context=>ty_t_flat_comp.
     DATA lt_member TYPE /z2ui5/cl_ui5_srv_mdl_out=>ty_t_ns_member.
     DATA lt_row TYPE string_table.
-    lr_line = ir_ref.
+
+    " A table of ANY kind: the rows of a sorted or a hashed table are
+    " written in the order LOOP reads them, which is the order ajson writes
+    " them in - and the utility answers the row type of a table whatever
+    " its kind, so the reference is asked as it is
     ASSIGN ir_ref->* TO <val>.
     IF <val> IS NOT ASSIGNED.
       RETURN.
     ENDIF.
-    temp3 = boolc( /z2ui5/cl_ui5_util_context=>rtti_get_type_kind( <val> )
-= /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_table ).
-    lv_table = temp3.
-    IF lv_table = abap_true.
-      ASSIGN ir_ref->* TO <tab>.
-      CREATE DATA lr_line LIKE LINE OF <tab>.
-    ENDIF.
 
-    lt_comp = /z2ui5/cl_ui5_util_context=>rtti_get_flat_components( lr_line ).
+    lt_comp = /z2ui5/cl_ui5_util_context=>rtti_get_flat_components( ir_ref ).
     IF lines( lt_comp ) = 0.
       RETURN.
     ENDIF.
@@ -1333,13 +1320,15 @@ DATA lt_used TYPE temp1.
     " text it always had
     lt_member = json_ns_members( lt_comp ).
 
-    IF lv_table = abap_false.
+    IF /z2ui5/cl_ui5_util_context=>rtti_get_type_kind( <val> )
+       <> /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_table.
       " the flat structure itself
       result = json_row( is_row    = <val>
                          it_member = lt_member ).
       RETURN.
     ENDIF.
 
+    ASSIGN ir_ref->* TO <tab>.
     LOOP AT <tab> ASSIGNING <row>.
       INSERT json_row( is_row    = <row>
                        it_member = lt_member ) INTO TABLE lt_row.
@@ -1405,7 +1394,7 @@ DATA lt_used TYPE temp1.
   METHOD json_number_lossy.
     DATA lv_digits TYPE string.
     DATA lv_exp TYPE i.
-    DATA temp4 TYPE xsdboolean.
+    DATA temp3 TYPE xsdboolean.
 
     " A browser parses a JSON number into a double, which keeps 15
     " significant digits for sure - any decimal text of at most 15 comes
@@ -1438,8 +1427,8 @@ DATA lt_used TYPE temp1.
                             sub = `0` ).
     lv_digits = shift_right( val = lv_digits
                              sub = `0` ).
-    temp4 = boolc( strlen( lv_digits ) > 15 ).
-    result = temp4.
+    temp3 = boolc( strlen( lv_digits ) > 15 ).
+    result = temp3.
 
   ENDMETHOD.
 
