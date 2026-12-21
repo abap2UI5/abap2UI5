@@ -20,6 +20,7 @@ evidence:
   - 'probed 2026-12-09 against abaplint 2.120.139, every rule on from `abaplint --default`, syntax v757, a control finding firing in a second class (`DATA(t) = CONV string( lv_s ).` - reported): `DATA(lv_x) = CONV f( a + ( b - a ) * a ).` with a, b TYPE f and `DATA(lv_w) = CONV i( n / 52 ).` with n TYPE i - no finding. The rule documents that it skips inline declarations; the kernel reports them when the calculation type equals the CONV type, because then the inferred type does not change'
   - 'abaplint/abaplint#5211 (opened 2026-12-20), extension 1 only: chainType( ) resolves ref->component through a data reference, so DATA(x) = CONV string( lr->n ) and take_str( v = CONV string( lr->n ) ) are reported. <fs>-n was already reported on main ab40847b6 (measured). 4 new tests, the 2 positive ones failed on main; full core suite and lint green. Extensions 2-3 and the fourth and fifth shapes stay open for further pull requests'
   - 'abaplint/abaplint#5211 merged 2026-12-20 (extension 1, ref->component); not yet in a release (2.120.149 is the latest). Extensions 2-3 and the fourth and fifth shapes are still open'
+  - 'abaplint/abaplint#5211 released in 2.120.150 (2026-12-21)'
 ---
 
 # redundant_conversion: three shapes the extended check reports and the rule does not

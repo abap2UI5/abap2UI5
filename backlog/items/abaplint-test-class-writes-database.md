@@ -3,14 +3,16 @@ target: abaplint
 title: 'Report database writes and COMMIT WORK in a test class'
 summary: 'a FOR TESTING class that INSERTs into / DELETEs from a persistent table and commits - the ATC reports "database operations not allowed, use an update module" on the class; abaplint 2.120.116 has no rule for writes or commits inside a test class'
 priority: high
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/5227
 first_seen: 2026-11-25
-checked_upstream: 2026-12-14
+checked_upstream: 2026-12-21
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5/popups, ATC run of 2026-11-25 on the popup for transport requests: "Verwendung von Datenbankoperationen in Objekt ... nicht zulässig. Verwenden Sie einen Verbuchungsbaustein" - the cause was a local test class (RISK LEVEL HARMLESS) that wrote a row into the framework draft table, called the method under test, rolled back and in teardown deleted the row with COMMIT WORK; abaplint green, the transpiled unit run green'
   - 'rule list of abaplint 2.120.116: modify_only_own_db_tables only checks the table name prefix (a Z table passes), no rule looks at FOR TESTING classes'
   - 'abap2UI5#3187 and abap2UI5-addons/abap-cloud-gui#115 (2026-12-10): 17 unit tests of the framework failed on a consumer system on S/4HANA on which another user had run them before - the tests wrote drafts under fixed ids into the draft table, which binds a row to its writer; an addon''s tests met a private layout and parameters of the other user in its variant table. Green transpiled, where every run starts with empty tables and one user. A rule on writes in FOR TESTING classes would have named both test classes'
+  - 'abaplint/abaplint#5227 (opened 2026-12-21): new rule unit_test_side_effects - INSERT/UPDATE/MODIFY/DELETE on database tables, COMMIT/ROLLBACK WORK and CONNECTION, option submitAndRfc (SUBMIT, CALL TRANSACTION, CALL FUNCTION DESTINATION), option onlyRiskLevelHarmless; files using cl_osql_test_environment / cl_cds_test_environment skipped. Not covered: DELETE dbtab FROM wa (parsed as an itab statement), COMMIT ENTITIES. 40 tests'
 ---
 
 # Report database writes and COMMIT WORK in a test class

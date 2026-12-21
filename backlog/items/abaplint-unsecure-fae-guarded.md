@@ -16,6 +16,7 @@ evidence:
   - 'prepared 2026-12-20 on oblomov-dev/fork-abaplint branch unsecure-fae-guard-message (f7dcceb6c), not yet a pull request (five open): proposal 1 - message "Unsecure FAE, an empty driver table selects every row", the documentation names both remedies, a second good example; which statements are reported does not change. Proposal 2 (guardLeavesTargetStale) left out: early-leave guards, ELSEIF chains and fresh locals need scope and position logic, a separate pull request'
   - 'abaplint/abaplint#5216 (opened 2026-12-20) from that branch: proposal 1 only'
   - 'abaplint/abaplint#5216 merged 2026-12-21, not yet in a release (2.120.149 is the latest): proposal 1 (message and documentation); proposal 2, guardLeavesTargetStale, is still open'
+  - 'abaplint/abaplint#5216 released in 2.120.150 (2026-12-21)'
 ---
 
 # unsecure_fae: the IS NOT INITIAL guard it asks for changes the result

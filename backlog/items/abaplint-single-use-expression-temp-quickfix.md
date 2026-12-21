@@ -18,6 +18,7 @@ evidence:
   - 'upstream search 2026-12-14 (issues and pull requests of abaplint/abaplint, "single_use_expression_temp"): nothing on either case'
   - 'abaplint/abaplint#5210 (opened 2026-12-20): a data reference is no longer inlined as a receiver; v = m( ). y = v. is no longer reported when y is generic or of another known type than v (same-typed targets, references, built-in functions and unknown/void types still are). 6 new tests, all 6 failed on main ab40847b6; full core suite and lint green'
   - 'abaplint/abaplint#5210 merged 2026-12-21; not yet in a release (2.120.149 is the latest)'
+  - 'abaplint/abaplint#5210 released in 2.120.150 (2026-12-21)'
 ---
 
 # `single_use_expression_temp`: two temporaries it must leave alone
