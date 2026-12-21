@@ -1351,6 +1351,9 @@ CLASS ltcl_fast_json IMPLEMENTATION.
                    iv_val  = li_out->slice( lt_path[ 1 ] ) ).
     li_front->set( iv_path = |{ lt_path[ 1 ] }/1/CWM/XCWMAT|
                    iv_val  = `whole` ).
+    " Move the first row behind the second. Its namespace must follow it.
+    li_front->set( iv_path = |{ lt_path[ 1 ] }/1/MATNR|
+                   iv_val  = `M3` ).
     NEW z2ui5_cl_ui5_srv_model_in( lo_model )->main_json_to_attri( li_front ).
 
     FIELD-SYMBOLS <tab> TYPE SORTED TABLE.
@@ -1358,7 +1361,7 @@ CLASS ltcl_fast_json IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( <tab> ) ).
     LOOP AT <tab> ASSIGNING FIELD-SYMBOL(<row>).
-      IF sy-tabix = 1.
+      IF sy-tabix = 2.
         cl_abap_unit_assert=>assert_equals( exp = `whole`
                                             act = ltcl_app_ns=>cell( is_row  = <row>
                                                                      iv_name = `/CWM/XCWMAT` ) ).
