@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
+* Protocol 3: negotiate model patches through HTTP headers and keep roundtrip JSON compatible with older servers
 ! Performance: reuse flat table metadata, support live session patches and refresh affected property bindings
 + Events: optional debounce_ms combines rapid input events before sending them
 ! Performance: send sparse cell changes for eligible bound tables to clients that request them

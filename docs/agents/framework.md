@@ -43,8 +43,10 @@ or a teardown), `NAV` (the URL intent) and `ACTIONS` (what the app asked the
 frontend to do, messages included). A display carries the full `MODEL`.
 An unchanged event can omit model data entirely.
 
-**Optional model patches (protocol 3).** A browser holding the live MAIN model
-can send `S_FRONT.MODEL_BASE` equal to the draft ID. On a continuation of that
+**Optional model patches (protocol 3).** The HTTP server advertises
+`X-Abap2UI5-Patch: cells` on successful POSTs. Only after seeing this header
+may the browser echo it on a continuation with the live MAIN model for
+`S_FRONT.ID`. The request JSON stays within the protocol 3 schema. On a continuation of that
 draft the server may replace `MODEL` with
 `MODEL_PATCH: { BASE_ID, SET: { STATUS: 1 } }`. Each member of `SET` replaces
 a complete top-level value, including any changed table. Omitted values stay
@@ -52,13 +54,16 @@ in the browser. The client checks the offer, app, draft and live model before
 applying the patch and acknowledging edits. Older servers ignore the offer.
 Clients without an offer still receive the original full or absent model.
 
-Clients may also send `S_FRONT.CELL_PATCH: true` alongside `MODEL_BASE`.
+The `cells` offer permits sparse table changes.
 A patch can then include `CELLS: { ROWS: { LENGTH: 10000, SET: [[0, "NAME", "One"]] } }`.
 Each tuple names a zero-based row index, an existing column and its replacement
 value. A root appears in either `SET` or `CELLS`. A cell-only patch has an
 empty root `SET`. Only sparse changes to flat standard tables of unchanged
 length qualify. Submitted tables are echoed in full when a push is needed.
-Clients offering only `MODEL_BASE` keep receiving complete changed roots.
+The `roots` header value limits changes to complete roots. Older clients
+sending `S_FRONT.MODEL_BASE` with optional `S_FRONT.CELL_PATCH` are still
+accepted. A missing header in either direction disables negotiation for
+new clients.
 
 A stateful app can also answer with patches. Before issuing a new ID, the
 server records the live container's current ID for that event. A matching
