@@ -52,6 +52,14 @@ in the browser. The client checks the offer, app, draft and live model before
 applying the patch and acknowledging edits. Older servers ignore the offer.
 Clients without an offer still receive the original full or absent model.
 
+Clients may also send `S_FRONT.CELL_PATCH: true` alongside `MODEL_BASE`.
+A patch can then include `CELLS: { ROWS: { LENGTH: 10000, SET: [[0, "NAME", "One"]] } }`.
+Each tuple names a zero-based row index, an existing column and its replacement
+value. A root appears in either `SET` or `CELLS`. A cell-only patch has an
+empty root `SET`. Only sparse changes to flat standard tables of unchanged
+length qualify. Submitted tables are echoed in full when a push is needed.
+Clients offering only `MODEL_BASE` keep receiving complete changed roots.
+
 **The wire carries its own version.** Every response stamps `S_FRONT.PROTOCOL`
 from `z2ui5_if_ui5_types=>c_protocol`, and `bundle/webapp/core/Server.js` compares
 it with its own `PROTOCOL`. It is not the product version: **raise both halves

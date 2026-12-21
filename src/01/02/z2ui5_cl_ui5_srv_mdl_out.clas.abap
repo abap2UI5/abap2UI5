@@ -19,6 +19,7 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
       BEGIN OF ty_s_changes,
         changed TYPE abap_bool,
         skip    TYPE ty_t_names,
+        cells   TYPE string,
       END OF ty_s_changes.
 
     METHODS main_json_stringify
@@ -81,10 +82,32 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
       IMPORTING
         snapshot      TYPE ty_t_snapshot
         iv_collect    TYPE abap_bool DEFAULT abap_false
+        iv_cells      TYPE abap_bool DEFAULT abap_false
+        it_submitted  TYPE string_table OPTIONAL
       RETURNING
         VALUE(result) TYPE ty_s_changes.
 
   PROTECTED SECTION.
+    METHODS json_changed_row
+      IMPORTING
+        is_before TYPE any
+        is_after  TYPE any
+        iv_index  TYPE i
+        iv_limit  TYPE i
+        it_comp   TYPE z2ui5_cl_ui5_util_context=>ty_t_flat_comp
+      EXPORTING
+        ev_ok     TYPE abap_bool
+      CHANGING
+        ct_set    TYPE string_table.
+
+    METHODS json_cells
+      IMPORTING
+        ir_before     TYPE REF TO data
+        ir_after      TYPE REF TO data
+      RETURNING
+        VALUE(result) TYPE string.
+
+
     DATA mo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
     " the owning model's attribute table - the same reference, never reassigned there
     DATA mt_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
@@ -465,6 +488,7 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
   METHOD main_changes.
 
     DATA(lv_collect) = iv_collect.
+    DATA lt_cells TYPE string_table.
 
     FIELD-SYMBOLS <val>  TYPE any.
     FIELD-SYMBOLS <copy> TYPE any.
@@ -510,11 +534,107 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
         IF lv_collect = abap_false.
           RETURN.
         ENDIF.
+        " A submitted table may contain conversions made before the snapshot.
+        " Echo that root in full, even if main changed a different column.
+        IF iv_cells = abap_true AND lr_attri->type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table
+            AND NOT line_exists( it_submitted[ table_line = lr_attri->name ] ). "#EC CI_SORTSEQ
+          DATA(lv_delta) = json_cells( ir_before = lr_snap->o_data
+                                       ir_after  = lr_ref ).
+          IF lv_delta IS NOT INITIAL.
+            INSERT lr_attri->name INTO TABLE result-skip.
+            INSERT |"{ lr_attri->name }":{ lv_delta }| INTO TABLE lt_cells.
+          ENDIF.
+        ENDIF.
       ELSEIF lv_collect = abap_true.
         INSERT lr_attri->name INTO TABLE result-skip.
       ENDIF.
     ENDLOOP.
+    " A later binding can still invalidate the entire partial update.
+    result-cells = COND #( WHEN lv_collect = abap_true
+                            THEN concat_lines_of( table = lt_cells
+                                                  sep   = `,` ) ).
+  ENDMETHOD.
 
+  METHOD json_cells.
+
+    " Only an index-stable shape with the same renderer as a full push.
+    FIELD-SYMBOLS <old> TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <new> TYPE STANDARD TABLE.
+    DATA lt_set TYPE string_table.
+
+    IF z2ui5_cl_ui5_util_context=>rtti_check_table_standard( ir_after ) = abap_false.
+      RETURN.
+    ENDIF.
+    ASSIGN ir_before->* TO <old>.
+    ASSIGN ir_after->* TO <new>.
+    IF lines( <new> ) <> lines( <old> ) OR lines( <new> ) < 8.
+      RETURN.
+    ENDIF.
+    DATA(lt_comp) = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( ir_after ).
+    IF lt_comp IS INITIAL.
+      RETURN.
+    ENDIF.
+    LOOP AT lt_comp REFERENCE INTO DATA(lr_field).
+      IF lr_field->name CS `/`.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    DATA lv_limit TYPE i.
+    lv_limit = lines( <new> ) DIV 4.
+    LOOP AT <new> ASSIGNING FIELD-SYMBOL(<row>).
+      DATA(lv_index) = sy-tabix.
+      READ TABLE <old> INDEX lv_index ASSIGNING FIELD-SYMBOL(<prior>).
+      IF sy-subrc <> 0.
+        RETURN.
+      ENDIF.
+      IF <prior> = <row>.
+        CONTINUE.
+      ENDIF.
+      json_changed_row( EXPORTING is_before = <prior>
+                                  is_after  = <row>
+                                  iv_index  = lv_index
+                                  iv_limit  = lv_limit
+                                  it_comp   = lt_comp
+                        IMPORTING ev_ok     = DATA(lv_ok)
+                        CHANGING  ct_set    = lt_set ).
+      IF lv_ok = abap_false.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    IF lt_set IS NOT INITIAL.
+      DATA(lv_set) = concat_lines_of( table = lt_set
+                                      sep   = `,` ).
+      result = |\{"LENGTH":{ lines( <new> ) },"SET":[{ lv_set }]\}|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD json_changed_row.
+
+    FIELD-SYMBOLS <before> TYPE any.
+    FIELD-SYMBOLS <after> TYPE any.
+
+    ev_ok = abap_false.
+    LOOP AT it_comp REFERENCE INTO DATA(lr_field).
+      ASSIGN COMPONENT lr_field->name OF STRUCTURE is_before TO <before>.
+      IF sy-subrc <> 0.
+        RETURN.
+      ENDIF.
+      ASSIGN COMPONENT lr_field->name OF STRUCTURE is_after TO <after>.
+      IF sy-subrc <> 0.
+        RETURN.
+      ENDIF.
+      IF <before> = <after>.
+        CONTINUE.
+      ENDIF.
+      " Bound the extra work on bulk updates and reorders.
+      IF lines( ct_set ) >= iv_limit OR lines( ct_set ) >= 128.
+        RETURN.
+      ENDIF.
+      DATA(lv_value) = json_cell( iv_cell = <after>
+                                  iv_kind = lr_field->json_kind ).
+      INSERT |[{ iv_index - 1 },"{ lr_field->name }",{ lv_value }]| INTO TABLE ct_set.
+    ENDLOOP.
+    ev_ok = abap_true.
   ENDMETHOD.
 
   METHOD check_holds_reference.

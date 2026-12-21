@@ -559,6 +559,17 @@ test("model patches replace complete roots and require the live negotiated base"
   expect(() =>
     Server._responseModel(ctx, { S_FRONT: { ID: "a" } }, response),
   ).toThrow(/MODEL_PATCH/);
+  const cells = {
+    ...response,
+    MODEL_PATCH: {
+      ...response.MODEL_PATCH,
+      CELLS: { ROWS: { LENGTH: 1, SET: [[0, "NAME", "new"]] } },
+    },
+  };
+  expect(() => Server._responseModel(ctx, request, cells)).toThrow(/CELLS/);
+  const offer = { S_FRONT: { ...request.S_FRONT, CELL_PATCH: true } };
+  expect(Server._responseModel(ctx, offer, cells).ROWS[0].NAME).toBe("new");
+  expect(rows[0].NAME).toBe("one");
   const pending = Server.readHttp(ctx, request);
   model._z2ui5ModelBase = "other";
   fetchCalls[0].resolve({ ...okResponse("b"), json: async () => response });
@@ -566,4 +577,27 @@ test("model patches replace complete roots and require the live negotiated base"
   expect(errors[0]).toContain("MODEL_PATCH");
   expect(successes).toHaveLength(0);
   expect(ctx.state.oSentModel).toBe(model);
+});
+
+test("cell patches copy only touched rows and leave the base intact on failure", () => {
+  const { Server } = load();
+  const rows = [
+    { COUNT: 1, CHECK: true, TEXT: "old" },
+    { COUNT: 2, CHECK: true, TEXT: "untouched" },
+  ];
+  const delta = {
+    LENGTH: 2,
+    SET: [[0, "COUNT", 0], [0, "CHECK", false], [0, "TEXT", ""]],
+  };
+  const next = Server._patchTable(rows, delta);
+  expect(next[0]).toEqual({ COUNT: 0, CHECK: false, TEXT: "" });
+  expect(next[1]).toBe(rows[1]);
+  expect(() => Server._patchTable(rows, { ...delta, LENGTH: 3 })).toThrow();
+  for (const bad of [[-1, "COUNT", 1], [2, "COUNT", 3], [0, "MISSING", true],
+      [0, "TEXT"], [0, "COUNT", {}]]) {
+    expect(() => Server._patchTable(rows, {
+      ...delta, SET: [...delta.SET, bad],
+    })).toThrow(/MODEL_PATCH/);
+  }
+  expect(rows[0]).toEqual({ COUNT: 1, CHECK: true, TEXT: "old" });
 });

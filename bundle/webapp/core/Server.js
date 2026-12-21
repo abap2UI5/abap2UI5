@@ -347,6 +347,7 @@ sap.ui.define(
         const sFront = oBody.S_FRONT;
         if (this._patchModel(ctx, sFront.ID, state.oResponse?.APP)) {
           sFront.MODEL_BASE = sFront.ID;
+          sFront.CELL_PATCH = true;
         }
         // a START_TIMER tick (View1.eB) - the backend may answer it with
         // the draft it continued when the app changed nothing
@@ -518,7 +519,56 @@ sap.ui.define(
             "Invalid MODEL_PATCH or stale model base. Restart the app to reload its model.",
           );
         }
-        return { ...model.getData(), ...patch.SET };
+        const next = { ...model.getData(), ...patch.SET };
+        if (patch.CELLS !== undefined) {
+          if (
+            request.S_FRONT.CELL_PATCH !== true ||
+            !patch.CELLS ||
+            typeof patch.CELLS !== "object" ||
+            Array.isArray(patch.CELLS)
+          )
+            throw new Error("Invalid MODEL_PATCH.CELLS");
+          for (const [name, delta] of Object.entries(patch.CELLS)) {
+            if (Object.prototype.hasOwnProperty.call(patch.SET, name))
+              throw new Error("Conflicting MODEL_PATCH roots");
+            next[name] = this._patchTable(next[name], delta);
+          }
+        }
+        return next;
+      },
+
+      // Copy the array and each touched row once. A later invalid tuple
+      // must leave the entire live model and its pending edits untouched.
+      _patchTable(rows, delta) {
+        if (
+          !Array.isArray(rows) ||
+          rows.length !== delta?.LENGTH ||
+          !Array.isArray(delta.SET) ||
+          !delta.SET.length
+        )
+          throw new Error("Invalid MODEL_PATCH table");
+        const next = rows.slice();
+        for (const cell of delta.SET) {
+          if (!Array.isArray(cell) || cell.length !== 3)
+            throw new Error("Invalid MODEL_PATCH tuple");
+          const [index, column, value] = cell;
+          const row = rows[index];
+          if (
+            !Number.isInteger(index) ||
+            index < 0 ||
+            index >= rows.length ||
+            !row ||
+            typeof row !== "object" ||
+            Array.isArray(row) ||
+            typeof column !== "string" ||
+            !Object.prototype.hasOwnProperty.call(row, column) ||
+            (value !== null && typeof value === "object")
+          )
+            throw new Error("Invalid MODEL_PATCH cell");
+          if (next[index] === row) next[index] = { ...row };
+          next[index][column] = value;
+        }
+        return next;
       },
 
       async readHttp(ctx, oBody, sessionCarried) {

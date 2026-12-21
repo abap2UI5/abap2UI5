@@ -323,16 +323,78 @@ test("model patches keep rows across a no-op and echo edits with a changed table
   const { sent, patch } = await press("Change row");
   expect(sent.MODEL).toEqual({ NOTE: "abc" });
   expect(patch.SET.NOTE).toBe("abc");
-  expect(patch.SET.ROWS).toHaveLength(10000);
+  expect(sent.S_FRONT.CELL_PATCH).toBe(true);
+  expect(patch.SET.ROWS).toBeUndefined();
+  expect(patch.CELLS.ROWS).toEqual({
+    LENGTH: 10000,
+    SET: [[0, "NAME", "Changed abc"]],
+  });
   expect(patch.SET.STATUS).toBeUndefined();
   await expect(page.getByText("Changed abc")).toBeVisible();
+  const cell = (await press("Change cell")).patch;
+  expect(cell.SET).toEqual({});
+  expect(cell.CELLS.ROWS.SET).toEqual([[0, "NAME", "One"]]);
+  await expect(page.getByText("One", { exact: true })).toBeVisible();
+  const grown = (await press("Grow")).patch;
+  expect(grown.CELLS).toBeUndefined();
+  expect(grown.SET.ROWS).toHaveLength(10001);
   await expect(page.getByText("Count 1")).toBeVisible();
 });
 
-// Opt in with BENCH_MODEL_DELTA=1 and run with --workers=1. Alternate
+test("root-only clients receive the entire changed table", async ({
+  request,
+}) => {
+  const first = await (
+    await request.post("/", {
+      data: frontBody({ SEARCH: "?app_start=zcl_tst_delta" }),
+    })
+  ).json();
+  const id = first.S_FRONT.ID;
+  const body = await (
+    await request.post("/", {
+      data: frontBody({ ID: id, MODEL_BASE: id, EVENT: "CELL" }),
+    })
+  ).json();
+  expect(body.MODEL_PATCH.CELLS).toBeUndefined();
+  expect(body.MODEL_PATCH.SET.ROWS).toHaveLength(10000);
+  expect(body.MODEL_PATCH.SET.ROWS[0].NAME).toBe("One");
+});
+
+test("submitted tables and large updates stay complete", async ({
+  request,
+}) => {
+  const start = await (
+    await request.post("/", {
+      data: frontBody({ SEARCH: "?app_start=zcl_tst_delta" }),
+    })
+  ).json();
+  let id = start.S_FRONT.ID;
+  for (const event of ["CELL", "BULK"]) {
+    const data = frontBody({
+      ID: id,
+      MODEL_BASE: id,
+      CELL_PATCH: true,
+      EVENT: event,
+    });
+    if (event === "CELL")
+      Object.assign(data.value, {
+        MODEL: { ROWS: { __delta: { 1: { QUANTITY: 42 } } } },
+      });
+    const body = await (await request.post("/", { data })).json();
+    expect(body.MODEL_PATCH.CELLS).toBeUndefined();
+    const rows = body.MODEL_PATCH.SET.ROWS;
+    expect(rows).toHaveLength(10000);
+    expect(rows[0].NAME).toBe("One");
+    expect(rows[1].QUANTITY).toBe(event === "CELL" ? 42 : 0);
+    id = body.S_FRONT.ID;
+  }
+});
+
+// Opt in with BENCH_MODEL_DELTA=1 or BENCH_MODEL_DELTA=cells and --workers=1. Alternate
 // legacy and negotiated requests on one draft, with the same interception
 // cost on both paths. No machine-specific timing thresholds in CI.
-if (process.env.BENCH_MODEL_DELTA === "1") {
+if (["1", "cells"].includes(process.env.BENCH_MODEL_DELTA || "")) {
+  const cells = process.env.BENCH_MODEL_DELTA === "cells";
   test("model delta benchmark", async ({ page }, testInfo) => {
     test.setTimeout(180000);
     const { gzipSync } = require("node:zlib");
@@ -340,11 +402,16 @@ if (process.env.BENCH_MODEL_DELTA === "1") {
     await page.route("http://localhost:3000/**", async (route) => {
       if (route.request().method() !== "POST") return route.fallback();
       const body = route.request().postDataJSON();
-      if (full) delete body.value.S_FRONT.MODEL_BASE;
+      if (full) {
+        if (cells) delete body.value.S_FRONT.CELL_PATCH;
+        else delete body.value.S_FRONT.MODEL_BASE;
+      }
       return route.fallback({ postData: JSON.stringify(body) });
     });
     await page.goto("/?app_start=zcl_tst_delta");
-    const button = page.getByRole("button", { name: "Increment" });
+    const button = page.getByRole("button", {
+      name: cells ? "Change cell" : "Increment",
+    });
     await expect(button).toBeVisible();
     const samples = [];
     for (let i = 1; i <= 24; i++) {
@@ -359,9 +426,10 @@ if (process.env.BENCH_MODEL_DELTA === "1") {
       });
       await button.click();
       const response = await posted;
+      const expected = cells ? (i % 2 ? "One" : "Two") : "Count " + i;
       await page.waitForFunction(
-        (count) => document.body.innerText.includes("Count " + count),
-        i,
+        (text) => document.body.innerText.includes(text),
+        expected,
         { timeout: 10000 },
       );
       const ms = await page.evaluate(() => {
@@ -371,7 +439,15 @@ if (process.env.BENCH_MODEL_DELTA === "1") {
       });
       const bytes = await response.body();
       const data = JSON.parse(bytes.toString());
-      expect(full ? data.MODEL.STATUS : data.MODEL_PATCH.SET.STATUS).toBe(i);
+      if (cells) {
+        if (full) expect(data.MODEL_PATCH.SET.ROWS[0].NAME).toBe(expected);
+        else
+          expect(data.MODEL_PATCH.CELLS.ROWS.SET).toEqual([
+            [0, "NAME", expected],
+          ]);
+      } else {
+        expect(full ? data.MODEL.STATUS : data.MODEL_PATCH.SET.STATUS).toBe(i);
+      }
       if (i > 4)
         samples.push({
           full,
@@ -381,7 +457,43 @@ if (process.env.BENCH_MODEL_DELTA === "1") {
           http: response.request().timing().responseEnd,
         });
     }
-    await expect(page.getByText("Item 1", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(cells ? "Two" : "Item 1", { exact: true }),
+    ).toBeVisible();
     console.log("DELTA_RESULT", testInfo.project.name, JSON.stringify(samples));
+  });
+}
+
+if (process.env.BENCH_MODEL_DELTA === "cells") {
+  test("cell delta HTTP benchmark", async ({ request }) => {
+    test.setTimeout(180000);
+    const first = await (
+      await request.post("/", {
+        data: frontBody({ SEARCH: "?app_start=zcl_tst_delta" }),
+      })
+    ).json();
+    let id = first.S_FRONT.ID;
+    const samples = [];
+    for (let i = 1; i <= 24; i++) {
+      const full = i % 4 === 1 || i % 4 === 0;
+      const data = frontBody({
+        ID: id,
+        MODEL_BASE: id,
+        CELL_PATCH: full ? undefined : true,
+        EVENT: "CELL",
+      });
+      const start = performance.now();
+      const response = await request.post("/", { data });
+      const bytes = await response.body();
+      const ms = performance.now() - start;
+      const body = JSON.parse(bytes.toString());
+      const patch = body.MODEL_PATCH;
+      const value = full ? patch.SET.ROWS[0].NAME : patch.CELLS.ROWS.SET[0][2];
+      expect(value).toBe(i % 2 ? "One" : "Two");
+      id = body.S_FRONT.ID;
+      if (i > 4) samples.push({ full, ms, bytes: bytes.length });
+      await response.dispose();
+    }
+    console.log("DELTA_RESULT http", JSON.stringify(samples));
   });
 }

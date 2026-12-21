@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
+! Performance: send sparse cell changes for eligible bound tables to clients that request them
 ! Model updates: compatible clients can receive changed top-level bindings only on same-draft events, keeping unchanged tables in the browser
 ! Performance: reduce repeated work in table cell bindings, reference matching, namespaced table input, sorted key edits and draft XML comparison
 ! Performance: reduce work for bulk table edits, clipboard copies and restoring many column filters and sorters

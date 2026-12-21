@@ -27,12 +27,26 @@ CLASS zcl_tst_delta IMPLEMENTATION.
        && |<Input value="{ client->_bind( note ) }"/>|
        && |<Button text="Increment" press="{ client->_event( `NEXT` ) }"/>|
        && |<Button text="Change row" press="{ client->_event( `ROW` ) }"/>|
+       && |<Button text="Change cell" press="{ client->_event( `CELL` ) }"/>|
+       && |<Button text="Grow" press="{ client->_event( `GROW` ) }"/>|
        && |<Button text="Idle" press="{ client->_event( `IDLE` ) }"/>|
        && |</VBox></Page></mvc:View>| ).
     ELSEIF client->check_on_event( `NEXT` ).
       status = status + 1.
     ELSEIF client->check_on_event( `ROW` ).
       rows[ 1 ]-name = |Changed { note }|.
+    ELSEIF client->check_on_event( `CELL` ).
+      IF rows[ 1 ]-name = `One`.
+        rows[ 1 ]-name = `Two`.
+      ELSE.
+        rows[ 1 ]-name = `One`.
+      ENDIF.
+    ELSEIF client->check_on_event( `BULK` ).
+      LOOP AT rows ASSIGNING FIELD-SYMBOL(<row>) TO 129.
+        <row>-quantity = 0.
+      ENDLOOP.
+    ELSEIF client->check_on_event( `GROW` ).
+      INSERT VALUE #( name = `Last` ) INTO TABLE rows.
     ENDIF.
   ENDMETHOD.
 ENDCLASS.

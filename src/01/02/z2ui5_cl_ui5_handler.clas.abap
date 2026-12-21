@@ -495,6 +495,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     ENDIF.
 
     result-s_front-id          = lo_ajson->get_string( lv_front && `/ID` ).
+    result-cell_patch          = lo_ajson->get_boolean( lv_front && `/CELL_PATCH` ).
     result-model_base          = lo_ajson->get_string( lv_front && `/MODEL_BASE` ).
     result-s_front-event       = lo_ajson->get_string( lv_front && `/EVENT` ).
     result-s_front-hash        = lo_ajson->get_string( lv_front && `/HASH` ).
@@ -839,11 +840,13 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
         " than carrying an empty object. Most round-trips are events that
         " change nothing bound, so this is the common case, and the frontend
         " reads a missing MODEL exactly as it read the empty one.
-        result = COND #( WHEN val-model IS INITIAL OR val-model = `{}`
+        DATA(lv_cells) = COND string( WHEN val-model_cells IS NOT INITIAL
+                                      THEN `,"CELLS":{` && val-model_cells && `}` ).
+        result = COND #( WHEN ( val-model IS INITIAL OR val-model = `{}` ) AND lv_cells IS INITIAL
                          THEN |\{"S_FRONT":{ lv_frontend }\}|
                          WHEN val-model_base IS NOT INITIAL
                          THEN |\{"S_FRONT":{ lv_frontend },"MODEL_PATCH":\{| &&
-                              |"BASE_ID":"{ z2ui5_cl_ui5_util_context=>c_escape_json( val-model_base ) }","SET":{ val-model }\}\}|
+                              |"BASE_ID":"{ z2ui5_cl_ui5_util_context=>c_escape_json( val-model_base ) }","SET":{ val-model }{ lv_cells }\}\}|
                          ELSE |\{"S_FRONT":{ lv_frontend },"MODEL":{ val-model }\}| ).
 
         " the one door to the browser's JSON.parse: a raw U+0001 in a bound
@@ -1389,6 +1392,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " later voided by a destroy (slot_reset) counts as no view.
     DATA(lv_model) = `{}`.
     DATA lv_base TYPE string.
+    DATA lv_cells TYPE string.
     DATA(lv_check_display) = xsdbool( line_exists( mo_action->ms_next-t_action_front[
                                           method = z2ui5_if_ui5_types=>cs_slot_action-display ] ) ). "#EC CI_SORTSEQ
     IF lv_check_display = abap_true.
@@ -1411,7 +1415,8 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
         mo_action->mo_app->model_update( EXPORTING it_before = mt_model_before
                                                   is_request = ms_request
                                        IMPORTING ev_model    = lv_model
-                                                 ev_base     = lv_base ).
+                                                 ev_base     = lv_base
+                                                 ev_cells    = lv_cells ).
       ELSEIF mo_action->mo_app->model_snapshot_changed( mt_model_before ) = abap_true.
         lv_model = mo_action->mo_app->model_json_stringify( ).
       ENDIF.
@@ -1451,6 +1456,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
                            s_front-id                       = mo_action->mo_app->ms_draft-id
                            s_front-app                      = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( mo_action->mo_app->mo_app )
                            s_front-check_hide_error_details = ls_config-check_hide_error_details
+                           model_cells                      = lv_cells
                            model_base                       = lv_base
                            model                            = lv_model ).
 
