@@ -166,8 +166,17 @@ CLASS ltcl_transport DEFINITION FINAL.
     METHODS set_cdata IMPORTING !data TYPE string.
     METHODS set_header_field IMPORTING !name  TYPE string
                                        !value TYPE string.
-    METHODS send IMPORTING timeout TYPE i DEFAULT -1.
-    METHODS receive.
+    " the classic exceptions client_send_std names in its dynamic calls, as
+    " IF_HTTP_CLIENT declares them: a real kernel refuses a dynamic call that
+    " names one the method does not declare (DYN_CALL_METH_EXCP_NOT_FOUND)
+    METHODS send IMPORTING  timeout TYPE i DEFAULT -1
+                 EXCEPTIONS http_communication_failure
+                            http_invalid_state
+                            http_processing_failed
+                            http_invalid_timeout.
+    METHODS receive EXCEPTIONS http_communication_failure
+                               http_invalid_state
+                               http_processing_failed.
 ENDCLASS.
 
 CLASS ltcl_transport IMPLEMENTATION.
