@@ -90,6 +90,11 @@ test("standard, transfer and combined suites expose only prompts, unique classes
     const pack = await focused(task);
     assert.ok(pack.tokens > 0 && pack.tokens < 5000);
     assert.ok(pack.content.includes("CLASS " + task.classes[0] + " DEFINITION"));
+    assert.deepEqual(Object.keys(pack.files), task.classes.slice(0, 2).map(name => name + ".clas.abap"));
+    for (const [file, code] of Object.entries(pack.files)) {
+      assert.equal(code.match(/^CLASS .* DEFINITION/gm).length, 1);
+      assert.ok(pack.content.includes("* BEGIN FILE " + file + "\n" + code + "* END FILE " + file));
+    }
     assert.doesNotMatch(pack.content, /page\.locator|\.toHaveCount/);
   }
   assert.notEqual(suiteId(all, "ui5"), suiteId(extra, "ui5"));

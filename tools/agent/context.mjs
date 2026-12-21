@@ -8,9 +8,9 @@ const client = data("app-api").z2ui5_if_client;
 const rules = data("ai-rules");
 export const countTokens = text => encode(text).length;
 
-export function context(features, name = "zcl_example", limit = 5000) {
+export function context(features, name = "zcl_example", limit = 5000, detailClass) {
   const flags = resolveFeatures(features);
-  const sources = generate(name, features);
+  const sources = generate(name, features, detailClass);
   const source = Object.values(sources).join("\n");
   const calls = [...new Set([...source.matchAll(/client->(\w+)\(/g)].map(m => m[1]))];
   const api = calls.map(key => {
@@ -22,17 +22,21 @@ export function context(features, name = "zcl_example", limit = 5000) {
   const selected = rules.filter(rule => rule.appliesTo.some(k => k === "*" || flags.includes(k)));
   const controls = [...new Set([...source.matchAll(/(?:ele|tag)\( (?:n = )?`(\w+)`(?: ns = `(\w+)`)?/g)]
     .filter(m => !m[2] && /^[A-Z]/.test(m[1])).map(m => "sap.m." + m[1]))];
+  const files = Object.fromEntries(Object.entries(sources).map(([key, code]) => [key + ".clas.abap", code]));
   const content = [
     "Adapt this working abap2UI5 starter. Preserve its dispatcher. Keep bound state public. Use the requested names and data.",
+    ...(flags.includes("navigation")
+      ? ["Write one file per class. Copy only the ABAP between each pair of file markers. Never append the next class."]
+      : []),
     "API (? means optional)", ...api,
     "Rules", ...selected.map(r => r.id + " " + r.rule),
-    ...Object.entries(sources).map(([key, code]) => key + ".clas.abap\n" + code),
+    ...Object.entries(files).map(([file, code]) => "* BEGIN FILE " + file + "\n" + code + "* END FILE " + file),
   ].join("\n");
   const tokens = countTokens(content);
   if (!Number.isSafeInteger(limit) || limit < 1 || tokens > limit) {
     throw new Error("Context needs " + tokens + " o200k_base tokens. Narrow --features or increase --budget.");
   }
-  return { features: flags, controls, api: calls, rules: selected.map(r => r.id), encoding: "o200k_base", tokens, content };
+  return { features: flags, controls, api: calls, rules: selected.map(r => r.id), encoding: "o200k_base", tokens, content, files };
 }
 
 // Select whole snippets from the generated browser-tested classes, keeping

@@ -13,5 +13,5 @@ export async function focused(task) {
   const { context } = await import("../agent/context.mjs");
   const selected = features[task.id];
   if (!selected) throw new Error("Missing feature selection for " + task.id);
-  return context(selected, task.classes[0]);
+  return context(selected, task.classes[0], 5000, task.classes[1]);
 }

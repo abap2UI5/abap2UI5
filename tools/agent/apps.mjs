@@ -283,11 +283,14 @@ export function resolveFeatures(input) {
   return tableFlags.filter(f => features.has(f));
 }
 
-export function generate(name, input) {
+export function generate(name, input, detailClass) {
   name = name.toLowerCase();
   if (!/^[zy][a-z0-9_]{1,29}$/.test(name)) throw new Error("Expected a Z/Y class name of 2 to 30 characters");
   const flags = resolveFeatures(input);
-  const detail = flags.includes("navigation") ? name + "_detail" : null;
+  const detail = flags.includes("navigation") ? (detailClass ?? name + "_detail") : null;
+  if (detail !== null && (!/^[zy][a-z0-9_]+$/.test(detail) || name === detail)) {
+    throw new Error("Expected a distinct lowercase Z/Y detail class");
+  }
   if (detail?.length > 30) throw new Error("Leave seven characters for _detail");
   const spec = flags.includes("table") ? table(flags, detail) : starters[flags[0]](detail);
   const sources = { [name]: app(name, spec) };

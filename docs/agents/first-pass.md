@@ -50,7 +50,9 @@ Pass the output of `context` to the model. Include `--class` to use the real
 class name. The command selects signatures used by the scaffold, applicable
 [rules and counterexamples](ai-rules.json) and complete code. The optional
 `--json` envelope contains the chosen rule IDs, controls, calls and token
-count of the plain `content` string. The count uses the offline o200k_base
+count of the plain `content` string. For programmatic editing, read the
+`files` object keyed by filename. Each value holds one complete ABAP
+class. Send just `content` to the model to avoid repeating the code. The count uses the offline o200k_base
 encoding as a common measure. Provider billing and total conversation
 length are separate. A budget violation fails without truncating code.
 
