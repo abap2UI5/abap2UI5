@@ -87,6 +87,7 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC CREATE PROTECTED.
     CLASS-METHODS _http_post
       IMPORTING
         is_req        TYPE ty_s_http_req
+        model_patch   TYPE string OPTIONAL
       RETURNING
         VALUE(result) TYPE ty_s_http_res.
 
@@ -130,6 +131,7 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC CREATE PROTECTED.
     CLASS-METHODS _dispatch
       IMPORTING
         is_req        TYPE ty_s_http_req
+        model_patch   TYPE string OPTIONAL
       RETURNING
         VALUE(result) TYPE ty_s_http_res.
 
@@ -281,7 +283,12 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
               ms_res = VALUE #( status_code   = 200
                                 status_reason = `OK` ).
             ELSE.
-              ms_res = _dispatch( ms_req ).
+              ms_res = _dispatch( is_req      = ms_req
+                                  model_patch = mo_server->get_header_field( `x-abap2ui5-patch` ) ).
+              IF ms_res-status_code = 200.
+                mo_server->set_header_field( n = `x-abap2ui5-patch`
+                                             v = `cells` ).
+              ENDIF.
             ENDIF.
           WHEN OTHERS.
             ms_res = _dispatch( ms_req ).
@@ -614,6 +621,8 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
       lo_post = so_sticky_handler.
       lo_post->mv_request_json = is_req-body.
     ENDIF.
+    " Reset the offer even when a sticky request carries no header.
+    lo_post->mv_model_patch = model_patch.
     " a handler kept across requests IS the stateful session. Everything
     " else - F5, a bookmark, a new tab, a session the server let go - is a
     " stateless request, whatever the draft it restores says (see
@@ -700,7 +709,8 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
               result = z2ui5_cl_ui5_http_get=>_http_get_page( is_req-path ).
             ENDIF.
           WHEN `POST`.
-            result = _http_post( is_req ).
+            result = _http_post( is_req      = is_req
+                                 model_patch = model_patch ).
           WHEN OTHERS.
             " OPTIONS/PUT/DELETE/... - without this branch the response
             " would go out with status code 0

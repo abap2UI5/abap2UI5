@@ -3,6 +3,7 @@ CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC.
   PUBLIC SECTION.
     DATA mo_action       TYPE REF TO z2ui5_cl_ui5_action.
     DATA mv_request_json TYPE string.
+    DATA mv_model_patch  TYPE string.
     DATA ms_request      TYPE z2ui5_if_ui5_types=>ty_s_request.
     DATA ms_response     TYPE z2ui5_if_ui5_types=>ty_s_response.
     DATA mv_response     TYPE string.
@@ -1095,6 +1096,11 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " parse failure with that roundtrip's event and draft
     CLEAR mv_request_parsed.
     ms_request = request_json_to_abap( mv_request_json ).
+    " Legacy JSON offers retain their explicit base and stale-base checks.
+    IF ms_request-model_base IS INITIAL AND ( mv_model_patch = `cells` OR mv_model_patch = `roots` ).
+      ms_request-model_base = ms_request-s_front-id.
+      ms_request-cell_patch = xsdbool( mv_model_patch = `cells` ).
+    ENDIF.
     mv_request_parsed = abap_true.
 
     IF ms_request-s_front-id IS NOT INITIAL.

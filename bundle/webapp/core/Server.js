@@ -154,10 +154,10 @@ sap.ui.define(
     //   }                                  // the view's binding model. Absent
     //                                      // when nothing bound changed.
     //
-    // A client with a live MAIN model can offer S_FRONT.MODEL_BASE
-    // equal to the draft ID. Only then may MODEL be replaced by
+    // After server opt-in, X-Abap2UI5-Patch offers the live MAIN
+    // model for S_FRONT.ID. Only then may MODEL be replaced by
     // MODEL_PATCH: { BASE_ID, SET: { ...complete top-level values } }.
-    // An old server ignores the offer. An old client never makes one.
+    // An old server never advertises support. An old client never makes one.
     //
     // Until protocol 3 VIEWS and NAV travelled as a second action list,
     // S_ACTION.T_SYSTEM (["VIEW_SLOTS","display","MAIN",...],
@@ -345,10 +345,6 @@ sap.ui.define(
           HASH: state.ownsPage ? window.location.hash : "",
         };
         const sFront = oBody.S_FRONT;
-        if (this._patchModel(ctx, sFront.ID, state.oResponse?.APP)) {
-          sFront.MODEL_BASE = sFront.ID;
-          sFront.CELL_PATCH = true;
-        }
         // a START_TIMER tick (View1.eB) - the backend may answer it with
         // the draft it continued when the app changed nothing
         if (oBody.TIMER) sFront.TIMER = true;
@@ -500,12 +496,12 @@ sap.ui.define(
       _responseModel(ctx, request, response, plan) {
         const patch = response.MODEL_PATCH;
         if (patch === undefined) return response.MODEL;
-        const id = request.S_FRONT?.ID;
+        const id = request.id;
         const front = response.S_FRONT;
         const model = this._patchModel(ctx, id, front.APP);
         if (
           !model ||
-          request.S_FRONT.MODEL_BASE !== id ||
+          !request.patch ||
           patch?.BASE_ID !== id ||
           !front.ID ||
           front.VIEWS ||
@@ -533,7 +529,7 @@ sap.ui.define(
         }
         if (patch.CELLS !== undefined) {
           if (
-            request.S_FRONT.CELL_PATCH !== true ||
+            request.patch !== "cells" ||
             !patch.CELLS ||
             typeof patch.CELLS !== "object" ||
             Array.isArray(patch.CELLS)
@@ -694,6 +690,14 @@ sap.ui.define(
         // circular structure to JSON" with a Retry that re-sent the same
         // unserializable body and failed the same way, forever. Nothing went
         // out, so there is nothing to retry: the wire is what to fix.
+        // Keep the offer local to this POST, including its CSRF retry.
+        // Protocol 3 closes the JSON request to additional properties.
+        const id = oBody.S_FRONT?.ID;
+        const previous = ctx.state.oResponse;
+        const patch =
+          previous?._patchSupport && this._patchModel(ctx, id, previous.APP)
+            ? "cells"
+            : undefined;
         let body;
         try {
           body = JSON.stringify({ value: oBody });
@@ -723,7 +727,7 @@ sap.ui.define(
             // a request that never gets that far (Lib.lazyByteLength)
             ctx.state.lastRequestBytes = Lib.lazyByteLength(body);
             sentAt = Date.now();
-            response = await this._post(ctx, body, signal);
+            response = await this._post(ctx, body, signal, patch);
             // A CSRF token layer in front of the backend - an SAP approuter
             // route with csrfProtection, a Gateway - refused the request for
             // want of a token: fetch one and send the same body once more,
@@ -739,7 +743,7 @@ sap.ui.define(
               (await this._fetchCsrfToken(ctx, signal)) &&
               !isStale()
             ) {
-              response = await this._post(ctx, body, signal);
+              response = await this._post(ctx, body, signal, patch);
             }
           } catch (e) {
             // A superseded request that fails is not the user's concern - the
@@ -934,7 +938,12 @@ sap.ui.define(
           let modelData;
           const plan = {};
           try {
-            modelData = this._responseModel(ctx, oBody, responseData, plan);
+            modelData = this._responseModel(
+              ctx,
+              { id, patch },
+              responseData,
+              plan,
+            );
           } catch (error) {
             this.responseError(ctx, error.message);
             return;
@@ -962,7 +971,7 @@ sap.ui.define(
           // without a server echo wait for the next full model instead.
           if (
             modelData === undefined &&
-            oBody.S_FRONT?.MODEL_BASE &&
+            patch &&
             !oBody.MODEL &&
             !responseData.S_FRONT.VIEWS &&
             !responseData.S_FRONT.NAV
@@ -990,6 +999,8 @@ sap.ui.define(
               // at all; every consumer downstream sees the empty object it
               // used to be sent explicitly.
               OVIEWMODEL: modelData ?? {},
+              _patchSupport:
+                response.headers.get("x-abap2ui5-patch") === "cells",
               _patchPlan: plan.tables ? plan : undefined,
               // A MODEL key in the response IS the model push: View1 pushes
               // it into every open model-owning slot after the system
@@ -1028,7 +1039,7 @@ sap.ui.define(
 
       // One POST of the roundtrip body - split off so the CSRF re-send in
       // readHttp builds its headers the same way.
-      _post(ctx, body, signal) {
+      _post(ctx, body, signal, patch) {
         // Only forward "sap-contextid" once we actually own a valid
         // session id - otherwise omit the header entirely (never send ""
         // or "undefined"; see isValidContextId).
@@ -1036,6 +1047,7 @@ sap.ui.define(
           "Content-Type": "application/json",
           "sap-contextid-accept": "header",
         };
+        if (patch) headers["X-Abap2UI5-Patch"] = patch;
         if (Lib.isValidContextId(ctx.state.contextId)) {
           headers["sap-contextid"] = ctx.state.contextId;
         }
