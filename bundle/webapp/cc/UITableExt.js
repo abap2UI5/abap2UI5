@@ -38,6 +38,23 @@ sap.ui.define(
       EndsWith: (v) => `*${v ?? ""}`,
     };
 
+    // A few indicators cost less to scan directly. For many, group the
+    // columns once per restore (several columns may display one property).
+    function columnIndex(columns, count, property) {
+      if (count < 16 || columns.length < 32) return null;
+      const index = new Map();
+      for (const column of columns) {
+        const path = property(column);
+        let matches = index.get(path);
+        if (!matches) {
+          matches = [];
+          index.set(path, matches);
+        }
+        matches.push(column);
+      }
+      return index;
+    }
+
     const UITableExt = Control.extend("z2ui5.cc.UITableExt", {
       metadata: {
         properties: {
@@ -241,6 +258,9 @@ sap.ui.define(
         // popup re-rendering the page) re-filtered the whole dataset again
         this._filterBinding = binding;
         const columns = oTable.getColumns();
+        const byPath = columnIndex(columns, aFilters.length, (col) =>
+          col.getFilterProperty?.(),
+        );
 
         for (const oFilter of aFilters) {
           // Multi-filter? Pick the inner filter for the column lookup.
@@ -282,8 +302,8 @@ sap.ui.define(
           }
           const display = displayFn ? displayFn(vValue) : "";
 
-          for (const oCol of columns) {
-            if (oCol.getFilterProperty?.() === sProperty) {
+          for (const oCol of byPath ? byPath.get(sProperty) || [] : columns) {
+            if (byPath || oCol.getFilterProperty?.() === sProperty) {
               oCol.setFilterValue(display);
               oCol.setFiltered(displayFn ? Boolean(display) : true);
             }
@@ -320,9 +340,14 @@ sap.ui.define(
         this._sortBinding = binding;
 
         const columns = oTable.getColumns();
+        const byPath = columnIndex(columns, aSorters.length, (col) =>
+          col.getSortProperty?.(),
+        );
         for (const [index, sorter] of aSorters.entries()) {
-          for (const oCol of columns) {
-            if (oCol.getSortProperty?.() === sorter.sPath) {
+          for (const oCol of byPath
+            ? byPath.get(sorter.sPath) || []
+            : columns) {
+            if (byPath || oCol.getSortProperty?.() === sorter.sPath) {
               oCol.setSorted(true);
               oCol.setSortOrder(
                 sorter.bDescending ? "Descending" : "Ascending",
