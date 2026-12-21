@@ -463,3 +463,18 @@ test.describe("eventOptions - the flags of an event wire", () => {
     });
   });
 });
+
+test("sparse event arrays keep holes and only copy when an item changes", () => {
+  const values = new Array(5);
+  values[1] = false;
+  values[2] = 0;
+  values[3] = null;
+  expect(Lib.normalizeEventArgs([values])[0]).toBe(values);
+  const item = control("row", { text: "selected" });
+  values[4] = item;
+  const [projected] = Lib.normalizeEventArgs([values]);
+  expect(projected).not.toBe(values);
+  expect(0 in projected).toBe(false);
+  expect(projected.slice(1)).toEqual([false, 0, null, { ID: "row", text: "selected" }]);
+  expect(values[4]).toBe(item);
+});

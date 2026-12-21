@@ -174,7 +174,7 @@ function runExit(appState, options, prepare = () => {}) {
   inst._boundUnload = () => {};
   inst._boundScroll = () => {};
   inst._launchpad = null;
-  prepare(inst, def);
+  prepare(inst, def, sandbox);
   inst.exit();
   return { inst, def, cleared, destroyedSlots, shortcutResets };
 }
@@ -384,4 +384,31 @@ test("exit() leaves the FLP dirty flag to cc/Dirty", () => {
   expect(writes).toEqual([]);
   // the reference itself still goes - pending init promises check it
   expect(inst._launchpad).toBeNull();
+});
+
+test("each component removes its own capture listener and destroys its device model", () => {
+  const scrolls = new Set();
+  const doc = {
+    addEventListener(type, fn, options) {
+      expect(type).toBe("scroll");
+      expect(options.capture).toBe(true);
+      scrolls.add(fn);
+    },
+    removeEventListener(type, fn, options) {
+      if (type === "scroll" && options.capture) scrolls.delete(fn);
+    },
+  };
+  const host = () => {};
+  scrolls.add(host);
+  let destroyed = 0;
+  for (let i = 0; i < 3; i++) {
+    const state = fakeAppState({ oDeviceModel: { destroy() { destroyed++; } } });
+    runExit(state, {}, (inst, _, sandbox) => {
+      sandbox.document = doc;
+      inst._installScrollListener();
+      expect(scrolls.size).toBe(2);
+    });
+    expect([...scrolls]).toEqual([host]);
+    expect(destroyed).toBe(i + 1);
+  }
 });
