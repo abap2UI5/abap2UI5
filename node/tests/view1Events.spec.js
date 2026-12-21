@@ -1780,6 +1780,21 @@ test.describe("eB busy guard with check_queue_last (queued last event)", () => {
     };
   }
 
+  test("an opt-in burst sends only the final value and drops a replaced view", async () => {
+    const h = loadForQueue();
+    const wire = ["SEARCH", { debounceMs: 15 }];
+    for (let i = 0; i < 10; i++) h.ctrl.eB(wire, String(i));
+    expect(h.roundtrips).toHaveLength(0);
+    await expect.poll(() => h.roundtrips.length).toBe(1);
+    expect(h.roundtrips[0].ARGUMENTS[1]).toBe("9");
+    h.state.isBusy = false;
+    h.ctrl.eB(wire, "stale");
+    h.slot.view = {};
+    await new Promise(resolve => setTimeout(resolve, 40));
+    expect(h.roundtrips).toHaveLength(1);
+    expect(h.state.debouncedEvents.size).toBe(0);
+  });
+
   test("the sent snapshot keeps every path and its value at dispatch", () => {
     const { ctrl, model, type } = loadForQueue();
     type("first");

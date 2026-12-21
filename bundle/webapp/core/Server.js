@@ -497,7 +497,7 @@ sap.ui.define(
       // The usual slot update still owns pending edits, size limits and
       // UI5 binding notifications. A shallow root copy retains unchanged
       // tables and replaces every SET member in full, including nulls.
-      _responseModel(ctx, request, response) {
+      _responseModel(ctx, request, response, plan) {
         const patch = response.MODEL_PATCH;
         if (patch === undefined) return response.MODEL;
         const id = request.S_FRONT?.ID;
@@ -520,6 +520,17 @@ sap.ui.define(
           );
         }
         const next = { ...model.getData(), ...patch.SET };
+        // Stage sparse writes until the winning response reaches MAIN.
+        // List bindings need a fresh array for their change detection.
+        if (
+          plan &&
+          !model._z2ui5ChangedPaths?.size &&
+          !front.ACTIONS &&
+          typeof model.getBindings === "function"
+        ) {
+          plan.tables = [];
+          plan.roots = Object.keys(patch.SET);
+        }
         if (patch.CELLS !== undefined) {
           if (
             request.S_FRONT.CELL_PATCH !== true ||
@@ -531,15 +542,20 @@ sap.ui.define(
           for (const [name, delta] of Object.entries(patch.CELLS)) {
             if (Object.prototype.hasOwnProperty.call(patch.SET, name))
               throw new Error("Conflicting MODEL_PATCH roots");
-            next[name] = this._patchTable(next[name], delta);
+            next[name] = this._patchTable(
+              next[name],
+              delta,
+              plan?.tables,
+              name,
+            );
           }
         }
         return next;
       },
 
-      // Copy the array and each touched row once. A later invalid tuple
+      // Stage each touched row once. A later invalid tuple
       // must leave the entire live model and its pending edits untouched.
-      _patchTable(rows, delta) {
+      _patchTable(rows, delta, tables, name) {
         if (
           !Array.isArray(rows) ||
           rows.length !== delta?.LENGTH ||
@@ -547,7 +563,8 @@ sap.ui.define(
           !delta.SET.length
         )
           throw new Error("Invalid MODEL_PATCH table");
-        const next = rows.slice();
+        const next = tables ? rows : rows.slice();
+        const edits = new Map();
         for (const cell of delta.SET) {
           if (!Array.isArray(cell) || cell.length !== 3)
             throw new Error("Invalid MODEL_PATCH tuple");
@@ -565,9 +582,11 @@ sap.ui.define(
             (value !== null && typeof value === "object")
           )
             throw new Error("Invalid MODEL_PATCH cell");
-          if (next[index] === row) next[index] = { ...row };
-          next[index][column] = value;
+          if (!edits.has(index)) edits.set(index, { ...row });
+          edits.get(index)[column] = value;
         }
+        if (tables) tables.push({ name, edits, cells: delta.SET });
+        else for (const [index, row] of edits) next[index] = row;
         return next;
       },
 
@@ -913,8 +932,9 @@ sap.ui.define(
           // A malformed patch must not acknowledge edits or replay an
           // event that the backend may already have executed.
           let modelData;
+          const plan = {};
           try {
-            modelData = this._responseModel(ctx, oBody, responseData);
+            modelData = this._responseModel(ctx, oBody, responseData, plan);
           } catch (error) {
             this.responseError(ctx, error.message);
             return;
@@ -970,6 +990,7 @@ sap.ui.define(
               // at all; every consumer downstream sees the empty object it
               // used to be sent explicitly.
               OVIEWMODEL: modelData ?? {},
+              _patchPlan: plan.tables ? plan : undefined,
               // A MODEL key in the response IS the model push: View1 pushes
               // it into every open model-owning slot after the system
               // actions ran - no updateModel action travels for it.

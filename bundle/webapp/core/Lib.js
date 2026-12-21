@@ -179,6 +179,10 @@ sap.ui.define(
     // kept event cannot be dropped at three of the four sites only.
     function dropQueuedEvents(state) {
       if (!state) return;
+      if (state.debouncedEvents) {
+        for (const timer of state.debouncedEvents.values()) clearTimeout(timer);
+        state.debouncedEvents.clear();
+      }
       state.oQueuedEvent = null;
       state.oTickQueuedEvent = null;
       state.aRenderEvents = [];

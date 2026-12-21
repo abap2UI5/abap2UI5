@@ -497,3 +497,131 @@ if (process.env.BENCH_MODEL_DELTA === "cells") {
     console.log("DELTA_RESULT http", JSON.stringify(samples));
   });
 }
+
+test("live sessions negotiate patches only against their prior live id", async ({
+  page,
+}) => {
+  await page.goto("/?app_start=zcl_tst_delta");
+  const press = async (name) => {
+    const response = page.waitForResponse(
+      (r) => r.request().method() === "POST",
+    );
+    await page.getByRole("button", { name, exact: true }).click();
+    return (await response).json();
+  };
+  await expect(page.getByText("Item 1", { exact: true })).toBeVisible();
+  const live = await press("Stateful");
+  const first = await press("Change cell");
+  expect(first.MODEL_PATCH.BASE_ID).toBe(live.S_FRONT.ID);
+  expect(first.MODEL_PATCH.CELLS.ROWS.SET).toEqual([[0, "NAME", "One"]]);
+  await expect(page.getByText("One", { exact: true })).toBeVisible();
+  const last = await press("Tail");
+  expect(last.MODEL_PATCH.CELLS.ROWS.SET).toEqual([[9999, "NAME", "Last"]]);
+  await page.route("http://localhost:3000/**", (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const body = route.request().postDataJSON();
+    body.value.S_FRONT.ID = body.value.S_FRONT.MODEL_BASE = live.S_FRONT.ID;
+    return route.fallback({ postData: JSON.stringify(body) });
+  });
+  const stale = await press("Idle");
+  expect(stale.MODEL_PATCH).toBeUndefined();
+  expect(stale.MODEL.ROWS[9999].NAME).toBe("Last");
+});
+
+test("a debounced burst issues one roundtrip", async ({ page }) => {
+  await page.goto("/?app_start=zcl_tst_delta");
+  const button = page.getByRole("button", { name: "Burst" });
+  await expect(button).toBeVisible();
+  let posts = 0;
+  page.on("request", (r) => {
+    if (r.method() === "POST") posts++;
+  });
+  await button.evaluate((el) => {
+    const button = window.sap.ui.getCore().byId(el.id);
+    for (let i = 0; i < 10; i++) button.firePress();
+  });
+  await expect(page.getByText("Count 1", { exact: true })).toBeVisible();
+  expect(posts).toBe(1);
+});
+
+// Compare both update paths on the same JSONModel and the same cell patch.
+// No timing threshold. One real binding must fire per change in either mode.
+if (process.env.BENCH_BINDINGS === "1") {
+  test("binding sweep benchmark", async ({ page }, info) => {
+    await page.goto("/?app_start=zcl_tst_delta");
+    await expect(page.getByText("Item 1", { exact: true })).toBeVisible();
+    const samples = await page.evaluate(() => {
+      const ui = window.sap.ui;
+      const Server = ui.require("z2ui5/core/Server");
+      const Slots = ui.require("z2ui5/core/actions/Slots");
+      const Model = ui.require("sap/ui/model/json/JSONModel");
+      const model = new Model({
+        ROWS: Array.from({ length: 10000 }, (_, i) => ({ NAME: String(i) })),
+      });
+      model._z2ui5Tracked = true;
+      model._z2ui5ModelBase = "d";
+      const ctx = {
+        state: {
+          oView: { getModel: () => model },
+          oSentModel: model,
+          slotApp: { MAIN: "A" },
+          viewSizeLimits: {},
+          oResponse: { APP: "A", ID: "d" },
+        },
+      };
+      let events = 0;
+      const bindings = Array.from({ length: 1000 }, (_, i) => {
+        const b = model.bindProperty("/ROWS/" + i + "/NAME");
+        b.attachChange(() => events++);
+        b.initialize();
+        return b;
+      });
+      const samples = [];
+      const request = {
+        S_FRONT: { ID: "d", MODEL_BASE: "d", CELL_PATCH: true },
+      };
+      for (let i = 0; i < 24; i++) {
+        const targeted = i % 4 === 1 || i % 4 === 2;
+        const before = events;
+        const original = model.getData().ROWS;
+        const start = performance.now();
+        for (let j = 0; j < 20; j++) {
+          const plan = targeted ? {} : undefined;
+          const response = {
+            S_FRONT: { APP: "A", ID: "d" },
+            MODEL_PATCH: {
+              BASE_ID: "d",
+              SET: {},
+              CELLS: {
+                ROWS: {
+                  LENGTH: 10000,
+                  SET: [[0, "NAME", String(i * 20 + j + 1)]],
+                },
+              },
+            },
+          };
+          const next = Server._responseModel(ctx, request, response, plan);
+          ctx.state.oResponse = {
+            APP: "A",
+            ID: "d",
+            OVIEWMODEL: next,
+            _patchPlan: plan?.tables ? plan : undefined,
+          };
+          Slots.action(ctx, "updateModel");
+        }
+        const ms = (performance.now() - start) / 20;
+        if (events - before !== 20) throw Error("Missing binding notification");
+        if (i >= 4)
+          samples.push({
+            targeted,
+            ms,
+            reused: original === model.getData().ROWS,
+          });
+      }
+      bindings.forEach((b) => b.destroy());
+      model.destroy();
+      return samples;
+    });
+    console.log("BINDING_RESULT", info.project.name, JSON.stringify(samples));
+  });
+}

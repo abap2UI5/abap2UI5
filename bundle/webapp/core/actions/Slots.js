@@ -908,6 +908,47 @@ sap.ui.define(
       return undefined;
     }
 
+    // Stage sparse changes until the response wins the render guard.
+    // List and context bindings, relative paths and bindings to the whole
+    // table need the regular UI5 change detection and a fresh array.
+    function applyPatchPlan(tracked, next, plan, pending) {
+      const bindings = tracked.getBindings?.();
+      const tables = new Set(plan.tables.map((t) => "/" + t.name));
+      const direct =
+        !pending?.size &&
+        Array.isArray(bindings) &&
+        bindings.every(
+          (b) =>
+            b.isA?.("sap.ui.model.json.JSONPropertyBinding") &&
+            b.getPath().startsWith("/") &&
+            b.getPath() !== "/" &&
+            !tables.has(b.getPath()) &&
+            typeof b.checkUpdate === "function",
+        );
+      const paths = new Set();
+      for (const { name, edits, cells } of plan.tables) {
+        const rows = direct ? next[name] : next[name].slice();
+        for (const [index, row] of edits) {
+          rows[index] = row;
+          paths.add("/" + name + "/" + index);
+        }
+        next[name] = rows;
+        if (direct)
+          for (const [i, column] of cells)
+            paths.add("/" + name + "/" + i + "/" + column);
+      }
+      if (!direct) return false;
+      const data = tracked.getData();
+      for (const name of plan.roots) data[name] = next[name];
+      const roots = new Set(plan.roots);
+      for (const binding of bindings) {
+        const path = binding.getPath();
+        if (paths.has(path) || roots.has(path.split("/", 2)[1]))
+          binding.checkUpdate(false);
+      }
+      return true;
+    }
+
     // Push the response's model into one slot, if it is open at all.
     function updateModelIfRequired(ctx, slotKey) {
       const oView = ViewSlots.getView(ctx, slotKey);
@@ -975,6 +1016,14 @@ sap.ui.define(
         // objects with every response).
         const pending = tracked._z2ui5ChangedPaths;
         const next = dataForSlot(slotKey, ctx.state.oResponse?.OVIEWMODEL);
+        const plan = ctx.state.oResponse?._patchPlan;
+        if (plan && slotKey === "MAIN") {
+          delete ctx.state.oResponse._patchPlan;
+          if (applyPatchPlan(tracked, next, plan, pending)) {
+            tracked._z2ui5ModelBase = ctx.state.oResponse.ID;
+            return;
+          }
+        }
         const keep = [];
         if (pending?.size) {
           const before = tracked.getData();

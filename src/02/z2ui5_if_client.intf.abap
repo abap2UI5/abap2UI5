@@ -307,6 +307,8 @@ INTERFACE z2ui5_if_client
       " lost and nothing blinks. Appended at the END of the structure
       " (rule 5, see the note on ty_s_get-t_model_skipped)
       check_no_busy         TYPE abap_bool,
+      " Optional trailing delay for replaceable input events. Zero is immediate.
+      debounce_ms           TYPE i,
     END OF ty_s_event_control.
 
   CONSTANTS:

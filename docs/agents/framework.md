@@ -60,6 +60,19 @@ empty root `SET`. Only sparse changes to flat standard tables of unchanged
 length qualify. Submitted tables are echoed in full when a push is needed.
 Clients offering only `MODEL_BASE` keep receiving complete changed roots.
 
+A stateful app can also answer with patches. Before issuing a new ID, the
+server records the live container's current ID for that event. A matching
+request and model base qualify. A mismatch forces a complete model push.
+Stateful sessions remain opt-in. The live ID never authorizes timer draft reuse.
+
+For replaceable input events such as live search, use
+`client->_event( val = 'SEARCH' s_ctrl = VALUE #( debounce_ms = 150 ) )`.
+The last event of that name in that slot runs after 150 ms of silence.
+Use distinct event names for independent searches. An event arriving while
+the backend is busy uses the existing queue-last behavior. A view change
+or reset discards the delayed event. Omit the option for immediate dispatch,
+especially for actions that must run once per press.
+
 **The wire carries its own version.** Every response stamps `S_FRONT.PROTOCOL`
 from `z2ui5_if_ui5_types=>c_protocol`, and `bundle/webapp/core/Server.js` compares
 it with its own `PROTOCOL`. It is not the product version: **raise both halves

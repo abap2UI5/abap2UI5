@@ -429,6 +429,23 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
         iv_json   TYPE any
       RAISING
         z2ui5_cx_ui5_ajs_error.
+    " One descriptor per internal session. Identity distinguishes dynamic
+    " types with the same name. Never retain app instances or row data.
+    CLASS-DATA go_flat_type TYPE REF TO cl_abap_typedescr.
+    CLASS-DATA gt_flat TYPE z2ui5_cl_ui5_util_context=>ty_t_flat_comp.
+    CLASS-METHODS flat_components
+      IMPORTING
+        ir_ref        TYPE REF TO data
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_ui5_util_context=>ty_t_flat_comp.
+
+    METHODS values_differ
+      IMPORTING
+        ir_before     TYPE REF TO data
+        ir_after      TYPE REF TO data
+        iv_kind       TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
   PRIVATE SECTION.
 ENDCLASS.
 
@@ -439,6 +456,44 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
 
     mo_model = model.
     mt_attri = model->mt_attri.
+
+  ENDMETHOD.
+
+  METHOD flat_components.
+
+    DATA(lo_type) = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( ir_ref ).
+    IF lo_type IS BOUND AND lo_type = go_flat_type.
+      result = gt_flat.
+      RETURN.
+    ENDIF.
+    result = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( ir_ref ).
+    IF lo_type IS BOUND AND result IS NOT INITIAL.
+      go_flat_type = lo_type.
+      gt_flat = result.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD values_differ.
+
+    FIELD-SYMBOLS <old> TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <new> TYPE STANDARD TABLE.
+    " A late edit otherwise compares the entire unchanged prefix twice,
+    " first here and then to collect cells. Keep native equality for
+    " shared, unchanged tables and for changes away from the last row.
+    IF iv_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table
+        AND z2ui5_cl_ui5_util_context=>rtti_check_table_standard( ir_after ) = abap_true.
+      ASSIGN ir_before->* TO <old>.
+      ASSIGN ir_after->* TO <new>.
+      DATA(lv_count) = lines( <new> ).
+      IF lines( <old> ) <> lv_count OR ( lv_count >= 8 AND <old>[ lv_count ] <> <new>[ lv_count ] ).
+        result = abap_true.
+        RETURN.
+      ENDIF.
+    ENDIF.
+    ASSIGN ir_before->* TO FIELD-SYMBOL(<before>).
+    ASSIGN ir_after->* TO FIELD-SYMBOL(<after>).
+    result = xsdbool( <before> <> <after> ).
 
   ENDMETHOD.
 
@@ -469,7 +524,10 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
 
       " a value that holds data references: what they point to - see
       " ty_s_snapshot
-      IF check_holds_reference( lr_ref ) = abap_true.
+      " Scalar bindings and flat structures cannot contain references.
+      IF ( lr_attri->type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2
+          OR lr_attri->type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table
+          OR lr_attri->type_kind IS INITIAL ) AND check_holds_reference( lr_ref ) = abap_true.
         snapshot_refs_collect( EXPORTING ir_val = lr_ref
                                CHANGING  ct_ref = ls_snapshot-t_ref ).
       ENDIF.
@@ -489,9 +547,6 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
 
     DATA(lv_collect) = iv_collect.
     DATA lt_cells TYPE string_table.
-
-    FIELD-SYMBOLS <val>  TYPE any.
-    FIELD-SYMBOLS <copy> TYPE any.
 
     LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri) "#EC CI_SORTSEQ
          WHERE bind = abap_true
@@ -526,9 +581,9 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
         RETURN.
       ENDIF.
 
-      ASSIGN lr_ref->* TO <val>.
-      ASSIGN lr_snap->o_data->* TO <copy>.
-      IF <val> <> <copy> OR ( lr_snap->t_ref IS NOT INITIAL
+      IF values_differ( ir_before = lr_snap->o_data
+                        ir_after  = lr_ref
+                        iv_kind   = lr_attri->type_kind ) = abap_true OR ( lr_snap->t_ref IS NOT INITIAL
           AND snapshot_refs_changed( lr_snap->t_ref ) = abap_true ).
         result-changed = abap_true.
         IF lv_collect = abap_false.
@@ -570,7 +625,7 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
     IF lines( <new> ) <> lines( <old> ) OR lines( <new> ) < 8.
       RETURN.
     ENDIF.
-    DATA(lt_comp) = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( ir_after ).
+    DATA(lt_comp) = flat_components( ir_after ).
     IF lt_comp IS INITIAL.
       RETURN.
     ENDIF.
@@ -582,14 +637,15 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
     DATA lv_limit TYPE i.
     lv_limit = lines( <new> ) DIV 4.
     LOOP AT <new> ASSIGNING FIELD-SYMBOL(<row>).
-      DATA(lv_index) = sy-tabix.
-      READ TABLE <old> INDEX lv_index ASSIGNING FIELD-SYMBOL(<prior>).
+      " A successful indexed read leaves sy-tabix at that very index.
+      READ TABLE <old> INDEX sy-tabix ASSIGNING FIELD-SYMBOL(<prior>).
       IF sy-subrc <> 0.
         RETURN.
       ENDIF.
       IF <prior> = <row>.
         CONTINUE.
       ENDIF.
+      DATA(lv_index) = sy-tabix.
       json_changed_row( EXPORTING is_before = <prior>
                                   is_after  = <row>
                                   iv_index  = lv_index
@@ -657,6 +713,10 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
         result = abap_true.
 
       WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
+        " Reuse the flat schema for snapshot, cell and whole-table paths.
+        IF flat_components( ir_val ) IS NOT INITIAL.
+          RETURN.
+        ENDIF.
         " the line type, through an initial line - the rows are not read
         ASSIGN ir_val->* TO <tab>.
         CREATE DATA lr_line LIKE LINE OF <tab>.
@@ -1369,7 +1429,7 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DATA(lt_comp) = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( ir_ref ).
+    DATA(lt_comp) = flat_components( ir_ref ).
     IF lines( lt_comp ) = 0.
       RETURN.
     ENDIF.

@@ -1405,11 +1405,13 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
       " be sent. A change this app made and never pushed - it left through
       " nav_app_call, see mv_model_client_stale - counts as changed too
       " Only a continuation of the exact loaded draft can use a patch.
-      " A hop, sticky continuation or legacy frontend keeps the old wire.
+      " A live continuation must match the id before the action advanced it.
       IF mo_action->mo_app->mv_model_client_stale = abap_true
-          OR ( ms_request-model_base IS NOT INITIAL AND ms_request-model_base <> ms_request-s_front-id ).
+          OR ( ms_request-model_base IS NOT INITIAL AND ( ms_request-model_base <> ms_request-s_front-id
+          OR ( mo_action->mv_live_base IS NOT INITIAL AND mo_action->mv_live_base <> ms_request-model_base ) ) ).
         lv_model = mo_action->mo_app->model_json_stringify( ).
-      ELSEIF ms_request-model_base IS NOT INITIAL AND mo_action->ms_loaded-id = ms_request-model_base
+      ELSEIF ms_request-model_base IS NOT INITIAL AND ( mo_action->ms_loaded-id = ms_request-model_base
+          OR mo_action->mv_live_base = ms_request-model_base )
           AND mo_action->ms_actual-t_model_skipped IS INITIAL
           AND mo_action->ms_next-t_action_front IS INITIAL AND mo_action->ms_next-s_nav IS INITIAL.
         mo_action->mo_app->model_update( EXPORTING it_before = mt_model_before
@@ -1578,7 +1580,12 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " every variant without it turns the saved pass into a FULL-MODEL PUSH
     " on every edit roundtrip whose main( ) changed nothing bound, which is
     " exactly the transfer the compare in main_end exists to suppress.
-    mt_model_before = mo_action->mo_app->model_snapshot( ).
+    " A stale client already needs a full push. Do not copy or compare
+    " its values, including on an intermediate app hop.
+    CLEAR mt_model_before.
+    IF mo_action->mo_app->mv_model_client_stale = abap_false.
+      mt_model_before = mo_action->mo_app->model_snapshot( ).
+    ENDIF.
     mv_model_before_taken = abap_true.
 
     IF mo_action->mo_app->mv_check_sticky = abap_false.
@@ -1627,7 +1634,8 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
       " changed right before the hop would never reach the client. Remember
       " it on the app - the draft prepare_app_stack saves carries it - so the
       " roundtrip that brings the user back pushes the model
-      IF mo_action->mo_app->model_snapshot_changed( mt_model_before ) = abap_true.
+      IF mo_action->mo_app->mv_model_client_stale = abap_false
+          AND mo_action->mo_app->model_snapshot_changed( mt_model_before ) = abap_true.
         mo_action->mo_app->mv_model_client_stale = abap_true.
       ENDIF.
       mo_action = mo_action->factory_stack_call( ).
