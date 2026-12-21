@@ -3,8 +3,7 @@ target: abaplint
 title: 'prefer_abap_bool: read method signatures, a configurable type list and a pseudo comment'
 summary: 'the rule reads DATA/TYPES statements only and names four fixed types - IMPORTING iv_x TYPE flag passes, boolean, xsdboolean and char1 cannot be added, and one deliberate declaration can only be accepted by excluding its file; abap2UI5 decides it with a generic_regex line pattern instead'
 priority: medium
-state: filed
-filed: https://github.com/abaplint/abaplint/pull/5212
+state: open
 checked_upstream: 2026-12-20
 first_seen: 2026-12-03
 upstream: abaplint/abaplint
@@ -14,6 +13,7 @@ evidence:
   - 'forbidden_void_type does not cover the gap: with the dependency loaded boolean, char1, flag, xfeld and xsdboolean are known types, not void ones, and the rule reports void references only'
   - 'read in the rule source (prefer_abap_bool.js, 2.120.125): the statements collected are Data, ClassData, Constant, Type and FieldSymbol - no method definition'
   - 'abaplint/abaplint#5212 (opened 2026-12-20), the signature half only: parameters of METHODS, CLASS-METHODS, EVENTS, CLASS-EVENTS and FORM typed XFELD/SAP_BOOL/BOOLE_D/FLAG are reported, with the quick fix. 16 new tests and 3 fix tests, 14 failed on main ab40847b6; full core suite and lint green. The configurable type list and the pseudo comment stay open'
+  - 'abaplint/abaplint#5212 merged 2026-12-21, not yet in a release (2.120.149 is the latest): the configurable type list and the pseudo comment are still open'
 ---
 
 # `prefer_abap_bool`: signatures, a configurable list, a pseudo comment
