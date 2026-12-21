@@ -102,3 +102,58 @@ test("model failure regressions point to the matching rule and a positive exampl
   assert.ok(crud.includes("DELETE catalog WHERE id = pending_id."));
   assert.ok(!crud.includes("[native code]"));
 });
+
+test("compile validates JSON before writing and protects all output files", async t => {
+  const { compile } = await import("../../tools/agent/declarative.mjs");
+  const spec = { classes: ["zcl_draft", "zcl_second"], kind: "table",
+    columns: ["Label"], rows: [["A"], ["A"]], link: 0 };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "app-json-test-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const input = path.join(dir, "app.json");
+  const dest = path.join(dir, "src");
+  fs.writeFileSync(input, JSON.stringify(spec));
+  assert.deepEqual(JSON.parse(run("compile", input, "--check").stdout).classes, spec.classes);
+  assert.equal(fs.existsSync(dest), false);
+  fs.mkdirSync(dest);
+  const conflict = path.join(dest, "ZCL_SECOND.clas.xml");
+  fs.writeFileSync(conflict, "preserve");
+  const write = () => run("compile", input, "--out", dest);
+  assert.equal(write().status, 2);
+  assert.deepEqual(fs.readdirSync(dest), [path.basename(conflict)]);
+  fs.unlinkSync(conflict);
+  const result = write();
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).files.length, 4);
+  const main = fs.readFileSync(path.join(dest, "zcl_draft.clas.abap"), "utf8");
+  assert.equal(main, compile(spec).zcl_draft);
+  assert.match(main, /id = `1`/);
+  assert.match(main, /id = `2`/);
+  assert.match(main, /arg = `\$\{ID\}`/);
+  assert.equal(write().status, 2);
+  for (const bad of [{ rows: [["A", "B"]] }, { visible: [0, 0] }, { search: -1 }, { link: 1 },
+    { rows: [["`. ENDCLASS."]] }, { title: "Hi\nENDCLASS." }, { classes: ["../z"] },
+    { classes: ["zcl_a", "zcl_a"] }, { kind: "constructor" }, { extra: true }, { undo: true }]) {
+    assert.throws(() => compile({ ...spec, ...bad }));
+  }
+});
+
+test("declarative specs keep values separate from ABAP identifiers and expressions", async () => {
+  const { compile } = await import("../../tools/agent/declarative.mjs");
+  const form = { classes: ["zcl_sample"], kind: "form", fields: { client: "input" },
+    button: "Submit", required: ["client"], toast: "Hi {client}" };
+  const code = compile(form).zcl_sample;
+  assert.match(code, /DATA field0 TYPE string/);
+  assert.match(code, /`Hi ` && field0/);
+  assert.throws(() => compile({ ...form, toast: "{unknown}" }));
+  assert.throws(() => compile({ ...form, toast: "{client->get( )}" }));
+  assert.throws(() => compile({ ...form, email: "missing" }));
+  const table = { classes: form.classes, kind: "table", columns: ["Name", "Stock"],
+    rows: [["A", 3]], quantity: 1, toast: "Sum {total}" };
+  assert.throws(() => compile({ ...table, rows: [["A", "3"]] }));
+  assert.throws(() => compile({ ...table, quantity: 0, link: 0 }));
+  assert.match(compile(table).zcl_sample, /stored->c1 = shown-c1/);
+  const toggle = compile({ classes: form.classes, kind: "table", columns: ["Stage"],
+    rows: [["New"]], toggle: [0, "New", "Old", "Advance", "Remaining "] }).zcl_sample;
+  assert.match(toggle, /WHERE id = key/);
+  assert.match(toggle, /caption = `Remaining `/);
+});

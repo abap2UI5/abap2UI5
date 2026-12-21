@@ -1,5 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
+import { compile } from "../agent/declarative.mjs";
+import { writeClasses } from "../agent/cli.mjs";
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
@@ -14,6 +17,26 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const json = file => JSON.parse(fs.readFileSync(file, "utf8"));
 const print = data => JSON.stringify(data, null, 2) + "\n";
 const string = { type: "string" };
+
+// Grade a fresh build of the JSON. Ignore pre-existing ABAP in the answer folder.
+async function gradeSpec(browser, task, dir) {
+  const file = path.join(dir, "app.json");
+  const invalid = reason => ({ generated: false, compiled: false, rendered: false, passed: false, reason });
+  if (!fs.lstatSync(file, { throwIfNoEntry: false })?.isFile()) return invalid("Missing app.json");
+  const source = fs.readFileSync(file, "utf8");
+  let files;
+  try {
+    files = compile(JSON.parse(source));
+  } catch (error) {
+    return invalid(error.message);
+  }
+  if (JSON.stringify(Object.keys(files)) !== JSON.stringify(task.classes)) return invalid("Wrong class manifest");
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "app-json-"));
+  try {
+    writeClasses(files, path.join(tmp, "src"));
+    return { generated: true, ...await grade(browser, task, tmp) };
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+}
 
 async function run() {
   const { values } = parseArgs({ options: {
@@ -66,7 +89,7 @@ async function run() {
         const usage = path.join(dir, "usage.json");
         const tokens = fs.existsSync(usage) ? json(usage).tokens : null;
         if (tokens !== null && (!Number.isSafeInteger(tokens) || tokens < 0)) throw new Error("Invalid token count in " + usage);
-        const result = await grade(browser, task, dir);
+        const result = await (values.condition === "declarative" ? gradeSpec : grade)(browser, task, dir);
         row.attempts.push({ ...result, tokens });
         console.error(task.id, attempt, result.passed ? "PASS" : result.reason);
         if (result.passed) break;

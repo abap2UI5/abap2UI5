@@ -10,7 +10,11 @@ const files = [
 ];
 
 export function references(condition) {
+  if (condition === "declarative") {
+    return { "app.md": readFileSync(new URL("../../docs/agents/declarative.md", import.meta.url), "utf8") +
+      "\nReturn one JSON object in app.json in the current directory. Use exactly task.classes in order." };
+  }
   if (condition === "unaided") return {};
-  if (condition !== "guided") throw new Error("Expected unaided or guided");
+  if (condition !== "guided") throw new Error("Expected unaided, guided or declarative");
   return Object.fromEntries(files.map(file => [file, readFileSync(new URL("../../" + file, import.meta.url), "utf8")]));
 }

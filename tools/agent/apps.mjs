@@ -300,3 +300,6 @@ export function generate(name, input, detailClass) {
   });
   return sources;
 }
+
+// Shared rendering primitives for validated declarative specifications.
+export { app, tag, button, literal, bind, event, byKey, dialog };

@@ -285,6 +285,10 @@ jobs:
       if: matrix.project == 'chromium'
       run: npm run benchmark:smoke
 
+    - name: Exercise declarative apps in Chromium
+      if: matrix.project == 'chromium'
+      run: npm run agent:declarative
+
     - name: Run generated example workflows and enforce zero lint warnings
       if: matrix.project == 'chromium'
       run: npm run agent:golden

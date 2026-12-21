@@ -2,6 +2,8 @@
 
 ## Choose the task
 
+**Generating apps from JSON?** Read the [declarative guide](docs/agents/declarative.md) and run `node tools/agent.mjs compile app.json --check`.
+
 **Starting a new app?** Choose a [tested starter](docs/agents/first-pass.md).
 Run `node tools/agent.mjs context --features table,search` for a compact
 example. Use `scaffold` with an explicit output directory in the consumer project.

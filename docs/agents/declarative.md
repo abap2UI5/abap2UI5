@@ -1,0 +1,60 @@
+# Describe an app in JSON
+
+Write one flat JSON object per application. Always supply "classes" (array of requested lowercase class names, main first) and "kind". Optional "title". Use only the keys below. Local IDs start with a letter, contain letters, digits or underscores and have at most 24 characters. Use short single-line strings without braces or backticks. Do not write ABAP. Data is in memory.
+
+- "kind":"form" needs "fields" (object mapping local IDs to "input", "date", "checkbox" or an array of dropdown strings), "button" (label), "toast" (success text, optionally insert a field using {id}). Optional "required" (array of IDs requiring nonblank input), "email" (one input ID requiring @), "error" (validation message, Close button). Values persist.
+- "kind":"lookup" needs "id" (input ID), "options" (array of [code,name] string pairs). Value help shows clickable codes beside names, returns code.
+- "kind":"navigate" needs "id" (input ID), "next" (array of forward button labels, one per extra class). Each next page shows the input and Back.
+- "kind":"sum" needs "terms" (object mapping each input ID to [initial integer,integer multiplier]), "button" and "prefix" (include trailing space when needed). Shows the weighted sum initially and on press.
+- "kind":"counter" needs "initial" (integer), "increment" and "reset" (button labels, reset sets zero). Optional "prefix".
+- "kind":"balance" needs "initial" (positive integer capacity), "id" (amount input), "subtract" and "reset" (button labels, reset restores capacity), "error" (toast for invalid amount), "prefix" (display before remaining count).
+- "kind":"table" needs "columns" (array of header strings), "rows" (array of arrays of strings or integers matching column order). Each row has an automatic unique internal key. All options below are optional. Column indexes start at ZERO.
+  - "search":0 filters by substring in column 0 on Enter. "sort":0 adds Sort by that column. "pick":0 adds row checkboxes and Pick to toast that column of selected rows comma-joined in visible order.
+  - "link":0 makes the column clickable. It opens a details dialog with Close, or navigates to the second class if supplied (with Back). Alternatively "details":"Details" adds a dialog button per row. All fields are shown separately in details. "visible":[0,1] restricts the main table to these columns.
+  - "delete":"confirmation text" adds per-row Delete with Yes/No. "undo":true adds Undo. "edit":"inputID" enables Edit of the first column with Save, Cancel and Add via an external input.
+  - "quantity":2 makes column 2 editable integers and adds Clear and Save. Also supply "toast" with {total} for the sum. Can combine with details.
+  - "toggle":[1,"Available","Busy","Change","Free "] switches column 1 between the two states using the named row button and shows the prefix plus count of rows in the first state.
+
+Example: {"classes":["zcl_books"],"kind":"table","columns":["Book","Author"],"rows":[["Emma","Austen"],["Dune","Herbert"]],"search":0,"link":0}
+
+## Compile and verify
+
+Save the object as `app.json`. Use Node 22 from the framework checkout.
+Validation and generation require only Node. Keep each app in a separate directory.
+
+```sh
+node tools/agent.mjs compile app.json --check
+node tools/agent.mjs compile app.json --out ../books/src
+npm run agent:check -- ../books/src --render zcl_books
+```
+
+Use `-` for stdin. The default destination is `src`. The compiler checks
+all class names and existing targets before writing matching ABAP and
+abapGit XML files. Invalid input exits 2 with JSON on stderr. Fix the
+offending field and retry in a fresh directory. `--check` only validates
+and generates in memory. Prepare the [local runtime](first-pass.md)
+before using `agent:check` or `npm run agent:declarative`.
+
+For navigation from a list use `table` with `link` and two classes.
+Use `navigate` only when the user types a value first. For row selection
+supply only the data columns. The generator adds the checkbox. The
+validation dialog already supplies Close. Do not invent extra options.
+Use 1–100 rows and columns. Keep integers within ±1,000,000 and literals
+within 90 characters. Use distinct global Z/Y class names of 2–30
+characters. Table edits use a stable internal key. Quantity totals
+cover the entire catalog, including hidden rows. Undo applies once to
+the last confirmed deletion. Use either a quantity column or the edit
+buffer. The generator supplies no database, authorization or persistence.
+
+## Benchmark adapter
+
+With `--condition declarative` an adapter receives the guide in
+`references["app.md"]`. Write one `app.json` in the attempt directory.
+The grader compiles it in a temporary directory, checks the exact class
+manifest and counts invalid specs as failed attempts. It ignores any
+ABAP supplied alongside the JSON. To replay a saved first attempt put it
+in `answers/hello-app/1/app.json` and run the following command.
+
+```sh
+npm run --silent benchmark:apps -- --condition declarative --case hello-app --input answers --label demo
+```
