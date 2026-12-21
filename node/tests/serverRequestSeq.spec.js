@@ -546,7 +546,7 @@ test("model patches replace complete roots and require the live negotiated base"
   });
   ctx.state.oSentModel = model;
   ctx.state.oResponse = { ID: "a", APP: "APP" };
-  const request = { S_FRONT: { ID: "a", MODEL_BASE: "a" } };
+  const request = { id: "a", patch: "roots" };
   const response = {
     S_FRONT: { ID: "b", APP: "APP" },
     MODEL_PATCH: { BASE_ID: "a", SET: { COUNT: 0, DETAILS: {}, NOTE: null } },
@@ -557,7 +557,7 @@ test("model patches replace complete roots and require the live negotiated base"
   expect(data.COUNT).toBe(1);
   expect(Server._responseModel(ctx, request, { MODEL: data })).toBe(data);
   expect(() =>
-    Server._responseModel(ctx, { S_FRONT: { ID: "a" } }, response),
+    Server._responseModel(ctx, { id: "a" }, response),
   ).toThrow(/MODEL_PATCH/);
   const cells = {
     ...response,
@@ -567,10 +567,11 @@ test("model patches replace complete roots and require the live negotiated base"
     },
   };
   expect(() => Server._responseModel(ctx, request, cells)).toThrow(/CELLS/);
-  const offer = { S_FRONT: { ...request.S_FRONT, CELL_PATCH: true } };
+  const offer = { id: "a", patch: "cells" };
   expect(Server._responseModel(ctx, offer, cells).ROWS[0].NAME).toBe("new");
   expect(rows[0].NAME).toBe("one");
-  const pending = Server.readHttp(ctx, request);
+  ctx.state.oResponse._patchSupport = true;
+  const pending = Server.readHttp(ctx, { S_FRONT: { ID: "a" } });
   model._z2ui5ModelBase = "other";
   fetchCalls[0].resolve({ ...okResponse("b"), json: async () => response });
   await pending;
