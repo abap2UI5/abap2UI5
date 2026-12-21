@@ -11,6 +11,9 @@ Legend
 
 unreleased
 ----------
+* ExcelBridge: queued reads report their own selection and address. An explicitly requested column can be absent from the first row and still match later rows regardless of case
+! ExcelBridge: oversized exports are refused before cell conversion and repeated number formats are parsed once per read
+* Websocket: changing the channel discards messages, errors and retries still waiting for the previous endpoint
 * FileUploader: rejecting a file clears the previous selection. Upload requires an enabled control and a pending file matching the displayed path
 * FileUploader and UploadSetExt: a throwing upload listener no longer stalls later files in the queue
 * Geolocation: a synchronous location request failure now raises the error event with code 0

@@ -1076,3 +1076,77 @@ test("a column named like an inherited member reads only own values", () => {
     ["@", "@"],
   ]);
 });
+
+test("queued reads publish the selection belonging to each OnRead", async () => {
+  const selection = {
+    sheet: "Sheet1", row: 0, col: 0, rows: 1, cols: 1,
+    values: [["first"]], formats: [["General"]],
+  };
+  const { makeInstance, state } = load({ office: fakeOffice({ selection }) });
+  const inst = makeInstance();
+  const snapshots = [];
+  inst.fireOnRead = ({ address }) => {
+    snapshots.push([address, inst._props.selectionAddress, inst._props.selection[0].COL1]);
+    state.isBusy = true;
+  };
+  state.isBusy = true;
+  await inst.read();
+  selection.col = 1;
+  selection.values = [["second"]];
+  await inst.read();
+  for (let i = 0; i < 2; i++) {
+    for (const fn of [...state.onRoundtripEnd]) fn();
+    state.isBusy = false;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  expect(snapshots).toEqual([
+    ["Sheet1!A1", "Sheet1!A1", "first"],
+    ["Sheet1!B1", "Sheet1!B1", "second"],
+  ]);
+});
+
+test("reject an oversized matrix before converting any cells", async () => {
+  const { makeInstance } = load({ office: fakeOffice() });
+  let reads = 0;
+  const row = { get A() { reads++; return 1; }, get B() { reads++; return 2; } };
+  const inst = makeInstance({ rows: Array(20000).fill(row), maxCells: 50 });
+  await inst.write();
+  expect(inst.events[0][1].code).toBe("TooLarge");
+  expect(reads).toBe(0);
+});
+
+test("column lookup also finds a field absent from the first row", () => {
+  const { ExcelBridge } = load();
+  const matrix = ExcelBridge._buildMatrix({
+    rows: [{ ID: 1 }, { ID: 2, MATNR: "X" }],
+    columns: ["id", "matnr"], header: false,
+  });
+  expect(matrix.values).toEqual([[1, ""], [2, "X"]]);
+});
+
+test("a repeated date format is parsed once per read", () => {
+  const { ExcelBridge } = load();
+  let conversions = 0;
+  const format = {
+    toString() {
+      conversions++;
+      return "yyyy-mm-dd";
+    },
+  };
+  const rows = ExcelBridge._toRows(
+    Array.from({ length: 20000 }, () => [45306]),
+    Array.from({ length: 20000 }, () => [format]),
+  );
+  expect(rows[19999].COL1).toBe("2024-01-15");
+  expect(conversions).toBe(1);
+});
+
+test("column hints respect exact spellings and adapt to the next row", () => {
+  const { ExcelBridge } = load();
+  const matrix = ExcelBridge._buildMatrix({
+    rows: [{ KEY: "a" }, { key: "b", KEY: "other" }, { Key: "c" }, {}],
+    columns: ["key"],
+    header: false,
+  });
+  expect(matrix.values).toEqual([["a"], ["b"], ["c"], [""]]);
+});
