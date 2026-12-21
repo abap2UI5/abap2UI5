@@ -1,5 +1,7 @@
 # Start an app with a tested scaffold
 
+For a smaller model, supply the [JSON guide](declarative.md) and the request. Compile the returned object before running preflight.
+
 Use Node 22 in the framework checkout. Choose a new output directory in
 your app project. The scaffold command needs only Node. Install the pinned
 dependencies with `npm ci` for context, control metadata and checks.
