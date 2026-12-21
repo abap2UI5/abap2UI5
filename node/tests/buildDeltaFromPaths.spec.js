@@ -437,3 +437,14 @@ test.describe("Table behind a data reference (/<attr>/*) → __delta on its node
     expect(_buildDeltaFromPaths(new Set(["/MR_VALUE/*"]), REF_MODEL)).toEqual({ MR_VALUE: REF_MODEL.MR_VALUE });
   });
 });
+
+test("whole tables only cover their own cells, including nested edits", () => {
+  const data = {
+    T: [{ A: 1, CHILD: [{ K: 2 }] }],
+    TT: [{ A: false, B: 0, C: "" }],
+  };
+  const paths = new Set(["/T/0/A", "/T", "/TT/0/A", "/T/0/CHILD/0/K", "/TT/0/B", "/TT/0/C"]);
+  const delta = _buildDeltaFromPaths(paths, data);
+  expect(delta.T).toBe(data.T);
+  expect(delta.TT).toEqual({ __delta: { 0: { A: false, B: 0, C: "" } } });
+});

@@ -125,3 +125,18 @@ test.describe("Clipboard module", () => {
     ).toEqual([""]);
   });
 });
+
+test("reused columns read fresh rows, bindings and templates", () => {
+  const { Clipboard } = load();
+  const data = { bindings: " A, , B ", template: "{0}/{1}" };
+  const col = column(data);
+  const copy = (row) => Clipboard.extractData(context(row), col, true);
+  expect(copy({ A: "Alice", B: 0 }).html).toBe("Alice/0");
+  expect(copy({ A: "Bob", B: false }).text).toEqual(["Bob", false]);
+  data.bindings = "B,A";
+  data.template = "{0} {1}";
+  expect(copy({ A: "<>&", B: "\"'" })).toEqual({
+    text: ["\"'", "<>&"],
+    html: "&quot;&#39; &lt;&gt;&amp;",
+  });
+});
