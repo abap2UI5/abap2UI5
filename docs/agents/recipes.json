@@ -23,11 +23,19 @@
     "expect": "Lock and unlock the input. The field accepts typing without another click.",
     "spec": "node/tests/e2e/focus-after-enable.spec.js"
   },
+  "row-actions": {
+    "goal": "Open a detail popup or confirm deletion for one row even when titles repeat.",
+    "sources": ["node/srv/zcl_tst_row_actions.clas.abap"],
+    "methods": ["_bind", "_event", "get_event_arg", "message_box_display", "popup_display"],
+    "steps": ["Keep references to the Table, columns and cells nodes.", "Send the stable ID via arg and look it up before opening a fragment or asking for confirmation.", "Store the pending ID and pass the ANSWER event name to onclose. Only delete on Yes. Clear the ID on every answer."],
+    "expect": "The second Invoice shows Pat. Cancel deletion of 17 and confirm deletion of 42. Only 17 remains.",
+    "spec": "node/tests/e2e/row-actions.spec.js"
+  },
   "table-popup": {
     "goal": "Open a dialog over a bound table without losing the rows behind it.",
     "sources": ["node/srv/zcl_tst_popup_bind.clas.abap", "node/srv/zcl_tst_popup_app.clas.abap"],
     "methods": ["_bind", "popup_display", "view_display"],
-    "steps": ["Seed rows on initialization.", "Follow ROW_SELECT. The fixture uses the first row. In a real app resolve the selected key.", "Bind the dialog to a work area and display only the popup. Add explicit save logic if edits should update the table."],
+    "steps": ["Seed rows on initialization.", "Follow ROW_SELECT. The fixture uses the first row. See row-actions for selection by key.", "Bind the dialog to a work area and display only the popup. Add explicit save logic if edits should update the table."],
     "expect": "Trigger ROW_SELECT. The response includes the popup and preserves the main table model.",
     "spec": "node/tests/e2e/popup-binding.spec.js"
   },

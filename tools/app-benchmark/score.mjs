@@ -20,6 +20,7 @@ export function summarize(rows) {
     firstCompile: first("compiled"),
     firstRender: first("rendered"),
     firstPass: first("passed"),
+    firstPassWithoutErrors: rows.filter(r => r.attempts[0]?.passed && r.attempts[0].lint?.errors === 0).length,
     passed: successful.length,
     firstPassRate: first("passed") / rows.length,
     passRate: successful.length / rows.length,

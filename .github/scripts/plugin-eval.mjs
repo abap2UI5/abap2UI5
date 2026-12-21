@@ -214,7 +214,7 @@ export function classFiles(dir, limit = MAX_CLASSES, pattern = /\.clas\.abap$/i)
 /* The linter's static check over the classes of one run, copied into
  * `lintDir` first. Answers { files, errors, warnings, rules } or
  * { files, failed }. */
-export function lintRun(workspace, lintDir, linterCli) {
+export function lintRun(workspace, lintDir, linterCli, onFinding) {
   const files = classFiles(workspace);
   if (!files.length) return { files: 0, errors: 0, warnings: 0, rules: [] };
   for (const rel of files) {
@@ -236,6 +236,7 @@ export function lintRun(workspace, lintDir, linterCli) {
     for (const f of result.findings ?? []) {
       if (f.severity !== 'error' && f.severity !== 'warning') continue;
       out[f.severity === 'error' ? 'errors' : 'warnings'] += 1;
+      onFinding?.(result.file, f);
       if (!out.rules.includes(f.type)) out.rules.push(f.type);
     }
   }

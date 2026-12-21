@@ -18,7 +18,7 @@ test("prompts resolve to the plugin cases and name unambiguous ABAP source files
   assert.deepEqual(JSON.parse(result.stdout), tasks());
   for (const task of tasks()) {
     assert.ok(task.prompt.includes("sap.m.Page"));
-    assert.equal(task.classes.length, task.id === "two-apps" ? 2 : 1);
+    assert.equal(task.classes.length, ["two-apps", "nav-keep-state"].includes(task.id) ? 2 : 1);
     for (const name of task.classes) assert.match(name, /^zcl_eval_\w+$/);
   }
   assert.equal(run("--case", "unknown", "--prompts").status, 2);
@@ -28,7 +28,7 @@ test("prompts resolve to the plugin cases and name unambiguous ABAP source files
 test("missing and broken submissions stay in the denominator, absent usage is unknown", () => {
   const rows = [row("a", success), row("b", wrong, success), row("c", broken), row("d")];
   assert.deepEqual(summarize(rows), {
-    tasks: 4, submitted: 3, firstCompile: 2, firstRender: 2, firstPass: 1, passed: 2,
+    tasks: 4, submitted: 3, firstCompile: 2, firstRender: 2, firstPass: 1, firstPassWithoutErrors: 0, passed: 2,
     firstPassRate: 0.25, passRate: 0.5, meanRepairsToPass: 0.5, obsoleteApiTasks: 1,
     tasksWithTokenCounts: 2, meanTokens: 150,
   });

@@ -8,6 +8,7 @@ import { transpileConfig } from "../../node/setup/transpile.mjs";
 import { hostEntry } from "../../node/srv/framework.mjs";
 import config from "../../node/playwright.config.js";
 import fixtures from "../../node/tests/e2e/fixtures.js";
+import { compilerReason, diagnostic } from "./feedback.mjs";
 import { cases } from "./cases.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -26,7 +27,7 @@ function compile(abap, output, dir) {
     cwd: root, encoding: "utf8", timeout: 120000, maxBuffer: 8 * 1024 * 1024,
   });
   if (result.error) throw result.error;
-  if (result.status !== 0) return (result.stdout + result.stderr).slice(-1800) || "Transpilation failed";
+  if (result.status !== 0) return compilerReason(result.stdout + result.stderr);
   const packageName = path.relative(output, node).split(path.sep).join("/");
   for (const [name, content] of Object.entries(hostEntry({ packageName }))) {
     fs.writeFileSync(path.join(output, name), content);
@@ -84,7 +85,10 @@ export async function grade(browser, task, attempt) {
       }
       fs.copyFileSync(from, path.join(src, file));
     }
-    result.lint = lintRun(src, path.join(dir, "lint"), linter);
+    const findings = [];
+    result.lint = lintRun(src, path.join(dir, "lint"), linter,
+      (file, finding) => findings.push(diagnostic(path.basename(file), finding)));
+    result.lint.findings = findings;
     if (result.lint.failed) throw new Error(result.lint.failed);
     const reason = compile(src, output, dir);
     if (reason) return { ...result, reason };
