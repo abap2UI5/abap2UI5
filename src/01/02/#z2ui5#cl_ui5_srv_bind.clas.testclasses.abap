@@ -510,6 +510,13 @@ CLASS ltcl_02_cell IMPLEMENTATION.
 
     ASSIGN mo_app->mt_tab[ 2 ] TO <row>.
 
+    " A repeated column misses the prediction, then the next one hits.
+    DO 2 TIMES.
+      cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB/1/NAME}`
+                                          act = bind( ir_val    = cell_name( 2 )
+                                                      is_config = VALUE #( tab       = REF #( mo_app->mt_tab )
+                                                                           tab_index = 2 ) ) ).
+    ENDDO.
     cl_abap_unit_assert=>assert_equals( exp = `{/MT_TAB/1/JOB}`
                                         act = bind( ir_val    = REF #( <row>-job )
                                                     is_config = VALUE #( tab       = REF #( mo_app->mt_tab )
