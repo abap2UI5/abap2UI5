@@ -121,6 +121,7 @@ sap.ui.define(
       // deep copy of the whole model on every open.
       if (data && data === ctx.state.oResponse?.OVIEWMODEL) {
         oModel._z2ui5BuiltFrom = ctx.state.oResponse.TOKEN;
+        oModel._z2ui5ModelBase = ctx.state.oResponse.ID;
       }
       return oModel;
     }
@@ -993,6 +994,7 @@ sap.ui.define(
           }
         }
         tracked.setData(next);
+        tracked._z2ui5ModelBase = ctx.state.oResponse?.ID;
         // Batched: JSONModel#setProperty ends in checkUpdate, and without
         // the async flag every call sweeps ALL bindings synchronously - a
         // dialog with N unsent fields paid N sweeps on top of setData's.

@@ -14,7 +14,16 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
         model TYPE REF TO z2ui5_cl_ui5_srv_model.
 
 
+    TYPES ty_t_names TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+    TYPES:
+      BEGIN OF ty_s_changes,
+        changed TYPE abap_bool,
+        skip    TYPE ty_t_names,
+      END OF ty_s_changes.
+
     METHODS main_json_stringify
+      IMPORTING
+        it_skip       TYPE ty_t_names OPTIONAL
       RETURNING
         VALUE(result) TYPE string.
 
@@ -65,6 +74,15 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
         snapshot      TYPE ty_t_snapshot
       RETURNING
         VALUE(result) TYPE abap_bool.
+
+    " A nonempty skip set is a partial update. Empty skips with changed
+    " set means that only a full replacement can express the change.
+    METHODS main_changes
+      IMPORTING
+        snapshot      TYPE ty_t_snapshot
+        iv_collect    TYPE abap_bool DEFAULT abap_false
+      RETURNING
+        VALUE(result) TYPE ty_s_changes.
 
   PROTECTED SECTION.
     DATA mo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
@@ -440,6 +458,14 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
 
   METHOD main_snapshot_changed.
 
+    result = main_changes( snapshot )-changed.
+
+  ENDMETHOD.
+
+  METHOD main_changes.
+
+    DATA(lv_collect) = iv_collect.
+
     FIELD-SYMBOLS <val>  TYPE any.
     FIELD-SYMBOLS <copy> TYPE any.
 
@@ -448,45 +474,45 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
                AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
                AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
 
+      " A skipped root must not share a path with another binding.
+      " Filters, embedded JSON and aliases can depend on other values.
+      IF lv_collect = abap_true AND ( lr_attri->name_client <> |/{ lr_attri->name }|
+          OR lr_attri->name CS `/` OR lr_attri->custom_filter IS BOUND
+          OR lr_attri->check_json = abap_true OR lr_attri->name_ref IS NOT INITIAL ).
+        lv_collect = abap_false.
+        CLEAR result-skip.
+      ENDIF.
       READ TABLE snapshot REFERENCE INTO DATA(lr_snap) WITH TABLE KEY name = lr_attri->name.
       DATA(lv_in_snapshot) = xsdbool( sy-subrc = 0 ).
-
-      " a row whose path does not resolve has no value. One main_snapshot
-      " left out as well is no change - read as "bound anew" it would push
-      " the whole model on every roundtrip. One the snapshot HOLDS had a
-      " value before main( ) and has none now: main( ) cleared the reference
-      " it sits behind, and the client still shows the rows - a change, and
-      " only on this roundtrip (the next snapshot leaves the row out)
       TRY.
           DATA(lr_ref) = mo_model->attri_get_val_ref( lr_attri->name ).
         CATCH cx_root.
+          " A value that disappeared cannot be expressed as a SET.
+          CLEAR result-skip.
+          lv_collect = abap_false.
           IF lv_in_snapshot = abap_true.
-            result = abap_true.
+            result-changed = abap_true.
             RETURN.
           ENDIF.
           CONTINUE.
       ENDTRY.
-
-      " bound by this main( ): the client holds no value for it yet
       IF lv_in_snapshot = abap_false.
-        result = abap_true.
+        CLEAR result-skip.
+        result-changed = abap_true.
         RETURN.
       ENDIF.
 
       ASSIGN lr_ref->* TO <val>.
       ASSIGN lr_snap->o_data->* TO <copy>.
-      IF <val> <> <copy>.
-        result = abap_true.
-        RETURN.
+      IF <val> <> <copy> OR ( lr_snap->t_ref IS NOT INITIAL
+          AND snapshot_refs_changed( lr_snap->t_ref ) = abap_true ).
+        result-changed = abap_true.
+        IF lv_collect = abap_false.
+          RETURN.
+        ENDIF.
+      ELSEIF lv_collect = abap_true.
+        INSERT lr_attri->name INTO TABLE result-skip.
       ENDIF.
-
-      " equal - so the references in it are the ones the snapshot found:
-      " what lies behind them
-      IF lr_snap->t_ref IS NOT INITIAL AND snapshot_refs_changed( lr_snap->t_ref ) = abap_true.
-        result = abap_true.
-        RETURN.
-      ENDIF.
-
     ENDLOOP.
 
   ENDMETHOD.
@@ -719,6 +745,9 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
                    AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
                    AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
 
+          IF it_skip IS NOT INITIAL AND line_exists( it_skip[ table_line = lr_attri->name ] ). "#EC CI_SORTSEQ
+            CONTINUE.
+          ENDIF.
           TRY.
               DATA(lr_ref) = mo_model->attri_get_val_ref( lr_attri->name ).
             CATCH cx_root.

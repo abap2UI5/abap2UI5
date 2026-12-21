@@ -154,6 +154,11 @@ sap.ui.define(
     //   }                                  // the view's binding model. Absent
     //                                      // when nothing bound changed.
     //
+    // A client with a live MAIN model can offer S_FRONT.MODEL_BASE
+    // equal to the draft ID. Only then may MODEL be replaced by
+    // MODEL_PATCH: { BASE_ID, SET: { ...complete top-level values } }.
+    // An old server ignores the offer. An old client never makes one.
+    //
     // Until protocol 3 VIEWS and NAV travelled as a second action list,
     // S_ACTION.T_SYSTEM (["VIEW_SLOTS","display","MAIN",...],
     // ["ROUTER","sync",{...}]), next to the app's list S_ACTION.T_CUSTOM.
@@ -340,6 +345,9 @@ sap.ui.define(
           HASH: state.ownsPage ? window.location.hash : "",
         };
         const sFront = oBody.S_FRONT;
+        if (this._patchModel(ctx, sFront.ID, state.oResponse?.APP)) {
+          sFront.MODEL_BASE = sFront.ID;
+        }
         // a START_TIMER tick (View1.eB) - the backend may answer it with
         // the draft it continued when the app changed nothing
         if (oBody.TIMER) sFront.TIMER = true;
@@ -466,6 +474,51 @@ sap.ui.define(
           request.close();
           request.abort();
         }
+      },
+
+      // Never use a dialog's independent edits as a baseline for MAIN.
+      // Check again when the response arrives, before acknowledging edits.
+      _patchModel(ctx, id, app) {
+        const model = ctx.state.oSentModel;
+        if (!id || !app || model?._z2ui5ModelBase !== id) return;
+        if (ctx.state.oResponse?.ID !== id || ctx.state.oResponse.APP !== app)
+          return;
+        if (
+          ViewSlots.getViewApp(ctx, "MAIN") !== app ||
+          ViewSlots.getView(ctx, "POPUP") ||
+          ViewSlots.getView(ctx, "POPOVER")
+        )
+          return;
+        if (ViewSlots.trackedModel(ViewSlots.getView(ctx, "MAIN")) === model)
+          return model;
+      },
+
+      // The usual slot update still owns pending edits, size limits and
+      // UI5 binding notifications. A shallow root copy retains unchanged
+      // tables and replaces every SET member in full, including nulls.
+      _responseModel(ctx, request, response) {
+        const patch = response.MODEL_PATCH;
+        if (patch === undefined) return response.MODEL;
+        const id = request.S_FRONT?.ID;
+        const front = response.S_FRONT;
+        const model = this._patchModel(ctx, id, front.APP);
+        if (
+          !model ||
+          request.S_FRONT.MODEL_BASE !== id ||
+          patch?.BASE_ID !== id ||
+          !front.ID ||
+          front.VIEWS ||
+          front.NAV ||
+          response.MODEL !== undefined ||
+          !patch.SET ||
+          typeof patch.SET !== "object" ||
+          Array.isArray(patch.SET)
+        ) {
+          throw new Error(
+            "Invalid MODEL_PATCH or stale model base. Restart the app to reload its model.",
+          );
+        }
+        return { ...model.getData(), ...patch.SET };
       },
 
       async readHttp(ctx, oBody, sessionCarried) {
@@ -807,6 +860,15 @@ sap.ui.define(
           ctx.state.errorDetailsHidden =
             responseData.S_FRONT.HIDE_ERROR_DETAILS === true;
 
+          // A malformed patch must not acknowledge edits or replay an
+          // event that the backend may already have executed.
+          let modelData;
+          try {
+            modelData = this._responseModel(ctx, oBody, responseData);
+          } catch (error) {
+            this.responseError(ctx, error.message);
+            return;
+          }
           // Step 4: hand the parsed response to the success handler.
           ctx.state.responseData = responseData;
           // This request won, so the session block / live device values it
@@ -826,6 +888,22 @@ sap.ui.define(
           // nothing, so a slower older response can never wipe newer edits;
           // and edits made in a different model stay pending for their own
           // roundtrip.
+          // A no-op can advance the draft without a push. After an edit
+          // without a server echo wait for the next full model instead.
+          if (
+            modelData === undefined &&
+            oBody.S_FRONT?.MODEL_BASE &&
+            !oBody.MODEL &&
+            !responseData.S_FRONT.VIEWS &&
+            !responseData.S_FRONT.NAV
+          ) {
+            const base = this._patchModel(
+              ctx,
+              oBody.S_FRONT.ID,
+              responseData.S_FRONT.APP,
+            );
+            if (base) base._z2ui5ModelBase = responseData.S_FRONT.ID;
+          }
           this._clearSentPaths(ctx.state.oSentModel);
           ctx.state.oSentModel = null;
           this.responseSuccess(
@@ -841,11 +919,11 @@ sap.ui.define(
               // A response whose model did not change carries no MODEL key
               // at all; every consumer downstream sees the empty object it
               // used to be sent explicitly.
-              OVIEWMODEL: responseData.MODEL ?? {},
+              OVIEWMODEL: modelData ?? {},
               // A MODEL key in the response IS the model push: View1 pushes
               // it into every open model-owning slot after the system
               // actions ran - no updateModel action travels for it.
-              MODELPRESENT: responseData.MODEL !== undefined,
+              MODELPRESENT: modelData !== undefined,
               // Class name of the rendered app - used by the hash router to
               // keep the URL route "#/app/<CLASS>" in sync (View1).
               APP: responseData.S_FRONT.APP,

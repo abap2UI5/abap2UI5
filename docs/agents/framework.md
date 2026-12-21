@@ -40,8 +40,17 @@ Browser (UI5 SPA)                          ABAP Backend
 ID, the app class name, and three sections, each absent when it says nothing:
 `VIEWS` (one entry per slot the roundtrip changes - a display with its view XML,
 or a teardown), `NAV` (the URL intent) and `ACTIONS` (what the app asked the
-frontend to do, messages included). `MODEL` travels only when something bound
-changed.
+frontend to do, messages included). A display carries the full `MODEL`.
+An unchanged event can omit model data entirely.
+
+**Optional model patches (protocol 3).** A browser holding the live MAIN model
+can send `S_FRONT.MODEL_BASE` equal to the draft ID. On a continuation of that
+draft the server may replace `MODEL` with
+`MODEL_PATCH: { BASE_ID, SET: { STATUS: 1 } }`. Each member of `SET` replaces
+a complete top-level value, including any changed table. Omitted values stay
+in the browser. The client checks the offer, app, draft and live model before
+applying the patch and acknowledging edits. Older servers ignore the offer.
+Clients without an offer still receive the original full or absent model.
 
 **The wire carries its own version.** Every response stamps `S_FRONT.PROTOCOL`
 from `z2ui5_if_ui5_types=>c_protocol`, and `bundle/webapp/core/Server.js` compares

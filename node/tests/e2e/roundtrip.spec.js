@@ -272,3 +272,116 @@ test("the page asks for the frontend by its version, and the browser may keep it
   const plain = await page.request.get("/?z2ui5-bundle");
   expect(plain.headers()["cache-control"]).toBe("private, no-cache");
 });
+
+test("legacy and mismatched model bases get the complete model", async ({
+  request,
+}) => {
+  let body = await (
+    await request.post("/", {
+      data: frontBody({ SEARCH: "?app_start=zcl_tst_delta" }),
+    })
+  ).json();
+  for (const base of [undefined, "stale"]) {
+    body = await (
+      await request.post("/", {
+        data: frontBody({
+          ID: body.S_FRONT.ID,
+          EVENT: "NEXT",
+          MODEL_BASE: base,
+        }),
+      })
+    ).json();
+    expect(body.MODEL_PATCH).toBeUndefined();
+    expect(body.MODEL.ROWS).toHaveLength(10000);
+  }
+  expect(body.MODEL.STATUS).toBe(2);
+});
+
+test("model patches keep rows across a no-op and echo edits with a changed table", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.goto("/?app_start=zcl_tst_delta");
+  async function press(name) {
+    const posted = page.waitForResponse((r) => r.request().method() === "POST");
+    await page.getByRole("button", { name }).click();
+    const response = await posted;
+    const sent = response.request().postDataJSON().value;
+    expect(sent.S_FRONT.MODEL_BASE).toBe(sent.S_FRONT.ID);
+    const body = await response.json();
+    expect(body.MODEL).toBeUndefined();
+    if (name !== "Idle")
+      expect(body.MODEL_PATCH?.BASE_ID).toBe(sent.S_FRONT.ID);
+    return { sent, patch: body.MODEL_PATCH };
+  }
+  await expect(page.getByText("Item 1", { exact: true })).toBeVisible();
+  expect((await press("Idle")).patch).toBeUndefined();
+  expect((await press("Increment")).patch.SET).toEqual({ STATUS: 1 });
+  await expect(page.getByText("Count 1")).toBeVisible();
+  await expect(page.getByText("Item 1", { exact: true })).toBeVisible();
+  await page.getByRole("textbox").fill("abc");
+  const { sent, patch } = await press("Change row");
+  expect(sent.MODEL).toEqual({ NOTE: "abc" });
+  expect(patch.SET.NOTE).toBe("abc");
+  expect(patch.SET.ROWS).toHaveLength(10000);
+  expect(patch.SET.STATUS).toBeUndefined();
+  await expect(page.getByText("Changed abc")).toBeVisible();
+  await expect(page.getByText("Count 1")).toBeVisible();
+});
+
+// Opt in with BENCH_MODEL_DELTA=1 and run with --workers=1. Alternate
+// legacy and negotiated requests on one draft, with the same interception
+// cost on both paths. No machine-specific timing thresholds in CI.
+if (process.env.BENCH_MODEL_DELTA === "1") {
+  test("model delta benchmark", async ({ page }, testInfo) => {
+    test.setTimeout(180000);
+    const { gzipSync } = require("node:zlib");
+    let full = true;
+    await page.route("http://localhost:3000/**", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      const body = route.request().postDataJSON();
+      if (full) delete body.value.S_FRONT.MODEL_BASE;
+      return route.fallback({ postData: JSON.stringify(body) });
+    });
+    await page.goto("/?app_start=zcl_tst_delta");
+    const button = page.getByRole("button", { name: "Increment" });
+    await expect(button).toBeVisible();
+    const samples = [];
+    for (let i = 1; i <= 24; i++) {
+      full = i % 4 === 1 || i % 4 === 0;
+      const posted = page.waitForResponse(
+        (r) => r.request().method() === "POST",
+      );
+      await button.evaluate((el) => {
+        el.addEventListener("pointerdown", () => performance.mark("press"), {
+          once: true,
+        });
+      });
+      await button.click();
+      const response = await posted;
+      await page.waitForFunction(
+        (count) => document.body.innerText.includes("Count " + count),
+        i,
+        { timeout: 10000 },
+      );
+      const ms = await page.evaluate(() => {
+        const elapsed = performance.measure("visible", "press").duration;
+        performance.clearMarks("press");
+        return elapsed;
+      });
+      const bytes = await response.body();
+      const data = JSON.parse(bytes.toString());
+      expect(full ? data.MODEL.STATUS : data.MODEL_PATCH.SET.STATUS).toBe(i);
+      if (i > 4)
+        samples.push({
+          full,
+          ms,
+          bytes: bytes.length,
+          gzip: gzipSync(bytes).length,
+          http: response.request().timing().responseEnd,
+        });
+    }
+    await expect(page.getByText("Item 1", { exact: true })).toBeVisible();
+    console.log("DELTA_RESULT", testInfo.project.name, JSON.stringify(samples));
+  });
+}

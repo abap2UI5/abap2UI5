@@ -495,6 +495,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     ENDIF.
 
     result-s_front-id          = lo_ajson->get_string( lv_front && `/ID` ).
+    result-model_base          = lo_ajson->get_string( lv_front && `/MODEL_BASE` ).
     result-s_front-event       = lo_ajson->get_string( lv_front && `/EVENT` ).
     result-s_front-hash        = lo_ajson->get_string( lv_front && `/HASH` ).
     result-s_front-origin      = lo_ajson->get_string( lv_front && `/ORIGIN` ).
@@ -840,6 +841,9 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
         " reads a missing MODEL exactly as it read the empty one.
         result = COND #( WHEN val-model IS INITIAL OR val-model = `{}`
                          THEN |\{"S_FRONT":{ lv_frontend }\}|
+                         WHEN val-model_base IS NOT INITIAL
+                         THEN |\{"S_FRONT":{ lv_frontend },"MODEL_PATCH":\{| &&
+                              |"BASE_ID":"{ z2ui5_cl_ui5_util_context=>c_escape_json( val-model_base ) }","SET":{ val-model }\}\}|
                          ELSE |\{"S_FRONT":{ lv_frontend },"MODEL":{ val-model }\}| ).
 
         " the one door to the browser's JSON.parse: a raw U+0001 in a bound
@@ -1384,6 +1388,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " from the collected view-lifecycle calls themselves: a display that was
     " later voided by a destroy (slot_reset) counts as no view.
     DATA(lv_model) = `{}`.
+    DATA lv_base TYPE string.
     DATA(lv_check_display) = xsdbool( line_exists( mo_action->ms_next-t_action_front[
                                           method = z2ui5_if_ui5_types=>cs_slot_action-display ] ) ). "#EC CI_SORTSEQ
     IF lv_check_display = abap_true.
@@ -1395,8 +1400,19 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
       " (main_snapshot_changed): the model is serialized only when it will
       " be sent. A change this app made and never pushed - it left through
       " nav_app_call, see mv_model_client_stale - counts as changed too
+      " Only a continuation of the exact loaded draft can use a patch.
+      " A hop, sticky continuation or legacy frontend keeps the old wire.
       IF mo_action->mo_app->mv_model_client_stale = abap_true
-          OR mo_action->mo_app->model_snapshot_changed( mt_model_before ) = abap_true.
+          OR ( ms_request-model_base IS NOT INITIAL AND ms_request-model_base <> ms_request-s_front-id ).
+        lv_model = mo_action->mo_app->model_json_stringify( ).
+      ELSEIF ms_request-model_base IS NOT INITIAL AND mo_action->ms_loaded-id = ms_request-model_base
+          AND mo_action->ms_actual-t_model_skipped IS INITIAL
+          AND mo_action->ms_next-t_action_front IS INITIAL AND mo_action->ms_next-s_nav IS INITIAL.
+        mo_action->mo_app->model_update( EXPORTING it_before = mt_model_before
+                                                  is_request = ms_request
+                                       IMPORTING ev_model    = lv_model
+                                                 ev_base     = lv_base ).
+      ELSEIF mo_action->mo_app->model_snapshot_changed( mt_model_before ) = abap_true.
         lv_model = mo_action->mo_app->model_json_stringify( ).
       ENDIF.
     ENDIF.
@@ -1435,6 +1451,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
                            s_front-id                       = mo_action->mo_app->ms_draft-id
                            s_front-app                      = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( mo_action->mo_app->mo_app )
                            s_front-check_hide_error_details = ls_config-check_hide_error_details
+                           model_base                       = lv_base
                            model                            = lv_model ).
 
     mv_response = response_abap_to_json( ms_response ).
