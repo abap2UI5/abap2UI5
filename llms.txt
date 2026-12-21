@@ -65,6 +65,7 @@ machine-readable as
 - [Agent guide: building apps](docs/agents/building-apps.md): self-contained
   offline reference - app template, lifecycle, view builder, binding, events,
   popups, navigation, validation tooling
+- [App starters and preflight](docs/agents/first-pass.md) and [machine-readable rules](docs/agents/ai-rules.json). Try `node tools/agent.mjs context --features table,search`.
 - [Offline JSON tools](docs/agents/agent-data.md) for [app signatures](docs/agents/app-api.json),
   UI5 controls, [migration examples](docs/agents/migration-rules.json) and
   [tested feature recipes](docs/agents/recipes.json). Start with `node tools/agent-data.mjs recipe`.

@@ -33,12 +33,14 @@
     "plugin": "node .github/scripts/generate-plugin.mjs",
     "check:plugin": "node .github/scripts/generate-plugin.mjs --check",
     "client-api": "node .github/scripts/generate-client-api.mjs",
+    "check:starters": "node .github/scripts/agent-starters.test.mjs",
     "check:agent": "node .github/scripts/agent-lookup.test.mjs",
     "check:client-api": "node .github/scripts/generate-client-api.mjs --check",
     "check:agent-data": "node .github/scripts/agent-data.test.mjs",
     "check:plugin-hook": "node .github/scripts/plugin-hook.test.mjs",
     "check:plugin-formats": "node .github/scripts/plugin-formats.test.mjs",
     "check:benchmark": "node .github/scripts/app-benchmark.test.mjs",
+    "benchmark:study": "node tools/app-benchmark/study.mjs",
     "benchmark:pair": "node tools/app-benchmark/pair.mjs",
     "benchmark:apps": "node tools/app-benchmark/run.mjs",
     "benchmark:smoke": "node tools/app-benchmark/smoke.mjs",
@@ -99,7 +101,10 @@
     "test:bsp": "node --test tools/bsp/test/bsp.test.mjs",
     "pack:bsp": "node tools/bsp/pack.mjs",
     "test": "npm run unit && npm run check:js",
-    "check:guide": "node .github/scripts/check-guide-api.mjs"
+    "check:guide": "node .github/scripts/check-guide-api.mjs",
+    "agent:check": "node tools/agent/check.mjs",
+    "agent:golden": "node tools/agent/golden-browser.mjs",
+    "agent:generate": "node tools/agent/regenerate.mjs"
   },
   "repository": {
     "type": "git",
@@ -125,6 +130,7 @@
     "eslint": "^10.17.0",
     "express": "^5.3.0",
     "globals": "^17.15.0",
+    "gpt-tokenizer": "^4.1.2",
     "js-yaml": "^5.6.0",
     "terser": "^5.51.2"
   }

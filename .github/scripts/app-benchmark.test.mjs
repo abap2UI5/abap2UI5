@@ -75,3 +75,42 @@ test("feedback preserves source locations, suggests a concrete fix and drops com
   const error = "Error: parser_error, app.clas.abap:42";
   assert.equal(compilerReason("Building\n" + error + "\n    at fn " + "x".repeat(3000)), error);
 });
+
+test("standard, transfer and combined suites expose only prompts, unique classes and bounded context", async () => {
+  const { focused } = await import("../../tools/app-benchmark/focused.mjs");
+  const extra = JSON.parse(run("--suite", "transfer", "--prompts").stdout);
+  const all = JSON.parse(run("--suite", "all", "--prompts").stdout);
+  assert.equal(extra.length, 6);
+  assert.deepEqual(all, [...tasks(), ...extra]);
+  assert.equal(new Set(all.flatMap(task => task.classes)).size, 20);
+  assert.equal(run("--suite", "missing", "--prompts").status, 2);
+  assert.equal(run("--case", "pick-orders", "--prompts").status, 2);
+  for (const task of all) {
+    assert.deepEqual(Object.keys(task).sort(), ["classes", "id", "prompt"]);
+    const pack = await focused(task);
+    assert.ok(pack.tokens > 0 && pack.tokens < 5000);
+    assert.ok(pack.content.includes("CLASS " + task.classes[0] + " DEFINITION"));
+    assert.deepEqual(Object.keys(pack.files), task.classes.slice(0, 2).map(name => name + ".clas.abap"));
+    for (const [file, code] of Object.entries(pack.files)) {
+      assert.equal(code.match(/^CLASS .* DEFINITION/gm).length, 1);
+      assert.ok(pack.content.includes("* BEGIN FILE " + file + "\n" + code + "* END FILE " + file));
+    }
+    assert.doesNotMatch(pack.content, /page\.locator|\.toHaveCount/);
+  }
+  assert.notEqual(suiteId(all, "ui5"), suiteId(extra, "ui5"));
+});
+
+test("repeated trials separate original answers, preflight snapshots and model repairs", async () => {
+  const { aggregate } = await import("../../tools/app-benchmark/score.mjs");
+  const a = { suite: "s", limit: 2, rows: [{ ...row("one", wrong, success), preflight: wrong, referenceTokens: 300 }] };
+  const b = { ...a, rows: [{ ...row("one", success), preflight: success, referenceTokens: 500 }] };
+  const report = aggregate([a, b]);
+  assert.equal(report.totals.firstPass, 1);
+  assert.equal(report.totals.passed, 2);
+  assert.equal(report.tasks[0].firstPassRate, 0.5);
+  assert.deepEqual(report.afterPreflight, { submitted: 2, passed: 1 });
+  assert.deepEqual(report.references, { measured: 2, max: 500, mean: 400 });
+  assert.throws(() => aggregate([]));
+  assert.throws(() => aggregate([a, { ...b, condition: "guided" }]));
+  assert.throws(() => aggregate([a, { ...b, suite: "different" }]));
+});

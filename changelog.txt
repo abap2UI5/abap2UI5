@@ -19,6 +19,7 @@ unreleased
 * ExcelBridge: queued reads report their own selection and address. An explicitly requested column can be absent from the first row and still match later rows regardless of case
 ! ExcelBridge: oversized exports are refused before cell conversion and repeated number formats are parsed once per read
 * Websocket: changing the channel discards messages, errors and retries still waiting for the previous endpoint
++ Agent tools: generate app starters and focused examples, preflight app classes and repeat browser benchmarks
 
 
 2026-12-21 v1.153.0

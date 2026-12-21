@@ -1,22 +1,18 @@
-// Short examples for cross-cutting failures. Keep the linter's specific message too.
-const row = 'client->_event( val = `OPEN` arg = `${ID}` )';
-const child = 'DATA(page) = view->ele( `Page` ).\npage->tag( `Text` )->a( n = `text` v = `Hello` ).';
-const hints = new Map([
-  ["second-root", child],
-  ["source-line-too-long", child],
-  ["event-arg-unresolved", row],
-  ["event-arg-out-of-range", row],
-  ["display-root-mismatch", 'popup->ele( n = `FragmentDefinition` ns = `core` )->a( n = `xmlns:core` v = `sap.ui.core` ).'],
-  ["undeclared-namespace", 'view->a( n = `xmlns:core` v = `sap.ui.core` ).'],
-  ["missing-required-aggregation", 'table->ele( `items` )->ele( `ColumnListItem` )->ele( `cells` ).'],
-]);
+import { readFileSync } from "node:fs";
+
+const rules = JSON.parse(readFileSync(new URL("../../docs/agents/ai-rules.json", import.meta.url), "utf8"));
+const hints = new Map(rules.flatMap(entry => entry.rules.map(key => [key, entry])));
 
 export function diagnostic(file, finding) {
   const { type: rule, line, severity, message } = finding;
-  const example = hints.get(rule);
-  return { file, line, severity, rule, message, example,
+  const entry = hints.get(rule);
+  // A removed method can have many replacements. Resolve its actual name
+  // through the migration catalog instead of suggesting _bind for all of them.
+  const migrate = rule === "removed-api" || rule === "obsolete-binder";
+  return { file, line, severity, rule, message, guidance: entry?.id,
+    example: migrate ? undefined : entry?.correct,
     reference: "https://abap2ui5.github.io/linter/#" + rule + "-example",
-    recipe: example ? "node tools/agent-data.mjs source row-actions" : undefined };
+    recipe: migrate ? "node tools/agent-data.mjs migrate" : entry ? "node tools/agent-data.mjs source row-actions" : undefined };
 }
 
 export function compilerReason(output) {

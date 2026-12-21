@@ -2,6 +2,10 @@
 
 ## Choose the task
 
+**Starting a new app?** Choose a [tested starter](docs/agents/first-pass.md).
+Run `node tools/agent.mjs context --features table,search` for a compact
+example. Use `scaffold` with an explicit output directory in the consumer project.
+
 **Building a consumer app?** Start with [one working roundtrip](docs/agents/first-roundtrip.md)
 or the [app guide](docs/agents/building-apps.md). Use §§1–2 for lifecycle and
 template, §§3–5 for XML, binding and events, §§6–7 for dialogs and navigation,
