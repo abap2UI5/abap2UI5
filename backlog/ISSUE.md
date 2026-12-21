@@ -11,11 +11,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | abaplint: downport to 7.02 | 0 | 0 | 23 |
 | abaplint: rename | 0 | 2 | 13 |
 | abaplint: syntax check / parser | 0 | 0 | 38 |
-| abaplint: rule ideas | 74 | 11 | 42 |
+| abaplint: rule ideas | 71 | 14 | 42 |
 | transpiler | 0 | 3 | 11 |
 | transpiler runtime | 0 | 3 | 21 |
 | open-abap (core library, shim) | 1 | 1 | 9 |
-| **total** | **75** | **20** | **157** |
+| **total** | **72** | **23** | **157** |
 
 ### abaplint: downport to 7.02 (0, 23 done)
 
@@ -105,8 +105,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 ### abaplint: rule ideas (85, 42 done)
 
 - [ ] 🔴 Check the actual parameters of a dynamic method call whose class and method are literals – abaplint/abaplint#5081 · found 2026-12-10
+- [ ] 🟠 A sy-subrc or sy-tabix that is stale where it is read – abaplint/abaplint#5236 · found 2026-10-11
+- [ ] 🟠 redundant_conversion: three shapes the extended check reports and the rule does not – abaplint/abaplint#5234 · found 2026-11-24
+- [ ] 🟠 Report an index read itab[ 1 ] / itab[ lines( itab ) ] on a table filled by SPLIT, without a guard – abaplint/abaplint#5237 · found 2026-11-27
 - [ ] 🟠 Report dynamic SQL clauses built from input without cl_abap_dyn_prg – abaplint/abaplint#167 · found 2026-10-11
-- [ ] 🟠 A sy-subrc or sy-tabix that is stale where it is read · found 2026-10-11
 - [ ] 🟠 CLI: a baseline file - fail only on findings that are not in it · found 2026-12-05
 - [ ] 🟠 CLI: verify that every enabled rule can fire under the configuration (run its badExample) · found 2026-12-05
 - [ ] 🟠 Configuration diagnostics: unknown options, rules that do nothing at the configured version, excludes that match no file · found 2026-12-05
@@ -117,14 +119,12 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🟠 Dependencies: report an object two dependencies define differently · found 2026-12-12
 - [ ] 🟠 global.exclude is matched against the absolute file name, global.files against the configuration folder · found 2026-11-30
 - [ ] 🟠 no_dynamic_stuff assignOldVariantCloud: also a variable whose path is built in the same method (a string template) · found 2026-11-11
-- [ ] 🟠 redundant_conversion: three shapes the extended check reports and the rule does not · found 2026-11-24
 - [ ] 🟠 Report / between integers where a whole-number quotient is meant (the ceiling idiom needs DIV) · found 2026-11-27
 - [ ] 🟠 Report a character variable assigned to a shorter character target (silent truncation) · found 2026-11-24
 - [ ] 🟠 Report a constant offset/length on a string without a length guard · found 2026-10-11
 - [ ] 🟠 Report a direct assignment of TIMESTAMPL to TIMESTAMP · found 2026-10-11
 - [ ] 🟠 Report a RAISE in a CATCH that puts the caught exception's text into the message instead of passing it as previous · found 2026-12-05
 - [ ] 🟠 Report a RETURNING parameter that is not assigned on some path · found 2026-11-24
-- [ ] 🟠 Report an index read itab[ 1 ] / itab[ lines( itab ) ] on a table filled by SPLIT, without a guard · found 2026-11-27
 - [ ] 🟠 Report an object whose XML carries another ABAP language version than the configuration · found 2026-11-27
 - [ ] 🟠 Report ASSERT in non-test code (configurable) · found 2026-10-11
 - [ ] 🟠 Report dereferencing a reference that can be initial · found 2026-10-11

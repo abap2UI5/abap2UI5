@@ -3,9 +3,10 @@ target: abaplint
 title: 'A sy-subrc or sy-tabix that is stale where it is read'
 summary: 'a sy-subrc test after a statement that does not set sy-subrc, and an INDEX sy-tabix in a LOOP after another statement overwrote sy-tabix, both read a system field that no longer means what the author assumes - one data-flow walk over the statements'
 priority: medium
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/5236
 first_seen: 2026-10-11
-checked_upstream: 2026-12-14
+checked_upstream: 2026-12-21
 upstream: abaplint/abaplint
 evidence:
   - 'abapGit/abapGit 11a7e58 introduced `read_progdir( )` followed by `IF sy-subrc = 0`, e2c625f replaced it two PRs later'
@@ -18,6 +19,7 @@ evidence:
   - 'filed 2026-11-17 as abaplint/abaplint#4581, the rule `stale_subrc`: a sy-subrc check right after a method call without EXCEPTIONS or an assignment from a call. One real finding in abapGit (zcl_abapgit_sap_package, a check after read_parent( ) that is always true). The check after a plain assignment or CLEAR was dropped (a false positive in abapGit zcl_abapgit_object_ttyp), and the sy-tabix half is a follow-up'
   - 'the method-call half shipped in abaplint 2.120.109 as stale_subrc (abaplint/abaplint#4581), on in abaplint.jsonc. What is left: the sy-subrc check after a plain assignment or CLEAR (dropped from #4581 after a false positive in abapGit zcl_abapgit_object_ttyp, where the assignment sits inside a branch that already tested sy-subrc) and the sy-tabix half'
   - 'checked 2026-12-14 on 2.120.145: stale_subrc (#4581) covers a check after a method call, sy_tabix_after_read (#5063) a sy-tabix after READ; a sy-subrc check after an assignment or CLEAR, sy-tabix in a LOOP over a HASHED table and MODIFY ... INDEX sy-tabix after it was overwritten give no finding'
+  - 'the sy-subrc half is covered upstream by stale_subrc (a check of sy-subrc directly after a method call without EXCEPTIONS). The sy-tabix half is abaplint/abaplint#5236 (opened 2026-12-21, See #3260): new rule sy_tabix_overwritten_in_loop - MODIFY/INSERT/READ ... INDEX sy-tabix on the loop table after READ TABLE/APPEND/INSERT/COLLECT on another table, or inside a nested loop over another table; 28 tests, 11 failed with the check inactive; no finding over 1277 local .abap files'
 ---
 
 # A sy-subrc or sy-tabix that is stale where it is read

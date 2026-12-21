@@ -3,7 +3,8 @@ target: abaplint
 title: 'redundant_conversion: three shapes the extended check reports and the rule does not'
 summary: 'DATA(x) = CONV string( lr->comp ) with a string component, CONV #( xsdbool( ... ) ) for a string formal and CONV #( lr->comp ) for a clike formal - SLIN "Redundant conversion", redundant_conversion silent on all three'
 priority: medium
-state: open
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/5234
 first_seen: 2026-11-24
 checked_upstream: 2026-12-20
 upstream: abaplint/abaplint
@@ -21,6 +22,7 @@ evidence:
   - 'abaplint/abaplint#5211 (opened 2026-12-20), extension 1 only: chainType( ) resolves ref->component through a data reference, so DATA(x) = CONV string( lr->n ) and take_str( v = CONV string( lr->n ) ) are reported. <fs>-n was already reported on main ab40847b6 (measured). 4 new tests, the 2 positive ones failed on main; full core suite and lint green. Extensions 2-3 and the fourth and fifth shapes stay open for further pull requests'
   - 'abaplint/abaplint#5211 merged 2026-12-20 (extension 1, ref->component); not yet in a release (2.120.149 is the latest). Extensions 2-3 and the fourth and fifth shapes are still open'
   - 'abaplint/abaplint#5211 released in 2.120.150 (2026-12-21)'
+  - 'abaplint/abaplint#5234 (opened 2026-12-21): the fifth shape - an inline CONV i/f of an arithmetic expression whose calculation type is already i/f. Measured on main e3208d29d: CONV # at a clike/csequence formal is reported by inline_generic_source, at a simple/any formal and the fourth shape (typed target, call of another type) by redundant_conversion itself; only CONV #( xsdbool( ... ) ) at a string formal is reported by no rule and stays open'
 ---
 
 # redundant_conversion: three shapes the extended check reports and the rule does not
