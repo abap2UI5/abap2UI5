@@ -22,13 +22,16 @@ const string = { type: "string" };
 async function gradeSpec(browser, task, dir) {
   const file = path.join(dir, "app.json");
   const invalid = reason => ({ generated: false, compiled: false, rendered: false, passed: false, reason });
-  if (!fs.lstatSync(file, { throwIfNoEntry: false })?.isFile()) return invalid("Missing app.json");
-  const source = fs.readFileSync(file, "utf8");
-  let files;
+  let files, fd;
   try {
-    files = compile(JSON.parse(source));
+    const { O_RDONLY, O_NOFOLLOW, O_NONBLOCK } = fs.constants;
+    fd = fs.openSync(file, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+    if (!fs.fstatSync(fd).isFile()) return invalid("Expected a regular app.json file");
+    files = compile(JSON.parse(fs.readFileSync(fd, "utf8")));
   } catch (error) {
-    return invalid(error.message);
+    return invalid(error.code === "ENOENT" ? "Missing app.json" : error.message);
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
   }
   if (JSON.stringify(Object.keys(files)) !== JSON.stringify(task.classes)) return invalid("Wrong class manifest");
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "app-json-"));
@@ -71,6 +74,7 @@ async function run() {
   if (values.adapter) fs.mkdirSync(input); // never overwrite earlier model answers
   else if (!fs.statSync(input).isDirectory()) throw new Error("Expected an input directory");
 
+  const evaluate = values.condition === "declarative" ? gradeSpec : grade;
   const browser = await launch();
   try {
     for (const [index, task] of selected.entries()) {
@@ -89,7 +93,7 @@ async function run() {
         const usage = path.join(dir, "usage.json");
         const tokens = fs.existsSync(usage) ? json(usage).tokens : null;
         if (tokens !== null && (!Number.isSafeInteger(tokens) || tokens < 0)) throw new Error("Invalid token count in " + usage);
-        const result = await (values.condition === "declarative" ? gradeSpec : grade)(browser, task, dir);
+        const result = await evaluate(browser, task, dir);
         row.attempts.push({ ...result, tokens });
         console.error(task.id, attempt, result.passed ? "PASS" : result.reason);
         if (result.passed) break;
@@ -98,7 +102,7 @@ async function run() {
       // An adapter may save a second snapshot before receiving any browser
       // feedback. Grade it separately. Never let it replace the raw answer.
       const checked = path.join(input, task.id, "1", "preflight");
-      if (row.attempts.length && fs.existsSync(checked)) row.preflight = await grade(browser, task, checked);
+      if (row.attempts.length && fs.existsSync(checked)) row.preflight = await evaluate(browser, task, checked);
     }
   } finally {
     await browser.close();
