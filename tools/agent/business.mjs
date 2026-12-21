@@ -29,7 +29,11 @@ export async function play(page, contract) {
   const field = id => page.locator('[id$="--' + id + '-inner"]');
   const text = label => page.getByText(label, { exact: true });
   const row = label => rows.filter({ has: text(label) });
-  const click = (where, label) => where.getByRole("button", { name: label }).filter({ has: text(label) }).click();
+  // Table cells include the column header in the accessible name.
+  const labelled = (where, role, label) => where.getByRole(role).filter({
+    hasText: new RegExp("^" + label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"),
+  });
+  const click = (where, label) => labelled(where, "button", label).click();
   for (const [i, [op, a, b]] of contract.steps.entries()) {
     try {
       switch (op) {
@@ -37,7 +41,7 @@ export async function play(page, contract) {
         case "value": await expect(field(a)).toHaveValue(b); break;
         case "help": await page.locator('[id$="--' + a + '"] .sapMInputBaseIcon').click(); break;
         case "click": await click(page, a); break;
-        case "link": await page.getByRole("link").and(text(a)).click(); break;
+        case "link": await labelled(page, "link", a).click(); break;
         case "text": await expect(text(a)).toBeVisible(); break;
         case "toast": await expect(page.locator(".sapMMessageToast:visible").last()).toHaveText(a); break;
         case "dialog": await expect(dialog).toContainText(a); break;

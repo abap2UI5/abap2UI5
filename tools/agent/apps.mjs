@@ -90,9 +90,8 @@ function table(features, detail) {
          id TYPE string,
          name TYPE string,
          quantity TYPE i,
-       END OF ty_row.
+${has("multiselect") ? "         selected TYPE abap_bool,\n" : ""}       END OF ty_row.
 DATA rows TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.`];
-  if (has("multiselect")) fields[0] = fields[0].replace("END OF", "  selected TYPE abap_bool,\n       END OF");
   const state = [];
   const controls = [];
   const events = {};
@@ -192,8 +191,13 @@ IF line_exists( catalog[ id = pending_id ] ).
 ELSE.
   CLEAR pending_id.
 ENDIF.`;
+    const remove = has("undo") ? `READ TABLE catalog INTO removed WITH KEY id = pending_id.
+  IF sy-subrc = 0.
+    removed_index = sy-tabix.
+    DELETE catalog INDEX removed_index.
+  ENDIF.` : "DELETE catalog WHERE id = pending_id.";
     events.ANSWER = `IF to_upper( client->get_event_arg( ) ) = \`YES\` AND pending_id IS NOT INITIAL.
-  DELETE catalog WHERE id = pending_id.
+  ${remove}
 ${has("edit") ? "  IF pending_id = editing_id.\n    CLEAR: product, editing_id.\n  ENDIF.\n" : ""}  refresh( ).
 ENDIF.
 CLEAR pending_id.`;
@@ -211,11 +215,6 @@ ENDLOOP.` : "rows = catalog.";
   if (has("undo")) {
     state.push("DATA removed TYPE ty_row.", "DATA removed_index TYPE i.");
     controls.push(button("Undo", event("UNDO")));
-    events.ANSWER = events.ANSWER.replace("DELETE catalog WHERE id = pending_id.", `READ TABLE catalog INTO removed WITH KEY id = pending_id.
-  IF sy-subrc = 0.
-    removed_index = sy-tabix.
-    DELETE catalog INDEX removed_index.
-  ENDIF.`);
     events.UNDO = `IF removed_index > 0 AND NOT line_exists( catalog[ id = removed-id ] ).
   INSERT removed INTO catalog INDEX removed_index.
   CLEAR: removed, removed_index.
