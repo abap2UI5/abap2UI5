@@ -636,3 +636,28 @@ test.describe("a deferral on a table that never rendered", () => {
     expect(env.pendingRenders).toHaveLength(1);
   });
 });
+
+test("many indicators restore duplicate columns with separate sort and filter paths", () => {
+  const env = load();
+  const ext = makeExt(env);
+  const filters = Array.from({ length: 20 }, (_, i) => ({
+    sPath: "F" + i, sOperator: "EQ", oValue1: String(i),
+  }));
+  const sorters = filters.map((_, i) => ({ sPath: "S" + i, bDescending: true }));
+  const cols = Array.from({ length: 40 }, (_, i) => {
+    const col = makeColumn("F" + (i % 20));
+    col.getSortProperty = () => "S" + (19 - (i % 20));
+    return col;
+  });
+  env.setTable(makeTable(makeBinding({ filters, sorters }), cols));
+  ext.init();
+  ext.readBackend();
+  env.setTable(makeTable(makeBinding(), cols));
+  ext.applyBackend();
+  for (const [i, col] of cols.entries()) {
+    expect(col.state.filterValue).toBe("=" + (i % 20));
+    expect(col.state.sortIndex).toBe(19 - (i % 20));
+    expect(col.state.sortOrder).toBe("Descending");
+  }
+  ext.exit();
+});

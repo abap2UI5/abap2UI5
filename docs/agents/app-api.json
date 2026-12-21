@@ -1,0 +1,1168 @@
+{
+  "schema": 1,
+  "z2ui5_if_app": {
+    "main": {
+      "summary": "",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "client",
+          "type": "REF TO z2ui5_if_client",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        }
+      ],
+      "returning": null
+    }
+  },
+  "z2ui5_if_client": {
+    "view_destroy": {
+      "summary": "Empty the MAIN view slot on this response - the screen goes blank until the next view_display( ). Rarely needed: a new view_display( ) replaces the view anyway. It is for the app that wants the page cleared without drawing another view, e.g. right before it hands over to a called app.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": null
+    },
+    "view_display": {
+      "summary": "Display the MAIN view. A new main view is a new screen, so an open popup and popover go with it - re-open one in the same roundtrip if it is meant to survive ( the frontend builds MAIN first, then the popup ).",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "val",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        },
+        {
+          "name": "switch_default_model_anno_uri",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "switch_default_model_path",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "transition",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "transition_back",
+          "type": "abap_bool",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": "abap_false"
+        }
+      ],
+      "returning": null
+    },
+    "set_session_stateful": {
+      "summary": "Switch the ABAP session of this app to STATEFUL from this roundtrip on - the work process and the session context (enqueue locks, open RFC connections, everything the app does not serialise) survive between roundtrips - or back to stateless with abap_false.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "val",
+          "type": "abap_bool",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": "abap_true"
+        }
+      ],
+      "returning": null
+    },
+    "app_state_set_active": {
+      "summary": "The app state in the URL: while active, the URL carries the id of the CURRENT app state, advanced on every roundtrip - a reload or a bookmark restores the exact state (the draft the framework persists anyway is the state container, nothing extra is stored).",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "val",
+          "type": "abap_bool",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": "abap_true"
+        }
+      ],
+      "returning": null
+    },
+    "app_state_get_href": {
+      "summary": "The absolute URL of the CURRENT app state - the link that restores exactly this roundtrip's state for the same user while its draft lives (see app_state_set_active - another user starts fresh). It is the KEEP route of this app and draft, `#/app/<CLASS>/<DRAFT>`, and works whether or not the app routes itself.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": {
+        "name": "result",
+        "type": "string"
+      }
+    },
+    "hash_set": {
+      "summary": "HashChanger#setHash: write VAL as the app's URL hash - a PUSHED history entry, so the browser Back button has a step to take. The 1:1 counterpart of a UI5 router's navTo. The value is the WHOLE app hash (`/Page2`).",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "val",
+          "type": "string",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        }
+      ],
+      "returning": null
+    },
+    "hash_replace": {
+      "summary": "HashChanger#replaceHash: write VAL as the app's URL hash WITHOUT a new history entry - the UI5 router's navTo( ..., true ). What FlexibleColumnLayout apps do when a NAVIGATION ARROW changes the layout: the URL follows, but Back does not step through arrow drags.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "val",
+          "type": "string",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        }
+      ],
+      "returning": null
+    },
+    "nest_view_display": {
+      "summary": "Render a NESTED view into a control of the main view: the fragment in val is inserted into the control with the given id through the UI5 mutator named in method_insert, after method_destroy has cleared what was there.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "val",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        },
+        {
+          "name": "id",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        },
+        {
+          "name": "method_insert",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        },
+        {
+          "name": "method_destroy",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        }
+      ],
+      "returning": null
+    },
+    "nest_view_destroy": {
+      "summary": "Remove the nested view (the NEST slot) from its anchor control on this response.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": null
+    },
+    "nest2_view_display": {
+      "summary": "A second nested slot with exactly the contract of nest_view_display( ) - for a fragment inside the nested fragment, or two independent fragments on one page that are re-rendered separately.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "val",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        },
+        {
+          "name": "id",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        },
+        {
+          "name": "method_insert",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        },
+        {
+          "name": "method_destroy",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        }
+      ],
+      "returning": null
+    },
+    "nest2_view_destroy": {
+      "summary": "Remove the second nested view (the NEST2 slot) from its anchor control on this response.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": null
+    },
+    "popup_display": {
+      "summary": "Open the XML in val as the POPUP slot - a sap.m.Dialog that lies over the main view, which stays as it is. One popup at a time: a second popup_display( ) replaces the first.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "val",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        }
+      ],
+      "returning": null
+    },
+    "popup_destroy": {
+      "summary": "Close the popup: the POPUP slot is emptied on this response and the main view underneath is untouched. Call it in the handler of the event that ends the dialog - Save, Cancel, the close button.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": null
+    },
+    "popover_display": {
+      "summary": "Open the XML as a POPOVER anchored to the control whose id is by_id (sap.m.Popover openBy) - the usual shape for a menu, a quick view or a confirmation next to the button that was pressed. One popover at a time; it shares the app's model like a popup does, and popover_destroy( ) closes it. See the Popover chapter.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "xml",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        },
+        {
+          "name": "by_id",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        }
+      ],
+      "returning": null
+    },
+    "popover_destroy": {
+      "summary": "Close the popover: the POPOVER slot is emptied on this response.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": null
+    },
+    "get": {
+      "summary": "Everything the frontend sent with this roundtrip, as one structure (ty_s_get): the event and its arguments, the device, focus, scroll and UI5 runtime information, the browser location (s_config), the launchpad startup parameters (t_comp_params), the draft ids, data a returning app handed over (r_event_data) and the …",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": {
+        "name": "result",
+        "type": "ty_s_get"
+      }
+    },
+    "get_start_param": {
+      "summary": "One start parameter of the page, by name - whichever way the app was started: standalone with `?lgn=0001&app=MENU`, from a launchpad tile whose target mapping hands `lgn` and `app` over as startupParameters, or from a launchpad intent `#Object-action?lgn=0001`.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "name",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        }
+      ],
+      "returning": {
+        "name": "result",
+        "type": "string"
+      }
+    },
+    "get_event": {
+      "summary": "The name of the event that triggered this roundtrip - empty when no event is being handled (e.g. on the initial call). Shortcut for get( )-event, made for the dispatcher idiom CASE client->get_event( ).",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": {
+        "name": "result",
+        "type": "string"
+      }
+    },
+    "get_event_arg": {
+      "summary": "One argument of the event that triggered this roundtrip, in the order the wire's t_arg listed them - the way to read the row key or the event parameter a wire carried (`t_arg = VALUE #( ( `$\\{$source>/KEY\\}` ) )`, or the same with `arg =`). Empty when the position does not exist; the whole list is get( )-t_event_arg.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "v",
+          "type": "i",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": "1"
+        }
+      ],
+      "returning": {
+        "name": "result",
+        "type": "string"
+      }
+    },
+    "get_app": {
+      "summary": "The app instance behind a draft id. Without id the running app itself - the object main( ) was called on, for a helper that only holds the client. With an id, the instance that draft holds, loaded from the database:",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "id",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        }
+      ],
+      "returning": {
+        "name": "result",
+        "type": "REF TO z2ui5_if_app"
+      }
+    },
+    "_event_nav_app_leave": {
+      "summary": "The handler expression for a view attribute that LEAVES this app on press - a Page's navButtonPress, a Cancel button: `)->a( n = `navButtonPress` v = client->_event_nav_app_leave( ) )`. The press does what nav_app_leave( ) does in a handler, without a branch in main( ):",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": {
+        "name": "result",
+        "type": "string"
+      }
+    },
+    "nav_app_leave": {
+      "summary": "Hand the screen back to the previous app on the stack - the one that called this app with nav_app_call( ) - or, with app supplied, to that instance instead, WITHOUT pushing the current app onto the stack: a forward navigation that discards this app.",
+      "static": false,
+      "obsolete": false,
+      "preferred": "app",
+      "parameters": [
+        {
+          "name": "app",
+          "type": "REF TO z2ui5_if_app",
+          "mode": "IMPORTING",
+          "byValue": true,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "event",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "r_data",
+          "type": "data",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "keep_messages",
+          "type": "abap_bool",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": "abap_false"
+        }
+      ],
+      "returning": {
+        "name": "result",
+        "type": "string"
+      }
+    },
+    "nav_app_call": {
+      "summary": "Show another app on top of this one. The instance in app takes the screen with the next response and its main( ) runs, check_on_init( ) and check_on_navigated( ) both true; this app is pushed onto the stack and gets the screen back when the called app calls nav_app_leave( ) - then this main( ) runs again with …",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "app",
+          "type": "REF TO z2ui5_if_app",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        },
+        {
+          "name": "tag",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "keep_messages",
+          "type": "abap_bool",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": "abap_false"
+        }
+      ],
+      "returning": {
+        "name": "result",
+        "type": "string"
+      }
+    },
+    "message_box_display": {
+      "summary": "Show a sap.m.MessageBox. `text` is TYPE any and takes whatever the app has: a text, a message structure or table (BAPIRET2, T100, RAP, symsg, a log object, an exception), an HTML string, a business table, a nested structure or tree, an object, a number.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "text",
+          "type": "any",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        },
+        {
+          "name": "type",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": "`information`"
+        },
+        {
+          "name": "title",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "styleclass",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "onclose",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "actions",
+          "type": "string_table",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "emphasizedaction",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "initialfocus",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "details",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "icon",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        }
+      ],
+      "returning": null
+    },
+    "message_toast_display": {
+      "summary": "Show a sap.m.MessageToast with text - the fire-and-forget notification for a saved record or a copied link, gone again after a few seconds.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "text",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        },
+        {
+          "name": "duration",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "onclose",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": "``"
+        }
+      ],
+      "returning": null
+    },
+    "_event": {
+      "summary": "Register a backend event and return the handler expression for a view attribute (press = client->_event( `SAVE` )). s_ctrl carries the optional event flags: check_prevent_default cancels the control's built-in default for this event (oEvent.preventDefault(), e.g.",
+      "static": false,
+      "obsolete": false,
+      "preferred": "val",
+      "parameters": [
+        {
+          "name": "val",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "t_arg",
+          "type": "string_table",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "s_ctrl",
+          "type": "ty_s_event_control",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "arg",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        }
+      ],
+      "returning": {
+        "name": "result",
+        "type": "string"
+      }
+    },
+    "_bind": {
+      "summary": "Bind a public attribute of the app to the view. Returns the binding expression for a view attribute - `\\{/NAME\\}` - and registers val, so its value travels to the client with the response and what the user edits travels back before the next main( ), without a line of code for the transport.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "val",
+          "type": "data",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        },
+        {
+          "name": "path",
+          "type": "abap_bool",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": "abap_false"
+        },
+        {
+          "name": "tab",
+          "type": "data",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "tab_index",
+          "type": "i",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "switch_default_model",
+          "type": "abap_bool",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": "abap_false"
+        },
+        {
+          "name": "omit_initial",
+          "type": "abap_bool",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": "abap_false"
+        },
+        {
+          "name": "omit_initial_paths",
+          "type": "string_table",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "json",
+          "type": "abap_bool",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": "abap_false"
+        }
+      ],
+      "returning": {
+        "name": "result",
+        "type": "string"
+      }
+    },
+    "_bind_path": {
+      "summary": "The PATH form of _bind( ) under a name of its own: returns the model PATH of val instead of its value - what a bound aggregation, a binding_call filter/sorter and bindElement need. Identical to `_bind( val = ...",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "val",
+          "type": "data",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        }
+      ],
+      "returning": {
+        "name": "result",
+        "type": "string"
+      }
+    },
+    "follow_up_action": {
+      "summary": "Schedule a frontend action to run after the backend response has been processed: pass a frontend event as val (a cs_event-* constant, e.g. cs_event-set_title) with its arguments in t_arg, and the framework builds the event call as pure data.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "val",
+          "type": "string",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        },
+        {
+          "name": "view",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": "cs_view-main"
+        },
+        {
+          "name": "t_arg",
+          "type": "string_table",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        }
+      ],
+      "returning": {
+        "name": "result",
+        "type": "string"
+      }
+    },
+    "check_on_event": {
+      "summary": "TRUE when this roundtrip was triggered by the event named val - the check a handler branch opens with (ELSEIF client->check_on_event( `SAVE` )). Without val, TRUE when any event is being handled at all.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "val",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        }
+      ],
+      "returning": {
+        "name": "result",
+        "type": "abap_bool"
+      }
+    },
+    "check_on_init": {
+      "summary": "TRUE on the first roundtrip of THIS app instance, and only that one - the framework flips the flag after the first response, so an app that runs for an hour sees it once.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": {
+        "name": "result",
+        "type": "abap_bool"
+      }
+    },
+    "check_app_prev_stack": {
+      "summary": "TRUE when there is an app to return to - this app was reached through nav_app_call( ), so nav_app_leave( ) lands somewhere. What a Page's showNavButton binds to (`b = client->check_app_prev_stack( )`), so the back button is only there where it has somewhere to go.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": {
+        "name": "result",
+        "type": "abap_bool"
+      }
+    },
+    "check_on_navigated": {
+      "summary": "TRUE whenever this roundtrip has to put the app on screen: the first start of a new instance, a called app returning through the app stack, one of the built-in value-help popups closing, and a bookmarked draft being restored.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": {
+        "name": "result",
+        "type": "abap_bool"
+      }
+    },
+    "get_app_prev": {
+      "summary": "The app instance on the other side of the last navigation: inside a called app, the caller; back in the caller after the called app's nav_app_leave( ), the instance that just returned - cast it to its class and read its public attributes for the result it produced.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": {
+        "name": "result",
+        "type": "REF TO z2ui5_if_app"
+      }
+    },
+    "check_nav_pending": {
+      "summary": "Whether THIS roundtrip already ends in a navigation: true from the moment main( ) has called nav_app_call( ) or nav_app_leave( ), false before.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": {
+        "name": "result",
+        "type": "abap_bool"
+      }
+    },
+    "get_nav_tag": {
+      "summary": "The tag this app gave its last nav_app_call( tag = ... ), on the roundtrip the called app comes BACK on - and only then:",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": {
+        "name": "result",
+        "type": "string"
+      }
+    },
+    "check_on_nav_back": {
+      "summary": "TRUE on the one roundtrip on which this app gets the screen BACK from an app it called: the called app (or one it called on) left with nav_app_leave( ) - in a handler or through a press wired with _event_nav_app_leave( ) - and this instance is where the leave lands.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": {
+        "name": "result",
+        "type": "abap_bool"
+      }
+    },
+    "timer_set": {
+      "summary": "DECLARE the repeating timer of this app: the backend event EVENT is raised every DELAY_MS milliseconds for as long as this app has the screen, and the framework - not the app - keeps it running:",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "event",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        },
+        {
+          "name": "delay_ms",
+          "type": "i",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        },
+        {
+          "name": "no_busy",
+          "type": "abap_bool",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": "abap_false"
+        }
+      ],
+      "returning": null
+    },
+    "timer_stop": {
+      "summary": "End the timer declared with timer_set( ): the browser stops it with this response, and it is not armed again when the app gets the screen back. Nothing is sent when it did not run. Appended at the END of the interface (rule 5).",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": null
+    }
+  },
+  "z2ui5_cl_ui5_view_builder": {
+    "factory": {
+      "summary": "returns an empty builder root; open the mvc:View element and declare the xmlns namespaces yourself, exactly like any other control",
+      "static": true,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": {
+        "name": "result",
+        "type": "REF TO z2ui5_cl_ui5_view_builder"
+      }
+    },
+    "ele": {
+      "summary": "add a child element and descend into it - the returned reference is the new element, so a following a( ) lands on it",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "n",
+          "type": "string",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        },
+        {
+          "name": "ns",
+          "type": "string",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        }
+      ],
+      "returning": {
+        "name": "result",
+        "type": "REF TO z2ui5_cl_ui5_view_builder"
+      }
+    },
+    "tag": {
+      "summary": "add a child element and STAY on the current one, so the next tag( ) or ele( ) becomes its sibling and no end( ) is needed. A following a( ) still lands on the tag, because it is now this node's last child - the form for a leaf, whatever its attributes are.",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "n",
+          "type": "string",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        },
+        {
+          "name": "ns",
+          "type": "string",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        }
+      ],
+      "returning": {
+        "name": "result",
+        "type": "REF TO z2ui5_cl_ui5_view_builder"
+      }
+    },
+    "a": {
+      "summary": "set an attribute on the element the chain is pointing at - the child just added by ele( )/tag( ), or this node itself while it has none. Pass exactly one of v, b or t - never two, never none:",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "n",
+          "type": "string",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        },
+        {
+          "name": "v",
+          "type": "string",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "b",
+          "type": "abap_bool",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        },
+        {
+          "name": "t",
+          "type": "string",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": true,
+          "default": null
+        }
+      ],
+      "returning": {
+        "name": "result",
+        "type": "REF TO z2ui5_cl_ui5_view_builder"
+      }
+    },
+    "end": {
+      "summary": "ascend to the parent element",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": {
+        "name": "result",
+        "type": "REF TO z2ui5_cl_ui5_view_builder"
+      }
+    },
+    "stringify": {
+      "summary": "render the complete view as XML - always from the root, no matter which element this reference currently points at",
+      "static": false,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [],
+      "returning": {
+        "name": "result",
+        "type": "string"
+      }
+    },
+    "escape_literal": {
+      "summary": "Escape a value that must render as LITERAL text in an attribute: the page bootstraps with complex binding syntax, so a curly brace in the value - think a user-supplied search string - is otherwise parsed by UI5 as a binding path (or an expression) instead of shown as text, and can read arbitrary paths out of the view …",
+      "static": true,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "val",
+          "type": "string",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        }
+      ],
+      "returning": {
+        "name": "result",
+        "type": "string"
+      }
+    },
+    "component_path": {
+      "summary": "The binding path of a column RELATIVE to its row - for a row template of a bound table (`{CWM/XCWMAT}`) when the column name is not known when the app is written (a table maintenance, a layout over any DDIC table). A name with a namespace, `/CWM/XCWMAT`, comes back as `CWM/XCWMAT`:",
+      "static": true,
+      "obsolete": false,
+      "preferred": null,
+      "parameters": [
+        {
+          "name": "val",
+          "type": "clike",
+          "mode": "IMPORTING",
+          "byValue": false,
+          "optional": false,
+          "default": null
+        }
+      ],
+      "returning": {
+        "name": "result",
+        "type": "string"
+      }
+    }
+  },
+  "constants": {
+    "cs_device-system-phone": "phone",
+    "cs_device-system-tablet": "tablet",
+    "cs_device-system-desktop": "desktop",
+    "cs_device-system-combi": "combi",
+    "cs_device-browser-chrome": "cr",
+    "cs_device-browser-firefox": "ff",
+    "cs_device-browser-safari": "sf",
+    "cs_device-browser-edge": "ed",
+    "cs_device-os-windows": "win",
+    "cs_device-os-macintosh": "mac",
+    "cs_device-os-linux": "linux",
+    "cs_device-os-ios": "ios",
+    "cs_device-os-android": "android",
+    "cs_device-orientation-portrait": "portrait",
+    "cs_device-orientation-landscape": "landscape",
+    "cs_event-popup_close": "POPUP_CLOSE",
+    "cs_event-popover_close": "POPOVER_CLOSE",
+    "cs_event-cross_app_nav_to_ext": "CROSS_APP_NAV_TO_EXT",
+    "cs_event-cross_app_nav_to_prev_app": "CROSS_APP_NAV_TO_PREV_APP",
+    "cs_event-set_size_limit": "SET_SIZE_LIMIT",
+    "cs_event-set_odata_model": "SET_ODATA_MODEL",
+    "cs_event-clipboard_copy": "CLIPBOARD_COPY",
+    "cs_event-set_title": "SET_TITLE",
+    "cs_event-set_title_launchpad": "SET_TITLE_LAUNCHPAD",
+    "cs_event-set_favicon": "SET_FAVICON",
+    "cs_event-set_focus": "SET_FOCUS",
+    "cs_event-scroll_to": "SCROLL_TO",
+    "cs_event-scroll_into_view": "SCROLL_INTO_VIEW",
+    "cs_event-start_timer": "START_TIMER",
+    "cs_event-system_logout": "SYSTEM_LOGOUT",
+    "cs_event-keyboard_shortcut": "KEYBOARD_SHORTCUT",
+    "cs_event-open_new_tab": "OPEN_NEW_TAB",
+    "cs_event-location_reload": "LOCATION_RELOAD",
+    "cs_event-download_b64_file": "DOWNLOAD_B64_FILE",
+    "cs_event-urlhelper": "URLHELPER",
+    "cs_event-store_data": "STORE_DATA",
+    "cs_event-play_audio": "PLAY_AUDIO",
+    "cs_event-smart_variant_init": "SMART_VARIANT_INIT",
+    "cs_event-filter_bar_variant_init": "FILTER_BAR_VARIANT_INIT",
+    "cs_event-control_by_id": "CONTROL_BY_ID",
+    "cs_event-control_global": "CONTROL_GLOBAL",
+    "cs_event-binding_call": "BINDING_CALL",
+    "cs_event-bind_element": "BIND_ELEMENT",
+    "cs_event-hash_set": "SET_PUSH_STATE",
+    "cs_event-hash_replace": "HASH_REPLACE",
+    "cs_event-hash_back": "HASH_BACK",
+    "cs_event-hash_attach_changed": "HASH_ATTACH_CHANGED",
+    "cs_event-hash_routing": "SET_NAV_ROUTING",
+    "cs_event-app_state_set_active": "SET_APP_STATE_ACTIVE",
+    "cs_event-cross_app_nav_get_links": "CROSS_APP_NAV_GET_LINKS",
+    "cs_event-set_app_full_width": "SET_APP_FULL_WIDTH",
+    "cs_event-stop_timer": "STOP_TIMER",
+    "cs_event-set_content_density": "SET_CONTENT_DENSITY",
+    "cs_view-main": "MAIN",
+    "cs_view-nested": "NEST",
+    "cs_view-nested2": "NEST2",
+    "cs_view-popup": "POPUP",
+    "cs_view-popover": "POPOVER",
+    "cs_nav_mode-default": "DEFAULT",
+    "cs_nav_mode-fresh": "FRESH",
+    "cs_nav_mode-keep": "KEEP",
+    "cs_transition-slide": "slide",
+    "cs_transition-base_slide": "baseSlide",
+    "cs_transition-fade": "fade",
+    "cs_transition-flip": "flip",
+    "cs_transition-show": "show"
+  }
+}

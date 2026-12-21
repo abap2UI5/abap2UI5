@@ -829,11 +829,35 @@ sap.ui.define(
       // the objects this function created to hold a delta below a data
       // reference - anything else under `delta` is a whole value of the model
       const nests = new WeakSet();
+      // Only a whole container can subsume later cell edits. Leave the
+      // common cell-only batch free of a second lookup per path.
+      let complete;
       for (const path of paths) {
         // path looks like "/<attr>" or "/<attr>/<row>/<field>" with
         // arbitrarily deep <row>/<subtable> repetitions for nested tables
+        if (complete) {
+          const end = path.indexOf("/", 1);
+          if (end > 0 && complete.has(path.slice(1, end))) continue;
+        }
         const parts = path.slice(1).split("/");
         const attr = parts[0];
+        // The common /TABLE/row/field form needs no step objects or
+        // reference wrappers. Use the same numeric tests as parseDeltaSteps.
+        if (
+          parts.length === 3 &&
+          parts[1] !== "" &&
+          !Number.isNaN(Number(parts[1])) &&
+          Number.isNaN(Number(parts[2]))
+        ) {
+          if (attr in delta && !delta[attr]?.__delta) continue;
+          if (!delta[attr]?.__delta) delta[attr] = { __delta: {} };
+          const rows = delta[attr].__delta;
+          const row = parts[1];
+          const field = parts[2];
+          if (!rows[row]) rows[row] = {};
+          rows[row][field] = modelData[attr]?.[Number(row)]?.[field];
+          continue;
+        }
         // A table behind a data reference (an attribute TYPE REF TO data,
         // bound dereferenced) is the node <attr>/* of the model, so its cell
         // edit is "/<attr>/*/<row>/<field>": the __delta goes on that node,
@@ -847,6 +871,10 @@ sap.ui.define(
           // full value always wins over any queued delta: both read the
           // same current model data, so it is a superset of every delta.
           delta[attr] = modelData[attr];
+          if (delta[attr] && typeof delta[attr] === "object") {
+            if (!complete) complete = new Set();
+            complete.add(attr);
+          }
           continue;
         }
         // A full attribute queued by another path already carries every
