@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
++ Agent tools: generate app starters and focused examples, preflight app classes and repeat browser benchmarks
 
 
 2026-12-21 v1.153.0
