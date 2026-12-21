@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/abap2UI5/abap2UI5/releases"><img src="https://img.shields.io/github/v/release/abap2UI5/abap2UI5?filter=!*-702&color=blue" alt="Latest release"></a>
+  <a href="https://github.com/abap2UI5/abap2UI5/releases"><img src="https://img.shields.io/github/v/release/abap2UI5/abap2UI5?filter=!*-*&color=blue" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/abap2UI5/abap2UI5?color=blue" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/ABAP-NW%207.02%20%E2%86%92%20Cloud-blue" alt="ABAP NW 7.02 to ABAP Cloud">
 </p>
@@ -81,8 +81,10 @@ for any of it:
    | Your system | What to pull |
    | --- | --- |
    | ABAP 7.50 or newer, on-premise or private cloud | the newest [release](https://github.com/abap2UI5/abap2UI5/releases) tag `X.Y.Z` – or the branch `main` for a first look |
-   | NetWeaver 7.02 to 7.4x | the same release with the suffix `-702` |
-   | BTP ABAP environment, S/4HANA Public Cloud | the branch `cloud`, with abapGit for Eclipse |
+   | NetWeaver 7.02 to 7.4x | the same release with the suffix `-702`, `X.Y.Z-702` – or the branch `702` |
+   | BTP ABAP environment, S/4HANA Public Cloud | the same release with the suffix `-cloud`, `X.Y.Z-cloud`, with abapGit for Eclipse – or the branch `cloud` |
+
+   Every release comes as these three tags with the same version – the same code, built for three kinds of system. Pull the one that fits yours.
 
 2. **Activate** the ICF node the pull brought: transaction `SICF`, `default_host` → `sap` → `bc` → `z2ui5`, *Activate Service*.
 3. **Open** `https://<host>:<port>/sap/bc/z2ui5`. The startup page takes a class name, and `…/sap/bc/z2ui5?app_start=zcl_my_app` starts your app directly.
