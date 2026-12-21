@@ -130,6 +130,7 @@ floor. The companies that say so publicly are on
 - **[Samples](https://abap2ui5.github.io/samples-site/)** – hundreds of ready-to-run apps, each with its ABAP printed in full
 - **[Addons & Tools](https://abap2ui5-addons.github.io/)** – what to install beside it, and the tools for your editor, pipeline and agent
 - **[For managers](https://abap2ui5.github.io/docs-manager/)** – what it can build, how it compares, what it costs
+- **[Agent walkthrough](docs/agents/first-roundtrip.md)** – follow one button click through the code and tests. Run `node tools/agent.mjs` for offline chapter and client API lookup.
 - **[Developing with AI](https://abap2ui5.github.io/docs/get_started/ai)** – the agent skills, the MCP server and the lint hook for every assistant. Claude Code takes two commands, GitHub Copilot one:
 
   ```

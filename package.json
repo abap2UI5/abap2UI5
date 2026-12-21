@@ -33,6 +33,7 @@
     "plugin": "node .github/scripts/generate-plugin.mjs",
     "check:plugin": "node .github/scripts/generate-plugin.mjs --check",
     "client-api": "node .github/scripts/generate-client-api.mjs",
+    "check:agent": "node .github/scripts/agent-lookup.test.mjs",
     "check:client-api": "node .github/scripts/generate-client-api.mjs --check",
     "check:plugin-hook": "node .github/scripts/plugin-hook.test.mjs",
     "check:plugin-formats": "node .github/scripts/plugin-formats.test.mjs",

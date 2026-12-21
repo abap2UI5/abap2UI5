@@ -247,6 +247,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: node .github/scripts/generate-plugin.mjs --check # npm run check:plugin
 
+      - name: offline agent lookup
+        if: ${{ !cancelled() }}
+        run: node .github/scripts/agent-lookup.test.mjs # npm run check:agent
+
       # docs/agents/client-api.md is the client interface as an index, the
       # file an agent reads for a signature instead of the 1600-line
       # interface - generated, so a method added without `npm run client-api`

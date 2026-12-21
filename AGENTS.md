@@ -1,102 +1,56 @@
-# AGENTS.md — abap2UI5
+# abap2UI5 agent instructions
 
-Single source of truth for agents working on the abap2UI5 framework.
+## Choose the task
 
-> **Building an app WITH abap2UI5? Stop reading here.** Everything an app
-> needs — template, lifecycle, view builder, client API — is the
-> self-contained guide **`docs/agents/building-apps.md`** (also wired as the
-> `build-an-app` Claude Code skill; `llms.txt` indexes both audiences). The
-> rest of this file is for changing the framework itself.
+**Building a consumer app?** Start with [one working roundtrip](docs/agents/first-roundtrip.md)
+or the [app guide](docs/agents/building-apps.md). Use §§1–2 for lifecycle and
+template, §§3–5 for XML, binding and events, §§6–7 for dialogs and navigation,
+§§8–10 for portability, validation and debugging, §11 for language models.
+The [client interface](src/02/z2ui5_if_client.intf.abap) defines the contract.
 
-### Where knowledge lives
+From this checkout, Node alone can print just the section or signature you need.
+Omit the last argument to list available chapters or methods.
 
-This file is read at the start of **every** session (`CLAUDE.md` points Claude
-Code at it), so what it costs is paid on every task. Keep it to what an agent must know *before* it can
-know it needs to look something up. Everything else belongs closer to the code:
+```sh
+node tools/agent.mjs guide 2
+node tools/agent.mjs api _bind
+```
 
-| Kind of knowledge | Where it belongs |
-|---|---|
-| A constraint on **one file or method** | A comment **at that code site**. This file may state the rule in one line and point there — it must not repeat the reasoning |
-| A rule that can be **checked mechanically** | A lint rule or a CI gate. Prose is a request; a gate is a guarantee |
-| A **procedure** or a **lookup** | A file that is read when the task comes up — see the list below |
-| A rule bound to **one directory** | That directory's own `AGENTS.md` (with a `CLAUDE.md` importing it), loaded when work happens there |
-| A **prohibition** an agent would otherwise violate unknowingly | Here, in one line — it has to be in context before the mistake |
-| **History** — why something was removed, which exemption was opened and closed | `docs/agents/decisions.md`, never here |
+If you know the old builder, check the [API migration examples](llms.txt) first. Consumer app authors can stop here.
 
-When you fix something subtle, write the reasoning **into the code** and add at
-most a pointer here. The comment ages with the code it guards; a paragraph in
-this file does not.
+**Changing this repository?** Use English throughout. Read the numbered rules
+below and the relevant reference before editing. A shipped demo is framework code too.
 
-Where the rest is:
+| Task | Start here | Focused check |
+|---|---|---|
+| Trace a request or a stale value | [Worked example](docs/agents/first-roundtrip.md), [framework architecture](docs/agents/framework.md#architecture) | ABAP test include beside the class, then the roundtrip spec |
+| Edit ABAP | [Language and code rules](docs/agents/framework.md#language--code-rules), [ABAP checklist](.claude/skills/abap-check/SKILL.md) | `npm run check`, `npm run check:atc`, `npm run check:abapgit` |
+| Extend the public API | Rule 5, [client index](docs/agents/client-api.md) | `npm run check:api`, `npm run check:client-api` |
+| Change views or controls | [UI5 checklist](.claude/skills/ui5-check/SKILL.md), [chain layout](.claude/skills/view-chain-layout/SKILL.md) | `npm run check:abap2ui5` |
+| Edit the browser shell | [Frontend rules](bundle/AGENTS.md), [spec inventory](docs/agents/test-inventory.md) | `npm run check:js`, rule 2 |
+| Change drafts, exits, or monitoring | [Architecture seams](docs/agents/architecture-seams.md) | `npm run verify` |
+| Change the app guide | Edit `docs/agents/building-apps.md`, regenerate with `npm run plugin` | `npm run check:guide`, `npm run check:plugin` |
+| Find tooling or fix CI | [Repository map](docs/agents/repository-map.md), [workflows](docs/agents/ci-workflows.md), [commands](docs/agents/commands.md) | `npm run gates` |
+| Review or propose improvements | [Review scope](REVIEW.md), [decisions](docs/agents/decisions.md) | Check scope before investigating |
 
-| File | Read it when |
-|---|---|
-| `bundle/AGENTS.md` | changing anything under `bundle/webapp/` — the frontend rules in full (loaded automatically below `bundle/`) |
-| `REVIEW.md` | reviewing, auditing or proposing improvements — what is out of scope |
-| `docs/agents/repository-map.md` | placing a change outside `src/`; the public API object by object; related repositories, root files, reference files |
-| `docs/agents/commands.md` | you need a command — the ones worth knowing; `npm run` lists them all |
-| `docs/agents/ci-workflows.md` | a check went red, or you touch a workflow |
-| `docs/agents/architecture-seams.md` | touching the draft store, the serializer, the monitor, the exit lookup, the launchpad hash split or a utility copy |
-| `docs/agents/decisions.md` | you want to argue with a decision below, or need the history behind one |
-| `RELEASING.md` | cutting a release (core, linter, ecosystem - in that order, each with a dry run), or removing anything public - **deprecate first, remove in a later release** (its "Deprecation policy") |
-| `docs/agents/client-api.md` | you need a signature of `z2ui5_if_client` — the generated index (`npm run client-api`), never edited |
-| `docs/agents/api-snapshot-exceptions.md` | rule 5 — the recorded exceptions to the public-API snapshot |
-| `docs/agents/test-inventory.md` | which spec covers which module |
-| `.claude/skills/abap-check` | before finishing any change under `src/` — what a green CI does not catch in ABAP |
-| `.claude/skills/ui5-check` | before touching a view, fragment or frontend module — the same for UI5 and 1.71 |
-| `.claude/skills/view-chain-layout` | writing or reformatting a view-builder chain |
+## Build & Validation
 
-## Project Overview
+Use the Node version in `.nvmrc` and `npm ci` on a fresh checkout. Run
+`npm run check` while iterating and `npm run verify` before finishing
+(`npm run verify:full` for `bundle/webapp/`). Verify includes static gates,
+downport, transpilation, unit tests, JS specs and regeneration of the embedded
+frontend. Inspect the diff afterwards. **Never validate with `npm run auto_downport`**
+because it overwrites sources and lint configuration.
 
-abap2UI5 is a framework for building SAP UI5 applications purely in ABAP — no
-JavaScript, OData, or RAP required. It supports all ABAP releases from NW 7.02
-to ABAP Cloud, on-premise and cloud.
-
-- **Version:** the `version` constant in `src/02/z2ui5_if_app.intf.abap` — read it there, never repeat it here
-- **License:** MIT · **Homepage:** https://abap2UI5.org
-- **Language:** English — all code, comments, commit messages, PRs, issues, documentation, and communication
-- **Related repositories** (samples, linter, mcp-server, the extension, abap-util, …): `docs/agents/repository-map.md`; which one pins
-  what, how, and which are released with the core: `.github/ecosystem.json` (`npm run check:ecosystem`)
+For releases and public removals read [the deprecation policy](RELEASING.md).
+Deprecate first and remove in a later release.
 
 ## Architecture
 
-### How It Works — The Roundtrip
-
-abap2UI5 is a **stateful SPA**. The browser loads a UI5 shell once via HTTP GET,
-then talks to the ABAP backend exclusively via HTTP POST/JSON roundtrips:
-
-```
-Browser (UI5 SPA)                          ABAP Backend
-       │──── HTTP GET ─────────────────────────→│  Returns HTML: the embed control, which
-       │                                        │  loads the UI5 app (GET ?z2ui5-bundle)
-       │←─── HTML page ─────────────────────────│
-       │──── POST {S_FRONT, MODEL} ────────────→│  1. Parse JSON request
-       │                                        │  2. Load draft (session) from DB
-       │                                        │  3. Apply model changes (MODEL → ABAP vars)
-       │                                        │  4. Call app->main(client)
-       │                                        │  5. App builds view / handles events
-       │                                        │  6. Save new draft to DB
-       │←─ {S_FRONT: ID, APP, VIEWS, …; MODEL} ─│  7. Return JSON response
-```
-
-**Request JSON** carries `S_FRONT` (event name, draft ID, browser state) and
-`MODEL` (view model changes as deltas). **Response JSON** carries a new draft
-ID, the app class name, and three sections, each absent when it says nothing:
-`VIEWS` (one entry per slot the roundtrip changes - a display with its view XML,
-or a teardown), `NAV` (the URL intent) and `ACTIONS` (what the app asked the
-frontend to do, messages included). `MODEL` travels only when something bound
-changed.
-
-**The wire carries its own version.** Every response stamps `S_FRONT.PROTOCOL`
-from `z2ui5_if_ui5_types=>c_protocol`, and `bundle/webapp/core/Server.js` compares
-it with its own `PROTOCOL`. It is not the product version: **raise both halves
-in the change that breaks the wire** (reasoning at both sites).
-
-**Inside the Fiori Launchpad the shell owns the front of the URL hash.** Exactly two places know that split —
-`bundle/webapp/core/Router.js` (`splitHash()`) and `z2ui5_cl_ui5_handler` (`hash_get_shell_part`). **Do not
-re-implement the split anywhere else, do not parse a route out of `S_FRONT.HASH` on the backend, and do not rebuild
-a URL from `location.href.split("#")[0]` plus an app hash** — write the app hash through `Router.navTo()`. The
-details (the body without its envelope, `S_FRONT.ROUTE`): `docs/agents/architecture-seams.md`.
+Read the [roundtrip and protocol rules](docs/agents/framework.md#architecture)
+before changing the wire format or Launchpad routing. Change both protocol
+constants together on a breaking change. Keep hash handling in the router
+and ABAP handler. Use `Router.navTo()`.
 
 ### Layered Design
 
@@ -208,109 +162,9 @@ What every workflow does is `docs/agents/ci-workflows.md`. Worth carrying:
 
 ## Language & Code Rules
 
-**Primary language:** ABAP (v750 syntax target, downported to v702 via CI).
-`abaplint.jsonc` is the source of truth for what is enforced; below is what it
-does not say, or says in a way worth knowing in advance.
-
-### Coding Style
-
-[SAP Clean ABAP](https://github.com/SAP/styleguides/blob/main/clean-abap/CleanABAP.md), with deliberate exceptions:
-Hungarian prefixes (`mv_`, `mo_`, `ms_`, `lo_`, `lv_`, `ls_`, `li_`, `lx_`), public `DATA` where the architecture
-needs it, inline declarations used selectively (`prefer_inline: false`), no abapdoc (`abapdoc: false`).
-
-- **Class definition: open, never private.** A global class is not `FINAL`, and what is internal goes into the
-  `PROTECTED SECTION` - the `PRIVATE SECTION` stays empty, so an installation can subclass any class and reach
-  every member (maintainer's decision; `npm run check:naming` gates it, the vendored `src/00/01` / `src/00/02` and
-  local test classes excepted). **Always all three sections:**
-  ```abap
-  CLASS z2ui5_cl_my_class DEFINITION PUBLIC CREATE PUBLIC.
-    PUBLIC SECTION.
-      METHODS do_something.
-    PROTECTED SECTION.
-      METHODS helper.
-    PRIVATE SECTION.
-  ENDCLASS.
-  ```
-- **Exception handling:** catch `cx_root`, re-raise as `z2ui5_cx_ui5_util_error`, `##NO_HANDLER` when ignoring on
-  purpose. **Never inline a cause into a message** (`val = |MY_ERROR: { x->get_text( ) }|`) — pass the message as
-  `val` and the cause as `previous`, so the chain survives into the 500 body. `npm run check:cause` gates it.
-  ```abap
-  CATCH cx_root INTO DATA(x).
-    RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error EXPORTING val = x.
-  ```
-- **API parameter types:** `TYPE clike` for string/char inputs of public methods.
-- **Utility access:** only through `z2ui5_cl_ui5_util_context` — see "Utilities".
-- **Prefer plain, transpile- and downport-friendly ABAP over clever constructs.** Every file is downported to 7.02
-  and transpiled to JS. Avoid ref/deref gymnastics (a helper returning `REF TO data` into the caller's structure);
-  a little duplication beats an abstraction that is hard to follow through the pipeline. If abaplint and the
-  transpiler pass but a reviewer would call it "clever", pick the plainer form.
-- **Method names:** `factory( )` returns a **new** object of its own class. A `get_*( )` with a `set_*( )` twin hands
-  out the configured implementation behind an extension point (`get_instance( )`, `get_serializer( )`) — do not
-  rename those to `factory`.
-
-### Style Rules
-
-- Max 50 statements per method, cyclomatic complexity 10, nesting depth 5
-- No aliases, `STATICS`, `BREAK-POINT`, `DEFINE` macros, test seams, `EXPORT TO MEMORY`/`DATABASE`
-- `NEW #()` not `CREATE OBJECT` (only a dynamic `CREATE OBJECT x TYPE (name)` remains); `xsdbool()` — **never
-  `boolc()`**; `lines()` not `DESCRIBE LINES`
-- `forbidden_statement` (abaplint.jsonc) refuses `READ TABLE` (→ `line_exists()`, `ASSIGN itab[ … ] TO <fs>` +
-  `IS ASSIGNED`; **never `REF #( itab[ … ] OPTIONAL )`**, the 7.02 downport drops the OPTIONAL), `APPEND` (→ `INSERT …
-  INTO TABLE`), `CHECK` (→ `IF … RETURN`/`CONTINUE`), `CONCATENATE`/`CONDENSE`/`FIND`/`REPLACE`/`SHIFT`/`TRANSLATE`
-  (→ `&&`, `condense()`, `find()`, `replace()`, `shift_left()`, `to_upper()`), `GET REFERENCE` (→ `REF #()`) and the
-  obsolete ones listed there; the keyed hot-path `READ TABLE … WITH TABLE KEY` of the classes in its `exclude` stays
-  (reason there)
-- Backtick string literals; `IS NOT` over `NOT … IS`; `RETURNING` over `EXPORTING` for one output; no Yoda conditions
-- **Never `RETURNING` next to `EXPORTING` or `CHANGING` in one method**: it activates from 7.40 on only and the
-  downport leaves it as it is (`mix_returning`, `parser_702_chaining` in `.github/abaplint/abap_702.jsonc`)
-- An `abap_bool` is compared to `abap_true` / `abap_false`, never asked with `IS INITIAL`; `abap_bool` is the one
-  boolean type (`generic_regex`; a declaration that needs another on purpose carries `"#EC BOOL_OK`)
-- No DB operations in loops; SQL host variables escaped with `@`; `forbidden_void_type` — use `abap_bool`, `i`,
-  `string`, …
-
-### Naming and object types
-
-- Classes `Z2UI5_CL_*` / `Z2UI5_CX_*`, interfaces `Z2UI5_IF_*`; object types `CLAS`, `DEVC`, `INTF`, `TABL` only —
-  plus the `SICF` nodes and the `WAPA` (BSP) of `src/03`. `allowed_object_types` accepts the table, the BSP and the
-  nodes **by name**, so a second one of any of them is a finding.
-- **No new dictionary objects** — no `TABL`, `DTEL`, `DOMA`, `DDLS` or `BDEF`. A type an app needs is a `TYPES` in
-  an interface, a constant a `CONSTANTS`, a lookup table an internal table. The one remaining table is
-  `z2ui5_t_01` (the drafts); a new one needs a maintainer decision first. Table numbers are shared with the
-  addons (`tables` in `.github/ecosystem.json`, `npm run check:ecosystem` names the next free one) - never reuse one.
-
-### Extended-check (SLIN/ATC) pitfalls — not caught by abaplint
-
-Real systems run the extended program check, which flags what `npm run check`
-cannot see. `npm run check:atc` gates what a script can decide; the complete
-catalogue is **section 3 of the `abap-check` skill** — read it before finishing
-any change under `src/`, and add the case there when a system reports a new one.
-
-## Build & Validation
-
-```bash
-npm run check        # Fast inner loop: abaplint only (seconds)
-npm run gates        # Every static gate in one process (~4s), reporting EVERY failure
-npm run verify       # The full pre-PR gate: downport -> transpile -> unit -> JS specs -> app2abap drift,
-                     # matching CI (run verify:full when bundle/webapp/ changed)
-```
-
-All three are non-destructive. **Never validate with `npm run auto_downport`** —
-it rewrites `src/` in place and overwrites `abaplint.jsonc` (rule 9). Every other
-command is in `docs/agents/commands.md`.
-
-## Key Files
-
-| File | Why |
-|---|---|
-| `src/02/z2ui5_if_app.intf.abap` | Main app interface + version constant |
-| `src/02/z2ui5_if_client.intf.abap` | All client methods, and the types they take and return |
-| `src/02/z2ui5_cl_ui5_view_builder.clas.abap` | Generic XML view builder — the standard for all apps |
-| `src/01/02/z2ui5_cl_ui5_handler.clas.abap` | Central request processor + main loop |
-| `src/01/02/z2ui5_cl_ui5_client.clas.abap` | Implements `z2ui5_if_client` |
-| `src/00/03/z2ui5_cl_ui5_util_context.clas.abap` | The single door to system/platform functionality |
-| `abaplint.jsonc` | Linter rules — source of truth for code standards |
-
-The rest is under "Reference files" in `docs/agents/repository-map.md`.
+Before editing ABAP, read [coding style, types and naming](docs/agents/framework.md#language--code-rules).
+Keep exception causes in `previous`. No new dictionary objects without a
+maintainer decision. Use the ABAP checklist before finishing.
 
 ## Commits, pull requests, issues
 
@@ -416,3 +270,9 @@ again:
 - **No named frontend-action wrappers on `z2ui5_if_client`** — `follow_up_action` stays the only API.
 - **Embedding as a reuse component is finished** (stages 1 and 2, 2026-12-16): on a host's page the URL, the title and
   the rest of the page are the host's unless it hands them over (`ownsPage`) — do not re-propose more of it as cleanup.
+
+## Maintaining these instructions
+
+Keep prohibitions here, directory rules in local AGENTS.md files, procedures in
+`docs/agents/`, history in `decisions.md` and implementation reasoning beside the code.
+Automate rules that can be checked mechanically.
