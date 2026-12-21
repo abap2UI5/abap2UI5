@@ -1,0 +1,58 @@
+{
+  "binding": {
+    "goal": "Read an edited input when the user presses a button.",
+    "sources": ["src/01/04/z2ui5_cl_ui5_app_hi_world.clas.abap"],
+    "methods": ["_bind", "_event", "check_on_event", "message_box_display"],
+    "steps": ["Bind a public attribute to Input.value.", "Wire Button.press to BUTTON_POST.", "Read the attribute in the event handler. Leave the existing view in place."],
+    "expect": "Enter Ada and press Post. The dialog says Your name is Ada.",
+    "spec": "node/tests/e2e/roundtrip.spec.js"
+  },
+  "error-details": {
+    "goal": "Show an error with expanded details.",
+    "sources": ["node/srv/zcl_tst_msgbox.clas.abap"],
+    "methods": ["message_box_display"],
+    "steps": ["Register SHOW on the button.", "Pass a short text, type error and a separate details string. Keep untrusted text out of HTML."],
+    "expect": "Press show the box. The detail text is visible immediately.",
+    "spec": "node/tests/e2e/message-box-details.spec.js"
+  },
+  "focus": {
+    "goal": "Enable a disabled field and give it keyboard focus in one response.",
+    "sources": ["node/srv/zcl_tst_focus.clas.abap"],
+    "methods": ["_bind", "follow_up_action"],
+    "steps": ["Give the input a stable ID and bind enabled.", "Handle LOCK by clearing the flag.", "On UNLOCK_AND_FOCUS set the flag first, then queue cs_event-set_focus for the same ID."],
+    "expect": "Lock and unlock the input. The field accepts typing without another click.",
+    "spec": "node/tests/e2e/focus-after-enable.spec.js"
+  },
+  "table-popup": {
+    "goal": "Open a dialog over a bound table without losing the rows behind it.",
+    "sources": ["node/srv/zcl_tst_popup_bind.clas.abap", "node/srv/zcl_tst_popup_app.clas.abap"],
+    "methods": ["_bind", "popup_display", "view_display"],
+    "steps": ["Seed rows on initialization.", "Follow ROW_SELECT. The fixture uses the first row. In a real app resolve the selected key.", "Bind the dialog to a work area and display only the popup. Add explicit save logic if edits should update the table."],
+    "expect": "Trigger ROW_SELECT. The response includes the popup and preserves the main table model.",
+    "spec": "node/tests/e2e/popup-binding.spec.js"
+  },
+  "navigation": {
+    "goal": "Navigate from a hub to a detail app with browser history.",
+    "sources": ["node/srv/zcl_tst_nav_hub.clas.abap", "node/srv/zcl_tst_nav_detail.clas.abap"],
+    "methods": ["nav_app_call", "check_on_navigated", "follow_up_action"],
+    "steps": ["Enable hash routing with cs_nav_mode-fresh.", "Handle GO_DETAIL by passing a detail instance to nav_app_call.", "Build the view on every navigation. FRESH starts a new instance on history navigation."],
+    "expect": "Open detail, press browser Back, then Forward. The hub and detail appear in order.",
+    "spec": "node/tests/e2e/nav-back-forward.spec.js"
+  },
+  "wizard": {
+    "goal": "Move between steps of one app and reverse the transition on Previous.",
+    "sources": ["node/srv/zcl_tst_anim_hub.clas.abap", "node/srv/zcl_tst_anim_wizard.clas.abap", "node/srv/zcl_tst_anim_page.clas.abap", "node/srv/zcl_tst_anim_popup.clas.abap"],
+    "methods": ["view_display", "nav_app_call", "nav_app_leave"],
+    "steps": ["Open WIZARD from the hub.", "Keep the step on the wizard instance. Change it on NEXT or PREVIOUS.", "Display the previous screen with transition_back = abap_true. Leave the app on DONE."],
+    "expect": "Next shows step 2. Previous returns to step 1 with the reverse animation.",
+    "spec": "node/tests/e2e/page-transition.spec.js"
+  },
+  "polling": {
+    "goal": "Refresh data on a timer that pauses while another app owns the screen.",
+    "sources": ["node/srv/zcl_tst_timer_set.clas.abap", "node/srv/zcl_tst_popup_app.clas.abap"],
+    "methods": ["timer_set", "timer_stop", "nav_app_call"],
+    "steps": ["Declare POLL once during initialization.", "Refresh the bound data on POLL. Let the framework suspend the timer on navigation.", "Call timer_stop on STOP and timer_set on SET."],
+    "expect": "The counter pauses in the called popup app, resumes on return and stops on STOP.",
+    "spec": "node/tests/e2e/timer-set.spec.js"
+  }
+}

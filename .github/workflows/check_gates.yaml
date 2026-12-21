@@ -51,8 +51,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
-      # The chain-layout gate is the abap2UI5-linter, which is a dependency;
-      # the rest are plain Node and need nothing installed.
+      # The chain-layout and agent data gates use the installed abap2UI5 linter.
+      # The rest are plain Node and need nothing installed.
       - uses: ./.github/actions/setup
         with:
           npm-ci: "true"
@@ -254,6 +254,10 @@ jobs:
       - name: the client API index matches src/02/z2ui5_if_client.intf.abap
         if: ${{ !cancelled() }}
         run: node .github/scripts/generate-client-api.mjs --check # npm run check:client-api
+
+      - name: agent API, migration examples and recipe sources
+        if: ${{ !cancelled() }}
+        run: node .github/scripts/agent-data.test.mjs # npm run check:agent-data
 
       # the plugin's PostToolUse hook runs on every edit in every project the
       # plugin is enabled in - silent without the linter, a finding fed back
