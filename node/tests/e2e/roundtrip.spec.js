@@ -297,6 +297,31 @@ test("legacy and mismatched model bases get the complete model", async ({
   expect(body.MODEL.STATUS).toBe(2);
 });
 
+test("a server without patch support gets the original protocol 3 request", async ({
+  page,
+}) => {
+  await page.route("http://localhost:3000/**", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const response = await route.fetch();
+    const headers = { ...response.headers() };
+    delete headers["x-abap2ui5-patch"];
+    await route.fulfill({ response, headers });
+  });
+  await page.goto("/?app_start=zcl_tst_delta");
+  await expect(page.getByText("Item 1", { exact: true })).toBeVisible();
+  const posted = page.waitForResponse((r) => r.request().method() === "POST");
+  await page.getByRole("button", { name: "Increment" }).click();
+  const response = await posted;
+  expect(response.request().headers()["x-abap2ui5-patch"]).toBeUndefined();
+  const front = response.request().postDataJSON().value.S_FRONT;
+  expect(front).not.toHaveProperty("MODEL_BASE");
+  expect(front).not.toHaveProperty("CELL_PATCH");
+  const body = await response.json();
+  expect(body.MODEL_PATCH).toBeUndefined();
+  expect(body.MODEL.ROWS).toHaveLength(10000);
+  await expect(page.getByText("Count 1")).toBeVisible();
+});
+
 test("model patches keep rows across a no-op and echo edits with a changed table", async ({
   page,
 }) => {
@@ -307,7 +332,9 @@ test("model patches keep rows across a no-op and echo edits with a changed table
     await page.getByRole("button", { name }).click();
     const response = await posted;
     const sent = response.request().postDataJSON().value;
-    expect(sent.S_FRONT.MODEL_BASE).toBe(sent.S_FRONT.ID);
+    expect(sent.S_FRONT).not.toHaveProperty("MODEL_BASE");
+    expect(sent.S_FRONT).not.toHaveProperty("CELL_PATCH");
+    expect(response.request().headers()["x-abap2ui5-patch"]).toBe("cells");
     const body = await response.json();
     expect(body.MODEL).toBeUndefined();
     if (name !== "Idle")
@@ -323,7 +350,6 @@ test("model patches keep rows across a no-op and echo edits with a changed table
   const { sent, patch } = await press("Change row");
   expect(sent.MODEL).toEqual({ NOTE: "abc" });
   expect(patch.SET.NOTE).toBe("abc");
-  expect(sent.S_FRONT.CELL_PATCH).toBe(true);
   expect(patch.SET.ROWS).toBeUndefined();
   expect(patch.CELLS.ROWS).toEqual({
     LENGTH: 10000,
@@ -401,12 +427,10 @@ if (["1", "cells"].includes(process.env.BENCH_MODEL_DELTA || "")) {
     let full = true;
     await page.route("http://localhost:3000/**", async (route) => {
       if (route.request().method() !== "POST") return route.fallback();
-      const body = route.request().postDataJSON();
-      if (full) {
-        if (cells) delete body.value.S_FRONT.CELL_PATCH;
-        else delete body.value.S_FRONT.MODEL_BASE;
-      }
-      return route.fallback({ postData: JSON.stringify(body) });
+      if (!full) return route.fallback();
+      const headers = { ...route.request().headers() };
+      headers["x-abap2ui5-patch"] = cells ? "roots" : undefined;
+      return route.fallback({ headers });
     });
     await page.goto("/?app_start=zcl_tst_delta");
     const button = page.getByRole("button", {
@@ -520,7 +544,7 @@ test("live sessions negotiate patches only against their prior live id", async (
   await page.route("http://localhost:3000/**", (route) => {
     if (route.request().method() !== "POST") return route.fallback();
     const body = route.request().postDataJSON();
-    body.value.S_FRONT.ID = body.value.S_FRONT.MODEL_BASE = live.S_FRONT.ID;
+    body.value.S_FRONT.ID = live.S_FRONT.ID;
     return route.fallback({ postData: JSON.stringify(body) });
   });
   const stale = await press("Idle");
@@ -578,7 +602,7 @@ if (process.env.BENCH_BINDINGS === "1") {
       });
       const samples = [];
       const request = {
-        S_FRONT: { ID: "d", MODEL_BASE: "d", CELL_PATCH: true },
+        id: "d", patch: "cells",
       };
       for (let i = 0; i < 24; i++) {
         const targeted = i % 4 === 1 || i % 4 === 2;
