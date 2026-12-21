@@ -2898,7 +2898,7 @@ errors, with every transpiled suite green.
   seam (`z2ui5_cl_ui5_srv_draft=>set_instance( )`) in `setup` and the one
   that was there back in `teardown`, or use a key that is new on every run.
   Gate: abaplint's `unit_test_side_effects` reports the database write in a
-  FOR TESTING class from the release after 2.120.150 (abaplint/abaplint#5227);
+  FOR TESTING class from 2.120.151 (abaplint/abaplint#5227);
   which names end up in a table no script knows.
 - **A `READ-ONLY` attribute is written by its own class only, also through
   `ASSIGN obj->(name)`.** A superclass that restores the public attributes of
@@ -3146,7 +3146,9 @@ fix.
   overwrote sy-tabix. Read the field right after the statement that sets it,
   into a variable if needed. The test right after a method call without
   EXCEPTIONS is gated by abaplint's `stale_subrc` from 2.120.109
-  (abaplint/abaplint#4581).
+  (abaplint/abaplint#4581), the `INDEX sy-tabix` on the loop's table after
+  another statement set sy-tabix by `sy_tabix_overwritten_in_loop` from
+  2.120.151 (abaplint/abaplint#5236).
 - **LOOP and READ targets.** A work area read after `ENDLOOP` (it holds the
   last row); an inner READ reusing the outer target; a target typed with
   another structure than the line. An inner LOOP reusing it, `… INTO <fs>`
@@ -3199,10 +3201,10 @@ fix.
   production code (a dump, not an error). An assertion that cannot fail and an
   ASSERT in a test class are gated by abaplint's `unit_test_assertions` from
   2.120.109 (abaplint/abaplint#4583). DB writes, COMMIT, ROLLBACK, SUBMIT and RFC in
-  a FOR TESTING class are reported by `unit_test_side_effects` from the release
-  after 2.120.150 (abaplint/abaplint#5227).
+  a FOR TESTING class are reported by `unit_test_side_effects` from 2.120.151
+  (abaplint/abaplint#5227).
 
-**Backlog:** abaplint · abaplint-stale-sy-fields, abaplint-loop-target-misuse, abaplint-char-numeric-comparison, abaplint-timestampl-to-timestamp, abaplint-string-offset-unguarded, abaplint-possibly-unbound-reference, abaplint-value-duplicate-unique-key, abaplint-caught-never-raised, abaplint-catch-handling, abaplint-unused-returning-value, abaplint-duplicate-code, abaplint-variable-scope, abaplint-sql-without-where, abaplint-inner-join-text-table, abaplint-fae-duplicate-rows, abaplint-commit-in-select-loop, abaplint-wildcard-mismatch, abaplint-control-level-restricted-loop, abaplint-rap-forbidden-statement, abaplint-unit-test-assertions, abaplint-assert-in-production, abaplint-truncating-char-assignment
+**Backlog:** abaplint · abaplint-loop-target-misuse, abaplint-char-numeric-comparison, abaplint-timestampl-to-timestamp, abaplint-string-offset-unguarded, abaplint-possibly-unbound-reference, abaplint-value-duplicate-unique-key, abaplint-caught-never-raised, abaplint-catch-handling, abaplint-unused-returning-value, abaplint-duplicate-code, abaplint-variable-scope, abaplint-sql-without-where, abaplint-inner-join-text-table, abaplint-fae-duplicate-rows, abaplint-commit-in-select-loop, abaplint-wildcard-mismatch, abaplint-control-level-restricted-loop, abaplint-rap-forbidden-statement, abaplint-unit-test-assertions, abaplint-assert-in-production, abaplint-truncating-char-assignment
 
 ### Activation — the system refuses these, `check_syntax` does not yet
 

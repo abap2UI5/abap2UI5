@@ -515,7 +515,7 @@ errors, with every transpiled suite green.
   seam (`z2ui5_cl_ui5_srv_draft=>set_instance( )`) in `setup` and the one
   that was there back in `teardown`, or use a key that is new on every run.
   Gate: abaplint's `unit_test_side_effects` reports the database write in a
-  FOR TESTING class from the release after 2.120.150 (abaplint/abaplint#5227);
+  FOR TESTING class from 2.120.151 (abaplint/abaplint#5227);
   which names end up in a table no script knows.
 - **A `READ-ONLY` attribute is written by its own class only, also through
   `ASSIGN obj->(name)`.** A superclass that restores the public attributes of

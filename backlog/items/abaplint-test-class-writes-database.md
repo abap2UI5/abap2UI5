@@ -15,6 +15,7 @@ evidence:
   - 'abap2UI5#3187 and abap2UI5-addons/abap-cloud-gui#115 (2026-12-10): 17 unit tests of the framework failed on a consumer system on S/4HANA on which another user had run them before - the tests wrote drafts under fixed ids into the draft table, which binds a row to its writer; an addon''s tests met a private layout and parameters of the other user in its variant table. Green transpiled, where every run starts with empty tables and one user. A rule on writes in FOR TESTING classes would have named both test classes'
   - 'abaplint/abaplint#5227 (opened 2026-12-21): new rule unit_test_side_effects - INSERT/UPDATE/MODIFY/DELETE on database tables, COMMIT/ROLLBACK WORK and CONNECTION, option submitAndRfc (SUBMIT, CALL TRANSACTION, CALL FUNCTION DESTINATION), option onlyRiskLevelHarmless; files using cl_osql_test_environment / cl_cds_test_environment skipped. Not covered: DELETE dbtab FROM wa (parsed as an itab statement), COMMIT ENTITIES. 40 tests'
   - 'abaplint/abaplint#5227 merged 2026-12-21; not yet in a release (2.120.150 is the latest)'
+  - 'abaplint/abaplint#5227 released in 2.120.151 (2026-12-21)'
 ---
 
 # Report database writes and COMMIT WORK in a test class

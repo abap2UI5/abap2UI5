@@ -14,6 +14,7 @@ evidence:
   - 'abaplint 2.120.125: check_syntax resolves a static TYPE REF TO zcl_missing (unknown_types, error namespace) but not a literal in a dynamic position; the same name is reported or not depending on whether it is written as a reference or as a string'
   - 'abaplint/abaplint#5229 (opened 2026-12-21): new rule dynamic_name_exists - CREATE OBJECT TYPE (lit), CALL METHOD (lit)=>m, CREATE DATA TYPE (lit), describe_by_name( lit ) of the RTTI classes, constants and absolute names resolved; option allowGuarded (EXCEPTIONS, TRY with a CATCH of the dynamic-creation exceptions). 39 tests, 19 failed with the rule inactive'
   - 'abaplint/abaplint#5229 merged 2026-12-21; not yet in a release (2.120.150 is the latest)'
+  - 'abaplint/abaplint#5229 released in 2.120.151 (2026-12-21)'
 ---
 
 # Report a literal object name in a dynamic position that names nothing

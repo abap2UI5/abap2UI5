@@ -18,6 +18,7 @@ evidence:
   - 'abaplint/abaplint#5212 merged 2026-12-21, not yet in a release (2.120.149 is the latest): the configurable type list and the pseudo comment are still open'
   - 'abaplint/abaplint#5212 released in 2.120.150 (2026-12-21); the rest - option types (quick fix for the four defaults only) and the pseudo comment "#EC PREFER_ABAP_BOOL - in abaplint/abaplint#5228 (opened 2026-12-21), 22 new tests, 12 failed on main 6994cad15'
   - 'abaplint/abaplint#5228 merged 2026-12-21; not yet in a release (2.120.150 is the latest)'
+  - 'abaplint/abaplint#5228 released in 2.120.151 (2026-12-21)'
 ---
 
 # `prefer_abap_bool`: signatures, a configurable list, a pseudo comment
