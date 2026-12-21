@@ -567,12 +567,15 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
                              iv_allow_open = abap_false
                    CHANGING  ct_tok        = lt_tok
                              ct_ids        = lt_refs ).
+    IF lt_refs IS INITIAL.
+      RETURN.
+    ENDIF.
     xml_heap_scan( EXPORTING iv_xml        = iv_xml
                              iv_needle     = ` id="`
                              iv_allow_open = abap_true
                    CHANGING  ct_tok        = lt_tok
                              ct_ids        = lt_defs ).
-    IF lt_refs IS INITIAL OR lt_defs IS INITIAL.
+    IF lt_defs IS INITIAL.
       RETURN.
     ENDIF.
 

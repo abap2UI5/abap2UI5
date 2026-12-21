@@ -59,6 +59,7 @@ CLASS z2ui5_cl_ui5_srv_bind DEFINITION PUBLIC.
     " it, and the service lives one render, so it cannot go stale
     DATA mr_cell_tab   TYPE REF TO data.
     DATA mt_cell_names TYPE string_table.
+    DATA mv_cell_next  TYPE i VALUE 1.
 
     " the class name of a filter the service has already asked for, keyed
     " on the reference - a memo for check_same_impl, so it does not describe
@@ -101,6 +102,13 @@ CLASS z2ui5_cl_ui5_srv_bind DEFINITION PUBLIC.
       RETURNING
         VALUE(result) TYPE string.
 
+    METHODS cell_component
+      IMPORTING
+        is_row        TYPE any
+        iv_val        TYPE REF TO data
+      RETURNING
+        VALUE(result) TYPE string.
+
     METHODS bind_tab_cell
       IMPORTING
         iv_name       TYPE string
@@ -140,11 +148,8 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
 
   METHOD bind_tab_cell.
 
-    DATA lr_ref_in TYPE REF TO data.
-
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <row> TYPE any.
-    FIELD-SYMBOLS <ele> TYPE any.
 
     " main( ) sends a bind here on `config-tab IS BOUND and not initial`
     " alone - a reference to a STRUCTURE, a scalar or a SORTED/HASHED table
@@ -208,34 +213,64 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
         INSERT <comp>-name INTO TABLE mt_cell_names.
       ENDLOOP.
       mr_cell_tab = ms_config-tab.
+      mv_cell_next = 1.
     ENDIF.
 
-    LOOP AT mt_cell_names INTO DATA(lv_comp_name).
+    DATA(lv_comp_name) = cell_component( is_row = <row>
+                                         iv_val = iv_val ).
+    IF lv_comp_name IS INITIAL.
+      " names the table the cell was looked for in: a view binds cells of
+      " several tables per render, and the text alone did not say which bind
+      RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+        EXPORTING
+          val = |BINDING_ERROR_TAB_CELL_LEVEL - No class attribute for binding found in row { ms_config-tab_index } of '{ iv_name }' | &&
+                |- Please check if the bound values are public attributes of your class|.
+    ENDIF.
+    " a namespaced column (`/CWM/XCWMAT`) sits below an object of its
+    " namespace in the row (z2ui5_cl_ui5_srv_mdl_out=>json_ns_text): its
+    " leading slash goes, the namespace is a level of the path
+    result = |{ iv_name }/{ ms_config-tab_index - 1 }/{ shift_left( val   = lv_comp_name
+                                                                      sub = `/` ) }|.
 
-      ASSIGN COMPONENT lv_comp_name OF STRUCTURE <row> TO <ele>.
-      IF sy-subrc <> 0.
-        RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
-          EXPORTING val = |Binding Error - component '{ lv_comp_name }' not found in the bound row|.
+  ENDMETHOD.
+
+  METHOD cell_component.
+
+    FIELD-SYMBOLS <ele> TYPE any.
+    DATA lr_ref_in TYPE REF TO data.
+
+    " Rows commonly bind their columns in declaration order. A prediction
+    " is only a hint: the current row's reference must still match.
+    READ TABLE mt_cell_names INDEX mv_cell_next INTO DATA(lv_comp_name).
+    IF sy-subrc = 0.
+      ASSIGN COMPONENT lv_comp_name OF STRUCTURE is_row TO <ele>.
+      IF sy-subrc = 0.
+        lr_ref_in = REF #( <ele> ).
       ENDIF.
-      lr_ref_in = REF #( <ele> ).
+    ENDIF.
+    IF lr_ref_in <> iv_val.
+      LOOP AT mt_cell_names INTO lv_comp_name.
+        ASSIGN COMPONENT lv_comp_name OF STRUCTURE is_row TO <ele>.
+        IF sy-subrc <> 0.
+          RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
+            EXPORTING val = |Binding Error - component '{ lv_comp_name }' not found in the bound row|.
+        ENDIF.
+        lr_ref_in = REF #( <ele> ).
 
-      IF iv_val = lr_ref_in.
-        " a namespaced column (`/CWM/XCWMAT`) sits below an object of its
-        " namespace in the row (z2ui5_cl_ui5_srv_mdl_out=>json_ns_text): its
-        " leading slash goes, the namespace is a level of the path
-        result = |{ iv_name }/{ ms_config-tab_index - 1 }/{ shift_left( val   = lv_comp_name
-                                                                          sub = `/` ) }|.
-        RETURN.
+        IF iv_val = lr_ref_in.
+          mv_cell_next = sy-tabix.
+          EXIT.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+
+    IF lr_ref_in IS BOUND AND lr_ref_in = iv_val.
+      result = lv_comp_name.
+      mv_cell_next = mv_cell_next + 1.
+      IF lines( mt_cell_names ) < mv_cell_next.
+        mv_cell_next = 1.
       ENDIF.
-
-    ENDLOOP.
-
-    " names the table the cell was looked for in: a view binds cells of
-    " several tables per render, and the text alone did not say which bind
-    RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
-      EXPORTING
-        val = |BINDING_ERROR_TAB_CELL_LEVEL - No class attribute for binding found in row { ms_config-tab_index } of '{ iv_name }' | &&
-              |- Please check if the bound values are public attributes of your class|.
+    ENDIF.
 
   ENDMETHOD.
 

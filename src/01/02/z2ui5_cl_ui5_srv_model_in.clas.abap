@@ -525,7 +525,6 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     FIELD-SYMBOLS <new>   TYPE ANY TABLE.
     FIELD-SYMBOLS <std>   TYPE STANDARD TABLE.
     FIELD-SYMBOLS <back>  TYPE ANY TABLE.
-    FIELD-SYMBOLS <check> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <line>  TYPE any.
     DATA lr_line  TYPE REF TO data.
     DATA lr_std   TYPE REF TO data.
@@ -596,16 +595,20 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     "   model goes out with this response, in the new order. Without it the
     "   next edit of "row 1" landed in whatever row is first now
     CREATE DATA lr_check LIKE <std>.
-    ASSIGN lr_check->* TO <check>.
+    ASSIGN lr_check->* TO FIELD-SYMBOL(<check>).
     <check> = <new>.
     IF <check> <> <std>.
-      CREATE DATA lr_back LIKE <keyed>.
-      ASSIGN lr_back->* TO <back>.
-      IF delta_keyed_rebuild( it_std      = <std>
-                              ir_new      = lr_back
-                              iv_backward = abap_true ) = abap_true.
-        <new>   = <back>.
-        <check> = <new>.
+      " Unique sort keys fix the order regardless of insertion direction.
+      DATA(lo_tab) = CAST cl_abap_tabledescr( z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( ir_tab ) ).
+      IF lo_tab->has_unique_key = abap_false.
+        CREATE DATA lr_back LIKE <keyed>.
+        ASSIGN lr_back->* TO <back>.
+        IF delta_keyed_rebuild( it_std      = <std>
+                                ir_new      = lr_back
+                                iv_backward = abap_true ) = abap_true.
+          <new>   = <back>.
+          <check> = <new>.
+        ENDIF.
       ENDIF.
       IF <check> <> <std>.
         mo_model->mv_client_stale = abap_true.
@@ -1727,24 +1730,35 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
   METHOD json_ns_to_abap_keyed.
 
     FIELD-SYMBOLS <tab>  TYPE ANY TABLE.
-    FIELD-SYMBOLS <line> TYPE any.
+    FIELD-SYMBOLS <rows> TYPE STANDARD TABLE.
     DATA lr_line TYPE REF TO data.
+    DATA lr_rows TYPE REF TO data.
 
     IF io_json->get_node_type( iv_path ) <> z2ui5_if_ui5_ajs_types=>node_type-array.
       RETURN.
     ENDIF.
     ASSIGN ir_ref->* TO <tab>.
-    " by index, not by members( ): ajson sorts those as text (`10` before
-    " `2`), and a hashed table keeps the order it is filled in
-    DATA(lv_count) = lines( io_json->members( iv_path ) ).
+    CREATE DATA lr_line LIKE LINE OF <tab>.
+    ASSIGN lr_line->* TO FIELD-SYMBOL(<line>).
+    CREATE DATA lr_rows LIKE STANDARD TABLE OF <line>.
+    ASSIGN lr_rows->* TO <rows>.
+
+    " The outer json_to_abap already prepared the values. Convert the
+    " array in input order once: slice per row scans the entire JSON tree.
+    DATA(li_array) = io_json.
+    IF iv_path IS NOT INITIAL.
+      li_array = io_json->slice( iv_path ).
+    ENDIF.
+    li_array->to_abap( EXPORTING iv_corresponding = abap_true
+                       IMPORTING ev_container     = <rows> ).
+    json_ns_to_abap( io_json = li_array
+                     iv_path = ``
+                     ir_ref  = lr_rows ).
+
     CLEAR <tab>.
-    DO lv_count TIMES.
-      CREATE DATA lr_line LIKE LINE OF <tab>.
-      ASSIGN lr_line->* TO <line>.
-      json_to_abap( io_json = io_json->slice( |{ iv_path }/{ sy-index }| )
-                    ir_ref  = lr_line ).
-      INSERT <line> INTO TABLE <tab>.
-    ENDDO.
+    LOOP AT <rows> ASSIGNING FIELD-SYMBOL(<row>).
+      INSERT <row> INTO TABLE <tab>.
+    ENDLOOP.
 
   ENDMETHOD.
 

@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
+! Performance: reduce repeated work in table cell bindings, reference matching, namespaced table input, sorted key edits and draft XML comparison
 * FileUploader: rejecting a file clears the previous selection. Upload requires an enabled control and a pending file matching the displayed path
 * FileUploader and UploadSetExt: a throwing upload listener no longer stalls later files in the queue
 * Geolocation: a synchronous location request failure now raises the error event with code 0
