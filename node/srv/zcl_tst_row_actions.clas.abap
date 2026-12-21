@@ -64,8 +64,8 @@ CLASS zcl_tst_row_actions IMPLEMENTATION.
   METHOD on_event.
     CASE client->get_event( ).
       WHEN `OWNER` OR `ASK`.
-        READ TABLE rows INTO DATA(row) WITH KEY id = client->get_event_arg( ).
-        IF sy-subrc <> 0.
+        DATA(row) = VALUE ty_row( rows[ id = client->get_event_arg( ) ] OPTIONAL ).
+        IF row-id IS INITIAL.
           RETURN.
         ENDIF.
         IF client->get_event( ) = `OWNER`.

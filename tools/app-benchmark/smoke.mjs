@@ -9,14 +9,16 @@ const file = name => fileURLToPath(new URL(name, import.meta.url));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "app-benchmark-"));
 try {
   const report = JSON.parse(execFileSync(process.execPath, [
-    file("run.mjs"), "--adapter", file("smoke-adapter.mjs"), "--case", "hello-app",
+    file("pair.mjs"), "--out", path.join(dir, "reports"), "--adapter", file("smoke-adapter.mjs"), "--case", "hello-app",
     "--attempts", "2", "--input", path.join(dir, "answers"), "--label", "harness self-test",
   ], { stdio: ["ignore", "pipe", "inherit"] }));
-  assert.equal(report.summary.firstCompile, 1);
-  assert.equal(report.summary.firstRender, 1);
-  assert.equal(report.summary.firstPass, 0);
-  assert.equal(report.summary.passed, 1);
-  assert.equal(report.summary.meanRepairsToPass, 1);
+  assert.deepEqual(report.comparison, { improved: [], regressed: [], firstPassDelta: 0 });
+  assert.deepEqual(report.unaided, report.guided);
+  assert.equal(report.guided.firstCompile, 1);
+  assert.equal(report.guided.firstRender, 1);
+  assert.equal(report.guided.firstPass, 0);
+  assert.equal(report.guided.passed, 1);
+  assert.equal(report.guided.meanRepairsToPass, 1);
   console.log("Benchmark smoke test passed");
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });

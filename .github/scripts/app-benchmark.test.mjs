@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { references } from "../../tools/app-benchmark/conditions.mjs";
+import { diagnostic, compilerReason } from "../../tools/app-benchmark/feedback.mjs";
 import { tasks } from "../../tools/app-benchmark/cases.mjs";
 import { compare, suiteId, summarize } from "../../tools/app-benchmark/score.mjs";
 
@@ -45,4 +47,31 @@ test("release comparison names gains and regressions even at the same pass rate"
   assert.throws(() => compare(report, { ...baseline, limit: 1 }));
   assert.throws(() => compare(report, { ...baseline, suite: suiteId(tasks(), "other") }));
   assert.notEqual(suite, suiteId(tasks().slice(1), "ui5"));
+});
+
+test("the migration prompt carries only the old ABAP class and both conditions use the same tasks", () => {
+  const all = tasks();
+  assert.equal(all.length, 10);
+  const stock = all.find(t => t.id === "migrate-old-table");
+  assert.match(stock.prompt, /CLASS zcl_eval_stock DEFINITION/);
+  assert.match(stock.prompt, /_bind_edit/);
+  assert.doesNotMatch(stock.prompt, /<abapGit|graders:|#!\/usr/);
+  assert.deepEqual(references("unaided"), {});
+  const guided = references("guided");
+  assert.match(guided["docs/agents/row-actions.md"], /second root/);
+  assert.match(guided["node/srv/zcl_tst_row_actions.clas.abap"], /pending_id/);
+  assert.throws(() => references("other"));
+  assert.equal(summarize([row("clean", { ...success, lint: { errors: 0, rules: [] } }),
+    row("dirty", { ...success, lint: { errors: 1, rules: [] } })]).firstPassWithoutErrors, 1);
+});
+
+test("feedback preserves source locations, suggests a concrete fix and drops compiler stack frames", () => {
+  const finding = diagnostic("app.clas.abap", { type: "second-root", severity: "error", line: 42, message: "extra root" });
+  assert.equal(finding.file, "app.clas.abap");
+  assert.equal(finding.line, 42);
+  assert.equal(finding.message, "extra root");
+  assert.match(finding.example, /DATA\(page\)/);
+  assert.match(diagnostic("a", { type: "event-arg-unresolved" }).example, /\$\{ID\}/);
+  const error = "Error: parser_error, app.clas.abap:42";
+  assert.equal(compilerReason("Building\n" + error + "\n    at fn " + "x".repeat(3000)), error);
 });

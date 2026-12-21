@@ -3,8 +3,10 @@
 import fs from "node:fs";
 import assert from "node:assert/strict";
 
-const { task, attempt, previous } = JSON.parse(fs.readFileSync(0, "utf8"));
+const { task, attempt, previous, condition, references } = JSON.parse(fs.readFileSync(0, "utf8"));
 assert.equal(task.id, "hello-app");
+if (condition === "guided") assert.ok(references["docs/agents/app-api.json"]);
+if (condition === "unaided") assert.deepEqual(references, {});
 if (attempt === 2) {
   assert.equal(previous.rendered, true);
   assert.equal(previous.passed, false);

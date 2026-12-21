@@ -39,6 +39,7 @@
     "check:plugin-hook": "node .github/scripts/plugin-hook.test.mjs",
     "check:plugin-formats": "node .github/scripts/plugin-formats.test.mjs",
     "check:benchmark": "node .github/scripts/app-benchmark.test.mjs",
+    "benchmark:pair": "node tools/app-benchmark/pair.mjs",
     "benchmark:apps": "node tools/app-benchmark/run.mjs",
     "benchmark:smoke": "node tools/app-benchmark/smoke.mjs",
     "check:plugin-eval": "node .github/scripts/plugin-eval.test.mjs",

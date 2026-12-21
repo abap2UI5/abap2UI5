@@ -3,6 +3,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
+import { references } from "./conditions.mjs";
 import { tasks } from "./cases.mjs";
 import { grade, launch, ui5 } from "./grade.mjs";
 import { compare, suiteId, summarize } from "./score.mjs";
@@ -15,7 +16,7 @@ const string = { type: "string" };
 async function run() {
   const { values } = parseArgs({ options: {
     prompts: { type: "boolean" }, case: string, input: string, adapter: string,
-    attempts: string, label: string, baseline: string, out: string,
+    condition: string, attempts: string, label: string, baseline: string, out: string,
   } });
   const selected = tasks().filter(t => values.case === undefined || values.case === t.id);
   if (!selected.length) throw new Error("Unknown case. Use --prompts for the list.");
@@ -27,7 +28,9 @@ async function run() {
   const limit = Number(values.attempts ?? 1);
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 10) throw new Error("Use 1 to 10 attempts");
   const input = path.resolve(values.input);
+  const context = values.condition && references(values.condition);
   const report = {
+    condition: values.condition,
     schema: 1, label: values.label, suite: suiteId(selected, ui5), limit, ui5,
     revision: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
     framework: json(path.join(root, "package.json")).version,
@@ -49,7 +52,7 @@ async function run() {
           fs.mkdirSync(path.join(dir, "src"), { recursive: true });
           execFileSync(process.execPath, [path.resolve(values.adapter)], {
             cwd: dir, timeout: 1200000, stdio: ["pipe", "ignore", "inherit"],
-            input: print({ task, attempt, previous: row.attempts.at(-1) ?? null }),
+            input: print({ task, attempt, condition: values.condition, references: context, previous: row.attempts.at(-1) ?? null }),
           });
         } else if (!fs.existsSync(dir)) break;
         const usage = path.join(dir, "usage.json");

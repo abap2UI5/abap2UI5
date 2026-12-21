@@ -14,7 +14,12 @@ Omit the last argument to list available chapters or methods.
 ```sh
 node tools/agent.mjs guide 2
 node tools/agent.mjs api _bind
+node tools/agent-data.mjs api message_box_display
+node tools/agent-data.mjs source row-actions
 ```
+
+For builder nesting, keyed row events and confirmation callbacks, see
+[table and dialog examples](docs/agents/row-actions.md).
 
 If you know the old builder, check the [API migration examples](llms.txt) first. Consumer app authors can stop here.
 

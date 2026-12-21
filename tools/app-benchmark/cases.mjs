@@ -28,9 +28,9 @@ export const cases = {
       await expect(page.getByRole("checkbox")).toBeChecked();
       const birthday = page.locator('[id$="--birthday"]');
       await expect(birthday).toBeVisible();
-      expect(await birthday.evaluate(el => sap.ui.getCore().byId(el.id).isA("sap.m.DatePicker"))).toBe(true);
+      expect(await birthday.evaluate(el => globalThis.sap.ui.getCore().byId(el.id).isA("sap.m.DatePicker"))).toBe(true);
       await birthday.locator(".sapMInputBaseIcon").click();
-      await page.locator(".sapUiCalItem:visible:not(.sapUiCalItemDsbl)").first().click();
+      await page.locator(".sapUiCalItem:visible:not(.sapUiCalItemOtherMonth):not([aria-disabled='true'])").first().click();
       await expect(field(page, "birthday")).not.toHaveValue("");
       await page.locator(".sapMSlt").click();
       for (const country of ["Germany", "France", "Italy"]) {
