@@ -11,11 +11,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | abaplint: downport to 7.02 | 0 | 0 | 23 |
 | abaplint: rename | 0 | 2 | 13 |
 | abaplint: syntax check / parser | 0 | 0 | 38 |
-| abaplint: rule ideas | 74 | 15 | 38 |
+| abaplint: rule ideas | 74 | 12 | 41 |
 | transpiler | 0 | 3 | 11 |
 | transpiler runtime | 0 | 3 | 21 |
 | open-abap (core library, shim) | 1 | 1 | 9 |
-| **total** | **75** | **24** | **153** |
+| **total** | **75** | **21** | **156** |
 
 ### abaplint: downport to 7.02 (0, 23 done)
 
@@ -102,12 +102,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] SELECT FROM @itab: an unknown column in ORDER BY is not reported – abaplint/abaplint#4791 · found 2026-11-25, fixed 2026-11-27
 - [x] check_syntax: RAISE EXCEPTION (and a RAISING clause) in a method or function module that declares classic EXCEPTIONS – abaplint/abaplint#4547 · found 2026-10-24, fixed 2026-11-20
 
-### abaplint: rule ideas (89, 38 done)
+### abaplint: rule ideas (86, 41 done)
 
 - [ ] 🔴 Check the actual parameters of a dynamic method call whose class and method are literals – abaplint/abaplint#5081 · found 2026-12-10
 - [ ] 🔴 Report a literal object name in a dynamic position that names no object of the error namespace – abaplint/abaplint#5229 · found 2026-12-05
-- [ ] 🔴 Report database writes and COMMIT WORK in a test class – abaplint/abaplint#5227 · found 2026-11-25
-- [ ] 🟠 prefer_abap_bool: read method signatures, a configurable type list and a pseudo comment – abaplint/abaplint#5228 · found 2026-12-03
 - [ ] 🟠 Report dynamic SQL clauses built from input without cl_abap_dyn_prg – abaplint/abaplint#167 · found 2026-10-11
 - [ ] 🟠 A sy-subrc or sy-tabix that is stale where it is read · found 2026-10-11
 - [ ] 🟠 CLI: a baseline file - fail only on findings that are not in it · found 2026-12-05
@@ -140,7 +138,6 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] ⚪ Duplicate code: identical WHEN bodies, copied statement blocks – abaplint/abaplint#432 · found 2026-10-12
 - [ ] ⚪ Report CATCH of an exception nothing in the TRY can raise – abaplint/abaplint#1612 · found 2026-10-11
 - [ ] ⚪ Report comparisons of character fields with numbers and of d/t fields with formatted literals – abaplint/abaplint#661 · found 2026-10-11
-- [ ] ⚪ Report database writes, COMMIT, SUBMIT and RFC in FOR TESTING classes – abaplint/abaplint#5227 · found 2026-10-11
 - [ ] ⚪ Report method parameters no caller supplies – abaplint/abaplint#2066 · found 2026-10-11
 - [ ] ⚪ Report numeric literals in comparisons and control flow (magic numbers) – abaplint/abaplint#3296 · found 2026-10-12
 - [ ] ⚪ Report transactions whose program, class or screen does not exist – abaplint/abaplint#723 · found 2026-10-12
@@ -193,6 +190,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] ⚪ The file information of a class has no exceptions of its methods - `exceptions: [], // todo` · found 2026-10-24
 - [ ] ⚪ try_cast_empty_catch: also report a CATCH cx_sy_move_cast_error that only records the outcome · found 2026-11-24
 - [ ] ⚪ unused_variables reports a variable used only as a dynamic WHERE of DELETE on an internal table · found 2026-11-29
+- [x] prefer_abap_bool: read method signatures, a configurable type list and a pseudo comment – abaplint/abaplint#5228 · found 2026-12-03, fixed 2026-12-21
+- [x] Report database writes and COMMIT WORK in a test class – abaplint/abaplint#5227 · found 2026-11-25, fixed 2026-12-21
+- [x] Report database writes, COMMIT, SUBMIT and RFC in FOR TESTING classes – abaplint/abaplint#5227 · found 2026-10-11, fixed 2026-12-21
 - [x] single_use_expression_temp inlines a data reference as a method receiver and a RETURNING value into a converting target – abaplint/abaplint#5210 · found 2026-12-14, fixed 2026-12-21
 - [x] Design: merge the default options into a rule configured as a partial object, or warn about the omitted ones – abaplint/abaplint#4917 · found 2026-11-24, fixed 2026-12-18
 - [x] Report a CATCH that is meant to stop a duplicate key of a table assignment - ITAB_DUPLICATE_KEY is not catchable there – abaplint/abaplint#5062 · found 2026-11-30, fixed 2026-12-15
