@@ -1780,6 +1780,18 @@ test.describe("eB busy guard with check_queue_last (queued last event)", () => {
     };
   }
 
+  test("the sent snapshot keeps every path and its value at dispatch", () => {
+    const { ctrl, model, type } = loadForQueue();
+    type("first");
+    model._z2ui5ChangedPaths.add("/MISSING");
+    ctrl.eB(PLAIN);
+    type("later");
+    expect([...model._z2ui5SentValues]).toEqual([
+      ["/VALUE", "first"],
+      ["/MISSING", undefined],
+    ]);
+  });
+
   // An event a control fires WHILE the response in process builds its view
   // - a Storage control answering from its onAfterRendering, an
   // afterRendering an app wired - is no click on a screen being replaced.
