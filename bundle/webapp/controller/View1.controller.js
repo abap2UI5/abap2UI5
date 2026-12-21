@@ -674,6 +674,31 @@ sap.ui.define(
       // any more; a wire that still carries one says so in the log
       // (Lib.eventOptions) instead of quietly losing its flag.
       // ------------------------------------------------------------------
+      _debounceInput(args, delay) {
+        const state = this.ctx.state;
+        const key = ViewSlots.keyOfController(this);
+        const view = ViewSlots.getView(this.ctx, key);
+        const id = key + ":" + args[0][0];
+        const events = (state.debouncedEvents ??= new Map());
+        clearTimeout(events.get(id));
+        // Snapshot UI5 event parameters while the event is still live.
+        const saved = Lib.normalizeEventArgs(args);
+        saved[0] = [
+          args[0][0],
+          { ...args[0][1], debounceMs: 0, queueLast: true },
+        ];
+        const handle = setTimeout(() => {
+          if (events.get(id) !== handle) return;
+          events.delete(id);
+          if (
+            Lib.isControllerAlive(this) &&
+            ViewSlots.getView(this.ctx, key) === view
+          )
+            this.eB(...saved);
+        }, delay);
+        events.set(id, handle);
+      },
+
       eB(...args) {
         // The first argument is the event ARRAY. A string there - a wire
         // hand-written as eB('SAVE') - used to be destructured character by
@@ -703,6 +728,11 @@ sap.ui.define(
         // roundtrip for the broken session - answered with a second
         // overlay, or with a screen behind the modal one.
         if (this.ctx.state.terminated) return;
+        const delay = args[0][1]?.debounceMs;
+        if (Number.isInteger(delay) && delay > 0) {
+          this._debounceInput(args, delay);
+          return;
+        }
         const { useMainModel, queueLast, noBusy, timer, app } =
           Lib.eventOptions(args[0]);
 

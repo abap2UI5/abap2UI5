@@ -17,6 +17,8 @@ CLASS z2ui5_cl_ui5_action DEFINITION PUBLIC.
     " what an unchanged timer tick answers with instead of a new one
     " (z2ui5_cl_ui5_handler=>main_end_reuse). Empty on every other factory:
     " a hop, a start and a sticky session never reuse a draft
+    " A live model basis only, never a persisted draft for timer reuse.
+    DATA mv_live_base TYPE string.
     DATA ms_loaded TYPE z2ui5_cl_ui5_app_cont=>ty_s_buffer.
 
     METHODS factory_system_startup
@@ -112,6 +114,11 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
 
     IF mo_handler->mo_action->mo_app->mo_app IS BOUND.
       result->mo_app = mo_handler->mo_action->mo_app.
+      " Capture the server's own id before it advances. A stale browser
+      " must receive a full refresh even when the event changes nothing.
+      IF mo_handler->mv_session_sticky = abap_true AND result->mo_app->mv_check_sticky = abap_true.
+        result->mv_live_base = result->mo_app->ms_draft-id.
+      ENDIF.
     ELSE.
       result->mo_app = z2ui5_cl_ui5_app_cont=>db_load( mo_handler->ms_request-s_front-id ).
       " the draft's sticky flag holds only in the stateful session it was

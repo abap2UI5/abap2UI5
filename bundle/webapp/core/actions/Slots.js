@@ -121,6 +121,7 @@ sap.ui.define(
       // deep copy of the whole model on every open.
       if (data && data === ctx.state.oResponse?.OVIEWMODEL) {
         oModel._z2ui5BuiltFrom = ctx.state.oResponse.TOKEN;
+        oModel._z2ui5ModelBase = ctx.state.oResponse.ID;
       }
       return oModel;
     }
@@ -885,6 +886,20 @@ sap.ui.define(
     // first such table counts: an inner table of a reshaped outer one is
     // somebody else's anyway.
     function reshapedTable(path, before, after) {
+      // A direct table cell has only one row index to validate. Leave
+      // nested tables, reference paths and numeric leaves to the walk.
+      const cell = /^\/([^/]+)\/(\d+)\/([^/]+)$/.exec(path);
+      if (
+        cell &&
+        !Array.isArray(before) &&
+        Array.isArray(before?.[cell[1]]) &&
+        !/^\d+$/.test(cell[3])
+      ) {
+        const next = after?.[cell[1]];
+        if (Array.isArray(next) && next.length === before[cell[1]].length)
+          return undefined;
+        return { table: `/${cell[1]}`, row: cell[2] };
+      }
       const segments = String(path).split("/").filter(Boolean);
       let old = before;
       let now = after;
@@ -905,6 +920,47 @@ sap.ui.define(
             : undefined;
       }
       return undefined;
+    }
+
+    // Stage sparse changes until the response wins the render guard.
+    // List and context bindings, relative paths and bindings to the whole
+    // table need the regular UI5 change detection and a fresh array.
+    function applyPatchPlan(tracked, next, plan, pending) {
+      const bindings = tracked.getBindings?.();
+      const tables = new Set(plan.tables.map((t) => "/" + t.name));
+      const direct =
+        !pending?.size &&
+        Array.isArray(bindings) &&
+        bindings.every(
+          (b) =>
+            b.isA?.("sap.ui.model.json.JSONPropertyBinding") &&
+            b.getPath().startsWith("/") &&
+            b.getPath() !== "/" &&
+            !tables.has(b.getPath()) &&
+            typeof b.checkUpdate === "function",
+        );
+      const paths = new Set();
+      for (const { name, edits, cells } of plan.tables) {
+        const rows = direct ? next[name] : next[name].slice();
+        for (const [index, row] of edits) {
+          rows[index] = row;
+          paths.add("/" + name + "/" + index);
+        }
+        next[name] = rows;
+        if (direct)
+          for (const [i, column] of cells)
+            paths.add("/" + name + "/" + i + "/" + column);
+      }
+      if (!direct) return false;
+      const data = tracked.getData();
+      for (const name of plan.roots) data[name] = next[name];
+      const roots = new Set(plan.roots);
+      for (const binding of bindings) {
+        const path = binding.getPath();
+        if (paths.has(path) || roots.has(path.split("/", 2)[1]))
+          binding.checkUpdate(false);
+      }
+      return true;
     }
 
     // Push the response's model into one slot, if it is open at all.
@@ -974,6 +1030,14 @@ sap.ui.define(
         // objects with every response).
         const pending = tracked._z2ui5ChangedPaths;
         const next = dataForSlot(slotKey, ctx.state.oResponse?.OVIEWMODEL);
+        const plan = ctx.state.oResponse?._patchPlan;
+        if (plan && slotKey === "MAIN") {
+          delete ctx.state.oResponse._patchPlan;
+          if (applyPatchPlan(tracked, next, plan, pending)) {
+            tracked._z2ui5ModelBase = ctx.state.oResponse.ID;
+            return;
+          }
+        }
         const keep = [];
         if (pending?.size) {
           const before = tracked.getData();
@@ -993,6 +1057,7 @@ sap.ui.define(
           }
         }
         tracked.setData(next);
+        tracked._z2ui5ModelBase = ctx.state.oResponse?.ID;
         // Batched: JSONModel#setProperty ends in checkUpdate, and without
         // the async flag every call sweeps ALL bindings synchronously - a
         // dialog with N unsent fields paid N sweeps on top of setData's.

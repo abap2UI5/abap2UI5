@@ -14,7 +14,17 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
         model TYPE REF TO z2ui5_cl_ui5_srv_model.
 
 
+    TYPES ty_t_names TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+    TYPES:
+      BEGIN OF ty_s_changes,
+        changed TYPE abap_bool,
+        skip    TYPE ty_t_names,
+        cells   TYPE string,
+      END OF ty_s_changes.
+
     METHODS main_json_stringify
+      IMPORTING
+        it_skip       TYPE ty_t_names OPTIONAL
       RETURNING
         VALUE(result) TYPE string.
 
@@ -66,7 +76,38 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE abap_bool.
 
+    " A nonempty skip set is a partial update. Empty skips with changed
+    " set means that only a full replacement can express the change.
+    METHODS main_changes
+      IMPORTING
+        snapshot      TYPE ty_t_snapshot
+        iv_collect    TYPE abap_bool DEFAULT abap_false
+        iv_cells      TYPE abap_bool DEFAULT abap_false
+        it_submitted  TYPE string_table OPTIONAL
+      RETURNING
+        VALUE(result) TYPE ty_s_changes.
+
   PROTECTED SECTION.
+    METHODS json_changed_row
+      IMPORTING
+        is_before TYPE any
+        is_after  TYPE any
+        iv_index  TYPE i
+        iv_limit  TYPE i
+        it_comp   TYPE z2ui5_cl_ui5_util_context=>ty_t_flat_comp
+      EXPORTING
+        ev_ok     TYPE abap_bool
+      CHANGING
+        ct_set    TYPE string_table.
+
+    METHODS json_cells
+      IMPORTING
+        ir_before     TYPE REF TO data
+        ir_after      TYPE REF TO data
+      RETURNING
+        VALUE(result) TYPE string.
+
+
     DATA mo_model TYPE REF TO z2ui5_cl_ui5_srv_model.
     " the owning model's attribute table - the same reference, never reassigned there
     DATA mt_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
@@ -388,6 +429,23 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
         iv_json   TYPE any
       RAISING
         z2ui5_cx_ui5_ajs_error.
+    " One descriptor per internal session. Identity distinguishes dynamic
+    " types with the same name. Never retain app instances or row data.
+    CLASS-DATA go_flat_type TYPE REF TO cl_abap_typedescr.
+    CLASS-DATA gt_flat TYPE z2ui5_cl_ui5_util_context=>ty_t_flat_comp.
+    CLASS-METHODS flat_components
+      IMPORTING
+        ir_ref        TYPE REF TO data
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_ui5_util_context=>ty_t_flat_comp.
+
+    METHODS values_differ
+      IMPORTING
+        ir_before     TYPE REF TO data
+        ir_after      TYPE REF TO data
+        iv_kind       TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
   PRIVATE SECTION.
 ENDCLASS.
 
@@ -398,6 +456,44 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
 
     mo_model = model.
     mt_attri = model->mt_attri.
+
+  ENDMETHOD.
+
+  METHOD flat_components.
+
+    DATA(lo_type) = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( ir_ref ).
+    IF lo_type IS BOUND AND lo_type = go_flat_type.
+      result = gt_flat.
+      RETURN.
+    ENDIF.
+    result = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( ir_ref ).
+    IF lo_type IS BOUND AND result IS NOT INITIAL.
+      go_flat_type = lo_type.
+      gt_flat = result.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD values_differ.
+
+    FIELD-SYMBOLS <old> TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <new> TYPE STANDARD TABLE.
+    " A late edit otherwise compares the entire unchanged prefix twice,
+    " first here and then to collect cells. Keep native equality for
+    " shared, unchanged tables and for changes away from the last row.
+    IF iv_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table
+        AND z2ui5_cl_ui5_util_context=>rtti_check_table_standard( ir_after ) = abap_true.
+      ASSIGN ir_before->* TO <old>.
+      ASSIGN ir_after->* TO <new>.
+      DATA(lv_count) = lines( <new> ).
+      IF lines( <old> ) <> lv_count OR ( lv_count >= 8 AND <old>[ lv_count ] <> <new>[ lv_count ] ).
+        result = abap_true.
+        RETURN.
+      ENDIF.
+    ENDIF.
+    ASSIGN ir_before->* TO FIELD-SYMBOL(<before>).
+    ASSIGN ir_after->* TO FIELD-SYMBOL(<after>).
+    result = xsdbool( <before> <> <after> ).
 
   ENDMETHOD.
 
@@ -428,7 +524,10 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
 
       " a value that holds data references: what they point to - see
       " ty_s_snapshot
-      IF check_holds_reference( lr_ref ) = abap_true.
+      " Scalar bindings and flat structures cannot contain references.
+      IF ( lr_attri->type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2
+          OR lr_attri->type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table
+          OR lr_attri->type_kind IS INITIAL ) AND check_holds_reference( lr_ref ) = abap_true.
         snapshot_refs_collect( EXPORTING ir_val = lr_ref
                                CHANGING  ct_ref = ls_snapshot-t_ref ).
       ENDIF.
@@ -440,55 +539,158 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
 
   METHOD main_snapshot_changed.
 
-    FIELD-SYMBOLS <val>  TYPE any.
-    FIELD-SYMBOLS <copy> TYPE any.
+    result = main_changes( snapshot )-changed.
+
+  ENDMETHOD.
+
+  METHOD main_changes.
+
+    DATA(lv_collect) = iv_collect.
+    DATA lt_cells TYPE string_table.
 
     LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri) "#EC CI_SORTSEQ
          WHERE bind = abap_true
                AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
                AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
 
+      " A skipped root must not share a path with another binding.
+      " Filters, embedded JSON and aliases can depend on other values.
+      IF lv_collect = abap_true AND ( lr_attri->name_client <> |/{ lr_attri->name }|
+          OR lr_attri->name CS `/` OR lr_attri->custom_filter IS BOUND
+          OR lr_attri->check_json = abap_true OR lr_attri->name_ref IS NOT INITIAL ).
+        lv_collect = abap_false.
+        CLEAR result-skip.
+      ENDIF.
       READ TABLE snapshot REFERENCE INTO DATA(lr_snap) WITH TABLE KEY name = lr_attri->name.
       DATA(lv_in_snapshot) = xsdbool( sy-subrc = 0 ).
-
-      " a row whose path does not resolve has no value. One main_snapshot
-      " left out as well is no change - read as "bound anew" it would push
-      " the whole model on every roundtrip. One the snapshot HOLDS had a
-      " value before main( ) and has none now: main( ) cleared the reference
-      " it sits behind, and the client still shows the rows - a change, and
-      " only on this roundtrip (the next snapshot leaves the row out)
       TRY.
           DATA(lr_ref) = mo_model->attri_get_val_ref( lr_attri->name ).
         CATCH cx_root.
+          " A value that disappeared cannot be expressed as a SET.
+          CLEAR result-skip.
+          lv_collect = abap_false.
           IF lv_in_snapshot = abap_true.
-            result = abap_true.
+            result-changed = abap_true.
             RETURN.
           ENDIF.
           CONTINUE.
       ENDTRY.
-
-      " bound by this main( ): the client holds no value for it yet
       IF lv_in_snapshot = abap_false.
-        result = abap_true.
+        CLEAR result-skip.
+        result-changed = abap_true.
         RETURN.
       ENDIF.
 
-      ASSIGN lr_ref->* TO <val>.
-      ASSIGN lr_snap->o_data->* TO <copy>.
-      IF <val> <> <copy>.
-        result = abap_true.
-        RETURN.
+      IF values_differ( ir_before = lr_snap->o_data
+                        ir_after  = lr_ref
+                        iv_kind   = lr_attri->type_kind ) = abap_true OR ( lr_snap->t_ref IS NOT INITIAL
+          AND snapshot_refs_changed( lr_snap->t_ref ) = abap_true ).
+        result-changed = abap_true.
+        IF lv_collect = abap_false.
+          RETURN.
+        ENDIF.
+        " A submitted table may contain conversions made before the snapshot.
+        " Echo that root in full, even if main changed a different column.
+        IF iv_cells = abap_true AND lr_attri->type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table
+            AND NOT line_exists( it_submitted[ table_line = lr_attri->name ] ). "#EC CI_SORTSEQ
+          DATA(lv_delta) = json_cells( ir_before = lr_snap->o_data
+                                       ir_after  = lr_ref ).
+          IF lv_delta IS NOT INITIAL.
+            INSERT lr_attri->name INTO TABLE result-skip.
+            INSERT |"{ lr_attri->name }":{ lv_delta }| INTO TABLE lt_cells.
+          ENDIF.
+        ENDIF.
+      ELSEIF lv_collect = abap_true.
+        INSERT lr_attri->name INTO TABLE result-skip.
       ENDIF.
-
-      " equal - so the references in it are the ones the snapshot found:
-      " what lies behind them
-      IF lr_snap->t_ref IS NOT INITIAL AND snapshot_refs_changed( lr_snap->t_ref ) = abap_true.
-        result = abap_true.
-        RETURN.
-      ENDIF.
-
     ENDLOOP.
+    " A later binding can still invalidate the entire partial update.
+    result-cells = COND #( WHEN lv_collect = abap_true
+                            THEN concat_lines_of( table = lt_cells
+                                                  sep   = `,` ) ).
+  ENDMETHOD.
 
+  METHOD json_cells.
+
+    " Only an index-stable shape with the same renderer as a full push.
+    FIELD-SYMBOLS <old> TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <new> TYPE STANDARD TABLE.
+    DATA lt_set TYPE string_table.
+
+    IF z2ui5_cl_ui5_util_context=>rtti_check_table_standard( ir_after ) = abap_false.
+      RETURN.
+    ENDIF.
+    ASSIGN ir_before->* TO <old>.
+    ASSIGN ir_after->* TO <new>.
+    IF lines( <new> ) <> lines( <old> ) OR lines( <new> ) < 8.
+      RETURN.
+    ENDIF.
+    DATA(lt_comp) = flat_components( ir_after ).
+    IF lt_comp IS INITIAL.
+      RETURN.
+    ENDIF.
+    LOOP AT lt_comp REFERENCE INTO DATA(lr_field).
+      IF lr_field->name CS `/`.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    DATA lv_limit TYPE i.
+    lv_limit = lines( <new> ) DIV 4.
+    LOOP AT <new> ASSIGNING FIELD-SYMBOL(<row>).
+      " A successful indexed read leaves sy-tabix at that very index.
+      READ TABLE <old> INDEX sy-tabix ASSIGNING FIELD-SYMBOL(<prior>).
+      IF sy-subrc <> 0.
+        RETURN.
+      ENDIF.
+      IF <prior> = <row>.
+        CONTINUE.
+      ENDIF.
+      DATA(lv_index) = sy-tabix.
+      json_changed_row( EXPORTING is_before = <prior>
+                                  is_after  = <row>
+                                  iv_index  = lv_index
+                                  iv_limit  = lv_limit
+                                  it_comp   = lt_comp
+                        IMPORTING ev_ok     = DATA(lv_ok)
+                        CHANGING  ct_set    = lt_set ).
+      IF lv_ok = abap_false.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    IF lt_set IS NOT INITIAL.
+      DATA(lv_set) = concat_lines_of( table = lt_set
+                                      sep   = `,` ).
+      result = |\{"LENGTH":{ lines( <new> ) },"SET":[{ lv_set }]\}|.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD json_changed_row.
+
+    FIELD-SYMBOLS <before> TYPE any.
+    FIELD-SYMBOLS <after> TYPE any.
+
+    ev_ok = abap_false.
+    LOOP AT it_comp REFERENCE INTO DATA(lr_field).
+      ASSIGN COMPONENT lr_field->name OF STRUCTURE is_before TO <before>.
+      IF sy-subrc <> 0.
+        RETURN.
+      ENDIF.
+      ASSIGN COMPONENT lr_field->name OF STRUCTURE is_after TO <after>.
+      IF sy-subrc <> 0.
+        RETURN.
+      ENDIF.
+      IF <before> = <after>.
+        CONTINUE.
+      ENDIF.
+      " Bound the extra work on bulk updates and reorders.
+      IF lines( ct_set ) >= iv_limit OR lines( ct_set ) >= 128.
+        RETURN.
+      ENDIF.
+      DATA(lv_value) = json_cell( iv_cell = <after>
+                                  iv_kind = lr_field->json_kind ).
+      INSERT |[{ iv_index - 1 },"{ lr_field->name }",{ lv_value }]| INTO TABLE ct_set.
+    ENDLOOP.
+    ev_ok = abap_true.
   ENDMETHOD.
 
   METHOD check_holds_reference.
@@ -511,6 +713,10 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
         result = abap_true.
 
       WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
+        " Reuse the flat schema for snapshot, cell and whole-table paths.
+        IF flat_components( ir_val ) IS NOT INITIAL.
+          RETURN.
+        ENDIF.
         " the line type, through an initial line - the rows are not read
         ASSIGN ir_val->* TO <tab>.
         CREATE DATA lr_line LIKE LINE OF <tab>.
@@ -719,6 +925,9 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
                    AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
                    AND type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_oref.
 
+          IF it_skip IS NOT INITIAL AND line_exists( it_skip[ table_line = lr_attri->name ] ). "#EC CI_SORTSEQ
+            CONTINUE.
+          ENDIF.
           TRY.
               DATA(lr_ref) = mo_model->attri_get_val_ref( lr_attri->name ).
             CATCH cx_root.
@@ -1051,7 +1260,9 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
 
   METHOD ns_members_order.
 
-    DATA lt_ns TYPE string_table.
+    " Each namespace can shadow just one plain member. Delete it once
+    " even when many columns belong to the same namespace.
+    DATA lt_ns TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
 
     LOOP AT ct_member REFERENCE INTO DATA(lr_member) WHERE sub IS NOT INITIAL. "#EC CI_SORTSEQ
       INSERT lr_member->key INTO TABLE lt_ns.
@@ -1220,7 +1431,7 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DATA(lt_comp) = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( ir_ref ).
+    DATA(lt_comp) = flat_components( ir_ref ).
     IF lines( lt_comp ) = 0.
       RETURN.
     ENDIF.
@@ -1263,7 +1474,13 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
     result = |{ iv_cell }|.
     CASE iv_kind.
       WHEN `S`.
-        result = |"{ z2ui5_cl_ui5_util_context=>c_escape_json( result ) }"|.
+        " Keep the empty string and ordinary text on the same path.
+        " The character set matches c_escape_json (see string_cells).
+        IF result NA |"\\\t\n\r|.
+          result = |"{ result }"|.
+        ELSE.
+          result = |"{ z2ui5_cl_ui5_util_context=>c_escape_json( result ) }"|.
+        ENDIF.
       WHEN `D`.
         result = COND #( WHEN iv_cell IS INITIAL THEN `""`
                          ELSE |"{ result(4) }-{ result+4(2) }-{ result+6(2) }"| ).
@@ -1370,10 +1587,13 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
         " the only number with that many digits that is no wide one is a
         " float - a double already, it survives the browser as it is
         IF z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> )
-            <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_float
-            AND json_number_lossy( io_json->get( iv_path ) ) = abap_true.
+            = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_float.
+          RETURN.
+        ENDIF.
+        DATA(lv_number) = io_json->get( iv_path ).
+        IF json_number_lossy( lv_number ) = abap_true.
           io_json->set_string( iv_path = iv_path
-                               iv_val  = io_json->get( iv_path ) ).
+                               iv_val  = lv_number ).
         ENDIF.
 
       WHEN z2ui5_if_ui5_ajs_types=>node_type-object.

@@ -154,6 +154,11 @@ sap.ui.define(
     //   }                                  // the view's binding model. Absent
     //                                      // when nothing bound changed.
     //
+    // A client with a live MAIN model can offer S_FRONT.MODEL_BASE
+    // equal to the draft ID. Only then may MODEL be replaced by
+    // MODEL_PATCH: { BASE_ID, SET: { ...complete top-level values } }.
+    // An old server ignores the offer. An old client never makes one.
+    //
     // Until protocol 3 VIEWS and NAV travelled as a second action list,
     // S_ACTION.T_SYSTEM (["VIEW_SLOTS","display","MAIN",...],
     // ["ROUTER","sync",{...}]), next to the app's list S_ACTION.T_CUSTOM.
@@ -340,6 +345,10 @@ sap.ui.define(
           HASH: state.ownsPage ? window.location.hash : "",
         };
         const sFront = oBody.S_FRONT;
+        if (this._patchModel(ctx, sFront.ID, state.oResponse?.APP)) {
+          sFront.MODEL_BASE = sFront.ID;
+          sFront.CELL_PATCH = true;
+        }
         // a START_TIMER tick (View1.eB) - the backend may answer it with
         // the draft it continued when the app changed nothing
         if (oBody.TIMER) sFront.TIMER = true;
@@ -466,6 +475,119 @@ sap.ui.define(
           request.close();
           request.abort();
         }
+      },
+
+      // Never use a dialog's independent edits as a baseline for MAIN.
+      // Check again when the response arrives, before acknowledging edits.
+      _patchModel(ctx, id, app) {
+        const model = ctx.state.oSentModel;
+        if (!id || !app || model?._z2ui5ModelBase !== id) return;
+        if (ctx.state.oResponse?.ID !== id || ctx.state.oResponse.APP !== app)
+          return;
+        if (
+          ViewSlots.getViewApp(ctx, "MAIN") !== app ||
+          ViewSlots.getView(ctx, "POPUP") ||
+          ViewSlots.getView(ctx, "POPOVER")
+        )
+          return;
+        if (ViewSlots.trackedModel(ViewSlots.getView(ctx, "MAIN")) === model)
+          return model;
+      },
+
+      // The usual slot update still owns pending edits, size limits and
+      // UI5 binding notifications. A shallow root copy retains unchanged
+      // tables and replaces every SET member in full, including nulls.
+      _responseModel(ctx, request, response, plan) {
+        const patch = response.MODEL_PATCH;
+        if (patch === undefined) return response.MODEL;
+        const id = request.S_FRONT?.ID;
+        const front = response.S_FRONT;
+        const model = this._patchModel(ctx, id, front.APP);
+        if (
+          !model ||
+          request.S_FRONT.MODEL_BASE !== id ||
+          patch?.BASE_ID !== id ||
+          !front.ID ||
+          front.VIEWS ||
+          front.NAV ||
+          response.MODEL !== undefined ||
+          !patch.SET ||
+          typeof patch.SET !== "object" ||
+          Array.isArray(patch.SET)
+        ) {
+          throw new Error(
+            "Invalid MODEL_PATCH or stale model base. Restart the app to reload its model.",
+          );
+        }
+        const next = { ...model.getData(), ...patch.SET };
+        // Stage sparse writes until the winning response reaches MAIN.
+        // List bindings need a fresh array for their change detection.
+        if (
+          plan &&
+          !model._z2ui5ChangedPaths?.size &&
+          !front.ACTIONS &&
+          typeof model.getBindings === "function"
+        ) {
+          plan.tables = [];
+          plan.roots = Object.keys(patch.SET);
+        }
+        if (patch.CELLS !== undefined) {
+          if (
+            request.S_FRONT.CELL_PATCH !== true ||
+            !patch.CELLS ||
+            typeof patch.CELLS !== "object" ||
+            Array.isArray(patch.CELLS)
+          )
+            throw new Error("Invalid MODEL_PATCH.CELLS");
+          for (const [name, delta] of Object.entries(patch.CELLS)) {
+            if (Object.prototype.hasOwnProperty.call(patch.SET, name))
+              throw new Error("Conflicting MODEL_PATCH roots");
+            next[name] = this._patchTable(
+              next[name],
+              delta,
+              plan?.tables,
+              name,
+            );
+          }
+        }
+        return next;
+      },
+
+      // Stage each touched row once. A later invalid tuple
+      // must leave the entire live model and its pending edits untouched.
+      _patchTable(rows, delta, tables, name) {
+        if (
+          !Array.isArray(rows) ||
+          rows.length !== delta?.LENGTH ||
+          !Array.isArray(delta.SET) ||
+          !delta.SET.length
+        )
+          throw new Error("Invalid MODEL_PATCH table");
+        const next = tables ? rows : rows.slice();
+        const edits = new Map();
+        for (const cell of delta.SET) {
+          if (!Array.isArray(cell) || cell.length !== 3)
+            throw new Error("Invalid MODEL_PATCH tuple");
+          const [index, column, value] = cell;
+          const row = rows[index];
+          if (
+            !Number.isInteger(index) ||
+            index < 0 ||
+            index >= rows.length ||
+            !row ||
+            typeof row !== "object" ||
+            Array.isArray(row) ||
+            typeof column !== "string" ||
+            !Object.prototype.hasOwnProperty.call(row, column) ||
+            (value !== null && typeof value === "object")
+          )
+            throw new Error("Invalid MODEL_PATCH cell");
+          if (!edits.has(index)) edits.set(index, { ...row });
+          edits.get(index)[column] = value;
+        }
+        if (tables) tables.push({ name, edits, cells: delta.SET });
+        else for (const [index, row] of edits) next[index] = row;
+        return next;
       },
 
       async readHttp(ctx, oBody, sessionCarried) {
@@ -807,6 +929,16 @@ sap.ui.define(
           ctx.state.errorDetailsHidden =
             responseData.S_FRONT.HIDE_ERROR_DETAILS === true;
 
+          // A malformed patch must not acknowledge edits or replay an
+          // event that the backend may already have executed.
+          let modelData;
+          const plan = {};
+          try {
+            modelData = this._responseModel(ctx, oBody, responseData, plan);
+          } catch (error) {
+            this.responseError(ctx, error.message);
+            return;
+          }
           // Step 4: hand the parsed response to the success handler.
           ctx.state.responseData = responseData;
           // This request won, so the session block / live device values it
@@ -826,6 +958,22 @@ sap.ui.define(
           // nothing, so a slower older response can never wipe newer edits;
           // and edits made in a different model stay pending for their own
           // roundtrip.
+          // A no-op can advance the draft without a push. After an edit
+          // without a server echo wait for the next full model instead.
+          if (
+            modelData === undefined &&
+            oBody.S_FRONT?.MODEL_BASE &&
+            !oBody.MODEL &&
+            !responseData.S_FRONT.VIEWS &&
+            !responseData.S_FRONT.NAV
+          ) {
+            const base = this._patchModel(
+              ctx,
+              oBody.S_FRONT.ID,
+              responseData.S_FRONT.APP,
+            );
+            if (base) base._z2ui5ModelBase = responseData.S_FRONT.ID;
+          }
           this._clearSentPaths(ctx.state.oSentModel);
           ctx.state.oSentModel = null;
           this.responseSuccess(
@@ -841,11 +989,12 @@ sap.ui.define(
               // A response whose model did not change carries no MODEL key
               // at all; every consumer downstream sees the empty object it
               // used to be sent explicitly.
-              OVIEWMODEL: responseData.MODEL ?? {},
+              OVIEWMODEL: modelData ?? {},
+              _patchPlan: plan.tables ? plan : undefined,
               // A MODEL key in the response IS the model push: View1 pushes
               // it into every open model-owning slot after the system
               // actions ran - no updateModel action travels for it.
-              MODELPRESENT: responseData.MODEL !== undefined,
+              MODELPRESENT: modelData !== undefined,
               // Class name of the rendered app - used by the hash router to
               // keep the URL route "#/app/<CLASS>" in sync (View1).
               APP: responseData.S_FRONT.APP,
@@ -980,6 +1129,16 @@ sap.ui.define(
         const sentValues = oModel._z2ui5SentValues;
         oModel._z2ui5SentValues = null;
         if (!sentValues) return;
+        // Edits made during the request can dwarf the sent snapshot.
+        // Visit the smaller set, checking membership in the other one.
+        if (sentValues.size < pending.size) {
+          for (const [path, value] of sentValues) {
+            if (pending.has(path) && value === oModel.getProperty(path)) {
+              pending.delete(path);
+            }
+          }
+          return;
+        }
         for (const path of Array.from(pending)) {
           if (
             sentValues.has(path) &&

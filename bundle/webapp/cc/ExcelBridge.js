@@ -167,16 +167,6 @@ sap.ui.define(
       });
     }
 
-    // The key a row really carries for a column (MATNR for matnr).
-    function resolveKey(row, key) {
-      if (!row || typeof row !== "object" || Array.isArray(row)) return key;
-      if (hasOwn(row, key)) return key;
-      const hit = Object.keys(row).find(
-        (k) => k.toLowerCase() === String(key).toLowerCase(),
-      );
-      return hit === undefined ? key : hit;
-    }
-
     function isoToSerial(text) {
       const m = ISO_DATE.exec(text);
       if (!m) return undefined;
@@ -224,11 +214,20 @@ sap.ui.define(
 
     // `rows` + `columns` + `numberFormats` -> the values and number formats
     // of the range, header row first. Pure, so the spec can hold it.
-    function buildMatrix({ rows, columns, numberFormats, header }) {
+    function buildMatrix(
+      { rows, columns, numberFormats, header },
+      limit = Infinity,
+    ) {
       const list = Array.isArray(rows) ? rows : [];
       const cols = normalizeColumns(columns, list[0]);
       if (!cols.length) return { values: [], formats: [], columns: 0 };
-      const keys = cols.map((c) => resolveKey(list[0], c.key));
+      // Count the header before touching the cells. Keep errors in the
+      // operation queue, but never allocate a rejected pair of matrices.
+      const cells = (list.length + (header ? 1 : 0)) * cols.length;
+      if (cells > limit) return { tooLarge: cells };
+      // Reuse a matching spelling for uniform ABAP rows. The hint is
+      // checked against each row and never overrides an exact match.
+      const aliases = [];
       const formats = cols.map((c, i) => {
         if (c.format) return c.format;
         if (Array.isArray(numberFormats)) {
@@ -245,11 +244,33 @@ sap.ui.define(
       for (const row of list) {
         const valueRow = [];
         const formatRow = [];
-        keys.forEach((key, i) => {
-          // own only, like resolveKey: a row without the column must not
-          // hand over an inherited function
-          const own = row != null && hasOwn(row, key);
-          const cell = toCell(own ? row[key] : undefined, formats[i]);
+        // A sparse first row cannot decide the spelling for every row.
+        // Prefer exact names, and index the row only on the first miss.
+        let names;
+        cols.forEach(({ key }, i) => {
+          let value;
+          if (row != null && hasOwn(row, key)) {
+            value = row[key];
+          } else if (row && typeof row === "object" && !Array.isArray(row)) {
+            const alias = aliases[i];
+            if (alias !== undefined && hasOwn(row, alias)) {
+              value = row[alias];
+            } else {
+              if (!names) {
+                names = new Map();
+                for (const name of Object.keys(row)) {
+                  const lower = name.toLowerCase();
+                  if (!names.has(lower)) names.set(lower, name);
+                }
+              }
+              const actual = names.get(String(key).toLowerCase());
+              if (actual !== undefined) {
+                aliases[i] = actual;
+                value = row[actual];
+              }
+            }
+          }
+          const cell = toCell(value, formats[i]);
           valueRow.push(cell.value);
           formatRow.push(cell.format);
         });
@@ -259,18 +280,13 @@ sap.ui.define(
       return { values, formats: cellFormats, columns: cols.length };
     }
 
-    // A number format without what does not format the value: the quoted
-    // text and the escaped characters (unquotedFormat), and on top of that
-    // the [Red] / [$-409] sections (bareFormat).
+    // Ignore quoted literals and escaped characters before distinguishing
+    // elapsed-time sections from colour and locale directives.
     function unquotedFormat(format) {
       return String(format ?? "")
         .replace(/"[^"]*"/g, "")
         .replace(/\\./g, "");
     }
-    function bareFormat(format) {
-      return unquotedFormat(format).replace(/\[[^\]]*\]/g, "");
-    }
-
     // What a number format shows. Cutting the bracket sections away (the
     // locale's "systime", a [Red]) also cut away Excel's ELAPSED-time
     // sections - [h]:mm:ss, [mm]:ss - and a format without an "h", like
@@ -278,19 +294,14 @@ sap.ui.define(
     // serial (0.0104... for 15:00). Seconds ("s") and an elapsed section
     // make a time as well; "s" is not a letter of any other format code.
     function formatParts(format) {
-      const bare = bareFormat(format);
-      const elapsed = /\[(h+|m+|s+)\]/i.test(unquotedFormat(format));
+      const unquoted = unquotedFormat(format);
+      const bare = unquoted.replace(/\[[^\]]*\]/g, "");
+      const elapsed = /\[(h+|m+|s+)\]/i.test(unquoted);
       return {
         hasDate: /[dy]/i.test(bare),
         hasTime: elapsed || /[hs]/i.test(bare),
         elapsed,
       };
-    }
-
-    // A number format that shows a date or a time.
-    function isDateFormat(format) {
-      const { hasDate, hasTime } = formatParts(format);
-      return hasDate || hasTime;
     }
 
     // An elapsed time is a duration, not a time of day: [h]:mm of 1.5 is
@@ -305,12 +316,11 @@ sap.ui.define(
       return serial < 0 ? `-${text}` : text;
     }
 
-    // Cut the same way isDateFormat cuts: Excel's own Time format is
+    // Excel's own Time format is
     // [$-x-systime]h:mm:ss AM/PM, and the "y" of "systime" in the locale
     // section read as a date part - a time cell came back as
     // 1899-12-30T14:30:00 instead of 14:30:00 (and [Red]h:mm the same way)
-    function serialToIso(serial, format) {
-      const { hasDate, hasTime, elapsed } = formatParts(format);
+    function serialToIso(serial, { hasDate, hasTime, elapsed }) {
       if (elapsed && !hasDate) return serialToDuration(serial);
       // serials 1 - 60 sit a day before the epoch's count (60 itself, the
       // 1900-02-29 Excel invents, reads as 1900-03-01); a bare time below 1
@@ -326,13 +336,21 @@ sap.ui.define(
 
     // The values of a read range -> [{ COL1, COL2, ... }].
     function toRows(values, formats) {
+      // Excel repeats a column's format for each cell. Cache only for
+      // this range, so custom workbook formats never outlive a read.
+      const parsed = new Map();
       return (values || []).map((row, r) => {
         const out = {};
         row.forEach((v, c) => {
           const format = formats?.[r]?.[c];
           let value = v;
-          if (typeof v === "number" && format && isDateFormat(format)) {
-            value = serialToIso(v, format);
+          if (typeof v === "number" && format) {
+            let parts = parsed.get(format);
+            if (!parts) {
+              parts = formatParts(format);
+              parsed.set(format, parts);
+            }
+            if (parts.hasDate || parts.hasTime) value = serialToIso(v, parts);
           }
           out[`COL${c + 1}`] = value;
         });
@@ -504,27 +522,30 @@ sap.ui.define(
         // the bindings as they stand NOW - a later change does not leak
         // into a write that is still waiting for its turn
         const asTable = Boolean(this.getProperty("asTable"));
-        const matrix = buildMatrix({
-          rows: this.getProperty("rows"),
-          columns: this.getProperty("columns"),
-          numberFormats: this.getProperty("numberFormats"),
-          header: asTable || Boolean(this.getProperty("header")),
-        });
+        const limit = this._limit();
+        const matrix = buildMatrix(
+          {
+            rows: this.getProperty("rows"),
+            columns: this.getProperty("columns"),
+            numberFormats: this.getProperty("numberFormats"),
+            header: asTable || Boolean(this.getProperty("header")),
+          },
+          limit,
+        );
         const target = Lib.toText(this.getProperty("target")).trim() || "A1";
         const sheetName = Lib.toText(this.getProperty("sheetName")).trim();
-        const limit = this._limit();
         return this._enqueue("write", (Excel) => {
+          if (matrix.tooLarge) {
+            this._fail(
+              `${matrix.tooLarge} cells exceed the limit of ${limit}`,
+              "TooLarge",
+            );
+            return Promise.resolve();
+          }
           const rowCount = matrix.values.length;
           const columnCount = matrix.columns;
           if (!rowCount || !columnCount) {
             this._fail("nothing to write", "NoData");
-            return Promise.resolve();
-          }
-          if (rowCount * columnCount > limit) {
-            this._fail(
-              `${rowCount * columnCount} cells exceed the limit of ${limit}`,
-              "TooLarge",
-            );
             return Promise.resolve();
           }
           const mode = target.toLowerCase();
@@ -616,9 +637,16 @@ sap.ui.define(
         if (Lib.isDestroyed(this)) return;
         this.setProperty("selection", rows, true);
         this.setProperty("selectionAddress", address, true);
-        this._fireWhenIdle(() =>
-          this.fireOnRead({ address, rowCount, columnCount }),
-        );
+        this._fireWhenIdle(() => {
+          // A later read can finish before this event gets its turn.
+          // Keep the immediate binding update above, but publish the
+          // matching rows and address when each roundtrip actually starts.
+          if (this.getProperty("selection") !== rows)
+            this.setProperty("selection", rows, true);
+          if (this.getProperty("selectionAddress") !== address)
+            this.setProperty("selectionAddress", address, true);
+          this.fireOnRead({ address, rowCount, columnCount });
+        });
       },
 
       // Subscribed exactly while selectionChange is on and the control
@@ -711,6 +739,8 @@ sap.ui.define(
         this._cancelSelectionFire = CcLib.fireWhenIdle(this, () => {
           this._cancelSelectionFire = null;
           this._lastAddress = address;
+          if (this.getProperty("selectionAddress") !== address)
+            this.setProperty("selectionAddress", address, true);
           this.fireOnSelectionChange({ address });
         });
       },

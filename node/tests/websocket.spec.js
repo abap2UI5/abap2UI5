@@ -648,3 +648,46 @@ test.describe("the budget outlives a rebuilt view", () => {
     expect(sockets).toHaveLength(6);
   });
 });
+
+test("rebinding a channel does not publish queued messages under the new path", () => {
+  const { makeInstance, sockets, landRoundtrip, runTimers } = load({ isBusy: true });
+  const inst = makeInstance({ path: "/first" });
+  inst.onAfterRendering();
+  sockets[0].onmessage({ data: "old" });
+  inst.setProperty("path", "/second");
+  inst.onAfterRendering();
+  sockets[1].onmessage({ data: "new" });
+  landRoundtrip();
+  runTimers();
+  runTimers();
+  expect(inst.received).toEqual(["new"]);
+});
+
+test("rebinding cancels a previous channel's pending error and retry", () => {
+  const { makeInstance, sockets, timers, landRoundtrip, runTimers } =
+    load({ isBusy: true });
+  const inst = makeInstance({ path: "/first" });
+  inst.onAfterRendering();
+  sockets[0].onclose({ code: 1006 });
+  expect(timers.length).toBeGreaterThan(0);
+  inst.setProperty("path", "/second");
+  inst.onAfterRendering();
+  landRoundtrip();
+  expect(timers).toHaveLength(0);
+  runTimers();
+  expect(inst.errorEvents).toEqual([]);
+  expect(sockets).toHaveLength(2);
+});
+
+test("rerendering the same channel keeps a queued one-shot message", () => {
+  const { makeInstance, sockets, landRoundtrip, runTimers } =
+    load({ isBusy: true });
+  const inst = makeInstance({ path: "/first", checkRepeat: false });
+  inst.onAfterRendering();
+  sockets[0].onmessage({ data: "only" });
+  inst.onAfterRendering();
+  landRoundtrip();
+  runTimers();
+  expect(inst.received).toEqual(["only"]);
+  expect(sockets).toHaveLength(1);
+});
