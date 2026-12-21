@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
+* Test helper: z2ui5_cl_ui5_test skips an edited path without an attribute (`/`) instead of raising CX_SY_ITAB_LINE_NOT_FOUND
 * Protocol 3: negotiate model patches through HTTP headers and keep roundtrip JSON compatible with older servers
 ! Performance: reuse flat table metadata, support live session patches and refresh affected property bindings
 + Events: optional debounce_ms combines rapid input events before sending them
