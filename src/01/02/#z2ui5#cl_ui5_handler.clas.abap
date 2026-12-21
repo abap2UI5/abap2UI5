@@ -3,6 +3,7 @@ CLASS /z2ui5/cl_ui5_handler DEFINITION PUBLIC.
   PUBLIC SECTION.
     DATA mo_action       TYPE REF TO /z2ui5/cl_ui5_action.
     DATA mv_request_json TYPE string.
+    DATA mv_model_patch  TYPE string.
     DATA ms_request      TYPE /z2ui5/if_ui5_types=>ty_s_request.
     DATA ms_response     TYPE /z2ui5/if_ui5_types=>ty_s_response.
     DATA mv_response     TYPE string.
@@ -1166,6 +1167,7 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD main_begin.
+      DATA temp97 TYPE xsdboolean.
 
     " Reset the static app-load buffer at the start of every request. It is a
     " per-request read cache (repeated db_load of the same draft id within one
@@ -1181,6 +1183,12 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
     " parse failure with that roundtrip's event and draft
     CLEAR mv_request_parsed.
     ms_request = request_json_to_abap( mv_request_json ).
+    " Legacy JSON offers retain their explicit base and stale-base checks.
+    IF ms_request-model_base IS INITIAL AND ( mv_model_patch = `cells` OR mv_model_patch = `roots` ).
+      ms_request-model_base = ms_request-s_front-id.
+      temp97 = boolc( mv_model_patch = `cells` ).
+      ms_request-cell_patch = temp97.
+    ENDIF.
     mv_request_parsed = abap_true.
 
     IF ms_request-s_front-id IS NOT INITIAL.
@@ -1214,11 +1222,11 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
 
   METHOD launchpad_derive.
 
-    DATA temp97 TYPE xsdboolean.
-    temp97 = boolc( ms_request-s_front-search CS `scenario=LAUNCHPAD`
+    DATA temp98 TYPE xsdboolean.
+    temp98 = boolc( ms_request-s_front-search CS `scenario=LAUNCHPAD`
 OR ms_request-s_front-pathname CS `/ui2/flp`
 OR ms_request-s_front-pathname CS `test/flpSandbox` ).
-    ms_request-s_control-check_launchpad = temp97.
+    ms_request-s_control-check_launchpad = temp98.
 
   ENDMETHOD.
 
@@ -1491,7 +1499,7 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
     DATA lv_cells TYPE string.
     DATA lv_check_display TYPE abap_bool.
     DATA temp56 LIKE sy-subrc.
-    DATA temp98 TYPE xsdboolean.
+    DATA temp99 TYPE xsdboolean.
     DATA li_nav TYPE REF TO /z2ui5/if_ui5_ajs.
     DATA temp157 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
     DATA ls_config LIKE temp157.
@@ -1516,8 +1524,8 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
     lv_model = `{}`.
     READ TABLE mo_action->ms_next-t_action_front WITH KEY method = /z2ui5/if_ui5_types=>cs_slot_action-display TRANSPORTING NO FIELDS.
     temp56 = sy-subrc.
-    temp98 = boolc( temp56 = 0 ).
-    lv_check_display = temp98. "#EC CI_SORTSEQ
+    temp99 = boolc( temp56 = 0 ).
+    lv_check_display = temp99. "#EC CI_SORTSEQ
     IF lv_check_display = abap_true.
       lv_model = mo_action->mo_app->model_json_stringify( ).
     ELSEIF mv_model_before_taken = abap_true.
@@ -1857,7 +1865,7 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
   ENDMETHOD.
 
   METHOD monitor_request_info.
-      DATA temp99 TYPE xsdboolean.
+      DATA temp100 TYPE xsdboolean.
 
     result-uname = /z2ui5/cl_ui5_util_context=>sy_get( )-uname.
 
@@ -1868,8 +1876,8 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
     IF mv_request_parsed = abap_true.
       result-event          = context_info_cap( ms_request-s_front-event ).
       result-draft_id_prev  = context_info_cap( ms_request-s_front-id ).
-      temp99 = boolc( ms_request-s_front-id IS INITIAL ).
-      result-check_start    = temp99.
+      temp100 = boolc( ms_request-s_front-id IS INITIAL ).
+      result-check_start    = temp100.
       result-ms_client_prev = ms_request-s_front-ms_client_prev.
     ENDIF.
 
