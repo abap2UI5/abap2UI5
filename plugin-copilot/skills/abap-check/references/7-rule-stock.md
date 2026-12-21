@@ -37,7 +37,9 @@ fix.
   than its target; a character variable assigned to a shorter one (cut
   without a message - the code inspector's "Truncate in Conversion"); TIMESTAMPL
   assigned to TIMESTAMP (the fraction is cut); a constant offset/length on a
-  string without a length check.
+  string without a length check. The character variable into a shorter c or n
+  target is reported by `literal_exceeds_target` with the option `variables`
+  from the release after 2.120.151 (abaplint/abaplint#5242).
 - **References.** A data reference dereferenced on a path where it can be
   initial.
 - **VALUE for a unique-key table** with two literal rows of the same key — a
@@ -81,7 +83,7 @@ fix.
   a FOR TESTING class are reported by `unit_test_side_effects` from 2.120.151
   (abaplint/abaplint#5227).
 
-**Backlog:** abaplint · abaplint-loop-target-misuse, abaplint-char-numeric-comparison, abaplint-timestampl-to-timestamp, abaplint-string-offset-unguarded, abaplint-possibly-unbound-reference, abaplint-value-duplicate-unique-key, abaplint-caught-never-raised, abaplint-catch-handling, abaplint-unused-returning-value, abaplint-duplicate-code, abaplint-variable-scope, abaplint-sql-without-where, abaplint-inner-join-text-table, abaplint-fae-duplicate-rows, abaplint-commit-in-select-loop, abaplint-wildcard-mismatch, abaplint-control-level-restricted-loop, abaplint-rap-forbidden-statement, abaplint-unit-test-assertions, abaplint-assert-in-production, abaplint-truncating-char-assignment
+**Backlog:** abaplint · abaplint-loop-target-misuse, abaplint-char-numeric-comparison, abaplint-timestampl-to-timestamp, abaplint-string-offset-unguarded, abaplint-possibly-unbound-reference, abaplint-value-duplicate-unique-key, abaplint-caught-never-raised, abaplint-catch-handling, abaplint-unused-returning-value, abaplint-duplicate-code, abaplint-variable-scope, abaplint-sql-without-where, abaplint-inner-join-text-table, abaplint-fae-duplicate-rows, abaplint-commit-in-select-loop, abaplint-wildcard-mismatch, abaplint-control-level-restricted-loop, abaplint-rap-forbidden-statement, abaplint-unit-test-assertions, abaplint-assert-in-production
 
 ### Activation — the system refuses these, `check_syntax` does not yet
 
