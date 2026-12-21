@@ -9,7 +9,7 @@ import { parseArgs } from "node:util";
 const string = { type: "string" };
 function pair() {
   const { values } = parseArgs({ options: {
-    input: string, label: string, case: string, attempts: string, adapter: string, out: string,
+    suite: string, input: string, label: string, case: string, attempts: string, adapter: string, out: string,
   } });
   if (!values.input || !values.label || !values.out) throw new Error("Supply --input, --label and --out");
   if (fs.existsSync(values.out)) throw new Error("Choose a new report directory");
@@ -27,7 +27,7 @@ function pair() {
     const args = [fileURLToPath(new URL("run.mjs", import.meta.url)),
       "--condition", key, "--input", path.join(values.input, key),
       "--label", values.label + " " + key, "--out", report(key)];
-    for (const option of ["adapter", "case", "attempts"]) {
+    for (const option of ["suite", "adapter", "case", "attempts"]) {
       if (values[option] !== undefined) args.push("--" + option, values[option]);
     }
     if (key === "guided") args.push("--baseline", report("unaided"));

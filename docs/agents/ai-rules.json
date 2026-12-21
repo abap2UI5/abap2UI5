@@ -1,0 +1,93 @@
+[
+  {
+    "id": "BUILDER_CHILD", "severity": "error", "appliesTo": ["*"],
+    "rules": ["second-root", "aggregation-in-aggregation"],
+    "rule": "Keep the child returned by ele when splitting a chain. A new ele on the root creates a sibling.",
+    "incorrect": "root->ele( n = `View` ns = `mvc` ). root->ele( `Page` ).",
+    "correct": "DATA(view) = root->ele( n = `View` ns = `mvc` ).\nDATA(page) = view->ele( `Page` )."
+  },
+  {
+    "id": "LINE_LENGTH", "severity": "error", "appliesTo": ["*"],
+    "rules": ["source-line-too-long"],
+    "rule": "Stay within 255 characters per ABAP line. Split at a method boundary and retain the parent.",
+    "incorrect": "One statement on a single 256-character source line",
+    "correct": "DATA(page) = view->ele( `Page` ).\npage->tag( `Text` )->a( n = `text` v = `Hello` )."
+  },
+  {
+    "id": "CURRENT_BINDING", "severity": "error", "appliesTo": ["*"],
+    "rules": ["obsolete-binder", "removed-api"],
+    "rule": "Bind public state with _bind. Bound changes propagate on a roundtrip. Check the migration catalog for other removed methods.",
+    "incorrect": "client->_bind_edit( name )",
+    "correct": "client->_bind( name )"
+  },
+  {
+    "id": "EVENT_STABLE_KEY", "severity": "error", "appliesTo": ["table", "navigation", "popup", "delete", "edit"],
+    "rules": ["event-arg-unresolved", "event-arg-out-of-range"],
+    "rule": "Send the row key with a dollar prefix, name every argument and check that the key exists before acting.",
+    "incorrect": "client->_event( `OPEN` arg = `{ID}` )",
+    "correct": "client->_event( val = `OPEN` arg = `${ID}` )"
+  },
+  {
+    "id": "STRUCTURED_ROWS", "severity": "warning", "appliesTo": ["table", "navigation", "value-help"],
+    "rules": [],
+    "rule": "Use named fields in the row type for list text and event arguments. Declare NAME and ID on the row.",
+    "incorrect": "title = `{.}`, arg = `${.}`",
+    "correct": "items->tag( `StandardListItem` )->a( n = `title` v = `{NAME}` )."
+  },
+  {
+    "id": "TABLE_CELLS", "severity": "error", "appliesTo": ["table"],
+    "rules": ["missing-required-aggregation", "invalid-aggregation-child"],
+    "rule": "Bind Table.items, add one Column per cell and nest cells in a ColumnListItem.",
+    "incorrect": "grid->ele( `items` )->tag( `Text` ).",
+    "correct": "DATA(cells) = grid->ele( `items` )->ele( `ColumnListItem` )->ele( `cells` )."
+  },
+  {
+    "id": "FRAGMENT_ROOT", "severity": "error", "appliesTo": ["popup", "value-help"],
+    "rules": ["display-root-mismatch"],
+    "rule": "Use core:FragmentDefinition for popup_display and mvc:View for view_display.",
+    "incorrect": "popup->ele( n = `View` ns = `mvc` ).",
+    "correct": "DATA(fragment) = root->ele( n = `FragmentDefinition` ns = `core` ).\nfragment->a( n = `xmlns:core` v = `sap.ui.core` )."
+  },
+  {
+    "id": "DECLARE_PREFIX", "severity": "error", "appliesTo": ["form", "popup", "value-help", "file-upload"],
+    "rules": ["undeclared-namespace"],
+    "rule": "Declare each prefix on the root before adding children. Pass the local name and prefix separately.",
+    "incorrect": "items->tag( n = `core:Item` ns = `core` ).",
+    "correct": "view->a( n = `xmlns:core` v = `sap.ui.core` ).\nitems->tag( n = `Item` ns = `core` )."
+  },
+  {
+    "id": "DELETE_ONE", "severity": "error", "appliesTo": ["delete"],
+    "rules": [],
+    "rule": "Save a unique ID, pass a backend event name to onclose, read the first argument with get_event_arg and clear the ID on every answer.",
+    "incorrect": "DELETE catalog WHERE name = title.",
+    "correct": "IF to_upper( client->get_event_arg( ) ) = `YES` AND pending_id IS NOT INITIAL.\n  DELETE catalog WHERE id = pending_id.\nENDIF.\nCLEAR pending_id."
+  },
+  {
+    "id": "NAV_STATE", "severity": "error", "appliesTo": ["navigation", "search"],
+    "rules": ["missing-on-navigated-branch"],
+    "rule": "Seed on init only. Render again on navigation, preserving filters and edits.",
+    "incorrect": "Reinitialize the catalog on return.",
+    "correct": "ELSEIF client->check_on_navigated( ).\n  view_display( )."
+  },
+  {
+    "id": "LOCAL_NAMES", "severity": "warning", "appliesTo": ["*"],
+    "rules": [],
+    "rule": "Use lowercase local names like row_code. The local transpiler can produce undefined JS references for mixed-case builder variables. Keep UI5 strings case-sensitive.",
+    "incorrect": "DATA(rowCode) = items->ele( `CustomListItem` ). rowCode->tag( `Text` ).",
+    "correct": "DATA(row_code) = items->ele( `CustomListItem` ). row_code->tag( `Text` )."
+  },
+  {
+    "id": "DATA_TYPE", "severity": "error", "appliesTo": ["*"],
+    "rules": [],
+    "rule": "Declare DATA names TYPE string_table. Use DATA(names) only for inline declarations with inferred type.",
+    "incorrect": "DATA(names) TYPE string_table.",
+    "correct": "DATA names TYPE string_table."
+  },
+  {
+    "id": "CLEAN_SOURCE", "severity": "error", "appliesTo": ["*"],
+    "rules": ["foreign-source"],
+    "rule": "Only emit ABAP. Omit unused constructors. In JS generators read own properties only.",
+    "incorrect": "function Object() { [native code] }",
+    "correct": "CLASS zcl_example IMPLEMENTATION.\n  METHOD z2ui5_if_app~main.\n  ENDMETHOD.\nENDCLASS."
+  }
+]

@@ -168,3 +168,43 @@ Use a clean checkout and keep answers outside it.
 - `meanTokens` sums tokens through the final graded attempt for each task
   with complete usage data. `tasksWithTokenCounts` gives the sample size.
   Missing usage stays unknown.
+
+## Test transfer to new requirements
+
+The default suite keeps the original ten tasks and their suite identifier.
+Use `--suite transfer` for six additional tasks, or `--suite all` for both.
+The additional checks cover totals from two order quantities, customer
+validation after errors, filtering and sorting with multiple selections,
+a three-app return path, undo after deletion, and migrating a legacy counter.
+Keep browser assertions, other submissions and reference answers outside
+the model's context. Public tasks can be learned over time. Reserve fresh
+variants for independent evaluations.
+
+```sh
+npm run --silent benchmark:apps -- --prompts --suite transfer
+npm run --silent benchmark:apps -- --condition focused --suite all --label model-A --input answers
+npm run --silent benchmark:study -- --runs 5 --label model-A --input trials --out reports
+```
+
+The `focused` condition supplies just `references["starter.txt"]` for the
+current task. It contains the [generated starter](first-pass.md), relevant
+rules and signatures. `referenceTokens` counts that text with o200k_base
+and stays separate from provider-reported usage. For saved submissions
+this is the expected reference size. It cannot verify what a model read.
+
+The study command defaults to `--suite all --condition focused`. Supply
+independent trials as `trials/1/<id>/1/src/...` through `trials/5/...`.
+The outer number changes the session. The inner number is an attempt within
+that session. The summary keeps missing tasks in the denominator. It groups
+results by task and reports the maximum and mean measured reference sizes.
+Use a fresh output directory. With an explicit adapter the input directory
+must be new and `--runs` must be explicit. Five runs of 16 tasks with one
+attempt mean 80 requests per model. Keep cost limits in the adapter.
+
+To measure local self-checking separately, preserve the unmodified first
+answer in `<id>/1/src/`. Before the adapter returns, optionally run the
+preflight in an isolated environment and save the complete revised app in
+`<id>/1/preflight/src/`. The runner grades this snapshot independently.
+The study counts it in `afterPreflight` only. Omitted snapshots remain
+unmeasured. Attempts 2 and later are repairs after benchmark feedback.
+A replay cannot enforce this ordering, so record the generation protocol.

@@ -4,6 +4,8 @@ import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { references } from "./conditions.mjs";
+import { focused } from "./focused.mjs";
+import { transferTasks } from "./transfer.mjs";
 import { tasks } from "./cases.mjs";
 import { grade, launch, ui5 } from "./grade.mjs";
 import { compare, suiteId, summarize } from "./score.mjs";
@@ -16,9 +18,12 @@ const string = { type: "string" };
 async function run() {
   const { values } = parseArgs({ options: {
     prompts: { type: "boolean" }, case: string, input: string, adapter: string,
-    condition: string, attempts: string, label: string, baseline: string, out: string,
+    suite: string, condition: string, attempts: string, label: string, baseline: string, out: string,
   } });
-  const selected = tasks().filter(t => values.case === undefined || values.case === t.id);
+  const suite = values.suite ?? "standard";
+  if (!["standard", "transfer", "all"].includes(suite)) throw new Error("Expected standard, transfer or all");
+  const pool = suite === "all" ? [...tasks(), ...transferTasks()] : suite === "transfer" ? transferTasks() : tasks();
+  const selected = pool.filter(t => values.case === undefined || values.case === t.id);
   if (!selected.length) throw new Error("Unknown case. Use --prompts for the list.");
   if (values.prompts) {
     process.stdout.write(print(selected));
@@ -28,7 +33,8 @@ async function run() {
   const limit = Number(values.attempts ?? 1);
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 10) throw new Error("Use 1 to 10 attempts");
   const input = path.resolve(values.input);
-  const context = values.condition && references(values.condition);
+  const compact = values.condition === "focused";
+  const context = !compact && values.condition ? references(values.condition) : undefined;
   const report = {
     condition: values.condition,
     schema: 1, label: values.label, suite: suiteId(selected, ui5), limit, ui5,
@@ -46,13 +52,15 @@ async function run() {
   try {
     for (const [index, task] of selected.entries()) {
       const row = report.rows[index];
+      const pack = compact ? await focused(task) : undefined;
+      if (pack) row.referenceTokens = pack.tokens;
       for (let attempt = 1; attempt <= limit; attempt++) {
         const dir = path.join(input, task.id, String(attempt));
         if (values.adapter) {
           fs.mkdirSync(path.join(dir, "src"), { recursive: true });
           execFileSync(process.execPath, [path.resolve(values.adapter)], {
             cwd: dir, timeout: 1200000, stdio: ["pipe", "ignore", "inherit"],
-            input: print({ task, attempt, condition: values.condition, references: context, previous: row.attempts.at(-1) ?? null }),
+            input: print({ task, attempt, condition: values.condition, references: pack ? { "starter.txt": pack.content } : context, previous: row.attempts.at(-1) ?? null }),
           });
         } else if (!fs.existsSync(dir)) break;
         const usage = path.join(dir, "usage.json");
@@ -64,6 +72,10 @@ async function run() {
         if (result.passed) break;
       }
       if (!row.attempts.length) console.error(task.id, "MISSING");
+      // An adapter may save a second snapshot before receiving any browser
+      // feedback. Grade it separately. Never let it replace the raw answer.
+      const checked = path.join(input, task.id, "1", "preflight");
+      if (row.attempts.length && fs.existsSync(checked)) row.preflight = await grade(browser, task, checked);
     }
   } finally {
     await browser.close();

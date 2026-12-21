@@ -9,6 +9,7 @@ import { hostEntry } from "../../node/srv/framework.mjs";
 import config from "../../node/playwright.config.js";
 import fixtures from "../../node/tests/e2e/fixtures.js";
 import { compilerReason, diagnostic } from "./feedback.mjs";
+import { transfer } from "./transfer.mjs";
 import { cases } from "./cases.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -44,7 +45,7 @@ function listen(child) {
   });
 }
 
-async function exercise(browser, task, output, result) {
+export async function exercise(browser, task, output, result, check = (cases[task.id] ?? transfer[task.id])?.check) {
   const page = await browser.newPage({ locale: "en-US" });
   const child = fork(new URL("serve.mjs", import.meta.url), [path.join(output, "host.mjs")], {
     stdio: ["ignore", "ignore", "inherit", "ipc"],
@@ -58,7 +59,7 @@ async function exercise(browser, task, output, result) {
     try {
       await page.locator(".sapMPage:visible").first().waitFor();
       result.rendered = true;
-      await cases[task.id].check(page);
+      await check(page);
       result.passed = true;
     } catch (error) {
       result.reason = error.message.slice(0, 1000);
@@ -71,29 +72,42 @@ async function exercise(browser, task, output, result) {
 
 export async function grade(browser, task, attempt) {
   const result = { compiled: false, rendered: false, passed: false };
+  const files = [];
+  for (const name of task.classes) {
+    const file = name + ".clas.abap";
+    const from = path.join(attempt, "src", file);
+    if (!fs.lstatSync(from, { throwIfNoEntry: false })?.isFile()) {
+      return { ...result, reason: "Missing " + file };
+    }
+    files.push(from);
+  }
+  return withBuild(files, (output, built) => exercise(browser, task, output, built));
+}
+
+// Stage only explicitly selected regular files. Temporary modules disappear
+// after the consumer finishes, even if a browser assertion throws.
+export async function withBuild(files, consume) {
+  const result = { compiled: false, rendered: false, passed: false };
   fs.mkdirSync(scratch, { recursive: true });
   const dir = fs.mkdtempSync(path.join(scratch, "benchmark-"));
   try {
     const src = path.join(dir, "src");
     const output = path.join(dir, "output");
     fs.mkdirSync(src);
-    for (const name of task.classes) {
-      const file = name + ".clas.abap";
-      const from = path.join(attempt, "src", file);
-      if (!fs.lstatSync(from, { throwIfNoEntry: false })?.isFile()) {
-        return { ...result, reason: "Missing " + file };
-      }
-      fs.copyFileSync(from, path.join(src, file));
+    for (const from of files) {
+      if (!fs.lstatSync(from).isFile()) throw new Error("Expected a regular file: " + from);
+      fs.copyFileSync(from, path.join(src, path.basename(from).toLowerCase()), fs.constants.COPYFILE_EXCL);
     }
     const findings = [];
     result.lint = lintRun(src, path.join(dir, "lint"), linter,
       (file, finding) => findings.push(diagnostic(path.basename(file), finding)));
     result.lint.findings = findings;
     if (result.lint.failed) throw new Error(result.lint.failed);
+    if (result.lint.files !== files.length) throw new Error("Linter did not inspect every class. Split the input into smaller sets.");
     const reason = compile(src, output, dir);
     if (reason) return { ...result, reason };
     result.compiled = true;
-    await exercise(browser, task, output, result);
+    if (consume) await consume(output, result);
     return result;
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

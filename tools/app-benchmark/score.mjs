@@ -1,11 +1,14 @@
+import { transfer } from "./transfer.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 // A changed prompt or browser criterion makes the old score incomparable.
 // Leave the framework revision out deliberately. Comparing releases is the point.
 export function suiteId(tasks, ui5) {
-  return createHash("sha256").update(JSON.stringify({ tasks, ui5 }))
-    .update(readFileSync(new URL("./cases.mjs", import.meta.url))).digest("hex");
+  const hash = createHash("sha256").update(JSON.stringify({ tasks, ui5 }));
+  if (tasks.some(t => !Object.hasOwn(transfer, t.id))) hash.update(readFileSync(new URL("./cases.mjs", import.meta.url)));
+  if (tasks.some(t => Object.hasOwn(transfer, t.id))) hash.update(readFileSync(new URL("./transfer.mjs", import.meta.url)));
+  return hash.digest("hex");
 }
 
 export function summarize(rows) {
@@ -47,4 +50,26 @@ export function compare(report, baseline) {
     changes.firstPassDelta += Number(Boolean(row.attempts[0]?.passed)) - Number(Boolean(old.attempts[0]?.passed));
   }
   return changes;
+}
+
+export function aggregate(reports) {
+  if (!reports.length) throw new Error("No benchmark trials");
+  const base = reports[0];
+  for (const report of reports) {
+    if (report.condition !== base.condition || report.revision !== base.revision) {
+      throw new Error("Do not pool different revisions or conditions");
+    }
+    compare(report, base);
+  }
+  const rows = reports.flatMap(report => report.rows);
+  const tokens = rows.map(r => r.referenceTokens).filter(Number.isInteger);
+  const checked = rows.filter(r => r.preflight);
+  return {
+    label: base.label, condition: base.condition, revision: base.revision, suite: base.suite, runs: reports.length,
+    totals: summarize(rows),
+    references: { measured: tokens.length, max: tokens.length ? Math.max(...tokens) : null,
+      mean: tokens.length ? tokens.reduce((sum, n) => sum + n, 0) / tokens.length : null },
+    afterPreflight: { submitted: checked.length, passed: checked.filter(r => r.preflight.passed).length },
+    tasks: base.rows.map(r => ({ id: r.id, ...summarize(rows.filter(row => row.id === r.id)) })),
+  };
 }
