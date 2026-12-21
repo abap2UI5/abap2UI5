@@ -130,6 +130,10 @@ machine-readable as
 - [mcp-server](https://github.com/abap2UI5/mcp-server): MCP server with the
   deploy -> build -> run -> screenshot loop, no SAP system needed
 
+- [App benchmark](docs/agents/app-benchmark.md) for executable app tasks,
+  first-attempt success, repair counts and regression comparisons.
+  List prompts with `npm run --silent benchmark:apps -- --prompts`.
+
 ## Developing the framework itself
 
 - [AGENTS.md](AGENTS.md): the complete briefing for changes to this

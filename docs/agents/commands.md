@@ -104,6 +104,14 @@ edit the SHAs in `fetch-deps.mjs`, `npm run verify`. Without network the tools
 fall back to a floating HEAD clone — treat unexplained lint/transpile failures
 in untouched code as a possible upstream move only in that fallback case.
 
+## AI app benchmark
+
+See [the benchmark guide](app-benchmark.md) for input layout, scoring and release comparisons.
+
+- `npm run benchmark:apps -- --prompts` lists the app tasks. Use `--input` and `--label` to score a run.
+- `npm run check:benchmark` tests prompts and scoring without a model or browser.
+- `npm run benchmark:smoke` tests a wrong answer and its repair in Chromium, without a model.
+
 ## Other commands
 
 | Command | Purpose |

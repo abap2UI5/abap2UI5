@@ -1,0 +1,20 @@
+// Fixed answers for exercising the harness. No model or account needed.
+// First a renderable but wrong greeting, then the correct implementation.
+import fs from "node:fs";
+import assert from "node:assert/strict";
+
+const { task, attempt, previous } = JSON.parse(fs.readFileSync(0, "utf8"));
+assert.equal(task.id, "hello-app");
+if (attempt === 2) {
+  assert.equal(previous.rendered, true);
+  assert.equal(previous.passed, false);
+  assert.match(previous.reason, /Hello Ada/);
+}
+const hello = new URL("../../src/01/04/z2ui5_cl_ui5_app_hi_world.clas.abap", import.meta.url);
+const code = fs.readFileSync(hello, "utf8")
+  .replaceAll("z2ui5_cl_ui5_app_hi_world", task.classes[0])
+  .replace("tag( `Input`", "tag( `Input`\n                                )->a( n = `id` v = `name`")
+  .replace("`Post`", "`Send`")
+  .replace("message_box_display( |Your name is { name }| )",
+    attempt === 1 ? "message_toast_display( `Hello` )" : "message_toast_display( |Hello { name }| )");
+fs.writeFileSync("src/zcl_eval_hello.clas.abap", code);
