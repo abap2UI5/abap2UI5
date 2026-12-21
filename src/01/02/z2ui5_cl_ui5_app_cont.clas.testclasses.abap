@@ -295,6 +295,7 @@ CLASS ltcl_01_xml DEFINITION FINAL INHERITING FROM ltcl_00_base
   FOR TESTING RISK LEVEL HARMLESS DURATION LONG.
 
   PRIVATE SECTION.
+    METHODS heap_ids_without_refs       FOR TESTING RAISING cx_static_check.
     " the live instance goes on rendering after the stringify
     METHODS stringify_leaves_live_alone FOR TESTING RAISING cx_static_check.
     " the document parses into a new container: app, draft, attribute rows
@@ -311,6 +312,17 @@ ENDCLASS.
 
 
 CLASS ltcl_01_xml IMPLEMENTATION.
+
+  METHOD heap_ids_without_refs.
+
+    DATA(lv_xml) = `<root><item id="o29"/></root>`.
+    cl_abap_unit_assert=>assert_equals( exp = lv_xml
+                                        act = z2ui5_cl_ui5_app_cont=>xml_norm_heap_ids( lv_xml ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `<root><ref href="#o1"/><item id="o1"/></root>`
+        act = z2ui5_cl_ui5_app_cont=>xml_norm_heap_ids( `<root><ref href="#o29"/><item id="o29"/></root>` ) ).
+
+  ENDMETHOD.
 
   METHOD stringify_leaves_live_alone.
 

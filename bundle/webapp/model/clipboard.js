@@ -48,6 +48,21 @@
 sap.ui.define(["sap/base/strings/formatMessage"], (formatMessage) => {
   "use strict";
 
+  // CopyProvider visits the same column once per row. Only cache its
+  // parsed paths: CustomData can change and row values are always live.
+  const pathsByColumn = new WeakMap();
+  function bindingPaths(column, bindings) {
+    const key = String(bindings);
+    const cached = pathsByColumn.get(column);
+    if (cached?.key === key) return cached.paths;
+    const paths = key
+      .split(",")
+      .map((path) => path.trim())
+      .filter(Boolean);
+    pathsByColumn.set(column, { key, paths });
+    return paths;
+  }
+
   // A cell value as the clipboard receives it: the CopyProvider stringifies
   // what it gets, so a missing field would otherwise arrive as the word
   // "undefined" or "null" in the user's spreadsheet.
@@ -62,7 +77,9 @@ sap.ui.define(["sap/base/strings/formatMessage"], (formatMessage) => {
   // holding markup was pasted as markup. Escaped here, at the one place a
   // value enters HTML; the text flavour keeps the raw value.
   function escapeHtml(v) {
-    return String(v)
+    const text = String(v);
+    if (!/[&<>"']/.test(text)) return text;
+    return text
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
@@ -106,13 +123,9 @@ sap.ui.define(["sap/base/strings/formatMessage"], (formatMessage) => {
           : null;
       if (!sBindings) return undefined;
       const oContext = contextOf(oContextOrRow);
-      const aCellData = String(sBindings)
-        .split(",")
-        .map((sPath) => sPath.trim())
-        .filter(Boolean)
-        .map((sPath) =>
-          toCellValue(oContext ? oContext.getProperty(sPath) : undefined),
-        );
+      const aCellData = bindingPaths(oColumn, sBindings).map((sPath) =>
+        toCellValue(oContext ? oContext.getProperty(sPath) : undefined),
+      );
       if (!bIncludeHtmlMimeType) return aCellData;
       return {
         text: aCellData,

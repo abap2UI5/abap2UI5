@@ -70,6 +70,7 @@ const GATES = [
   { npm: "check:plugin", script: "generate-plugin.mjs", args: ["--check"] },
   { npm: "check:agent", script: "agent-lookup.test.mjs" },
   { npm: "check:client-api", script: "generate-client-api.mjs", args: ["--check"] },
+  { npm: "check:agent-data", script: "agent-data.test.mjs" },
   { npm: "check:plugin-hook", script: "plugin-hook.test.mjs" },
   { npm: "check:plugin-formats", script: "plugin-formats.test.mjs" },
   { npm: "check:plugin-eval", script: "plugin-eval.test.mjs" },

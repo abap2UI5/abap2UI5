@@ -863,12 +863,10 @@ sap.ui.define(
           // clears a path only when the model still holds this value
           // (Server._clearSentPaths) - a path re-edited while the request
           // was in flight stays pending and travels with the next roundtrip.
-          oModel._z2ui5SentValues = new Map(
-            Array.from(changedPaths, (path) => [
-              path,
-              oModel.getProperty(path),
-            ]),
-          );
+          const sent = new Map();
+          for (const path of changedPaths)
+            sent.set(path, oModel.getProperty(path));
+          oModel._z2ui5SentValues = sent;
         }
         // Remember which model this request carried so the winning response
         // clears exactly its edits (Server.readHttp) - a stale response clears

@@ -127,6 +127,7 @@ floor. The companies that say so publicly are on
 ## Where to go
 
 - **[Documentation](https://abap2ui5.github.io/docs/)** – quickstart, tutorial, cookbook, going live
+- **[App recipes and JSON API](docs/agents/agent-data.md)** – find a tested feature, look up a control or migrate an older app
 - **[Samples](https://abap2ui5.github.io/samples-site/)** – hundreds of ready-to-run apps, each with its ABAP printed in full
 - **[Addons & Tools](https://abap2ui5-addons.github.io/)** – what to install beside it, and the tools for your editor, pipeline and agent
 - **[For managers](https://abap2ui5.github.io/docs-manager/)** – what it can build, how it compares, what it costs
