@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * generate-client-api — docs/agents/client-api.md, the client API as an index.
+ * generate-client-api — docs/agents/client-api.md and app-api.json, generated from the same signatures.
  *
  * `src/02/z2ui5_if_client.intf.abap` is the contract, and it documents itself
  * thoroughly: 1600 lines for 42 methods. That is the right place for the
@@ -41,8 +41,6 @@ const CONSTANTS = new Map([
   ['cs_device', 'the values the device facts take (system, browser, operating system, orientation)'],
 ]);
 
-const lines = fs.readFileSync(path.join(ROOT, SOURCE), 'utf8').split('\n');
-
 /* The first paragraph of an abapdoc block, cut at the sentence that ends
  * nearest to the limit: enough to say what the method is for. */
 function summary(doc) {
@@ -59,10 +57,11 @@ function summary(doc) {
   return end > 80 ? cut.slice(0, end + 1) : `${cut.replace(/\s+\S*$/, '')} …`;
 }
 
-function parseMethod(statement) {
+function parseMethod(statement, source) {
   const name = /METHODS\s+(\w+)/i.exec(statement)[1];
   const params = [];
   let result = null;
+  let preferred = null;
   let mode = null;
   for (const raw of statement.split('\n').slice(1)) {
     const l = raw.replace(/"[^`]*$/, '').trim().replace(/\.$/, '');
@@ -77,46 +76,69 @@ function parseMethod(statement) {
     take(l);
   }
   function take(l) {
-    if (mode === 'RAISING' || /^PREFERRED PARAMETER\b/i.test(l)) return;
+    if (mode === 'RAISING') return;
+    const match = /^PREFERRED PARAMETER (\w+)$/i.exec(l);
+    if (match) {
+      preferred = match[1].toLowerCase();
+      return;
+    }
     const m = /^(VALUE\((\w+)\)|!?(\w+))\s+TYPE\s+(.+?)(?:\s+(OPTIONAL|DEFAULT\s+.+))?$/i.exec(l);
-    if (!m) throw new Error(`${SOURCE}: cannot read the parameter line "${l}" of ${name}`);
+    if (!m) throw new Error(`${source}: cannot read the parameter line "${l}" of ${name}`);
     const p = { name: (m[2] || m[3]).toLowerCase(), type: m[4].trim(), extra: (m[5] || '').trim() };
     if (mode === 'RETURNING') result = p;
-    else params.push({ ...p, mode });
+    else params.push({ ...p, mode, byValue: Boolean(m[2]) });
   }
-  return { name, params, result };
+  return { name, params, result, preferred, static: /^CLASS-METHODS/i.test(statement.trim()) };
 }
 
-const methods = [];
-const structures = [];
-let doc = [];
-for (let i = 0; i < lines.length; i++) {
-  const t = lines[i].trim();
-  if (t.startsWith('"!')) {
-    doc.push(t.slice(2).trim());
-    continue;
-  }
-  const begin = /^BEGIN OF (cs_\w+),/i.exec(t);
-  if (begin) {
-    const name = begin[1].toLowerCase();
-    const fields = [];
-    for (i += 1; !new RegExp(`END OF ${name}`, 'i').test(lines[i]); i++) {
-      const f = /^\s*(\w+)\s+TYPE\s+\S+\s+VALUE\b/i.exec(lines[i]);
-      if (f) fields.push(f[1].toLowerCase());
+function parsePublic(source) {
+  const lines = fs.readFileSync(path.join(ROOT, source), 'utf8').split('\n');
+  const methods = [];
+  const structures = [];
+  let doc = [];
+  for (let i = 0; i < lines.length; i++) {
+    const t = lines[i].trim();
+    if (/^(PROTECTED|PRIVATE) SECTION\./i.test(t)) break;
+    if (t.startsWith('"!')) {
+      doc.push(t.slice(2).trim());
+      continue;
     }
-    structures.push({ name, fields });
-    doc = [];
-    continue;
+    const begin = /^BEGIN OF (cs_\w+),/i.exec(t);
+    if (begin) {
+      const name = begin[1].toLowerCase();
+      const fields = [];
+      const values = {};
+      const prefix = [name];
+      for (i += 1; !new RegExp(`END OF ${name}`, 'i').test(lines[i]); i++) {
+        const line = lines[i].trim();
+        if (!line || line.startsWith('"')) continue;
+        const nested = /^BEGIN OF (\w+),/i.exec(line);
+        if (nested) prefix.push(nested[1].toLowerCase());
+        else if (/^END OF /i.test(line)) prefix.pop();
+        else {
+          const f = /^(\w+)\s+TYPE\s+string\s+VALUE\s+`([^`]*)`/i.exec(line);
+          if (!f) throw new Error(`Unhandled constant in ${source}: ${line}`);
+          fields.push(f[1].toLowerCase());
+          values[[...prefix, f[1].toLowerCase()].join('-')] = f[2];
+        }
+      }
+      structures.push({ name, fields, values });
+      doc = [];
+      continue;
+    }
+    if (/^(?:CLASS-)?METHODS\s+\w+/i.test(t)) {
+      let statement = lines[i];
+      while (!/\.\s*("[^`]*)?$/.test(lines[i])) statement += `\n${lines[++i]}`;
+      methods.push({ ...parseMethod(statement, source), doc });
+      doc = [];
+      continue;
+    }
+    if (t && !t.startsWith('"')) doc = [];
   }
-  if (/^METHODS\s+\w+/i.test(t)) {
-    let statement = lines[i];
-    while (!/\.\s*("[^`]*)?$/.test(lines[i])) statement += `\n${lines[++i]}`;
-    methods.push({ ...parseMethod(statement), doc });
-    doc = [];
-    continue;
-  }
-  if (t && !t.startsWith('"')) doc = [];
+  return { methods, structures };
 }
+
+const { methods, structures } = parsePublic(SOURCE);
 
 for (const s of structures) {
   if (!CONSTANTS.has(s.name)) {
@@ -183,16 +205,39 @@ for (const s of structures) {
 }
 out.push('');
 
-const text = out.join('\n');
-const file = path.join(ROOT, TARGET);
-if (CHECK) {
-  const have = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
-  if (have !== text) {
-    console.error(`${TARGET} is not what ${SOURCE} produces - run npm run client-api and commit the result`);
-    process.exit(1);
+// Keep default expressions as ABAP literals (including backticks).
+function describe(list) {
+  return Object.fromEntries(list.map((m) => [m.name, {
+    summary: summary(m.doc),
+    static: m.static,
+    obsolete: isObsolete(m),
+    preferred: m.preferred,
+    parameters: m.params.map(({ name, type, mode, byValue, extra }) => ({
+      name, type, mode, byValue, optional: Boolean(extra),
+      default: /^DEFAULT\s+/i.test(extra) ? extra.replace(/^DEFAULT\s+/i, '') : null,
+    })),
+    returning: m.result && { name: m.result.name, type: m.result.type },
+  }]));
+}
+
+const api = {
+  schema: 1,
+  z2ui5_if_app: describe(parsePublic('src/02/z2ui5_if_app.intf.abap').methods),
+  z2ui5_if_client: describe(methods),
+  z2ui5_cl_ui5_view_builder: describe(parsePublic('src/02/z2ui5_cl_ui5_view_builder.clas.abap').methods),
+  constants: Object.assign({}, ...structures.map((s) => s.values)),
+};
+
+for (const [target, text] of [
+  [TARGET, out.join('\n')],
+  ['docs/agents/app-api.json', JSON.stringify(api, null, 2) + '\n'],
+]) {
+  const file = path.join(ROOT, target);
+  if (!CHECK) fs.writeFileSync(file, text);
+  else if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== text) {
+    console.error(`${target} is stale - run npm run client-api and commit the result`);
+    process.exitCode = 1;
+    continue;
   }
-  console.log(`${TARGET} matches ${SOURCE} (${current.length} methods, ${obsolete.length} obsolete) - OK`);
-} else {
-  fs.writeFileSync(file, text);
-  console.log(`${TARGET} written from ${SOURCE} (${current.length} methods, ${obsolete.length} obsolete)`);
+  console.log(`${target} ${CHECK ? 'matches' : 'written from'} src/02`);
 }

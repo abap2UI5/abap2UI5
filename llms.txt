@@ -62,6 +62,9 @@ machine-readable as
 - [Agent guide: building apps](docs/agents/building-apps.md): self-contained
   offline reference - app template, lifecycle, view builder, binding, events,
   popups, navigation, validation tooling
+- [Offline JSON tools](docs/agents/agent-data.md) for [app signatures](docs/agents/app-api.json),
+  UI5 controls, [migration examples](docs/agents/migration-rules.json) and
+  [tested feature recipes](docs/agents/recipes.json). Start with `node tools/agent-data.mjs recipe`.
 - [Client API contract](src/02/z2ui5_if_client.intf.abap): every method an app
   can call, with inline documentation
 - [Client API index](docs/agents/client-api.md): every method's signature and

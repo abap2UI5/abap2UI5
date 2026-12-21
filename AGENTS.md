@@ -180,6 +180,8 @@ the serializer (`z2ui5_if_ui5_serializer`) are seams.
 
 ### Key Design Patterns
 
+For working examples and exact signatures, use the [JSON API, migration rules and feature recipes](docs/agents/agent-data.md).
+
 - **Factory:** `z2ui5_cl_ui5_http_handler=>factory()` / `factory_cloud()` for on-premise vs. cloud
 - **Generic View Builder:** `z2ui5_cl_ui5_view_builder=>factory()` + `ele`/`tag`/`a`/`end`/`stringify` builds any UI5 XML view 1:1
 - **Event Routing:** `client->_event('ID')` registers; `client->check_on_event('ID')` checks

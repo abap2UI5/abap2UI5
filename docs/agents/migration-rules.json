@@ -1,0 +1,41 @@
+{
+  "_bind_edit": {
+    "before": "client->_bind_edit( name )",
+    "after": "client->_bind( name )",
+    "review": "Check other bound fields too. Use Text or editable = false where the user should only read a value.",
+    "method": "_bind",
+    "recipe": "binding"
+  },
+  "view_model_update": {
+    "before": "name = `Ada`. client->view_model_update( ).",
+    "after": "name = `Ada`.",
+    "review": "A bound data change travels automatically. Display the view again only if its structure changes.",
+    "recipe": "binding"
+  },
+  "popup_model_update": {
+    "before": "client->popup_model_update( ).",
+    "after": "",
+    "review": "Remove the update call. Keep popup_display when opening the dialog.",
+    "recipe": "table-popup"
+  },
+  "_event_client": {
+    "before": "client->_event_client( client->cs_event-popup_close )",
+    "after": "client->follow_up_action( client->cs_event-popup_close )",
+    "review": "Preserve the action constant and argument order. Distinguish an expression used in a view from an action queued during an event.",
+    "method": "follow_up_action",
+    "recipe": "table-popup"
+  },
+  "z2ui5_if_app~check_initialized": {
+    "before": "IF z2ui5_if_app~check_initialized = abap_false.",
+    "after": "IF client->check_on_init( ).",
+    "review": "Seed and display in the first arm. Display again on check_on_navigated, then handle events in the same ELSEIF chain.",
+    "method": "check_on_init",
+    "recipe": "focus"
+  },
+  "z2ui5_cl_xml_view": {
+    "before": "z2ui5_cl_xml_view=>factory( )->shell( )->page( )",
+    "after": "z2ui5_cl_ui5_view_builder=>factory( )->ele( n = `View` ns = `mvc` )->a( n = `xmlns` v = `sap.m` )->a( n = `xmlns:mvc` v = `sap.ui.core.mvc` )->ele( `Shell` )->ele( `Page` )",
+    "review": "Recreate the XML hierarchy. Use tag for leaves, ele for containers and end to return to the parent. Check the rendered result.",
+    "recipe": "binding"
+  }
+}
