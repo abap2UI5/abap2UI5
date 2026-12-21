@@ -1213,23 +1213,14 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
 
     " A table of ANY kind: the rows of a sorted or a hashed table are
     " written in the order LOOP reads them, which is the order ajson writes
-    " them in. The utility's answer is for a standard table or a structure,
-    " so the row type is asked through a line of the table - only the
-    " field symbol was ever typed for a standard table, and every keyed
-    " table paid the general road for it
-    DATA(lr_line) = ir_ref.
+    " them in - and the utility answers the row type of a table whatever
+    " its kind, so the reference is asked as it is
     ASSIGN ir_ref->* TO <val>.
     IF <val> IS NOT ASSIGNED.
       RETURN.
     ENDIF.
-    DATA(lv_table) = xsdbool( z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> )
-                              = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table ).
-    IF lv_table = abap_true.
-      ASSIGN ir_ref->* TO <tab>.
-      CREATE DATA lr_line LIKE LINE OF <tab>.
-    ENDIF.
 
-    DATA(lt_comp) = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( lr_line ).
+    DATA(lt_comp) = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( ir_ref ).
     IF lines( lt_comp ) = 0.
       RETURN.
     ENDIF.
@@ -1243,13 +1234,15 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
     " text it always had
     DATA(lt_member) = json_ns_members( lt_comp ).
 
-    IF lv_table = abap_false.
+    IF z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> )
+       <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
       " the flat structure itself
       result = json_row( is_row    = <val>
                          it_member = lt_member ).
       RETURN.
     ENDIF.
 
+    ASSIGN ir_ref->* TO <tab>.
     DATA lt_row TYPE string_table.
     LOOP AT <tab> ASSIGNING <row>.
       INSERT json_row( is_row    = <row>

@@ -2132,11 +2132,13 @@ CLASS ltcl_coverage DEFINITION FINAL
       END OF ty_s_flat.
     TYPES ty_t_flat TYPE STANDARD TABLE OF ty_s_flat WITH EMPTY KEY.
     TYPES ty_t_sorted TYPE SORTED TABLE OF ty_s_flat WITH UNIQUE KEY text.
+    TYPES ty_t_hashed TYPE HASHED TABLE OF ty_s_flat WITH UNIQUE KEY text.
     TYPES:
       BEGIN OF ty_s_nested,
         id   TYPE string,
         flat TYPE ty_s_flat,
       END OF ty_s_nested.
+    TYPES ty_t_sorted_nested TYPE SORTED TABLE OF ty_s_nested WITH UNIQUE KEY id.
     TYPES BEGIN OF ty_s_incl.
     TYPES name TYPE string.
     TYPES END OF ty_s_incl.
@@ -2157,6 +2159,29 @@ CLASS ltcl_coverage DEFINITION FINAL
         ts  TYPE timestamp,
         tsl TYPE timestampl,
       END OF ty_s_stamps.
+    " one structure with every kind of include: a plain one, one that has
+    " an include itself, and one with a suffix that has an include itself
+    TYPES BEGIN OF ty_s_incl_city.
+    TYPES city TYPE string.
+    TYPES END OF ty_s_incl_city.
+    TYPES BEGIN OF ty_s_incl_street.
+    TYPES street TYPE string.
+    INCLUDE TYPE ty_s_incl_city.
+    TYPES END OF ty_s_incl_street.
+    TYPES BEGIN OF ty_s_incl_fax.
+    TYPES fax TYPE i.
+    TYPES END OF ty_s_incl_fax.
+    TYPES BEGIN OF ty_s_incl_phone.
+    TYPES phone TYPE d.
+    INCLUDE TYPE ty_s_incl_fax.
+    TYPES END OF ty_s_incl_phone.
+    TYPES BEGIN OF ty_s_incl_all.
+    TYPES id TYPE i.
+    INCLUDE TYPE ty_s_incl.
+    INCLUDE TYPE ty_s_incl_street AS s_street.
+    INCLUDE TYPE ty_s_incl_phone AS s_phone RENAMING WITH SUFFIX _o.
+    TYPES zip TYPE string.
+    TYPES END OF ty_s_incl_all.
 
     METHODS test_check_table_standard FOR TESTING RAISING cx_static_check.
     METHODS test_typedescr_by_data    FOR TESTING RAISING cx_static_check.
@@ -2166,7 +2191,8 @@ CLASS ltcl_coverage DEFINITION FINAL
     METHODS test_flat_components_stamp FOR TESTING RAISING cx_static_check.
     METHODS test_iso_by_stamp         FOR TESTING RAISING cx_static_check.
     METHODS test_attri_by_include     FOR TESTING RAISING cx_static_check.
-    METHODS test_expand_components    FOR TESTING RAISING cx_static_check.
+    METHODS test_attri_by_include_view FOR TESTING RAISING cx_static_check.
+    METHODS test_flat_components_keyed FOR TESTING RAISING cx_static_check.
     METHODS test_unassign_initial     FOR TESTING RAISING cx_static_check.
     METHODS test_unassign_object      FOR TESTING RAISING cx_static_check.
     METHODS test_unassign_data        FOR TESTING RAISING cx_static_check.
@@ -2232,12 +2258,16 @@ CLASS ltcl_coverage IMPLEMENTATION.
 
   METHOD test_flat_components_none.
 
-    DATA lt_sorted TYPE ty_t_sorted.
+    DATA lt_scalar TYPE SORTED TABLE OF string WITH UNIQUE KEY table_line.
+    DATA lt_sorted_nested TYPE ty_t_sorted_nested.
     DATA ls_nested TYPE ty_s_nested.
     DATA lv_text TYPE string.
 
-    " a sorted table, a nested structure, a scalar: none is flat
-    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>rtti_get_flat_components( REF #( lt_sorted ) ) ).
+    " a table of scalars, a table of nested rows, a nested structure, a
+    " scalar: none is flat - whatever the table kind
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>rtti_get_flat_components( REF #( lt_scalar ) ) ).
+    cl_abap_unit_assert=>assert_initial(
+        z2ui5_cl_ui5_util_context=>rtti_get_flat_components( REF #( lt_sorted_nested ) ) ).
     cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>rtti_get_flat_components( REF #( ls_nested ) ) ).
     cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>rtti_get_flat_components( REF #( lv_text ) ) ).
 
@@ -2347,24 +2377,96 @@ CLASS ltcl_coverage IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD test_expand_components.
+  METHOD test_attri_by_include_view.
 
-    DATA ls_with_incl TYPE ty_s_with_incl.
+    DATA ls_all TYPE ty_s_incl_all.
+    DATA lt_name TYPE string_table.
+    FIELD-SYMBOLS <cell> TYPE any.
 
-    DATA(lt_raw) = CAST cl_abap_structdescr( cl_abap_typedescr=>describe_by_data( ls_with_incl ) )->get_components( ).
-    DATA(lt_comp) = z2ui5_cl_ui5_util_context=>expand_components( lt_raw ).
+    DATA(lo_struct) = CAST cl_abap_structdescr( cl_abap_typedescr=>describe_by_data( ls_all ) ).
+    DATA(lt_comp) = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_include( lo_struct ).
 
-    cl_abap_unit_assert=>assert_equals( exp = 2
+    " a plain include, an include of an include, and an include with a
+    " suffix that has an include itself: every field once, in the order of
+    " the structure, under the name the structure addresses it by - the
+    " suffix on the fields of the inner include too, and the names of the
+    " includes themselves (S_STREET, S_PHONE) are none of them.
+    " Not in here: an include that has a NAME inside an include with a
+    " suffix. The transpiled runtime describes that one shape differently
+    " from a system - its included view lists the inner name as a field -
+    " so the test would pin the runtime, not the method
+    LOOP AT lt_comp REFERENCE INTO DATA(lr_comp).
+      INSERT lr_comp->name INTO TABLE lt_name.
+      cl_abap_unit_assert=>assert_false( act = lr_comp->as_include
+                                         msg = lr_comp->name ).
+      cl_abap_unit_assert=>assert_initial( act = lr_comp->suffix
+                                           msg = lr_comp->name ).
+      UNASSIGN <cell>.
+      ASSIGN COMPONENT lr_comp->name OF STRUCTURE ls_all TO <cell>.
+      cl_abap_unit_assert=>assert_true( act = xsdbool( <cell> IS ASSIGNED )
+                                        msg = lr_comp->name ).
+    ENDLOOP.
+    cl_abap_unit_assert=>assert_equals( exp = `ID NAME STREET CITY PHONE_O FAX_O ZIP`
+                                        act = concat_lines_of( table = lt_name
+                                                               sep   = ` ` ) ).
+
+    " the types are those of the fields, not of the includes
+    cl_abap_unit_assert=>assert_equals( exp = cl_abap_typedescr=>typekind_date
+                                        act = lt_comp[ name = `PHONE_O` ]-type->type_kind ).
+    cl_abap_unit_assert=>assert_equals( exp = cl_abap_typedescr=>typekind_int
+                                        act = lt_comp[ name = `FAX_O` ]-type->type_kind ).
+    cl_abap_unit_assert=>assert_equals( exp = cl_abap_typedescr=>typekind_string
+                                        act = lt_comp[ name = `CITY` ]-type->type_kind ).
+
+    " row for row the included view of the structure - the source
+    " rtti_get_flat_components and ajson read
+    DATA(lt_view) = lo_struct->get_included_view( ).
+    cl_abap_unit_assert=>assert_equals( exp = lines( lt_view )
                                         act = lines( lt_comp ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( line_exists( lt_comp[ as_include = abap_true ] ) ) ).
+    LOOP AT lt_view REFERENCE INTO DATA(lr_view).
+      DATA(lv_tabix) = sy-tabix.
+      cl_abap_unit_assert=>assert_equals( exp = lr_view->name
+                                          act = lt_comp[ lv_tabix ]-name ).
+      cl_abap_unit_assert=>assert_true( act = xsdbool( lt_comp[ lv_tabix ]-type = lr_view->type )
+                                        msg = lr_view->name ).
+    ENDLOOP.
 
-    " the recursion guard: past 16 levels the expansion refuses
-    TRY.
-        z2ui5_cl_ui5_util_context=>expand_components( val   = lt_raw
-                                                      depth = 17 ).
-        cl_abap_unit_assert=>fail( `the depth guard must raise` ).
-      CATCH z2ui5_cx_ui5_util_error ##NO_HANDLER.
-    ENDTRY.
+    " and what rtti_get_t_attri_by_any answers for the structure
+    DATA(lt_any) = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_any( ls_all ).
+    cl_abap_unit_assert=>assert_equals( exp = lt_comp
+                                        act = lt_any ).
+
+  ENDMETHOD.
+
+  METHOD test_flat_components_keyed.
+
+    DATA lt_std    TYPE ty_t_flat.
+    DATA lt_sorted TYPE ty_t_sorted.
+    DATA lt_hashed TYPE ty_t_hashed.
+    DATA ls_flat   TYPE ty_s_flat.
+
+    " the row type is what is asked: a sorted and a hashed table answer
+    " what the standard table and the row itself answer - empty or filled
+    DATA(lt_exp) = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( REF #( ls_flat ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 5
+                                        act = lines( lt_exp ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lt_exp
+                                        act = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( REF #( lt_std ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lt_exp
+                                        act = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( REF #( lt_sorted ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lt_exp
+                                        act = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( REF #( lt_hashed ) ) ).
+
+    INSERT VALUE #( text = `a` ) INTO TABLE lt_sorted.
+    INSERT VALUE #( text = `a` ) INTO TABLE lt_hashed.
+    cl_abap_unit_assert=>assert_equals( exp = lt_exp
+                                        act = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( REF #( lt_sorted ) ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lt_exp
+                                        act = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( REF #( lt_hashed ) ) ).
+
+    " the table kind is not in the answer - it is still asked here
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>rtti_check_table_standard( REF #( lt_sorted ) ) ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>rtti_check_table_standard( REF #( lt_hashed ) ) ).
 
   ENDMETHOD.
 
@@ -2486,6 +2588,328 @@ CLASS ltcl_coverage IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true( xsdbool( line_exists( lt_classes[ classname = `Z2UI5_CL_UI5_USER_EXIT` ] ) ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( line_exists( lt_classes[ classname = `` ] ) ) ).
 
+  ENDMETHOD.
+
+ENDCLASS.
+
+
+" the lookup that reports a failed read, the one describe of a data
+" reference, and the row type that decides whether a table holds messages
+CLASS ltcl_shared_helpers DEFINITION DEFERRED.
+CLASS z2ui5_cl_ui5_util_context DEFINITION LOCAL FRIENDS ltcl_shared_helpers.
+
+CLASS ltcl_shared_helpers DEFINITION FINAL
+  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+
+  PRIVATE SECTION.
+
+    TYPES:
+      BEGIN OF ty_s_order,
+        order_id TYPE c LENGTH 10,
+        customer TYPE string,
+        amount   TYPE p LENGTH 8 DECIMALS 2,
+        t_item   TYPE string_table,
+      END OF ty_s_order.
+    TYPES ty_t_order TYPE STANDARD TABLE OF ty_s_order WITH EMPTY KEY.
+    TYPES:
+      BEGIN OF ty_s_return,
+        type    TYPE c LENGTH 1,
+        id      TYPE c LENGTH 20,
+        number  TYPE n LENGTH 3,
+        message TYPE c LENGTH 220,
+      END OF ty_s_return.
+    TYPES ty_t_return TYPE STANDARD TABLE OF ty_s_return WITH EMPTY KEY.
+    " TEXT is a message component by its name and not by its kind
+    TYPES:
+      BEGIN OF ty_s_text_tab,
+        order_id TYPE c LENGTH 10,
+        text     TYPE string_table,
+      END OF ty_s_text_tab.
+    TYPES ty_t_text_tab TYPE STANDARD TABLE OF ty_s_text_tab WITH EMPTY KEY.
+    " a business row with a column that happens to be called TYPE
+    TYPES:
+      BEGIN OF ty_s_typed,
+        order_id TYPE c LENGTH 10,
+        type     TYPE c LENGTH 4,
+      END OF ty_s_typed.
+    TYPES ty_t_typed TYPE STANDARD TABLE OF ty_s_typed WITH EMPTY KEY.
+    TYPES:
+      BEGIN OF ty_s_envelope,
+        position TYPE i,
+        item     TYPE ty_t_return,
+      END OF ty_s_envelope.
+    TYPES ty_t_envelope TYPE STANDARD TABLE OF ty_s_envelope WITH EMPTY KEY.
+
+    METHODS classes_intf_std_error       FOR TESTING.
+    METHODS classes_intf_same_on_both    FOR TESTING.
+    METHODS classes_intf_no_description  FOR TESTING.
+    METHODS describe_by_data_ref_bound   FOR TESTING.
+    METHODS describe_by_data_ref_unbound FOR TESTING.
+    METHODS describe_callers_unbound     FOR TESTING.
+    METHODS msg_map_target_names         FOR TESTING.
+    METHODS msg_check_struct_shapes      FOR TESTING.
+    METHODS msg_tab_business_rows        FOR TESTING.
+    METHODS msg_tab_message_rows         FOR TESTING.
+    METHODS msg_tab_named_like_a_message FOR TESTING.
+    METHODS msg_tab_envelope_rows        FOR TESTING.
+
+ENDCLASS.
+
+CLASS ltcl_shared_helpers IMPLEMENTATION.
+
+  METHOD classes_intf_std_error.
+    " the lookup of Standard ABAP: where it fails - as in a runtime without
+    " SEO_INTERFACE_IMPLEM_GET_ALL - the exception is the one of this
+    " catalog with its cause, never an empty list and never an exception of
+    " the runtime; where the function module is there, an interface the
+    " repository does not know has no classes
+    TRY.
+        cl_abap_unit_assert=>assert_initial(
+            z2ui5_cl_ui5_util_context=>rtti_get_classes_intf_std( `ZIF_THIS_INTF_DOES_NOT_EXIST` ) ).
+      CATCH z2ui5_cx_ui5_util_error INTO DATA(lx_error).
+        cl_abap_unit_assert=>assert_bound( lx_error->previous ).
+        cl_abap_unit_assert=>assert_char_cp( act = lx_error->get_text( )
+                                             exp = `*RTTI_GET_CLASSES_IMPL_INTF: ZIF_THIS_INTF_DOES_NOT_EXIST cannot be read*` ).
+      CATCH cx_root.
+        cl_abap_unit_assert=>fail( `expected z2ui5_cx_ui5_util_error` ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD classes_intf_same_on_both.
+    " one answer for a lookup that failed, whichever branch made it: the
+    " same exception with the same text. Asked of both branches directly -
+    " each fails in a runtime that has neither the function module nor XCO,
+    " and each answers an empty list where its repository is there
+    DATA lt_text TYPE string_table.
+
+    TRY.
+        z2ui5_cl_ui5_util_context=>rtti_get_classes_intf_std( `ZIF_THIS_INTF_DOES_NOT_EXIST` ).
+      CATCH z2ui5_cx_ui5_util_error INTO DATA(lx_std).
+        INSERT lx_std->get_text( ) INTO TABLE lt_text.
+    ENDTRY.
+    TRY.
+        z2ui5_cl_ui5_util_context=>rtti_get_classes_intf_cloud( `ZIF_THIS_INTF_DOES_NOT_EXIST` ).
+      CATCH z2ui5_cx_ui5_util_error INTO DATA(lx_cloud).
+        INSERT lx_cloud->get_text( ) INTO TABLE lt_text.
+    ENDTRY.
+
+    IF lines( lt_text ) = 2.
+      cl_abap_unit_assert=>assert_equals( exp = lt_text[ 1 ]
+                                          act = lt_text[ 2 ] ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD classes_intf_no_description.
+    " the row keeps its two components - a dynamic caller declares them -
+    " and the description is filled by nobody
+    DATA ls_class TYPE z2ui5_cl_ui5_util_context=>ty_s_class_descr.
+
+    TRY.
+        DATA(lt_class) = z2ui5_cl_ui5_util_context=>rtti_get_classes_impl_intf( `Z2UI5_IF_UI5_EXIT` ).
+      CATCH z2ui5_cx_ui5_util_error.
+        RETURN.
+    ENDTRY.
+    LOOP AT lt_class INTO ls_class.
+      cl_abap_unit_assert=>assert_not_initial( ls_class-classname ).
+      cl_abap_unit_assert=>assert_initial( ls_class-description ).
+    ENDLOOP.
+  ENDMETHOD.
+
+  METHOD describe_by_data_ref_bound.
+    DATA lt_order TYPE ty_t_order.
+    DATA ls_order TYPE ty_s_order.
+    DATA lv_text  TYPE string.
+
+    " the description of the data object behind the reference
+    cl_abap_unit_assert=>assert_equals(
+        exp = cl_abap_typedescr=>kind_table
+        act = z2ui5_cl_ui5_util_context=>rtti_describe_by_data_ref( REF #( lt_order ) )->kind ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = cl_abap_typedescr=>kind_struct
+        act = z2ui5_cl_ui5_util_context=>rtti_describe_by_data_ref( REF #( ls_order ) )->kind ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = cl_abap_typedescr=>typekind_string
+        act = z2ui5_cl_ui5_util_context=>rtti_describe_by_data_ref( REF #( lv_text ) )->type_kind ).
+
+    " the same object describe_by_data gives - descriptions are singletons
+    cl_abap_unit_assert=>assert_true( xsdbool(
+        z2ui5_cl_ui5_util_context=>rtti_describe_by_data_ref( REF #( ls_order ) )
+        = cl_abap_typedescr=>describe_by_data( ls_order ) ) ).
+  ENDMETHOD.
+
+  METHOD describe_by_data_ref_unbound.
+    " an unbound reference is an unbound answer - no runtime error, no
+    " exception
+    DATA lr_data TYPE REF TO data.
+
+    cl_abap_unit_assert=>assert_not_bound( z2ui5_cl_ui5_util_context=>rtti_describe_by_data_ref( lr_data ) ).
+  ENDMETHOD.
+
+  METHOD describe_callers_unbound.
+    " what each caller of the one describe makes of an unbound reference:
+    " an empty answer where every failure means "no", an exception of this
+    " catalog where a result is owed
+    DATA lr_data TYPE REF TO data.
+
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>rtti_check_table_standard( lr_data ) ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>rtti_check_namespaced( lr_data ) ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>rtti_check_wide_numbers( lr_data ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>rtti_get_flat_components( lr_data ) ).
+    TRY.
+        z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( lr_data ).
+        cl_abap_unit_assert=>fail( `an unbound reference must raise` ).
+      CATCH z2ui5_cx_ui5_util_error INTO DATA(lx_error).
+        cl_abap_unit_assert=>assert_char_cp( act = lx_error->get_text( )
+                                             exp = `*RTTI_REFERENCE_IS_INITIAL*` ).
+    ENDTRY.
+    TRY.
+        z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_any( lr_data ).
+        cl_abap_unit_assert=>fail( `an unbound reference must raise` ).
+      CATCH z2ui5_cx_ui5_util_error INTO lx_error.
+        cl_abap_unit_assert=>assert_char_cp( act = lx_error->get_text( )
+                                             exp = `*RTTI_REFERENCE_IS_INITIAL*` ).
+    ENDTRY.
+  ENDMETHOD.
+
+  METHOD msg_map_target_names.
+    cl_abap_unit_assert=>assert_equals( exp = `ID`
+                                        act = z2ui5_cl_ui5_util_context=>msg_map_target( `MSGID` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `NO`
+                                        act = z2ui5_cl_ui5_util_context=>msg_map_target( `NUMBER` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `TEXT`
+                                        act = z2ui5_cl_ui5_util_context=>msg_map_target( `MESSAGE` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `TYPE`
+                                        act = z2ui5_cl_ui5_util_context=>msg_map_target( `M_SEVERITY` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `V3`
+                                        act = z2ui5_cl_ui5_util_context=>msg_map_target( `MESSAGE_V3` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `TIMESTAMPL`
+                                        act = z2ui5_cl_ui5_util_context=>msg_map_target( `TIME_STMP` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>msg_map_target( `ORDER_ID` ) ).
+    " ITEM is the envelope of msg_get_internal, no component of a message
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>msg_map_target( `ITEM` ) ).
+
+    " msg_map sets by the same list: every name it maps has a target
+    DATA(ls_msg) = z2ui5_cl_ui5_util_context=>msg_map( name = `ARBGB`
+                                                       val  = `ZMSG`
+                                                       msg  = VALUE #( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZMSG`
+                                        act = ls_msg-id ).
+    ls_msg = z2ui5_cl_ui5_util_context=>msg_map( name = `TXTNR`
+                                                 val  = `007`
+                                                 msg  = ls_msg ).
+    cl_abap_unit_assert=>assert_equals( exp = `007`
+                                        act = ls_msg-no ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZMSG`
+                                        act = ls_msg-id ).
+    ls_msg = z2ui5_cl_ui5_util_context=>msg_map( name = `ORDER_ID`
+                                                 val  = `4711`
+                                                 msg  = VALUE #( ) ).
+    cl_abap_unit_assert=>assert_initial( ls_msg ).
+  ENDMETHOD.
+
+  METHOD msg_check_struct_shapes.
+    DATA ls_order    TYPE ty_s_order.
+    DATA ls_return   TYPE ty_s_return.
+    DATA ls_text_tab TYPE ty_s_text_tab.
+    DATA ls_typed    TYPE ty_s_typed.
+    DATA ls_envelope TYPE ty_s_envelope.
+
+    " no component of a message: cannot carry one
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>msg_check_struct( ls_order ) ).
+    " a component with the name of one that is a table: msg_map skips it
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>msg_check_struct( ls_text_tab ) ).
+    " a message row, a row with one column named like a message component,
+    " an envelope whose ITEM holds the messages
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>msg_check_struct( ls_return ) ).
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>msg_check_struct( ls_typed ) ).
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>msg_check_struct( ls_envelope ) ).
+  ENDMETHOD.
+
+  METHOD msg_tab_business_rows.
+    DATA lt_order    TYPE ty_t_order.
+    DATA lt_text_tab TYPE ty_t_text_tab.
+
+    " a business table has no messages - none of its rows is mapped, where
+    " every filled row used to come back as an entry with nothing in it
+    DO 2000 TIMES.
+      INSERT VALUE #( order_id = sy-index
+                      customer = `ACME`
+                      amount   = sy-index ) INTO TABLE lt_order.
+    ENDDO.
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>msg_get_t( lt_order ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>msg_get_internal_tab( lt_order ) ).
+
+    INSERT VALUE #( order_id = `1`
+                    text     = VALUE #( ( `a` ) ) ) INTO TABLE lt_text_tab.
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_ui5_util_context=>msg_get_t( lt_text_tab ) ).
+
+    " the one structure keeps its documented row without a text
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( z2ui5_cl_ui5_util_context=>msg_get_t( lt_order[ 1 ] ) ) ).
+  ENDMETHOD.
+
+  METHOD msg_tab_message_rows.
+    DATA lt_return TYPE ty_t_return.
+
+    " a message table is read as before: one entry per filled row
+    INSERT VALUE #( type    = `E`
+                    id      = `ZMSG`
+                    number  = `001`
+                    message = `first` ) INTO TABLE lt_return.
+    INSERT VALUE #( ) INTO TABLE lt_return.
+    INSERT VALUE #( type    = `W`
+                    message = `second` ) INTO TABLE lt_return.
+
+    DATA(lt_msg) = z2ui5_cl_ui5_util_context=>msg_get_t( lt_return ).
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( lt_msg ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `first`
+                                        act = lt_msg[ 1 ]-text ).
+    cl_abap_unit_assert=>assert_equals( exp = `E`
+                                        act = lt_msg[ 1 ]-type ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZMSG`
+                                        act = lt_msg[ 1 ]-id ).
+    cl_abap_unit_assert=>assert_equals( exp = `second`
+                                        act = lt_msg[ 2 ]-text ).
+    cl_abap_unit_assert=>assert_equals( exp = `W`
+                                        act = lt_msg[ 2 ]-type ).
+  ENDMETHOD.
+
+  METHOD msg_tab_named_like_a_message.
+    DATA lt_typed TYPE ty_t_typed.
+
+    " a row type with one column named like a message component is still
+    " mapped row by row - what such an entry is, its readers decide, as
+    " before (an entry without a text is dropped by the message box)
+    INSERT VALUE #( order_id = `1`
+                    type     = `ZOR` ) INTO TABLE lt_typed.
+    INSERT VALUE #( order_id = `2`
+                    type     = `ZRE` ) INTO TABLE lt_typed.
+
+    DATA(lt_msg) = z2ui5_cl_ui5_util_context=>msg_get_t( lt_typed ).
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( lt_msg ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZRE`
+                                        act = lt_msg[ 2 ]-type ).
+  ENDMETHOD.
+
+  METHOD msg_tab_envelope_rows.
+    DATA lt_envelope TYPE ty_t_envelope.
+
+    " rows whose ITEM holds the messages: the envelope has no message
+    " component of its own and is read all the same
+    INSERT VALUE #( position = 1
+                    item     = VALUE #( ( type = `E` message = `in the item` ) ) ) INTO TABLE lt_envelope.
+    INSERT VALUE #( position = 2
+                    item     = VALUE #( ( type = `S` message = `and one more` ) ) ) INTO TABLE lt_envelope.
+
+    DATA(lt_msg) = z2ui5_cl_ui5_util_context=>msg_get_t( lt_envelope ).
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( lt_msg ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `in the item`
+                                        act = lt_msg[ 1 ]-text ).
+    cl_abap_unit_assert=>assert_equals( exp = `and one more`
+                                        act = lt_msg[ 2 ]-text ).
   ENDMETHOD.
 
 ENDCLASS.
