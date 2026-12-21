@@ -885,6 +885,20 @@ sap.ui.define(
     // first such table counts: an inner table of a reshaped outer one is
     // somebody else's anyway.
     function reshapedTable(path, before, after) {
+      // A direct table cell has only one row index to validate. Leave
+      // nested tables, reference paths and numeric leaves to the walk.
+      const cell = /^\/([^/]+)\/(\d+)\/([^/]+)$/.exec(path);
+      if (
+        cell &&
+        !Array.isArray(before) &&
+        Array.isArray(before?.[cell[1]]) &&
+        !/^\d+$/.test(cell[3])
+      ) {
+        const next = after?.[cell[1]];
+        if (Array.isArray(next) && next.length === before[cell[1]].length)
+          return undefined;
+        return { table: `/${cell[1]}`, row: cell[2] };
+      }
       const segments = String(path).split("/").filter(Boolean);
       let old = before;
       let now = after;

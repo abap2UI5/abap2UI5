@@ -531,3 +531,17 @@ test("reset() ends a repeating timer", () => {
 
   expect(ctx.state.timerRepeat).toBeNull();
 });
+
+test("a small snapshot reads only paths that are still pending", () => {
+  const { Server } = load();
+  const reads = [];
+  const model = {
+    _z2ui5ChangedPaths: new Set(["/A", "/B", "/C"]),
+    _z2ui5SentValues: new Map([["/A", undefined], ["/gone", 1]]),
+    getProperty(path) { reads.push(path); return undefined; },
+  };
+  Server._clearSentPaths(model);
+  expect(reads).toEqual(["/A"]);
+  expect([...model._z2ui5ChangedPaths]).toEqual(["/B", "/C"]);
+  expect(model._z2ui5SentValues).toBeNull();
+});

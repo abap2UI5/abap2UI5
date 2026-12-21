@@ -980,6 +980,16 @@ sap.ui.define(
         const sentValues = oModel._z2ui5SentValues;
         oModel._z2ui5SentValues = null;
         if (!sentValues) return;
+        // Edits made during the request can dwarf the sent snapshot.
+        // Visit the smaller set, checking membership in the other one.
+        if (sentValues.size < pending.size) {
+          for (const [path, value] of sentValues) {
+            if (pending.has(path) && value === oModel.getProperty(path)) {
+              pending.delete(path);
+            }
+          }
+          return;
+        }
         for (const path of Array.from(pending)) {
           if (
             sentValues.has(path) &&

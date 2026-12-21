@@ -536,15 +536,15 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `quired"},async _fetchCsrfToken(ctx,signal){ctx.server.csrfToken="";try{const response=await fetch(ctx.state.url,{method:"HEAD",headers:{"X-CSRF-Token":"Fetch"},signal});const token=(response.headers.g` &&
              `et("x-csrf-token")||"").trim();const lower=token.toLowerCase();if(response.ok&&token&&lower!=="required"&&lower!=="fetch"){ctx.server.csrfToken=token}}catch(e){if(e?.name!=="AbortError"){Lib.logError(` &&
              `"_fetchCsrfToken: token fetch failed",e)}}return ctx.server.csrfToken!==""},_clearSentPaths(oModel){const pending=oModel?._z2ui5ChangedPaths;if(!pending)return;const sentValues=oModel._z2ui5SentValues` &&
-             `;oModel._z2ui5SentValues=null;if(!sentValues)return;for(const path of Array.from(pending)){if(sentValues.has(path)&&sentValues.get(path)===oModel.getProperty(path)){pending.delete(path)}}},async respo` &&
-             `nseSuccess(ctx,response,reqSeq){const oController=ViewSlots.getController(ctx,"MAIN");try{ctx.state.oResponse=response;response._pendingActions=response.ACTIONS||null;await oController._processAfterRe` &&
-             `ndering(reqSeq)}catch(e){hideBusy(ctx);ctx.state.isBusy=false;Lib.logError("responseSuccess: unexpected error",e);this.showRenderError(ctx,e)}},showRenderError(ctx,e,title){const msg=e?.message||"";if` &&
-             `(msg.includes("openui5")&&msg.includes("script load error")){this._checkSDKcompatibility(ctx,e)}else{this.responseError(ctx,e,title)}},async _checkSDKcompatibility(ctx,err){let gav;try{const info=awai` &&
-             `t VersionInfo.load();gav=info.gav}catch(e){Lib.logError("_checkSDKcompatibility: VersionInfo.load failed",e);this.responseError(ctx,err);return}if(!gav?.includes("com.sap.ui5")){const moduleMatch=/['"` &&
-             `]([\w./-]+)['"]/.exec(err?.message||"");const missingModule=err?._modules||moduleMatch?.[1]||"the requested module";this.responseError(ctx,``openui5 SDK is loaded, module: ${missingModule} is not avai` &&
-             `lable in openui5``);return}this.responseError(ctx,err)},responseError(ctx,response,title,oOptions){hideBusy(ctx);ctx.state.isBusy=false;ctx.state.terminated=true;Lib.dropQueuedEvents(ctx.state);if(ctx` &&
-             `.state.timerRepeat){if(typeof oOptions?.onRetry==="function"){oOptions.timerRepeat=ctx.state.timerRepeat}ctx.state.timerRepeat=null;Lib.cancelPendingTimers(ctx)}ErrorView.show(ctx,response,title,oOpti` &&
-             `ons)}}});` && |\n| &&
+             `;oModel._z2ui5SentValues=null;if(!sentValues)return;if(sentValues.size<pending.size){for(const[path,value]of sentValues){if(pending.has(path)&&value===oModel.getProperty(path)){pending.delete(path)}}r` &&
+             `eturn}for(const path of Array.from(pending)){if(sentValues.has(path)&&sentValues.get(path)===oModel.getProperty(path)){pending.delete(path)}}},async responseSuccess(ctx,response,reqSeq){const oControl` &&
+             `ler=ViewSlots.getController(ctx,"MAIN");try{ctx.state.oResponse=response;response._pendingActions=response.ACTIONS||null;await oController._processAfterRendering(reqSeq)}catch(e){hideBusy(ctx);ctx.sta` &&
+             `te.isBusy=false;Lib.logError("responseSuccess: unexpected error",e);this.showRenderError(ctx,e)}},showRenderError(ctx,e,title){const msg=e?.message||"";if(msg.includes("openui5")&&msg.includes("script` &&
+             ` load error")){this._checkSDKcompatibility(ctx,e)}else{this.responseError(ctx,e,title)}},async _checkSDKcompatibility(ctx,err){let gav;try{const info=await VersionInfo.load();gav=info.gav}catch(e){Lib` &&
+             `.logError("_checkSDKcompatibility: VersionInfo.load failed",e);this.responseError(ctx,err);return}if(!gav?.includes("com.sap.ui5")){const moduleMatch=/['"]([\w./-]+)['"]/.exec(err?.message||"");const ` &&
+             `missingModule=err?._modules||moduleMatch?.[1]||"the requested module";this.responseError(ctx,``openui5 SDK is loaded, module: ${missingModule} is not available in openui5``);return}this.responseError(` &&
+             `ctx,err)},responseError(ctx,response,title,oOptions){hideBusy(ctx);ctx.state.isBusy=false;ctx.state.terminated=true;Lib.dropQueuedEvents(ctx.state);if(ctx.state.timerRepeat){if(typeof oOptions?.onRetr` &&
+             `y==="function"){oOptions.timerRepeat=ctx.state.timerRepeat}ctx.state.timerRepeat=null;Lib.cancelPendingTimers(ctx)}ErrorView.show(ctx,response,title,oOptions)}}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/core/Session.js": function(){sap.ui.define(["sap/ui/Device","z2ui5/core/Lib"],(Device,Lib)=>{"use strict";let deviceStatic;function getDeviceStatic(){if(!deviceStatic){deviceStatic={SYSTE` &&
@@ -839,28 +839,30 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `..ctx.state.odataClients];ctx.state.odataClients.clear();ViewSlots.destroy(ctx,"POPUP");ViewSlots.destroy(ctx,"POPOVER");const localId=freeMainViewId(ctx,oOld);let bPlaced;try{bPlaced=await displayVie` &&
              `w(ctx,xml,ctx.state.oResponse?.OVIEWMODEL,mOptions,(c,oView)=>swapAlone(c,oView,oOld,aOldClients),localId)}catch(e){leavePage(ctx,oOld,aOldClients);throw e}if(!bPlaced)leavePage(ctx,oOld,aOldClients);` &&
              `return bPlaced})}function displayStandalone(ctx,slotKey,xml,mOptions,seq){return chainBuild(ctx,seq,()=>{ViewSlots.destroy(ctx,slotKey);if(slotKey==="POPUP")return displayFragment(ctx,xml,seq);return ` &&
-             `displayPopover(ctx,xml,mOptions.openById,seq)})}function reshapedTable(path,before,after){const segments=String(path).split("/").filter(Boolean);let old=before;let now=after;for(let i=0;i<segments.len` &&
-             `gth;i++){if(old===null||typeof old!=="object")return undefined;if(Array.isArray(old)&&/^\d+$/.test(segments[i])){if(!Array.isArray(now)||now.length!==old.length){return{table:``/${segments.slice(0,i).` &&
-             `join("/")}``,row:segments[i]}}}old=old[segments[i]];now=now!==null&&typeof now==="object"?now[segments[i]]:undefined}return undefined}function updateModelIfRequired(ctx,slotKey){const oView=ViewSlots.` &&
-             `getView(ctx,slotKey);if(!oView)return;const sSlotApp=ViewSlots.getViewApp(ctx,slotKey);const sResponseApp=ctx.state.oResponse?.APP;if(sSlotApp&&sResponseApp&&sSlotApp!==sResponseApp)return;const track` &&
-             `ed=resolveTrackedModel(oView);if(tracked){if(tracked._z2ui5BuiltFrom&&tracked._z2ui5BuiltFrom===ctx.state.oResponse?.TOKEN){return}applyStoredSizeLimit(ctx,slotKey,tracked);const pending=tracked._z2ui` &&
-             `5ChangedPaths;const next=dataForSlot(slotKey,ctx.state.oResponse?.OVIEWMODEL);const keep=[];if(pending?.size){const before=tracked.getData();for(const path of pending){const reshaped=reshapedTable(pat` &&
-             `h,before,next);if(reshaped){pending.delete(path);Lib.logError(``updateModel: the unsent edit of ${path} in ${slotKey} is discarded - the response changed the number of rows of ${reshaped.table}, so ro` &&
-             `w ${reshaped.row} is no longer the row it was typed into``);continue}const value=tracked.getProperty(path);if(value!==undefined)keep.push([path,value])}}tracked.setData(next);keep.forEach(([path,value` &&
-             `],i)=>{tracked.setProperty(path,value,undefined,i<keep.length-1)});return}const oModel=createViewModel(ctx,slotKey);applyStoredSizeLimit(ctx,slotKey,oModel);oView.setModel(oModel)}function action(ctx,` &&
-             `method,slotKey,xml,mOptions,seq){const options=mOptions||{};if(method==="destroy"){ViewSlots.destroy(ctx,slotKey);return undefined}if(method==="updateModel"){for(const slot of ViewSlots.slots){if(slot` &&
-             `.ownsModel)updateModelIfRequired(ctx,slot.key)}return undefined}if(isSuperseded(ctx,seq))return undefined;xml=Lib.mapAppNamespace(xml);if(slotKey==="MAIN"){const reusable={...options};for(const key of` &&
-             ` TRANSITION_OPTIONS)delete reusable[key];ctx.state.lastMainDisplayOptions=reusable;return displayMain(ctx,xml,options,seq)}if(slotKey==="POPUP"||slotKey==="POPOVER"){return displayStandalone(ctx,slotK` &&
-             `ey,xml,options,seq)}ViewSlots.destroy(ctx,slotKey);return displayNestedView(ctx,xml,slotKey,options,seq)}return{action,resolveTrackedModel}});` && |\n| &&
+             `displayPopover(ctx,xml,mOptions.openById,seq)})}function reshapedTable(path,before,after){const cell=/^\/([^/]+)\/(\d+)\/([^/]+)$/.exec(path);if(cell&&!Array.isArray(before)&&Array.isArray(before?.[ce` &&
+             `ll[1]])&&!/^\d+$/.test(cell[3])){const next=after?.[cell[1]];if(Array.isArray(next)&&next.length===before[cell[1]].length)return undefined;return{table:``/${cell[1]}``,row:cell[2]}}const segments=Stri` &&
+             `ng(path).split("/").filter(Boolean);let old=before;let now=after;for(let i=0;i<segments.length;i++){if(old===null||typeof old!=="object")return undefined;if(Array.isArray(old)&&/^\d+$/.test(segments[i` &&
+             `])){if(!Array.isArray(now)||now.length!==old.length){return{table:``/${segments.slice(0,i).join("/")}``,row:segments[i]}}}old=old[segments[i]];now=now!==null&&typeof now==="object"?now[segments[i]]:un` &&
+             `defined}return undefined}function updateModelIfRequired(ctx,slotKey){const oView=ViewSlots.getView(ctx,slotKey);if(!oView)return;const sSlotApp=ViewSlots.getViewApp(ctx,slotKey);const sResponseApp=ctx` &&
+             `.state.oResponse?.APP;if(sSlotApp&&sResponseApp&&sSlotApp!==sResponseApp)return;const tracked=resolveTrackedModel(oView);if(tracked){if(tracked._z2ui5BuiltFrom&&tracked._z2ui5BuiltFrom===ctx.state.oRe` &&
+             `sponse?.TOKEN){return}applyStoredSizeLimit(ctx,slotKey,tracked);const pending=tracked._z2ui5ChangedPaths;const next=dataForSlot(slotKey,ctx.state.oResponse?.OVIEWMODEL);const keep=[];if(pending?.size)` &&
+             `{const before=tracked.getData();for(const path of pending){const reshaped=reshapedTable(path,before,next);if(reshaped){pending.delete(path);Lib.logError(``updateModel: the unsent edit of ${path} in ${` &&
+             `slotKey} is discarded - the response changed the number of rows of ${reshaped.table}, so row ${reshaped.row} is no longer the row it was typed into``);continue}const value=tracked.getProperty(path);if` &&
+             `(value!==undefined)keep.push([path,value])}}tracked.setData(next);keep.forEach(([path,value],i)=>{tracked.setProperty(path,value,undefined,i<keep.length-1)});return}const oModel=createViewModel(ctx,sl` &&
+             `otKey);applyStoredSizeLimit(ctx,slotKey,oModel);oView.setModel(oModel)}function action(ctx,method,slotKey,xml,mOptions,seq){const options=mOptions||{};if(method==="destroy"){ViewSlots.destroy(ctx,slot` &&
+             `Key);return undefined}if(method==="updateModel"){for(const slot of ViewSlots.slots){if(slot.ownsModel)updateModelIfRequired(ctx,slot.key)}return undefined}if(isSuperseded(ctx,seq))return undefined;xml` &&
+             `=Lib.mapAppNamespace(xml);if(slotKey==="MAIN"){const reusable={...options};for(const key of TRANSITION_OPTIONS)delete reusable[key];ctx.state.lastMainDisplayOptions=reusable;return displayMain(ctx,xml` &&
+             `,options,seq)}if(slotKey==="POPUP"||slotKey==="POPOVER"){return displayStandalone(ctx,slotKey,xml,options,seq)}ViewSlots.destroy(ctx,slotKey);return displayNestedView(ctx,xml,slotKey,options,seq)}retu` &&
+             `rn{action,resolveTrackedModel}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/core/actions/Variants.js": function(){sap.ui.define(["z2ui5/core/Lib","z2ui5/core/ViewSlots"],(Lib,ViewSlots)=>{"use strict";const SMART_VARIANT_INIT_TRIES=50;const SMART_VARIANT_INIT_DEL` &&
              `AY=100;function anchorPersoControl(oSVM,target){if(oSVM._oPersoControl)return;if(typeof oSVM.setPersControler==="function"){oSVM.setPersControler(target)}else{oSVM._oPersoControl=target}}function ensu` &&
              `reInitialised(oSVM,target,attempt,fnCallback){if(Lib.isDestroyed(oSVM))return;const wrapper=oSVM._getControlWrapper?oSVM._getControlWrapper(target):null;if(!wrapper){if(attempt<SMART_VARIANT_INIT_TRIE` &&
-             `S){setTimeout(()=>ensureInitialised(oSVM,target,attempt+1,fnCallback),SMART_VARIANT_INIT_DELAY)}else{Lib.logError(``SMART_VARIANT_INIT: no smart control registered at the variant management after ${SM` &&
-             `ART_VARIANT_INIT_TRIES*SMART_VARIANT_INIT_DELAY/1e3}s - variants not initialised``)}return}if(wrapper.bInitialized)return;oSVM.initialise(fnCallback||(()=>{}),target)}function activeInitsOf(oControlle` &&
-             `r,action){const ctx=oController?.ctx;if(!ctx){Lib.logError(``${action}: no context to register in``);return null}return ctx.variants.activeInits}function evSmartVariantInit(oController,args){const[,sv`.
+             `S){setTimeout(()=>ensureInitialised(oSVM,target,attempt+1,fnCallback),SMART_VARIANT_INIT_DELAY)}else{Lib.logError(``SMART_VARIANT_INIT: no smart control registered at the variant management after ${SM`.
     result = result &&
+             `ART_VARIANT_INIT_TRIES*SMART_VARIANT_INIT_DELAY/1e3}s - variants not initialised``)}return}if(wrapper.bInitialized)return;oSVM.initialise(fnCallback||(()=>{}),target)}function activeInitsOf(oControlle` &&
+             `r,action){const ctx=oController?.ctx;if(!ctx){Lib.logError(``${action}: no context to register in``);return null}return ctx.variants.activeInits}function evSmartVariantInit(oController,args){const[,sv` &&
              `mId,controlId]=args;const activeInits=activeInitsOf(oController,"SMART_VARIANT_INIT");if(!activeInits)return;const key=``${svmId}|${controlId||""}``;if(activeInits.has(key))return;activeInits.add(key)` &&
              `;const finish=()=>activeInits.delete(key);let tries=0;const run=()=>{if(!Lib.isControllerAlive(oController)){finish();return}const oSVM=ViewSlots.resolveById(oController?.ctx,svmId);const control=cont` &&
              `rolId?ViewSlots.resolveById(oController?.ctx,controlId):null;if(!oSVM||controlId&&!control){if(tries++<SMART_VARIANT_INIT_TRIES){setTimeout(run,SMART_VARIANT_INIT_DELAY);return}Lib.logError(``SMART_VA` &&
@@ -930,10 +932,10 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `MAX_NODES=1e3;const RELOAD_KEY="z2ui5.devtools.console";const RELOAD_MAX_ENTRIES=40;const ALERT_KEY="z2ui5.devtools.openOnError";const METHODS=["log","info","warn","error","debug"];let entries=[];let ` &&
              `dropped=0;const originals={};let users=0;const hiddenChecks=new Set;function detailsHidden(){for(const check of hiddenChecks){try{if(check()===true)return true}catch{}}return false}let ui5Listener=nul` &&
              `l;let onWindowError=null;let onRejection=null;let onPageHide=null;const onErrorEntry=new Set;let capturing=false;let pendingUi5Echo=null;function push(level,source,text){if(entries.length>=MAX_ENTRIES` &&
-             `){entries.shift();dropped+=1}let body=text;if(body.length>MAX_TEXT_CHARS){body=``${body.slice(0,MAX_TEXT_CHARS)}... (${body.length} chars)``}const entry={ts:(new Date).toISOString(),level,source,text:` &&
-             `body};entries.push(entry);if(level==="error"&&onErrorEntry.size&&isAlertOnError()){for(const fn of onErrorEntry){try{fn(entry)}catch{}}}}function addOnError(fn){if(typeof fn==="function")onErrorEntry.` &&
-             `add(fn)}function removeOnError(fn){onErrorEntry.delete(fn)}function isAlertOnError(){return Persist.readFlag(ALERT_KEY)}function setAlertOnError(enabled){Persist.writeFlag(ALERT_KEY,enabled)}function `.
+             `){entries.shift();dropped+=1}let body=text;if(body.length>MAX_TEXT_CHARS){body=``${body.slice(0,MAX_TEXT_CHARS)}... (${body.length} chars)``}const entry={ts:(new Date).toISOString(),level,source,text:`.
     result = result &&
+             `body};entries.push(entry);if(level==="error"&&onErrorEntry.size&&isAlertOnError()){for(const fn of onErrorEntry){try{fn(entry)}catch{}}}}function addOnError(fn){if(typeof fn==="function")onErrorEntry.` &&
+             `add(fn)}function removeOnError(fn){onErrorEntry.delete(fn)}function isAlertOnError(){return Persist.readFlag(ALERT_KEY)}function setAlertOnError(enabled){Persist.writeFlag(ALERT_KEY,enabled)}function ` &&
              `persist(){if(detailsHidden())return;const errors=entries.filter(entry=>entry.level==="error"&&!entry.previousLoad).slice(-RELOAD_MAX_ENTRIES).map(entry=>({...entry,previousLoad:true}));Persist.saveLis` &&
              `t(RELOAD_KEY,errors)}function restore(){const stored=Persist.takeList(RELOAD_KEY);if(stored.length)entries=stored.slice(-RELOAD_MAX_ENTRIES)}function isErrorLike(value){if(!value||typeof value!=="obje` &&
              `ct")return false;if(Object.prototype.toString.call(value)==="[object Error]")return true;return typeof value.stack==="string"&&typeof value.message==="string"}function renderArg(value){if(value===unde` &&
@@ -1001,10 +1003,10 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `PAYLOAD_FLAG_KEY="z2ui5.devtools.recordPayloads";const RELOAD_KEY="z2ui5.devtools.history";const RELOAD_MAX_RECORDS=30;const UNPAIRED_FLUSH_MS=5e3;const MAX_MESSAGE_CHARS=500;function recorderOf(ctx){` &&
              `return ctx?.devtools?.recorder||null}function createRecorder(){return{records:[],nextSeq:1,unpaired:[],lastEntryStart:-1,payloadBytes:0,observer:null,afterRenderingHook:null,onPageHide:null}}function ` &&
              `backendUrl(ctx){const url=ctx?.state?.url;if(!url)return"";try{return new URL(url,window.location.href).href}catch{return""}}function wallClockIso(mark){const origin=typeof performance!=="undefined"?p` &&
-             `erformance.timeOrigin:undefined;if(typeof origin==="number"&&typeof mark==="number"){return new Date(origin+mark).toISOString()}return(new Date).toISOString()}function now(){return typeof performance!` &&
-             `=="undefined"&&performance.now?performance.now():0}function acceptEntry(rec,entry){if(!entry||entry.startTime<=rec.lastEntryStart)return;rec.lastEntryStart=entry.startTime;rec.unpaired.push({start:ent` &&
-             `ry.startTime,end:entry.responseEnd||entry.startTime,bytes:entry.decodedBodySize||null})}function sweepEntries(ctx,rec){const url=backendUrl(ctx);if(!url)return;const fresh=[];try{for(const entry of re`.
+             `erformance.timeOrigin:undefined;if(typeof origin==="number"&&typeof mark==="number"){return new Date(origin+mark).toISOString()}return(new Date).toISOString()}function now(){return typeof performance!`.
     result = result &&
+             `=="undefined"&&performance.now?performance.now():0}function acceptEntry(rec,entry){if(!entry||entry.startTime<=rec.lastEntryStart)return;rec.lastEntryStart=entry.startTime;rec.unpaired.push({start:ent` &&
+             `ry.startTime,end:entry.responseEnd||entry.startTime,bytes:entry.decodedBodySize||null})}function sweepEntries(ctx,rec){const url=backendUrl(ctx);if(!url)return;const fresh=[];try{for(const entry of re` &&
              `c.observer?.takeRecords?.()||[]){if(entry.name===url&&entry.startTime>rec.lastEntryStart){fresh.push(entry)}}}catch{}sweepBuffer(url,rec,fresh);fresh.sort((a,b)=>a.startTime-b.startTime);for(const ent` &&
              `ry of fresh)acceptEntry(rec,entry)}function sweepBuffer(url,rec,fresh){if(typeof performance==="undefined"||!performance.getEntriesByName){return}let entries;try{entries=performance.getEntriesByName(u` &&
              `rl,"resource")}catch{return}for(let i=entries.length-1;i>=0;i-=1){if(entries[i].startTime<=rec.lastEntryStart)break;fresh.push(entries[i])}}function takeNetworkFor(rec,tRendered){const unpaired=rec.un` &&
@@ -1070,9 +1072,9 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `      "z2ui5/model/models.js": function(){sap.ui.define(["sap/ui/model/json/JSONModel","sap/ui/Device"],(JSONModel,Device)=>{"use strict";const RANGE_SET="Std";return{createDeviceModel(){const oModel=` &&
              `new JSONModel(Device);oModel.setDefaultBindingMode("OneWay");if(!Device.media.hasRangeSet(RANGE_SET)){Device.media.initRangeSet(RANGE_SET)}const refresh=()=>{const oRange=Device.media.getCurrentRange(` &&
              `RANGE_SET);oModel.setProperty("/media/range",oRange?oRange.name:"")};Device.resize.attachHandler(refresh);Device.orientation.attachHandler(refresh);Device.media.attachHandler(refresh,null,RANGE_SET);r` &&
-             `efresh();oModel.destroy=function(){Device.resize.detachHandler(refresh);Device.orientation.detachHandler(refresh);Device.media.detachHandler(refresh,null,RANGE_SET);JSONModel.prototype.destroy.apply(t` &&
-             `his,arguments)};return oModel}}});` && |\n|.
+             `efresh();oModel.destroy=function(){Device.resize.detachHandler(refresh);Device.orientation.detachHandler(refresh);Device.media.detachHandler(refresh,null,RANGE_SET);JSONModel.prototype.destroy.apply(t`.
     result = result &&
+             `his,arguments)};return oModel}}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/view/App.view.xml": '\x3cmvc:View controllerName="z2ui5.controller.App"    xmlns:mvc="sap.ui.core.mvc" xmlns:z2ui5core="z2ui5.core"    displayBlock="true" height="100%">    \x3c!-- The ro` &&
@@ -1086,7 +1088,7 @@ CLASS z2ui5_cl_ui5f_bundle IMPLEMENTATION.
              `  });` && |\n| &&
              `})();` && |\n| &&
              `(function(){"use strict";var bundleScript=document.currentScript;var bundleUrl=bundleScript&&bundleScript.src||"";sap.ui.define("z2ui5/embed",function(){var installation={componentName:"z2ui5.embed.fr` &&
-             `ontend",ccBundle:"ded26c5461b79811",bundleUrl,componentData:{nodePath:"@z2ui5-node-path@",ccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_cci",cccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_ccc"},create:functio` &&
+             `ontend",ccBundle:"b48a1e9a91a448bf",bundleUrl,componentData:{nodePath:"@z2ui5-node-path@",ccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_cci",cccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_ccc"},create:functio` &&
              `n(settings){return new Promise(function(resolve,reject){sap.ui.require(["z2ui5/core/Embed"],function(Embed){try{resolve(Embed.create(settings,installation))}catch(e){reject(e)}},reject)})}};return ins` &&
              `tallation})})();` && |\n| &&
              `` && |\n|.

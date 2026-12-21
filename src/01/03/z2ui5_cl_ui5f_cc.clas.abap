@@ -244,19 +244,20 @@ CLASS z2ui5_cl_ui5f_cc IMPLEMENTATION.
              `ing.removeMessages([...this._added.values()])}this._added.clear()},renderer:Lib.EMPTY_RENDERER,setup(){const messaging=Env.getMessaging();if(!CcLib.claimOnce(this,messaging))return;this._messaging=mes` &&
              `saging;const ctx=Context.of(this);if(!ctx){Lib.logError("MessageManager.setup: no component context, messages carry no processor")}const view=ctx?ViewSlots.getView(ctx,ViewSlots.containingSlotKey(ctx,` &&
              `this)??"MAIN"):undefined;this._processor=view?.getModel?.()??null;this._ready=true;this.reconcile()},setItems(aItems){this.setProperty("items",aItems,true);if(this._ready)this.reconcile();return this}` &&
-             `,reconcile(){const rows=this.getProperty("items")||[];const wanted=new Map(rows.map(r=>[keyOf(r),r]));let changed=false;for(const[key,oMessage]of this._added){if(!wanted.has(key)){this._messaging.remo` &&
-             `veMessages(oMessage);this._added.delete(key);changed=true}}for(const[key,r]of wanted){if(this._added.has(key))continue;changed=true;const oMessage=new Message({message:r.MESSAGE??"",description:r.DESC` &&
-             `RIPTION??"",type:r.TYPE||"Error",target:r.TARGET??"",additionalText:r.ADDITIONALTEXT??"",code:r.CODE??"",processor:this._processor});this._messaging.addMessages(oMessage);this._added.set(key,oMessage)` &&
-             `}if(changed)this.fireChange()}});return Env.ownClass(MessageManager)});` && |\n| &&
+             `,reconcile(){const rows=this.getProperty("items")||[];const wanted=new Map;for(const row of rows)wanted.set(keyOf(row),row);const removed=[];const added=[];const removedKeys=[];const addedKeys=[];for(` &&
+             `const[key,oMessage]of this._added){if(!wanted.has(key)){removed.push(oMessage);removedKeys.push(key)}}for(const[key,r]of wanted){if(this._added.has(key))continue;const oMessage=new Message({message:r.` &&
+             `MESSAGE??"",description:r.DESCRIPTION??"",type:r.TYPE||"Error",target:r.TARGET??"",additionalText:r.ADDITIONALTEXT??"",code:r.CODE??"",processor:this._processor});added.push(oMessage);addedKeys.push(k` &&
+             `ey)}if(removed.length){this._messaging.removeMessages(removed);for(const key of removedKeys)this._added.delete(key)}if(added.length){this._messaging.addMessages(added);addedKeys.forEach((key,i)=>this.` &&
+             `_added.set(key,added[i]))}if(removed.length||added.length)this.fireChange()}});return Env.ownClass(MessageManager)});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/cc/MultiInputExt.js": function(){sap.ui.define(["sap/ui/core/Control","sap/m/Token","z2ui5/core/Lib","z2ui5/core/ViewSlots","z2ui5/core/Env","z2ui5/cc/lib"],(Control,Token,Lib,ViewSlots,E` &&
              `nv,CcLib)=>{"use strict";function plainToken(key,text){const token=new Token;token.setKey(key);token.setText(text);return token}const SETTINGS_CHARS=/[\\{}]/;function freeText(text,input){const given=` &&
              `Lib.toText(text);if(!SETTINGS_CHARS.test(given))return given;let value="";try{value=Lib.toText(input?.getValue?.()).trim()}catch(e){Lib.logError("MultiInputExt: reading the input value failed",e)}if(v` &&
              `alue===given)return given;if(value&&value.replace(/[\\{}]/g,"\\$&")===given)return value;return/^(?:[^\\{}]|\\[\\{}])*$/.test(given)?given.replace(/\\([\\{}])/g,"$1"):given}const MultiInputExt=Control` &&
-             `.extend("z2ui5.cc.MultiInputExt",{metadata:{properties:{MultiInputId:{type:"string"},MultiInputName:{type:"string"},addedTokens:{type:"object"},checkInit:{type:"boolean",defaultValue:false},removedTok` &&
-             `ens:{type:"object"},TokenKeyCell:{type:"int",defaultValue:-1},TokenTextCells:{type:"string",defaultValue:""}},events:{change:{allowPreventDefault:true,parameters:{}}}},init(){this._unhook=CcLib.hookCa`.
+             `.extend("z2ui5.cc.MultiInputExt",{metadata:{properties:{MultiInputId:{type:"string"},MultiInputName:{type:"string"},addedTokens:{type:"object"},checkInit:{type:"boolean",defaultValue:false},removedTok`.
     result = result &&
+             `ens:{type:"object"},TokenKeyCell:{type:"int",defaultValue:-1},TokenTextCells:{type:"string",defaultValue:""}},events:{change:{allowPreventDefault:true,parameters:{}}}},init(){this._unhook=CcLib.hookCa` &&
              `llback(this,"onAfterRendering","setControl")},exit(){this._unhook();this._detach()},_detach(){const input=this._target;this._target=null;if(!input||Lib.isDestroyed(input))return;if(this._onTokenUpdate` &&
              `){input.detachTokenUpdate?.(this._onTokenUpdate)}if(this._validator)input.removeValidator?.(this._validator);this._onTokenUpdate=null;this._validator=null},onTokenUpdate(oEvent){CcLib.applyTokenUpdate` &&
              `(this,oEvent);this.fireChange()},renderer:Lib.EMPTY_RENDERER,tokenFromRow(row){const keyIdx=this.getProperty("TokenKeyCell");if(!(keyIdx>=0))return null;const cells=typeof row.getCells==="function"?ro` &&
@@ -322,9 +323,9 @@ CLASS z2ui5_cl_ui5f_cc IMPLEMENTATION.
              `nv,CcLib)=>{"use strict";const Tree=Control.extend("z2ui5.cc.Tree",{metadata:{properties:{tree_id:{type:"string"}}},_getTreeBinding(){const treeControl=ViewSlots.byIdOfOwner(this,this.getProperty("tre` &&
              `e_id"));return treeControl?.getBinding("items")},_treeStates(where){const states=Context.of(this)?.state.treeStates;if(states)return states;if(!this._noContextLogged){this._noContextLogged=true;Lib.lo` &&
              `gError(``Tree.${where}: no component context, tree state not preserved``)}return null},_stateKey(){const id=this.getProperty("tree_id");if(!id)return undefined;const slot=ViewSlots.containingSlotKey(C` &&
-             `ontext.of(this),this)??"MAIN";return``${slot}/${id}``},setBackend(){try{const key=this._stateKey();if(!key)return;const treeStates=this._treeStates("setBackend");if(!treeStates)return;const binding=th` &&
-             `is._getTreeBinding();if(binding){treeStates[key]={treeState:binding.getCurrentTreeState(),path:binding.getPath?.()}}}catch(e){Lib.logError(``Tree.setBackend: failed for tree_id '${this.getProperty("tr`.
+             `ontext.of(this),this)??"MAIN";return``${slot}/${id}``},setBackend(){try{const key=this._stateKey();if(!key)return;const treeStates=this._treeStates("setBackend");if(!treeStates)return;const binding=th`.
     result = result &&
+             `is._getTreeBinding();if(binding){treeStates[key]={treeState:binding.getCurrentTreeState(),path:binding.getPath?.()}}}catch(e){Lib.logError(``Tree.setBackend: failed for tree_id '${this.getProperty("tr` &&
              `ee_id")}'``,e)}},init(){this._unhook=CcLib.hookCallback(this,"onBeforeRoundtrip","setBackend")},exit(){this._unhook()},onAfterRendering(){try{const key=this._stateKey();if(!key)return;const snapshot=t` &&
              `his._treeStates("onAfterRendering")?.[key];if(!snapshot)return;const binding=this._getTreeBinding();if(!binding)return;if(snapshot.path!==binding.getPath?.())return;if(this._appliedSnapshot===snapshot` &&
              `&&this._appliedBinding===binding){return}this._appliedSnapshot=snapshot;this._appliedBinding=binding;binding.setTreeState(snapshot.treeState);binding.refresh(true)}catch(e){Lib.logError(``Tree.onAfter` &&
@@ -393,9 +394,9 @@ CLASS z2ui5_cl_ui5f_cc IMPLEMENTATION.
              `s._ws!==ws)return;this._ws=null;if(Lib.isDestroyed(this))return;const cause=this._opened?"Connection to "+url+" was closed":"Connection to "+url+" could not be established";const message=event.reason?` &&
              `cause+": "+event.reason:cause;Lib.logError("Websocket ("+event.code+"): "+message);if(this._opened&&Date.now()-this._openedAt>=CONNECT_STABLE_MS){this._resetBudget(url)}else{this._countFailure(url)}th` &&
              `is._report({kind:"error",code:String(event.code),message});this._scheduleReconnect(url)}},_countFailure(url){const budget=this._budget(url);budget.failedAttempts+=1;budget.nextAllowedAt=Date.now()+Mat` &&
-             `h.min(RECONNECT_MAX_MS,RECONNECT_BASE_MS*2**budget.failedAttempts);if(budget.failedAttempts>=MAX_CONNECT_ATTEMPTS){Lib.logError("Websocket: "+MAX_CONNECT_ATTEMPTS+" failed connection attempts to "+url` &&
-             `+" - giving up until the app changes the path or switches checkActive off and on again")}},_scheduleReconnect(url){const budget=this._budget(url);if(budget.failedAttempts>=MAX_CONNECT_ATTEMPTS)return;`.
+             `h.min(RECONNECT_MAX_MS,RECONNECT_BASE_MS*2**budget.failedAttempts);if(budget.failedAttempts>=MAX_CONNECT_ATTEMPTS){Lib.logError("Websocket: "+MAX_CONNECT_ATTEMPTS+" failed connection attempts to "+url`.
     result = result &&
+             `+" - giving up until the app changes the path or switches checkActive off and on again")}},_scheduleReconnect(url){const budget=this._budget(url);if(budget.failedAttempts>=MAX_CONNECT_ATTEMPTS)return;` &&
              `this._scheduleConnect(Math.max(budget.nextAllowedAt-Date.now(),RECONNECT_BASE_MS))},_scheduleConnect(delay){clearTimeout(this._reconnectId);this._reconnectId=setTimeout(()=>{if(Lib.isDestroyed(this))r` &&
              `eturn;if(!this.getProperty("checkActive"))return;this._connect(true)},delay)},_disconnect(){const ws=this._ws;if(!ws)return;this._ws=null;ws.onopen=null;ws.onmessage=null;ws.onerror=null;ws.onclose=nu` &&
              `ll;try{ws.close()}catch(err){Lib.logError("Websocket: close failed",err)}},_report(item){if(this._queue.length>=MAX_QUEUE){this._dropped+=1;Lib.logError("Websocket: queue full ("+MAX_QUEUE+"), dropped` &&

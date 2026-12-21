@@ -1051,7 +1051,9 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
 
   METHOD ns_members_order.
 
-    DATA lt_ns TYPE string_table.
+    " Each namespace can shadow just one plain member. Delete it once
+    " even when many columns belong to the same namespace.
+    DATA lt_ns TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
 
     LOOP AT ct_member REFERENCE INTO DATA(lr_member) WHERE sub IS NOT INITIAL. "#EC CI_SORTSEQ
       INSERT lr_member->key INTO TABLE lt_ns.
@@ -1263,7 +1265,13 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
     result = |{ iv_cell }|.
     CASE iv_kind.
       WHEN `S`.
-        result = |"{ z2ui5_cl_ui5_util_context=>c_escape_json( result ) }"|.
+        " Keep the empty string and ordinary text on the same path.
+        " The character set matches c_escape_json (see string_cells).
+        IF result NA |"\\\t\n\r|.
+          result = |"{ result }"|.
+        ELSE.
+          result = |"{ z2ui5_cl_ui5_util_context=>c_escape_json( result ) }"|.
+        ENDIF.
       WHEN `D`.
         result = COND #( WHEN iv_cell IS INITIAL THEN `""`
                          ELSE |"{ result(4) }-{ result+4(2) }-{ result+6(2) }"| ).
@@ -1370,10 +1378,13 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
         " the only number with that many digits that is no wide one is a
         " float - a double already, it survives the browser as it is
         IF z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> )
-            <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_float
-            AND json_number_lossy( io_json->get( iv_path ) ) = abap_true.
+            = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_float.
+          RETURN.
+        ENDIF.
+        DATA(lv_number) = io_json->get( iv_path ).
+        IF json_number_lossy( lv_number ) = abap_true.
           io_json->set_string( iv_path = iv_path
-                               iv_val  = io_json->get( iv_path ) ).
+                               iv_val  = lv_number ).
         ENDIF.
 
       WHEN z2ui5_if_ui5_ajs_types=>node_type-object.

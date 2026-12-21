@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
+! Performance: reduce work in model serialization and edit reconciliation, and batch MessageManager updates
 ! Performance: reduce repeated work in table cell bindings, reference matching, namespaced table input, sorted key edits and draft XML comparison
 ! Performance: reduce work for bulk table edits, clipboard copies and restoring many column filters and sorters
 * FileUploader: rejecting a file clears the previous selection. Upload requires an enabled control and a pending file matching the displayed path

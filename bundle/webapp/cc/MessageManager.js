@@ -118,27 +118,30 @@ sap.ui.define(
       // that are not yet present, remove the control's own rows that are gone.
       reconcile() {
         const rows = this.getProperty("items") || [];
-        const wanted = new Map(rows.map((r) => [keyOf(r), r]));
+        const wanted = new Map();
+        for (const row of rows) wanted.set(keyOf(row), row);
         // `change` reports an actual message update, so it only fires when
         // this pass added or removed something. Firing unconditionally made
         // every model update (the table is bound, so it arrives on
         // each roundtrip) look like a change - and an app that binds the
         // event to a backend roundtrip would answer with the next model
         // update, i.e. loop.
-        let changed = false;
+        const removed = [];
+        const added = [];
+        const removedKeys = [];
+        const addedKeys = [];
 
         // remove app rows no longer wanted
         for (const [key, oMessage] of this._added) {
           if (!wanted.has(key)) {
-            this._messaging.removeMessages(oMessage);
-            this._added.delete(key);
-            changed = true;
+            removed.push(oMessage);
+            removedKeys.push(key);
           }
         }
         // add newly wanted rows
         for (const [key, r] of wanted) {
           if (this._added.has(key)) continue;
-          changed = true;
+
           const oMessage = new Message({
             message: r.MESSAGE ?? "",
             description: r.DESCRIPTION ?? "",
@@ -156,10 +159,22 @@ sap.ui.define(
             code: r.CODE ?? "",
             processor: this._processor,
           });
-          this._messaging.addMessages(oMessage);
-          this._added.set(key, oMessage);
+          added.push(oMessage);
+          addedKeys.push(key);
         }
-        if (changed) this.fireChange();
+        // UI5 updates its message model on each call. Batch only this
+        // control's own changes, with removals before replacements.
+        // Commit each batch only after UI5 accepted it so a failed
+        // update can be retried on the next reconcile.
+        if (removed.length) {
+          this._messaging.removeMessages(removed);
+          for (const key of removedKeys) this._added.delete(key);
+        }
+        if (added.length) {
+          this._messaging.addMessages(added);
+          addedKeys.forEach((key, i) => this._added.set(key, added[i]));
+        }
+        if (removed.length || added.length) this.fireChange();
       },
     });
     return Env.ownClass(MessageManager);
