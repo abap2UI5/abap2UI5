@@ -788,7 +788,13 @@
       ]
     },
     "use_bool_expression": true,
-    "use_class_based_exceptions": true,
+    "use_class_based_exceptions": {
+      // the HTTP client double declares the classic exceptions IF_HTTP_CLIENT
+      // has: client_send_std names them in its dynamic SEND/RECEIVE, and a
+      // real kernel dumps (DYN_CALL_METH_EXCP_NOT_FOUND) on a dynamic call
+      // naming one the method does not declare
+      "exclude": ["/src/00/03/z2ui5_cl_ui5_util_http\\.clas\\.testclasses\\.abap$"]
+    },
     "use_line_exists": true,
     // The framework sends no MESSAGE and may not ship a MSAG
     // (allowed_object_types), so a MESSAGE with inline text has no place
