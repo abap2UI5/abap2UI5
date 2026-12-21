@@ -7,6 +7,9 @@
 Install dependencies: `npm ci` (frontend gates additionally need
 `npm --prefix bundle ci` — `verify:full` runs that itself)
 
+Run `node tools/agent.mjs` for offline guide and client API lookup.
+Verify chapter and method selection with `npm run check:agent`.
+
 ## Validation sequence
 
 Three commands, all **non-destructive** — they never modify `src/` or

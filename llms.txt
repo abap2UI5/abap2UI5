@@ -12,7 +12,10 @@ https://abap2ui5.github.io/docs/llms.txt — every chapter with a one-line
 summary, plus https://abap2ui5.github.io/docs/llms-full.txt for all of it in
 one fetch. This file is the map of the CODE.
 
-Two audiences, two entry points:
+[Trace a real input and button click](docs/agents/first-roundtrip.md) from
+ABAP to the browser and back, with tests for each step. For offline lookup
+in a checkout, run `node tools/agent.mjs guide` or `node tools/agent.mjs api`
+to list entries. Append a chapter number or method name to print one.
 
 ## Building apps with abap2UI5
 
@@ -130,7 +133,8 @@ machine-readable as
 ## Developing the framework itself
 
 - [AGENTS.md](AGENTS.md): the complete briefing for changes to this
-  repository - architecture, layered design, coding rules, validation
+  repository, with task-specific checks
+- [Framework reference](docs/agents/framework.md) for the roundtrip, ABAP conventions and key files
 - [Repository map](docs/agents/repository-map.md): what lives in which
   directory outside src/ - bundle/, app_source/, node/, tools/, cloud/,
   .github/ and every gate script in it
