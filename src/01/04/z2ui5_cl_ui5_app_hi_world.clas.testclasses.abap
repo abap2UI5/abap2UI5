@@ -15,7 +15,8 @@ CLASS ltcl_test IMPLEMENTATION.
 
   METHOD test_create.
 
-    DATA(lo_app) = NEW z2ui5_cl_ui5_app_hi_world( ).
+    DATA lo_app TYPE REF TO z2ui5_cl_ui5_app_hi_world.
+    CREATE OBJECT lo_app TYPE z2ui5_cl_ui5_app_hi_world.
     cl_abap_unit_assert=>assert_bound( lo_app ).
 
   ENDMETHOD.
@@ -27,20 +28,32 @@ CLASS ltcl_test IMPLEMENTATION.
     " the released roundtrip z2ui5_cl_ui5_headless (request JSON in, response
     " JSON out): the first start renders the form, the press sends what the
     " user typed into the bound input as the model delta of the event
-    DATA(lo_tab) = NEW z2ui5_cl_ui5_headless( ).
-    DATA(lo_json) = z2ui5_cl_ui5_ajs=>parse( lo_tab->request(
+    DATA lo_tab TYPE REF TO z2ui5_cl_ui5_headless.
+    DATA lo_json TYPE REF TO z2ui5_cl_ui5_ajs.
+    DATA temp2 TYPE REF TO z2ui5_cl_ui5_app_hi_world.
+    DATA lv_view TYPE string.
+    DATA temp3 TYPE xsdboolean.
+    DATA temp4 TYPE xsdboolean.
+    DATA lv_id TYPE string.
+    DATA lv_response TYPE string.
+    DATA temp1 TYPE REF TO z2ui5_cl_ui5_app_hi_world.
+    CREATE OBJECT lo_tab TYPE z2ui5_cl_ui5_headless.
+    CREATE OBJECT temp2 TYPE z2ui5_cl_ui5_app_hi_world.
+    lo_json = z2ui5_cl_ui5_ajs=>parse( lo_tab->request(
         body = `{"value":{"S_FRONT":{"ORIGIN":"https://localhost","PATHNAME":"/sap/bc/z2ui5"}}}`
-        app  = NEW z2ui5_cl_ui5_app_hi_world( ) ) ).
+        app  = temp2 ) ).
 
-    DATA(lv_view) = lo_json->get_string( `/S_FRONT/VIEWS/MAIN/XML` ).
-    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_view CS `abap2UI5 - Hello World` )
+    lv_view = lo_json->get_string( `/S_FRONT/VIEWS/MAIN/XML` ).
+    temp3 = boolc( lv_view CS `abap2UI5 - Hello World` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp3
                                       msg = lv_view ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_view CS `BUTTON_POST` ) ).
+    temp4 = boolc( lv_view CS `BUTTON_POST` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp4 ).
     cl_abap_unit_assert=>assert_equals( exp = ``
                                         act = lo_json->get_string( `/MODEL/NAME` ) ).
 
-    DATA(lv_id) = lo_json->get_string( `/S_FRONT/ID` ).
-    DATA(lv_response) = lo_tab->request(
+    lv_id = lo_json->get_string( `/S_FRONT/ID` ).
+    lv_response = lo_tab->request(
         |\{"value":\{"S_FRONT":\{"ID":"{ lv_id }","EVENT":"BUTTON_POST"\},"MODEL":\{"NAME":"Ada"\}\}\}| ).
     lo_json = z2ui5_cl_ui5_ajs=>parse( lv_response ).
 
@@ -53,16 +66,18 @@ CLASS ltcl_test IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `Your name is Ada`
                                         act = lo_json->get_string( `/S_FRONT/ACTIONS/1/3` ) ).
     " the edit reached the attribute of the instance the draft restored
+    temp1 ?= lo_tab->get_app( ).
     cl_abap_unit_assert=>assert_equals( exp = `Ada`
-                                        act = CAST z2ui5_cl_ui5_app_hi_world( lo_tab->get_app( ) )->name ).
+                                        act = temp1->name ).
     " an event does not rebuild the view - the form stays on screen
-    cl_abap_unit_assert=>assert_false( lo_json->exists( `/S_FRONT/VIEWS/MAIN` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = lo_json->exists( `/S_FRONT/VIEWS/MAIN` ) ).
 
   ENDMETHOD.
 
   METHOD test_name_attribute.
 
-    DATA(lo_app) = NEW z2ui5_cl_ui5_app_hi_world( ).
+    DATA lo_app TYPE REF TO z2ui5_cl_ui5_app_hi_world.
+    CREATE OBJECT lo_app TYPE z2ui5_cl_ui5_app_hi_world.
     lo_app->name = `Test Name`.
     cl_abap_unit_assert=>assert_equals( exp = `Test Name`
                                         act = lo_app->name ).
