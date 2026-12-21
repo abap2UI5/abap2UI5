@@ -41,7 +41,7 @@ class FakeAbortController {
   }
 }
 
-function load({ timers = null } = {}) {
+function load({ timers = null, slots = {} } = {}) {
   const fetchCalls = [];
   const logged = [];
   const successes = [];
@@ -60,6 +60,7 @@ function load({ timers = null } = {}) {
         lazyByteLength: (s) => () => s.length,
         logError: (m) => logged.push(m),
       }),
+      "z2ui5/core/ViewSlots": slots,
       "z2ui5/core/Session": { confirmSent: () => {} },
       "z2ui5/core/ErrorView": { reset: () => {} },
     },
@@ -530,4 +531,87 @@ test("reset() ends a repeating timer", () => {
   Server.reset(ctx);
 
   expect(ctx.state.timerRepeat).toBeNull();
+});
+
+test("model patches replace complete roots and require the live negotiated base", async () => {
+  const rows = [{ NAME: "one" }];
+  const data = { ROWS: rows, COUNT: 1, DETAILS: { OLD: true }, NOTE: "x" };
+  const model = { _z2ui5ModelBase: "a", getData: () => data };
+  const { ctx, Server, fetchCalls, errors, successes } = load({
+    slots: {
+      getViewApp: () => "APP",
+      getView: (_, key) => (key === "MAIN" ? model : null),
+      trackedModel: (view) => view,
+    },
+  });
+  ctx.state.oSentModel = model;
+  ctx.state.oResponse = { ID: "a", APP: "APP" };
+  const request = { S_FRONT: { ID: "a", MODEL_BASE: "a" } };
+  const response = {
+    S_FRONT: { ID: "b", APP: "APP" },
+    MODEL_PATCH: { BASE_ID: "a", SET: { COUNT: 0, DETAILS: {}, NOTE: null } },
+  };
+  const next = Server._responseModel(ctx, request, response);
+  expect(next).toEqual({ ROWS: rows, COUNT: 0, DETAILS: {}, NOTE: null });
+  expect(next.ROWS).toBe(rows);
+  expect(data.COUNT).toBe(1);
+  expect(Server._responseModel(ctx, request, { MODEL: data })).toBe(data);
+  expect(() =>
+    Server._responseModel(ctx, { S_FRONT: { ID: "a" } }, response),
+  ).toThrow(/MODEL_PATCH/);
+  const cells = {
+    ...response,
+    MODEL_PATCH: {
+      ...response.MODEL_PATCH,
+      CELLS: { ROWS: { LENGTH: 1, SET: [[0, "NAME", "new"]] } },
+    },
+  };
+  expect(() => Server._responseModel(ctx, request, cells)).toThrow(/CELLS/);
+  const offer = { S_FRONT: { ...request.S_FRONT, CELL_PATCH: true } };
+  expect(Server._responseModel(ctx, offer, cells).ROWS[0].NAME).toBe("new");
+  expect(rows[0].NAME).toBe("one");
+  const pending = Server.readHttp(ctx, request);
+  model._z2ui5ModelBase = "other";
+  fetchCalls[0].resolve({ ...okResponse("b"), json: async () => response });
+  await pending;
+  expect(errors[0]).toContain("MODEL_PATCH");
+  expect(successes).toHaveLength(0);
+  expect(ctx.state.oSentModel).toBe(model);
+});
+
+test("cell patches copy only touched rows and leave the base intact on failure", () => {
+  const { Server } = load();
+  const rows = [
+    { COUNT: 1, CHECK: true, TEXT: "old" },
+    { COUNT: 2, CHECK: true, TEXT: "untouched" },
+  ];
+  const delta = {
+    LENGTH: 2,
+    SET: [[0, "COUNT", 0], [0, "CHECK", false], [0, "TEXT", ""]],
+  };
+  const next = Server._patchTable(rows, delta);
+  expect(next[0]).toEqual({ COUNT: 0, CHECK: false, TEXT: "" });
+  expect(next[1]).toBe(rows[1]);
+  expect(() => Server._patchTable(rows, { ...delta, LENGTH: 3 })).toThrow();
+  for (const bad of [[-1, "COUNT", 1], [2, "COUNT", 3], [0, "MISSING", true],
+      [0, "TEXT"], [0, "COUNT", {}]]) {
+    expect(() => Server._patchTable(rows, {
+      ...delta, SET: [...delta.SET, bad],
+    })).toThrow(/MODEL_PATCH/);
+  }
+  expect(rows[0]).toEqual({ COUNT: 1, CHECK: true, TEXT: "old" });
+});
+
+test("a small snapshot reads only paths that are still pending", () => {
+  const { Server } = load();
+  const reads = [];
+  const model = {
+    _z2ui5ChangedPaths: new Set(["/A", "/B", "/C"]),
+    _z2ui5SentValues: new Map([["/A", undefined], ["/gone", 1]]),
+    getProperty(path) { reads.push(path); return undefined; },
+  };
+  Server._clearSentPaths(model);
+  expect(reads).toEqual(["/A"]);
+  expect([...model._z2ui5ChangedPaths]).toEqual(["/B", "/C"]);
+  expect(model._z2ui5SentValues).toBeNull();
 });

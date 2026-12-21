@@ -40,8 +40,38 @@ Browser (UI5 SPA)                          ABAP Backend
 ID, the app class name, and three sections, each absent when it says nothing:
 `VIEWS` (one entry per slot the roundtrip changes - a display with its view XML,
 or a teardown), `NAV` (the URL intent) and `ACTIONS` (what the app asked the
-frontend to do, messages included). `MODEL` travels only when something bound
-changed.
+frontend to do, messages included). A display carries the full `MODEL`.
+An unchanged event can omit model data entirely.
+
+**Optional model patches (protocol 3).** A browser holding the live MAIN model
+can send `S_FRONT.MODEL_BASE` equal to the draft ID. On a continuation of that
+draft the server may replace `MODEL` with
+`MODEL_PATCH: { BASE_ID, SET: { STATUS: 1 } }`. Each member of `SET` replaces
+a complete top-level value, including any changed table. Omitted values stay
+in the browser. The client checks the offer, app, draft and live model before
+applying the patch and acknowledging edits. Older servers ignore the offer.
+Clients without an offer still receive the original full or absent model.
+
+Clients may also send `S_FRONT.CELL_PATCH: true` alongside `MODEL_BASE`.
+A patch can then include `CELLS: { ROWS: { LENGTH: 10000, SET: [[0, "NAME", "One"]] } }`.
+Each tuple names a zero-based row index, an existing column and its replacement
+value. A root appears in either `SET` or `CELLS`. A cell-only patch has an
+empty root `SET`. Only sparse changes to flat standard tables of unchanged
+length qualify. Submitted tables are echoed in full when a push is needed.
+Clients offering only `MODEL_BASE` keep receiving complete changed roots.
+
+A stateful app can also answer with patches. Before issuing a new ID, the
+server records the live container's current ID for that event. A matching
+request and model base qualify. A mismatch forces a complete model push.
+Stateful sessions remain opt-in. The live ID never authorizes timer draft reuse.
+
+For replaceable input events such as live search, use
+`client->_event( val = 'SEARCH' s_ctrl = VALUE #( debounce_ms = 150 ) )`.
+The last event of that name in that slot runs after 150 ms of silence.
+Use distinct event names for independent searches. An event arriving while
+the backend is busy uses the existing queue-last behavior. A view change
+or reset discards the delayed event. Omit the option for immediate dispatch,
+especially for actions that must run once per press.
 
 **The wire carries its own version.** Every response stamps `S_FRONT.PROTOCOL`
 from `z2ui5_if_ui5_types=>c_protocol`, and `bundle/webapp/core/Server.js` compares

@@ -32,8 +32,15 @@ function load({ context = true } = {}) {
   const messaging = {
     added: [],
     removed: [],
-    addMessages: (m) => messaging.added.push(m),
-    removeMessages: (m) => messaging.removed.push(m),
+    batches: [],
+    addMessages(m) {
+      messaging.batches.push("add");
+      messaging.added.push(...[].concat(m));
+    },
+    removeMessages(m) {
+      messaging.batches.push("remove");
+      messaging.removed.push(...[].concat(m));
+    },
   };
   const PROCESSOR = { id: "defaultModel" };
   const view = { getModel: () => PROCESSOR };
@@ -290,4 +297,25 @@ test.describe("MessageManager companion control", () => {
     ext.setup(); // becomes ready -> reconciles the stored items
     expect(env.messaging.added).toHaveLength(1);
   });
+});
+
+test("batches replacements, keeps duplicates out and retries a failed add", () => {
+  const env = load();
+  const ext = makeExt(env);
+  ext.init();
+  ext.setup();
+  const [a, b, c, d, e] = ["A", "B", "C", "D", "E"].map((MESSAGE) => ({ MESSAGE }));
+  ext.setItems([a, b, c]);
+  const add = env.messaging.addMessages;
+  env.messaging.addMessages = () => { throw new Error("failed"); };
+  expect(() => ext.setItems([c, d, d, e])).toThrow("failed");
+  env.messaging.addMessages = add;
+  ext.setItems([c, d, d, e]);
+  ext.setItems([c, d, e]);
+  expect(env.messaging.batches).toEqual(["add", "remove", "add"]);
+  expect(env.messaging.removed.map((m) => m.message)).toEqual(["A", "B"]);
+  expect(env.messaging.added.map((m) => m.message)).toEqual(["A", "B", "C", "D", "E"]);
+  expect(env.changeCount).toBe(2);
+  ext.exit();
+  expect(env.messaging.removed).toHaveLength(5);
 });

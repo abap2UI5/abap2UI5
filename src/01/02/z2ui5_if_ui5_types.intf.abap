@@ -306,7 +306,9 @@ INTERFACE z2ui5_if_ui5_types
         " shows a short text and Retry / Restart, nothing technical
         check_hide_error_details TYPE abap_bool,
       END OF s_front,
-      model TYPE string,
+      model       TYPE string,
+      model_base  TYPE string,
+      model_cells TYPE string,
     END OF ty_s_response.
 
   " one scroll position per view slot (main / nest / nest2 / popup / popover)
@@ -330,6 +332,9 @@ INTERFACE z2ui5_if_ui5_types
       " (z2ui5_cl_ui5_srv_model_in=>main_json_to_attri)
       o_model    TYPE REF TO z2ui5_if_ui5_ajs,
       model_path TYPE string,
+      " Optional MODEL_PATCH capability, scoped to this request's draft.
+      model_base TYPE string,
+      cell_patch TYPE abap_bool,
       BEGIN OF s_front,
         id             TYPE string,
         t_event_arg    TYPE string_table,

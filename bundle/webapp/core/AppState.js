@@ -302,6 +302,7 @@ sap.ui.define([], () => {
       contextId: null,
       isBusy: false,
       terminated: false,
+      debouncedEvents: new Map(),
       oQueuedEvent: null,
       tickInFlight: false,
       oTickQueuedEvent: null,

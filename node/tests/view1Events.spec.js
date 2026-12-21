@@ -336,6 +336,18 @@ test.describe("updateModel (one dispatch, every open model slot)", () => {
       expect(errors).toEqual([]);
     });
 
+    test("a nested row is still checked below an unchanged outer table", () => {
+      const typed = { T: [{ CHILD: rows("a", "b"), NAME: "typed" }] };
+      const { Slots, main, set } = mainWithEdits(
+        { T: [{ CHILD: rows("a"), NAME: "old" }] },
+        typed,
+        ["/T/0/CHILD/1/F", "/T/0/NAME"],
+      );
+      Slots.action("updateModel", undefined, undefined, {});
+      expect(set).toEqual([["/T/0/NAME", "typed"]]);
+      expect([...main._z2ui5ChangedPaths]).toEqual(["/T/0/NAME"]);
+    });
+
     test("only the edits into the reshaped table go - the rest stay pending", () => {
       const typed = { T: rows("a", "b", "c"), NAME: "typed name" };
       typed.T[2].F = "typed into c";
@@ -1779,6 +1791,21 @@ test.describe("eB busy guard with check_queue_last (queued last event)", () => {
       logged,
     };
   }
+
+  test("an opt-in burst sends only the final value and drops a replaced view", async () => {
+    const h = loadForQueue();
+    const wire = ["SEARCH", { debounceMs: 15 }];
+    for (let i = 0; i < 10; i++) h.ctrl.eB(wire, String(i));
+    expect(h.roundtrips).toHaveLength(0);
+    await expect.poll(() => h.roundtrips.length).toBe(1);
+    expect(h.roundtrips[0].ARGUMENTS[1]).toBe("9");
+    h.state.isBusy = false;
+    h.ctrl.eB(wire, "stale");
+    h.slot.view = {};
+    await new Promise(resolve => setTimeout(resolve, 40));
+    expect(h.roundtrips).toHaveLength(1);
+    expect(h.state.debouncedEvents.size).toBe(0);
+  });
 
   test("the sent snapshot keeps every path and its value at dispatch", () => {
     const { ctrl, model, type } = loadForQueue();

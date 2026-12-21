@@ -383,6 +383,8 @@ CLASS ltcl_fast_json DEFINITION FINAL
     " (`"CWM":{"XCWMAT":...}`), so a row template can bind it relatively -
     " the fast path and the general road alike, and every other row as
     " before, byte for byte
+    METHODS string_cells             FOR TESTING RAISING cx_static_check.
+    METHODS ns_duplicate_groups      FOR TESTING RAISING cx_static_check.
     METHODS ns_fast_path_grouped     FOR TESTING RAISING cx_static_check.
     METHODS ns_struct_grouped        FOR TESTING RAISING cx_static_check.
     METHODS ns_general_road_grouped  FOR TESTING RAISING cx_static_check.
@@ -1112,6 +1114,39 @@ CLASS ltcl_fast_json IMPLEMENTATION.
                           config = VALUE #( path_only = abap_true ) ) INTO TABLE et_path.
     INSERT lo_bind->main( val    = eo_app->mr_deep
                           config = VALUE #( path_only = abap_true ) ) INTO TABLE et_path.
+
+  ENDMETHOD.
+
+  METHOD string_cells.
+
+    DATA(lt_text) = VALUE string_table( ( `` ) ( ` ` ) ( `text` ) ( `a"b` ) ( `a\b` )
+                                        ( |a\tb| ) ( |a\nb| ) ( |a\rb| ) ).
+    LOOP AT lt_text INTO DATA(lv_text).
+      cl_abap_unit_assert=>assert_equals(
+          exp = |"{ z2ui5_cl_ui5_util_context=>c_escape_json( lv_text ) }"|
+          act = z2ui5_cl_ui5_srv_mdl_out=>json_cell( iv_cell = lv_text
+                                                     iv_kind = `S` ) ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD ns_duplicate_groups.
+
+    DATA lt_member TYPE z2ui5_cl_ui5_srv_mdl_out=>ty_t_ns_member.
+    lt_member = VALUE #( ( key = `ABC` sub = `Z` )
+                         ( key = `DEF` )
+                         ( key = `ABC` )
+                         ( key = `DEF` sub = `X` )
+                         ( key = `ABC` sub = `A` ) ).
+    z2ui5_cl_ui5_srv_mdl_out=>ns_members_order( CHANGING ct_member = lt_member ).
+    cl_abap_unit_assert=>assert_equals( exp = 3
+                                        act = lines( lt_member ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `A`
+                                        act = lt_member[ 1 ]-sub ).
+    cl_abap_unit_assert=>assert_equals( exp = `Z`
+                                        act = lt_member[ 2 ]-sub ).
+    cl_abap_unit_assert=>assert_equals( exp = `X`
+                                        act = lt_member[ 3 ]-sub ).
 
   ENDMETHOD.
 

@@ -495,6 +495,8 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     ENDIF.
 
     result-s_front-id          = lo_ajson->get_string( lv_front && `/ID` ).
+    result-cell_patch          = lo_ajson->get_boolean( lv_front && `/CELL_PATCH` ).
+    result-model_base          = lo_ajson->get_string( lv_front && `/MODEL_BASE` ).
     result-s_front-event       = lo_ajson->get_string( lv_front && `/EVENT` ).
     result-s_front-hash        = lo_ajson->get_string( lv_front && `/HASH` ).
     result-s_front-origin      = lo_ajson->get_string( lv_front && `/ORIGIN` ).
@@ -838,8 +840,13 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
         " than carrying an empty object. Most round-trips are events that
         " change nothing bound, so this is the common case, and the frontend
         " reads a missing MODEL exactly as it read the empty one.
-        result = COND #( WHEN val-model IS INITIAL OR val-model = `{}`
+        DATA(lv_cells) = COND string( WHEN val-model_cells IS NOT INITIAL
+                                      THEN `,"CELLS":{` && val-model_cells && `}` ).
+        result = COND #( WHEN ( val-model IS INITIAL OR val-model = `{}` ) AND lv_cells IS INITIAL
                          THEN |\{"S_FRONT":{ lv_frontend }\}|
+                         WHEN val-model_base IS NOT INITIAL
+                         THEN |\{"S_FRONT":{ lv_frontend },"MODEL_PATCH":\{| &&
+                              |"BASE_ID":"{ z2ui5_cl_ui5_util_context=>c_escape_json( val-model_base ) }","SET":{ val-model }{ lv_cells }\}\}|
                          ELSE |\{"S_FRONT":{ lv_frontend },"MODEL":{ val-model }\}| ).
 
         " the one door to the browser's JSON.parse: a raw U+0001 in a bound
@@ -1384,6 +1391,8 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " from the collected view-lifecycle calls themselves: a display that was
     " later voided by a destroy (slot_reset) counts as no view.
     DATA(lv_model) = `{}`.
+    DATA lv_base TYPE string.
+    DATA lv_cells TYPE string.
     DATA(lv_check_display) = xsdbool( line_exists( mo_action->ms_next-t_action_front[
                                           method = z2ui5_if_ui5_types=>cs_slot_action-display ] ) ). "#EC CI_SORTSEQ
     IF lv_check_display = abap_true.
@@ -1395,8 +1404,22 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
       " (main_snapshot_changed): the model is serialized only when it will
       " be sent. A change this app made and never pushed - it left through
       " nav_app_call, see mv_model_client_stale - counts as changed too
+      " Only a continuation of the exact loaded draft can use a patch.
+      " A live continuation must match the id before the action advanced it.
       IF mo_action->mo_app->mv_model_client_stale = abap_true
-          OR mo_action->mo_app->model_snapshot_changed( mt_model_before ) = abap_true.
+          OR ( ms_request-model_base IS NOT INITIAL AND ( ms_request-model_base <> ms_request-s_front-id
+          OR ( mo_action->mv_live_base IS NOT INITIAL AND mo_action->mv_live_base <> ms_request-model_base ) ) ).
+        lv_model = mo_action->mo_app->model_json_stringify( ).
+      ELSEIF ms_request-model_base IS NOT INITIAL AND ( mo_action->ms_loaded-id = ms_request-model_base
+          OR mo_action->mv_live_base = ms_request-model_base )
+          AND mo_action->ms_actual-t_model_skipped IS INITIAL
+          AND mo_action->ms_next-t_action_front IS INITIAL AND mo_action->ms_next-s_nav IS INITIAL.
+        mo_action->mo_app->model_update( EXPORTING it_before = mt_model_before
+                                                  is_request = ms_request
+                                       IMPORTING ev_model    = lv_model
+                                                 ev_base     = lv_base
+                                                 ev_cells    = lv_cells ).
+      ELSEIF mo_action->mo_app->model_snapshot_changed( mt_model_before ) = abap_true.
         lv_model = mo_action->mo_app->model_json_stringify( ).
       ENDIF.
     ENDIF.
@@ -1435,6 +1458,8 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
                            s_front-id                       = mo_action->mo_app->ms_draft-id
                            s_front-app                      = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( mo_action->mo_app->mo_app )
                            s_front-check_hide_error_details = ls_config-check_hide_error_details
+                           model_cells                      = lv_cells
+                           model_base                       = lv_base
                            model                            = lv_model ).
 
     mv_response = response_abap_to_json( ms_response ).
@@ -1555,7 +1580,12 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " every variant without it turns the saved pass into a FULL-MODEL PUSH
     " on every edit roundtrip whose main( ) changed nothing bound, which is
     " exactly the transfer the compare in main_end exists to suppress.
-    mt_model_before = mo_action->mo_app->model_snapshot( ).
+    " A stale client already needs a full push. Do not copy or compare
+    " its values, including on an intermediate app hop.
+    CLEAR mt_model_before.
+    IF mo_action->mo_app->mv_model_client_stale = abap_false.
+      mt_model_before = mo_action->mo_app->model_snapshot( ).
+    ENDIF.
     mv_model_before_taken = abap_true.
 
     IF mo_action->mo_app->mv_check_sticky = abap_false.
@@ -1604,7 +1634,8 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
       " changed right before the hop would never reach the client. Remember
       " it on the app - the draft prepare_app_stack saves carries it - so the
       " roundtrip that brings the user back pushes the model
-      IF mo_action->mo_app->model_snapshot_changed( mt_model_before ) = abap_true.
+      IF mo_action->mo_app->mv_model_client_stale = abap_false
+          AND mo_action->mo_app->model_snapshot_changed( mt_model_before ) = abap_true.
         mo_action->mo_app->mv_model_client_stale = abap_true.
       ENDIF.
       mo_action = mo_action->factory_stack_call( ).

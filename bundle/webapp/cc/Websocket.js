@@ -132,6 +132,7 @@ sap.ui.define(
         // budget its URL has in the component, it is no new target
         const rebound = this._url !== undefined && url !== this._url;
         if (url !== this._url) {
+          if (rebound) this._cancelPending();
           this._disconnect();
           this._doneAfterFirst = false;
         }
@@ -170,11 +171,18 @@ sap.ui.define(
         }
       },
       exit() {
+        this._cancelPending();
+        this._disconnect();
+      },
+      // Pending messages, errors and retries belong to one endpoint.
+      // A one-shot socket also disconnects after receiving its message,
+      // so disconnect alone must not clear a pending delivery.
+      _cancelPending() {
+        this._queue.length = 0;
         clearTimeout(this._drainId);
         this._cancelWait?.();
         this._cancelWait = null;
         clearTimeout(this._reconnectId);
-        this._disconnect();
       },
       // A path of the system, like the resource roots: rebased on what the
       // endpoint puts in front of one (state.endpointPrefix - the endpoint's

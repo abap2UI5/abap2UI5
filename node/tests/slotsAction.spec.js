@@ -154,7 +154,7 @@ function load({
         getView: (_ctx, key) => openViews[key] ?? null,
         getViewApp: () => undefined,
         getViewXml: () => "",
-        trackedModel: () => undefined,
+        trackedModel: (view) => view?.tracked,
         resolveById: () => resolveById,
         byId: (_ctx, key) => (byIdBySlot ? byIdBySlot[key] : byId),
       },
@@ -635,4 +635,36 @@ test.describe("displayNestedView: the parent's destroy and insert methods", () =
     expect(errors).toEqual([]);
     expect(setViews.map((entry) => entry.key)).toEqual(["NEST"]);
   });
+});
+
+test("a cell push keeps the array and notifies only the changed absolute binding", () => {
+  const calls = [];
+  const rows = [{ NAME: "old" }, { NAME: "same" }];
+  const data = { ROWS: rows, COUNT: 1 };
+  const tracked = {
+    getData: () => data,
+    getBindings: () => ["/ROWS/0/NAME", "/ROWS/1/NAME", "/COUNT"].map(path => ({
+      isA: () => true,
+      getPath: () => path,
+      checkUpdate: () => calls.push(path),
+    })),
+  };
+  const { Slots, state } = load({ openViews: { MAIN: { tracked } } });
+  state.oResponse = {
+    ID: "b",
+    OVIEWMODEL: { ...data },
+    _patchPlan: {
+      roots: [],
+      tables: [{
+        name: "ROWS",
+        cells: [[0, "NAME", "new"]],
+        edits: new Map([[0, { NAME: "new" }]]),
+      }],
+    },
+  };
+  Slots.action("updateModel");
+  expect(data.ROWS).toBe(rows);
+  expect(rows[0].NAME).toBe("new");
+  expect(calls).toEqual(["/ROWS/0/NAME"]);
+  expect(tracked._z2ui5ModelBase).toBe("b");
 });

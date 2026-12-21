@@ -272,3 +272,356 @@ test("the page asks for the frontend by its version, and the browser may keep it
   const plain = await page.request.get("/?z2ui5-bundle");
   expect(plain.headers()["cache-control"]).toBe("private, no-cache");
 });
+
+test("legacy and mismatched model bases get the complete model", async ({
+  request,
+}) => {
+  let body = await (
+    await request.post("/", {
+      data: frontBody({ SEARCH: "?app_start=zcl_tst_delta" }),
+    })
+  ).json();
+  for (const base of [undefined, "stale"]) {
+    body = await (
+      await request.post("/", {
+        data: frontBody({
+          ID: body.S_FRONT.ID,
+          EVENT: "NEXT",
+          MODEL_BASE: base,
+        }),
+      })
+    ).json();
+    expect(body.MODEL_PATCH).toBeUndefined();
+    expect(body.MODEL.ROWS).toHaveLength(10000);
+  }
+  expect(body.MODEL.STATUS).toBe(2);
+});
+
+test("model patches keep rows across a no-op and echo edits with a changed table", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.goto("/?app_start=zcl_tst_delta");
+  async function press(name) {
+    const posted = page.waitForResponse((r) => r.request().method() === "POST");
+    await page.getByRole("button", { name }).click();
+    const response = await posted;
+    const sent = response.request().postDataJSON().value;
+    expect(sent.S_FRONT.MODEL_BASE).toBe(sent.S_FRONT.ID);
+    const body = await response.json();
+    expect(body.MODEL).toBeUndefined();
+    if (name !== "Idle")
+      expect(body.MODEL_PATCH?.BASE_ID).toBe(sent.S_FRONT.ID);
+    return { sent, patch: body.MODEL_PATCH };
+  }
+  await expect(page.getByText("Item 1", { exact: true })).toBeVisible();
+  expect((await press("Idle")).patch).toBeUndefined();
+  expect((await press("Increment")).patch.SET).toEqual({ STATUS: 1 });
+  await expect(page.getByText("Count 1")).toBeVisible();
+  await expect(page.getByText("Item 1", { exact: true })).toBeVisible();
+  await page.getByRole("textbox").fill("abc");
+  const { sent, patch } = await press("Change row");
+  expect(sent.MODEL).toEqual({ NOTE: "abc" });
+  expect(patch.SET.NOTE).toBe("abc");
+  expect(sent.S_FRONT.CELL_PATCH).toBe(true);
+  expect(patch.SET.ROWS).toBeUndefined();
+  expect(patch.CELLS.ROWS).toEqual({
+    LENGTH: 10000,
+    SET: [[0, "NAME", "Changed abc"]],
+  });
+  expect(patch.SET.STATUS).toBeUndefined();
+  await expect(page.getByText("Changed abc")).toBeVisible();
+  const cell = (await press("Change cell")).patch;
+  expect(cell.SET).toEqual({});
+  expect(cell.CELLS.ROWS.SET).toEqual([[0, "NAME", "One"]]);
+  await expect(page.getByText("One", { exact: true })).toBeVisible();
+  const grown = (await press("Grow")).patch;
+  expect(grown.CELLS).toBeUndefined();
+  expect(grown.SET.ROWS).toHaveLength(10001);
+  await expect(page.getByText("Count 1")).toBeVisible();
+});
+
+test("root-only clients receive the entire changed table", async ({
+  request,
+}) => {
+  const first = await (
+    await request.post("/", {
+      data: frontBody({ SEARCH: "?app_start=zcl_tst_delta" }),
+    })
+  ).json();
+  const id = first.S_FRONT.ID;
+  const body = await (
+    await request.post("/", {
+      data: frontBody({ ID: id, MODEL_BASE: id, EVENT: "CELL" }),
+    })
+  ).json();
+  expect(body.MODEL_PATCH.CELLS).toBeUndefined();
+  expect(body.MODEL_PATCH.SET.ROWS).toHaveLength(10000);
+  expect(body.MODEL_PATCH.SET.ROWS[0].NAME).toBe("One");
+});
+
+test("submitted tables and large updates stay complete", async ({
+  request,
+}) => {
+  const start = await (
+    await request.post("/", {
+      data: frontBody({ SEARCH: "?app_start=zcl_tst_delta" }),
+    })
+  ).json();
+  let id = start.S_FRONT.ID;
+  for (const event of ["CELL", "BULK"]) {
+    const data = frontBody({
+      ID: id,
+      MODEL_BASE: id,
+      CELL_PATCH: true,
+      EVENT: event,
+    });
+    if (event === "CELL")
+      Object.assign(data.value, {
+        MODEL: { ROWS: { __delta: { 1: { QUANTITY: 42 } } } },
+      });
+    const body = await (await request.post("/", { data })).json();
+    expect(body.MODEL_PATCH.CELLS).toBeUndefined();
+    const rows = body.MODEL_PATCH.SET.ROWS;
+    expect(rows).toHaveLength(10000);
+    expect(rows[0].NAME).toBe("One");
+    expect(rows[1].QUANTITY).toBe(event === "CELL" ? 42 : 0);
+    id = body.S_FRONT.ID;
+  }
+});
+
+// Opt in with BENCH_MODEL_DELTA=1 or BENCH_MODEL_DELTA=cells and --workers=1. Alternate
+// legacy and negotiated requests on one draft, with the same interception
+// cost on both paths. No machine-specific timing thresholds in CI.
+if (["1", "cells"].includes(process.env.BENCH_MODEL_DELTA || "")) {
+  const cells = process.env.BENCH_MODEL_DELTA === "cells";
+  test("model delta benchmark", async ({ page }, testInfo) => {
+    test.setTimeout(180000);
+    const { gzipSync } = require("node:zlib");
+    let full = true;
+    await page.route("http://localhost:3000/**", async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      const body = route.request().postDataJSON();
+      if (full) {
+        if (cells) delete body.value.S_FRONT.CELL_PATCH;
+        else delete body.value.S_FRONT.MODEL_BASE;
+      }
+      return route.fallback({ postData: JSON.stringify(body) });
+    });
+    await page.goto("/?app_start=zcl_tst_delta");
+    const button = page.getByRole("button", {
+      name: cells ? "Change cell" : "Increment",
+    });
+    await expect(button).toBeVisible();
+    const samples = [];
+    for (let i = 1; i <= 24; i++) {
+      full = i % 4 === 1 || i % 4 === 0;
+      const posted = page.waitForResponse(
+        (r) => r.request().method() === "POST",
+      );
+      await button.evaluate((el) => {
+        el.addEventListener("pointerdown", () => performance.mark("press"), {
+          once: true,
+        });
+      });
+      await button.click();
+      const response = await posted;
+      const expected = cells ? (i % 2 ? "One" : "Two") : "Count " + i;
+      await page.waitForFunction(
+        (text) => document.body.innerText.includes(text),
+        expected,
+        { timeout: 10000 },
+      );
+      const ms = await page.evaluate(() => {
+        const elapsed = performance.measure("visible", "press").duration;
+        performance.clearMarks("press");
+        return elapsed;
+      });
+      const bytes = await response.body();
+      const data = JSON.parse(bytes.toString());
+      if (cells) {
+        if (full) expect(data.MODEL_PATCH.SET.ROWS[0].NAME).toBe(expected);
+        else
+          expect(data.MODEL_PATCH.CELLS.ROWS.SET).toEqual([
+            [0, "NAME", expected],
+          ]);
+      } else {
+        expect(full ? data.MODEL.STATUS : data.MODEL_PATCH.SET.STATUS).toBe(i);
+      }
+      if (i > 4)
+        samples.push({
+          full,
+          ms,
+          bytes: bytes.length,
+          gzip: gzipSync(bytes).length,
+          http: response.request().timing().responseEnd,
+        });
+    }
+    await expect(
+      page.getByText(cells ? "Two" : "Item 1", { exact: true }),
+    ).toBeVisible();
+    console.log("DELTA_RESULT", testInfo.project.name, JSON.stringify(samples));
+  });
+}
+
+if (process.env.BENCH_MODEL_DELTA === "cells") {
+  test("cell delta HTTP benchmark", async ({ request }) => {
+    test.setTimeout(180000);
+    const first = await (
+      await request.post("/", {
+        data: frontBody({ SEARCH: "?app_start=zcl_tst_delta" }),
+      })
+    ).json();
+    let id = first.S_FRONT.ID;
+    const samples = [];
+    for (let i = 1; i <= 24; i++) {
+      const full = i % 4 === 1 || i % 4 === 0;
+      const data = frontBody({
+        ID: id,
+        MODEL_BASE: id,
+        CELL_PATCH: full ? undefined : true,
+        EVENT: "CELL",
+      });
+      const start = performance.now();
+      const response = await request.post("/", { data });
+      const bytes = await response.body();
+      const ms = performance.now() - start;
+      const body = JSON.parse(bytes.toString());
+      const patch = body.MODEL_PATCH;
+      const value = full ? patch.SET.ROWS[0].NAME : patch.CELLS.ROWS.SET[0][2];
+      expect(value).toBe(i % 2 ? "One" : "Two");
+      id = body.S_FRONT.ID;
+      if (i > 4) samples.push({ full, ms, bytes: bytes.length });
+      await response.dispose();
+    }
+    console.log("DELTA_RESULT http", JSON.stringify(samples));
+  });
+}
+
+test("live sessions negotiate patches only against their prior live id", async ({
+  page,
+}) => {
+  await page.goto("/?app_start=zcl_tst_delta");
+  const press = async (name) => {
+    const response = page.waitForResponse(
+      (r) => r.request().method() === "POST",
+    );
+    await page.getByRole("button", { name, exact: true }).click();
+    return (await response).json();
+  };
+  await expect(page.getByText("Item 1", { exact: true })).toBeVisible();
+  const live = await press("Stateful");
+  const first = await press("Change cell");
+  expect(first.MODEL_PATCH.BASE_ID).toBe(live.S_FRONT.ID);
+  expect(first.MODEL_PATCH.CELLS.ROWS.SET).toEqual([[0, "NAME", "One"]]);
+  await expect(page.getByText("One", { exact: true })).toBeVisible();
+  const last = await press("Tail");
+  expect(last.MODEL_PATCH.CELLS.ROWS.SET).toEqual([[9999, "NAME", "Last"]]);
+  await page.route("http://localhost:3000/**", (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const body = route.request().postDataJSON();
+    body.value.S_FRONT.ID = body.value.S_FRONT.MODEL_BASE = live.S_FRONT.ID;
+    return route.fallback({ postData: JSON.stringify(body) });
+  });
+  const stale = await press("Idle");
+  expect(stale.MODEL_PATCH).toBeUndefined();
+  expect(stale.MODEL.ROWS[9999].NAME).toBe("Last");
+});
+
+test("a debounced burst issues one roundtrip", async ({ page }) => {
+  await page.goto("/?app_start=zcl_tst_delta");
+  const button = page.getByRole("button", { name: "Burst" });
+  await expect(button).toBeVisible();
+  let posts = 0;
+  page.on("request", (r) => {
+    if (r.method() === "POST") posts++;
+  });
+  await button.evaluate((el) => {
+    const button = window.sap.ui.getCore().byId(el.id);
+    for (let i = 0; i < 10; i++) button.firePress();
+  });
+  await expect(page.getByText("Count 1", { exact: true })).toBeVisible();
+  expect(posts).toBe(1);
+});
+
+// Compare both update paths on the same JSONModel and the same cell patch.
+// No timing threshold. One real binding must fire per change in either mode.
+if (process.env.BENCH_BINDINGS === "1") {
+  test("binding sweep benchmark", async ({ page }, info) => {
+    await page.goto("/?app_start=zcl_tst_delta");
+    await expect(page.getByText("Item 1", { exact: true })).toBeVisible();
+    const samples = await page.evaluate(() => {
+      const ui = window.sap.ui;
+      const Server = ui.require("z2ui5/core/Server");
+      const Slots = ui.require("z2ui5/core/actions/Slots");
+      const Model = ui.require("sap/ui/model/json/JSONModel");
+      const model = new Model({
+        ROWS: Array.from({ length: 10000 }, (_, i) => ({ NAME: String(i) })),
+      });
+      model._z2ui5Tracked = true;
+      model._z2ui5ModelBase = "d";
+      const ctx = {
+        state: {
+          oView: { getModel: () => model },
+          oSentModel: model,
+          slotApp: { MAIN: "A" },
+          viewSizeLimits: {},
+          oResponse: { APP: "A", ID: "d" },
+        },
+      };
+      let events = 0;
+      const bindings = Array.from({ length: 1000 }, (_, i) => {
+        const b = model.bindProperty("/ROWS/" + i + "/NAME");
+        b.attachChange(() => events++);
+        b.initialize();
+        return b;
+      });
+      const samples = [];
+      const request = {
+        S_FRONT: { ID: "d", MODEL_BASE: "d", CELL_PATCH: true },
+      };
+      for (let i = 0; i < 24; i++) {
+        const targeted = i % 4 === 1 || i % 4 === 2;
+        const before = events;
+        const original = model.getData().ROWS;
+        const start = performance.now();
+        for (let j = 0; j < 20; j++) {
+          const plan = targeted ? {} : undefined;
+          const response = {
+            S_FRONT: { APP: "A", ID: "d" },
+            MODEL_PATCH: {
+              BASE_ID: "d",
+              SET: {},
+              CELLS: {
+                ROWS: {
+                  LENGTH: 10000,
+                  SET: [[0, "NAME", String(i * 20 + j + 1)]],
+                },
+              },
+            },
+          };
+          const next = Server._responseModel(ctx, request, response, plan);
+          ctx.state.oResponse = {
+            APP: "A",
+            ID: "d",
+            OVIEWMODEL: next,
+            _patchPlan: plan?.tables ? plan : undefined,
+          };
+          Slots.action(ctx, "updateModel");
+        }
+        const ms = (performance.now() - start) / 20;
+        if (events - before !== 20) throw Error("Missing binding notification");
+        if (i >= 4)
+          samples.push({
+            targeted,
+            ms,
+            reused: original === model.getData().ROWS,
+          });
+      }
+      bindings.forEach((b) => b.destroy());
+      model.destroy();
+      return samples;
+    });
+    console.log("BINDING_RESULT", info.project.name, JSON.stringify(samples));
+  });
+}
