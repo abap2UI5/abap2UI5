@@ -6,6 +6,11 @@ CLASS ltcl_test_http_handler DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION LONG.
 
   PRIVATE SECTION.
+    " the UI5 namespace the frontend is registered under: z2ui5 here, the
+    " installation's own in a renamed one (npm run rename) - a test takes it
+    " from the generated class and never spells it out
+    CONSTANTS c_ns TYPE string VALUE /z2ui5/cl_ui5f_preload=>ui5_namespace.
+
     METHODS test_http_get_status   FOR TESTING RAISING cx_static_check.
     METHODS test_http_get_html     FOR TESTING RAISING cx_static_check.
     METHODS test_http_get_ui5_boot FOR TESTING RAISING cx_static_check.
@@ -435,7 +440,7 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
 
     LOOP AT lt_lines INTO lv_line.
 
-      IF lv_line NP `      "z2ui5/*": '*',`.
+      IF lv_line NP |      "{ c_ns }/*": '*',|.
         CONTINUE.
       ENDIF.
 
@@ -497,7 +502,7 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
 sub = `(function () {` ) = 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp10 ).
-    temp11 = boolc( ls_result-body CS `"z2ui5/Component.js": function()` ).
+    temp11 = boolc( ls_result-body CS |"{ c_ns }/Component.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp11 ).
     " (the modules, the tail among them, are delivered minified - the texts
@@ -505,10 +510,10 @@ sub = `(function () {` ) = 0 ).
     " ...the component a second time, under the name the control creates it
     " by when the page's own component is z2ui5 (the BSP of src/03/02 and
     " the app of the branch cloud)
-    temp12 = boolc( ls_result-body CS `"z2ui5/embed/frontend/Component.js": entries["z2ui5/Component.js"]` ).
+    temp12 = boolc( ls_result-body CS |"{ c_ns }/embed/frontend/Component.js": entries["{ c_ns }/Component.js"]| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp12 ).
-    temp13 = boolc( ls_result-body CS `componentName:"z2ui5.embed.frontend",` ).
+    temp13 = boolc( ls_result-body CS |componentName:"{ c_ns }.embed.frontend",| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp13 ).
     " ...and the one call the embedding control makes: the app is made by
@@ -519,7 +524,7 @@ sub = `(function () {` ) = 0 ).
     temp15 = boolc( ls_result-body CS `resolve(Embed.create(settings,installation))` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp15 ).
-    temp16 = boolc( ls_result-body CS `"z2ui5/core/Embed.js": function()` ).
+    temp16 = boolc( ls_result-body CS |"{ c_ns }/core/Embed.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp16 ).
     temp17 = boolc( ls_result-body CS `<!DOCTYPE` ).
@@ -530,7 +535,7 @@ sub = `(function () {` ) = 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp19 ).
     " ...and the module the embedding page recognises it by, with the
     " sibling BSPs the page itself hands the component as well
-    temp20 = boolc( ls_result-body CS `sap.ui.define("z2ui5/embed",function(){` ).
+    temp20 = boolc( ls_result-body CS |sap.ui.define("{ c_ns }/embed",function()\{| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp20 ).
     temp21 = boolc( ls_result-body CS `ccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_cci",` ).
@@ -648,21 +653,21 @@ sub = `(function () {` ) = 0 ).
     " embed module around it
     cl_abap_unit_assert=>assert_equals( exp = /z2ui5/cl_ui5f_preload=>get_devtools( )
                                         act = ls_result-body ).
-    temp28 = boolc( ls_result-body CS `"z2ui5/devtools/DeveloperTools.js": function()` ).
+    temp28 = boolc( ls_result-body CS |"{ c_ns }/devtools/DeveloperTools.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp28 ).
-    temp29 = boolc( ls_result-body CS `"z2ui5/devtools/DeveloperTools.fragment.xml": '` ).
+    temp29 = boolc( ls_result-body CS |"{ c_ns }/devtools/DeveloperTools.fragment.xml": '| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp29 ).
     temp30 = boolc( ls_result-body CS `<!DOCTYPE` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp30 ).
-    temp31 = boolc( ls_result-body CS `z2ui5/embed` ).
+    temp31 = boolc( ls_result-body CS |{ c_ns }/embed| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp31 ).
     " the eager half of the tools is the shell's, not the bundle's
-    temp32 = boolc( ls_result-body CS `"z2ui5/devtools/DevTools.js"` ).
+    temp32 = boolc( ls_result-body CS |"{ c_ns }/devtools/DevTools.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act =
         temp32 ).
-    temp33 = boolc( ls_result-body CS `"z2ui5/devtools/Recorder.js"` ).
+    temp33 = boolc( ls_result-body CS |"{ c_ns }/devtools/Recorder.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act =
         temp33 ).
 
@@ -689,7 +694,7 @@ sub = `(function () {` ) = 0 ).
     INSERT temp16 INTO TABLE temp15.
     temp7-t_params = temp15.
     ls_result = /z2ui5/cl_ui5_http_handler=>_main( temp7 ).
-    temp35 = boolc( ls_result-body CS `sap.ui.define("z2ui5/embed",function(){` ).
+    temp35 = boolc( ls_result-body CS |sap.ui.define("{ c_ns }/embed",function()\{| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp35 ).
 
@@ -697,11 +702,7 @@ sub = `(function () {` ) = 0 ).
 
   METHOD test_devtools_not_in_shell.
 
-    " the frontend bundle carries the eager half of the developer tools and
-    " none of the bundled files - and the devtools bundle carries exactly
-    " the rest, under its own digest. The page's inline script carries
-    " nothing of the frontend at all: the app of app_source/webapp - a
-    " component with one view - and the control that view holds
+    DATA lv_page TYPE string.
     DATA lv_shell TYPE string.
     DATA lv_bundle TYPE string.
     DATA temp36 TYPE xsdboolean.
@@ -715,29 +716,38 @@ sub = `(function () {` ) = 0 ).
     DATA temp44 TYPE xsdboolean.
     DATA temp45 TYPE xsdboolean.
     DATA temp46 TYPE xsdboolean.
+    lv_page = replace( val  = /z2ui5/cl_ui5f_preload=>page_namespace
+                             sub  = `.`
+                             with = `/` ).
+
+    " the frontend bundle carries the eager half of the developer tools and
+    " none of the bundled files - and the devtools bundle carries exactly
+    " the rest, under its own digest. The page's inline script carries
+    " nothing of the frontend at all: the app of app_source/webapp - a
+    " component with one view - and the control that view holds
     lv_shell  = /z2ui5/cl_ui5f_preload=>get( ).
     lv_bundle = /z2ui5/cl_ui5f_preload=>get_bundle( ).
-    temp36 = boolc( lv_shell CS `"z2ui5/Component.js": function()` ).
+    temp36 = boolc( lv_shell CS |"{ c_ns }/Component.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp36 ).
-    temp37 = boolc( lv_shell CS `"abap2ui5/page/view/Main.view.xml": '` ).
+    temp37 = boolc( lv_shell CS |"{ lv_page }/view/Main.view.xml": '| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp37 ).
     temp38 = boolc( lv_shell CS `\x3cz2ui5:Container` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp38 ).
-    temp39 = boolc( lv_shell CS `"z2ui5/embed/Container.js": function()` ).
+    temp39 = boolc( lv_shell CS |"{ c_ns }/embed/Container.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp39 ).
-    temp40 = boolc( lv_shell CS `"z2ui5/core/` ).
+    temp40 = boolc( lv_shell CS |"{ c_ns }/core/| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp40 ).
-    temp41 = boolc( lv_shell CS `"z2ui5/devtools/` ).
+    temp41 = boolc( lv_shell CS |"{ c_ns }/devtools/| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp41 ).
-    temp42 = boolc( lv_bundle CS `"z2ui5/devtools/DevTools.js"` ).
+    temp42 = boolc( lv_bundle CS |"{ c_ns }/devtools/DevTools.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp42 ).
-    temp43 = boolc( lv_bundle CS `"z2ui5/devtools/Console.js"` ).
+    temp43 = boolc( lv_bundle CS |"{ c_ns }/devtools/Console.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp43 ).
-    temp44 = boolc( lv_bundle CS `"z2ui5/devtools/Recorder.js"` ).
+    temp44 = boolc( lv_bundle CS |"{ c_ns }/devtools/Recorder.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp44 ).
-    temp45 = boolc( lv_bundle CS `"z2ui5/devtools/DeveloperTools.js"` ).
+    temp45 = boolc( lv_bundle CS |"{ c_ns }/devtools/DeveloperTools.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp45 ).
-    temp46 = boolc( lv_bundle CS `"z2ui5/devtools/Picker.js"` ).
+    temp46 = boolc( lv_bundle CS |"{ c_ns }/devtools/Picker.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp46 ).
     cl_abap_unit_assert=>assert_not_initial( /z2ui5/cl_ui5f_preload=>devtools_hash ).
     cl_abap_unit_assert=>assert_differs( exp = /z2ui5/cl_ui5f_preload=>build_hash
@@ -787,28 +797,28 @@ sub = `(function () {` ) = 0 ).
 sub = `sap.ui.require.preload({` ) = 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp47 ).
-    temp48 = boolc( ls_result-body CS `"z2ui5/cc/Dirty.js": function()` ).
+    temp48 = boolc( ls_result-body CS |"{ c_ns }/cc/Dirty.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp48 ).
-    temp49 = boolc( ls_result-body CS `"z2ui5/cc/Websocket.js": function()` ).
+    temp49 = boolc( ls_result-body CS |"{ c_ns }/cc/Websocket.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp49 ).
     " ...and the module the frontend tells this bundle from any other 200
     " answer by (z2ui5/core/CustomControls)
-    temp50 = boolc( ls_result-body CS `sap.ui.define("z2ui5/cc/bundle", function () {` ).
+    temp50 = boolc( ls_result-body CS |sap.ui.define("{ c_ns }/cc/bundle", function () \{| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp50 ).
     temp51 = boolc( ls_result-body CS `<!DOCTYPE` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp51 ).
-    temp52 = boolc( ls_result-body CS `z2ui5/embed` ).
+    temp52 = boolc( ls_result-body CS |{ c_ns }/embed| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp52 ).
     " (a control names modules of the frontend bundle as its dependencies -
     " what the bundle does not do is carry one)
-    temp53 = boolc( ls_result-body CS `"z2ui5/Component.js"` ).
+    temp53 = boolc( ls_result-body CS |"{ c_ns }/Component.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp53 ).
-    temp54 = boolc( ls_result-body CS `"z2ui5/core/Lib.js"` ).
+    temp54 = boolc( ls_result-body CS |"{ c_ns }/core/Lib.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp54 ).
-    temp55 = boolc( ls_result-body CS `"z2ui5/devtools/` ).
+    temp55 = boolc( ls_result-body CS |"{ c_ns }/devtools/| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp55 ).
 
     " the version the frontend asks with changes nothing about the answer:
@@ -916,15 +926,15 @@ sub = `sap.ui.require.preload({` ) = 0 ).
     lv_cc     = /z2ui5/cl_ui5f_preload=>get_cc( ).
     " (the shell names two of them - the probe of cc/Dirty, the module the
     " controls bundle ends in - and registers none)
-    temp59 = boolc( lv_bundle CS `"z2ui5/cc/Dirty.js"` ).
+    temp59 = boolc( lv_bundle CS |"{ c_ns }/cc/Dirty.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp59 ).
-    temp60 = boolc( lv_bundle CS `"z2ui5/cc/InputExt.js"` ).
+    temp60 = boolc( lv_bundle CS |"{ c_ns }/cc/InputExt.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp60 ).
-    temp61 = boolc( lv_bundle CS `"z2ui5/cc/UITableExt.js"` ).
+    temp61 = boolc( lv_bundle CS |"{ c_ns }/cc/UITableExt.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp61 ).
-    temp62 = boolc( lv_bundle CS `"z2ui5/cc/Websocket.js"` ).
+    temp62 = boolc( lv_bundle CS |"{ c_ns }/cc/Websocket.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp62 ).
-    temp63 = boolc( lv_bundle CS `"z2ui5/core/CustomControls.js": function()` ).
+    temp63 = boolc( lv_bundle CS |"{ c_ns }/core/CustomControls.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp63 ).
     cl_abap_unit_assert=>assert_not_initial( /z2ui5/cl_ui5f_preload=>cc_hash ).
     temp64 = boolc( lv_bundle CS |ccBundle:"{ /z2ui5/cl_ui5f_preload=>cc_hash }",| ).
@@ -933,13 +943,13 @@ sub = `sap.ui.require.preload({` ) = 0 ).
     temp65 = boolc( lv_bundle CS `@z2ui5-cc-version@` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp65 ).
     " ...and the controls are all there, in the bundle of their own
-    temp66 = boolc( lv_cc CS `"z2ui5/cc/CameraPicture.js": function()` ).
+    temp66 = boolc( lv_cc CS |"{ c_ns }/cc/CameraPicture.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp66 ).
-    temp67 = boolc( lv_cc CS `"z2ui5/cc/InputExt.js": function()` ).
+    temp67 = boolc( lv_cc CS |"{ c_ns }/cc/InputExt.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp67 ).
-    temp68 = boolc( lv_cc CS `"z2ui5/cc/MultiInputExt.js": function()` ).
+    temp68 = boolc( lv_cc CS |"{ c_ns }/cc/MultiInputExt.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp68 ).
-    temp69 = boolc( lv_cc CS `"z2ui5/cc/UITableExt.js": function()` ).
+    temp69 = boolc( lv_cc CS |"{ c_ns }/cc/UITableExt.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp69 ).
     cl_abap_unit_assert=>assert_differs( exp = /z2ui5/cl_ui5f_preload=>build_hash
                                          act = /z2ui5/cl_ui5f_preload=>cc_hash ).
@@ -950,8 +960,7 @@ sub = `sap.ui.require.preload({` ) = 0 ).
 
   METHOD test_main_get_no_bundle.
 
-    " any other parameter - an app_start above all - keeps the page: the node
-    " stays the direct way into abap2UI5
+    DATA lv_page TYPE string.
     DATA temp13 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
     DATA temp27 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp28 LIKE LINE OF temp27.
@@ -963,6 +972,12 @@ sub = `sap.ui.require.preload({` ) = 0 ).
     DATA temp74 TYPE xsdboolean.
     DATA temp75 TYPE xsdboolean.
     DATA temp76 TYPE xsdboolean.
+    lv_page = replace( val  = /z2ui5/cl_ui5f_preload=>page_namespace
+                             sub  = `.`
+                             with = `/` ).
+
+    " any other parameter - an app_start above all - keeps the page: the node
+    " stays the direct way into abap2UI5
     CLEAR temp13.
     temp13-method = `GET`.
     CLEAR temp27.
@@ -980,17 +995,17 @@ sub = `sap.ui.require.preload({` ) = 0 ).
     " told that it runs on the node itself, and carries nothing of the
     " frontend: neither its modules nor the module the bundle is recognised
     " by. Which class starts is not the page's business - no name in it
-    temp71 = boolc( ls_result-body CS `"z2ui5/embed/Container.js": function()` ).
+    temp71 = boolc( ls_result-body CS |"{ c_ns }/embed/Container.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp71 ).
-    temp72 = boolc( ls_result-body CS `"abap2ui5/page/view/Main.view.xml": '` ).
+    temp72 = boolc( ls_result-body CS |"{ lv_page }/view/Main.view.xml": '| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp72 ).
-    temp73 = boolc( ls_result-body CS `data-settings='{"id" : "z2ui5", "componentData" : {"checkLocal" : true, "bundle" : "` &&
+    temp73 = boolc( ls_result-body CS |data-settings='\{"id" : "{ c_ns }", "componentData" : \{"checkLocal" : true, "bundle" : "| &&
 /z2ui5/cl_ui5f_preload=>build_hash && `"}}'` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp73 ).
-    temp74 = boolc( ls_result-body CS `"z2ui5/core/` ).
+    temp74 = boolc( ls_result-body CS |"{ c_ns }/core/| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp74 ).
-    temp75 = boolc( ls_result-body CS `sap.ui.define("z2ui5/embed"` ).
+    temp75 = boolc( ls_result-body CS |sap.ui.define("{ c_ns }/embed"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp75 ).
     temp76 = boolc( to_upper( ls_result-body ) CS `Z2UI5_CL_UI5_APP_HI_WORLD` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp76 ).
@@ -1190,6 +1205,11 @@ CLASS ltcl_test_http_response DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION LONG.
 
   PRIVATE SECTION.
+    " the UI5 namespace the frontend is registered under: z2ui5 here, the
+    " installation's own in a renamed one (npm run rename) - a test takes it
+    " from the generated class and never spells it out
+    CONSTANTS c_ns TYPE string VALUE /z2ui5/cl_ui5f_preload=>ui5_namespace.
+
     DATA mo_handler TYPE REF TO /z2ui5/cl_ui5_http_handler.
     DATA mo_mock    TYPE REF TO ltcl_http_mock.
 
@@ -1875,7 +1895,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     ls_result = /z2ui5/cl_ui5_http_handler=>_main( temp34 ).
     cl_abap_unit_assert=>assert_equals( exp = 403
                                         act = ls_result-status_code ).
-    temp80 = boolc( ls_result-body CS `z2ui5/devtools/` ).
+    temp80 = boolc( ls_result-body CS |{ c_ns }/devtools/| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp80 ).
 
     CLEAR temp35.
@@ -2970,7 +2990,7 @@ sub = `(function () {` ) = 0 ).
     mo_handler->main( ).
     cl_abap_unit_assert=>assert_equals( exp = 200
                                         act = mo_mock->mv_status ).
-    temp106 = boolc( mo_mock->mv_cdata CS `sap.ui.define("z2ui5/embed"` ).
+    temp106 = boolc( mo_mock->mv_cdata CS |sap.ui.define("{ c_ns }/embed"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp106 ).
     cl_abap_unit_assert=>assert_equals( exp = `private, max-age=31536000, immutable`
                                         act = header_value( `cache-control` ) ).
@@ -2986,7 +3006,7 @@ sub = `(function () {` ) = 0 ).
     INSERT temp42 INTO TABLE temp41.
     mo_mock->ms_req_info-t_params = temp41.
     mo_handler->main( ).
-    temp107 = boolc( mo_mock->mv_cdata CS `sap.ui.define("z2ui5/embed"` ).
+    temp107 = boolc( mo_mock->mv_cdata CS |sap.ui.define("{ c_ns }/embed"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp107 ).
     cl_abap_unit_assert=>assert_equals( exp = `private, no-cache`
                                         act = header_value( `cache-control` ) ).
