@@ -48,10 +48,13 @@ const tests = [
   [{ kind: "navigate", id: "code", next: ["Inspect", "History"] }, async page => {
     await field(page, "code").fill("ABC");
     await click(page, "Inspect");
-    await click(page, "History");
+    // Both child pages show ABC and Back. Only the middle page has a History button.
+    const history = page.getByRole("button", { name: "History", exact: true });
+    await history.click();
+    await expect(history).toBeHidden();
     await shown(page, "ABC");
     await page.getByRole("button", { name: "Back" }).click();
-    await shown(page, "History");
+    await expect(history).toBeVisible();
     await page.getByRole("button", { name: "Back" }).click();
     await expect(field(page, "code")).toHaveValue("ABC");
   }],
