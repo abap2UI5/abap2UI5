@@ -3,8 +3,9 @@ target: abaplint
 title: 'unit_test_assertions: report a FOR TESTING method that asserts nothing'
 summary: 'a test method that only calls the code under test passes for as long as nothing dumps - 1,071 test methods ran green in abap2UI5 while one of them proved nothing; unit_test_assertions (2.120.109) reports assertions that cannot fail, not the method without any; abap2UI5 checks it with a gate script'
 priority: medium
-state: filed
+state: done
 filed: https://github.com/abaplint/abaplint/pull/5259
+done: 2026-12-22
 first_seen: 2026-12-05
 checked_upstream: 2026-12-22
 upstream: abaplint/abaplint
@@ -12,6 +13,7 @@ evidence:
   - 'abap2UI5 .github/scripts/assertion-gate.mjs (119 lines): z2ui5_cl_ui5_app_start''s test_first called factory( ) into a ##NEEDED variable and asserted nothing, for as long as the class existed; the gate asks whether the method names cl_abap_unit_assert, raises, or calls a helper of its own test class'
   - 'abaplint 2.120.125: unit_test_assertions has the options cannotFail and assertStatement (abaplint/abaplint#4583); none reports a test method without an assertion. Related open item: abaplint-unit-test-assertions (the remaining assertion checks)'
   - 'abaplint/abaplint#5259 (opened 2026-12-22): option missingAssertion of unit_test_assertions, off by default. Against assertion-gate.mjs: both report 0 in abap2UI5 (1051 test methods) and the same methods in technical-api (3) and abap-util (4); the option follows helpers where the gate goes by their name, and has no guard for zero test methods'
+  - 'abaplint/abaplint#5259 merged and released in 2.120.152 (2026-12-22)'
 ---
 
 # `unit_test_assertions`: a test method that asserts nothing

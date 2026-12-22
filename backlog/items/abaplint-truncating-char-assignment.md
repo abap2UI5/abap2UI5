@@ -14,7 +14,7 @@ evidence:
   - 'probed 2026-11-24 against abaplint 2.120.116, every rule on from `abaplint --default`, open-abap-core as dependency, an isolated project with a control finding firing: DATA lv_c10 TYPE c LENGTH 10. DATA lv_c3 TYPE c LENGTH 3. lv_c3 = lv_c10. - no finding'
   - 'checked 2026-12-14 against abaplint main bc7814cf3: literal_exceeds_target (#5068, 2.120.143) covers literal sources; a variable source is not covered'
   - 'abaplint/abaplint#5242 (opened 2026-12-21): option variables of literal_exceeds_target (c/n field chain into a shorter target of the same type, MOVE and VALUE components; actual parameters not checked); probe over abap2UI5 and samples: 0 findings - 427 c/n moves all keep or widen the length'
-  - 'abaplint/abaplint#5242 merged 2026-12-21; not yet in a release (2.120.151 is the latest)'
+  - 'abaplint/abaplint#5242 merged 2026-12-21, released in 2.120.152 (2026-12-22)'
 ---
 
 # Report a character variable assigned to a shorter character target (silent truncation)

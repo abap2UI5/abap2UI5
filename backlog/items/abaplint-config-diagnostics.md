@@ -5,13 +5,15 @@ summary: 'a misspelled or misplaced rule option is ignored silently, cloud_types
 priority: medium
 state: open
 first_seen: 2026-12-05
-checked_upstream: 2026-12-14
+checked_upstream: 2026-12-22
 upstream: abaplint/abaplint
 evidence:
   - 'read 2026-12-05: app-admin-cockpit, embed-excel, headless-frontend and mcp-app-endpoint (abap2UI5-addons, abap2UI5) configure avoid_use with endselect, execSQL, kernelCall, communication and systemCall - options of dangerous_statement and obsolete_statement, unknown to avoid_use; abaplint ignores them without a word and the statements are not checked'
   - 'measured 2026-12-05 on 2.120.125: cloud_types returns no issue unless getLanguageVersion() is Cloud (rules/cloud_types.ts, first line of run); it is enabled in 29 configurations of the ecosystem whose syntax.version is v750-v758, abap2UI5''s abaplint.jsonc and .github/abaplint/abap_standard.jsonc among them - and missing in the two Cloud configurations where it would work'
   - 'abap2UI5 .github/abaplint/abap_702.jsonc carries a comment that parser_702_chaining "is only active at v702 and below, so the entry in abaplint.jsonc (v750) checks nothing" - found by reading the rule source, the configuration itself said nothing'
   - 'measured 2026-12-05: 12 rule excludes in three addon configurations match no file of their repository (abap-cloud-gui 8x "src/r2c/" - the folder no longer exists; app-sql-console 3; custom-controls 1)'
+  - 'abaplint/abaplint#5266 (opened 2026-12-22): step 1 only - the CLI names an option the rule does not have on stderr, with the rule that has it; issue list, exit code and stdout unchanged. The configurations of the first evidence line no longer have such options on main (read 2026-12-22). Left: a rule inactive at the configured version, an exclude that matches no file, unknown rule keys'
+  - 'abaplint/abaplint#5266 merged and released in 2.120.152 (2026-12-22); unknown rule keys, a rule inactive at the configured version and an exclude that matches no file are open'
 ---
 
 # Configuration diagnostics
