@@ -5,11 +5,12 @@ summary: 'DELETE <tab> WHERE (lv_clause). - lv_clause is reported as unused; sql
 priority: low
 state: open
 first_seen: 2026-11-29
-checked_upstream: 2026-12-14
+checked_upstream: 2026-12-22
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5-addons/sql-console abaplint.jsonc:516, unused_variables skipNames lv_clause'
   - 'probed 2026-11-29 (ecosystem workaround audit) with abaplint 2.120.125 and abaplint main 126de9d, both the same: lv_clause still reported when it is used only in DELETE <tab> WHERE (lv_clause)'
+  - 'probed 2026-12-22 with @abaplint/cli 2.120.151, a control finding firing: still reported, for DELETE <tab> WHERE (lv_clause) and for DELETE tab WHERE (lv_clause) on a typed table, when the variable is declared inline'
 ---
 
 # `unused_variables` and a dynamic `WHERE`
