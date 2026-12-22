@@ -102,8 +102,11 @@
     "pack:bsp": "node tools/bsp/pack.mjs",
     "test": "npm run unit && npm run check:js",
     "check:guide": "node .github/scripts/check-guide-api.mjs",
+    "agent:verify": "node tools/agent/verify.mjs",
+    "agent:business": "node tools/agent/business-browser.mjs",
     "agent:check": "node tools/agent/check.mjs",
     "agent:golden": "node tools/agent/golden-browser.mjs",
+    "agent:declarative": "node tools/agent/declarative-browser.mjs",
     "agent:generate": "node tools/agent/regenerate.mjs"
   },
   "repository": {

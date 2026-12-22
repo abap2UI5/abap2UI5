@@ -1,0 +1,585 @@
+{
+  "calculated-field": {
+    "features": "calculation",
+    "goal": "Keep a formatted area in a bound string. Recompute on Apply.",
+    "contract": {
+      "version": 1,
+      "classes": [
+        "zcl_calculated_field"
+      ],
+      "state": {
+        "width": 2,
+        "height": 4
+      },
+      "controls": [
+        {
+          "id": "width",
+          "type": "Input"
+        },
+        {
+          "id": "height",
+          "type": "Input"
+        }
+      ],
+      "actions": [
+        {
+          "trigger": "Apply",
+          "event": "APPLY"
+        }
+      ],
+      "outputs": [
+        "caption"
+      ],
+      "steps": [
+        [
+          "text",
+          "Area 8"
+        ],
+        [
+          "fill",
+          "width",
+          "5"
+        ],
+        [
+          "click",
+          "Apply"
+        ],
+        [
+          "text",
+          "Area 20"
+        ],
+        [
+          "fill",
+          "height",
+          "0"
+        ],
+        [
+          "click",
+          "Apply"
+        ],
+        [
+          "text",
+          "Area 0"
+        ]
+      ]
+    }
+  },
+  "editable-buffer": {
+    "features": "edit",
+    "goal": "Cancel drops the buffer. Save changes just the selected row.",
+    "contract": {
+      "version": 1,
+      "classes": [
+        "zcl_editable_buffer"
+      ],
+      "state": {},
+      "controls": [
+        {
+          "id": "product",
+          "type": "Input"
+        }
+      ],
+      "actions": [
+        {
+          "trigger": "Edit",
+          "event": "EDIT"
+        },
+        {
+          "trigger": "Save",
+          "event": "SAVE"
+        },
+        {
+          "trigger": "Cancel",
+          "event": "CANCEL"
+        }
+      ],
+      "outputs": [],
+      "steps": [
+        [
+          "rowClick",
+          "Pen",
+          "Edit"
+        ],
+        [
+          "value",
+          "product",
+          "Pen"
+        ],
+        [
+          "fill",
+          "product",
+          "Marker"
+        ],
+        [
+          "click",
+          "Cancel"
+        ],
+        [
+          "value",
+          "product",
+          ""
+        ],
+        [
+          "text",
+          "Pen"
+        ],
+        [
+          "rowClick",
+          "Pen",
+          "Edit"
+        ],
+        [
+          "value",
+          "product",
+          "Pen"
+        ],
+        [
+          "fill",
+          "product",
+          "Marker"
+        ],
+        [
+          "click",
+          "Save"
+        ],
+        [
+          "text",
+          "Marker"
+        ]
+      ]
+    }
+  },
+  "delete-with-undo": {
+    "features": "undo",
+    "goal": "Remember the position only after confirmation and consume the undo record once.",
+    "contract": {
+      "version": 1,
+      "classes": [
+        "zcl_delete_with_undo"
+      ],
+      "state": {},
+      "controls": [],
+      "actions": [
+        {
+          "trigger": "Delete",
+          "event": "ASK"
+        },
+        {
+          "trigger": "Undo",
+          "event": "UNDO"
+        }
+      ],
+      "outputs": [],
+      "steps": [
+        [
+          "rowClick",
+          "Pen",
+          "Delete"
+        ],
+        [
+          "click",
+          "No"
+        ],
+        [
+          "count",
+          3
+        ],
+        [
+          "rowClick",
+          "Pen",
+          "Delete"
+        ],
+        [
+          "click",
+          "Yes"
+        ],
+        [
+          "count",
+          2
+        ],
+        [
+          "click",
+          "Undo"
+        ],
+        [
+          "row",
+          1,
+          "Pen"
+        ],
+        [
+          "click",
+          "Undo"
+        ],
+        [
+          "count",
+          3
+        ]
+      ]
+    }
+  },
+  "filtered-selection": {
+    "features": "search,sort,multiselect",
+    "goal": "Retain selection by key across filtering and sort in visible order.",
+    "contract": {
+      "version": 1,
+      "classes": [
+        "zcl_filtered_selection"
+      ],
+      "state": {},
+      "controls": [],
+      "actions": [
+        {
+          "trigger": "Sort",
+          "event": "SORT"
+        },
+        {
+          "trigger": "Pick",
+          "event": "PICK"
+        }
+      ],
+      "outputs": [],
+      "steps": [
+        [
+          "search",
+          "Pen"
+        ],
+        [
+          "count",
+          2
+        ],
+        [
+          "click",
+          "Sort"
+        ],
+        [
+          "check",
+          "Pencil"
+        ],
+        [
+          "check",
+          "Pen"
+        ],
+        [
+          "click",
+          "Pick"
+        ],
+        [
+          "toast",
+          "Pen,Pencil"
+        ],
+        [
+          "search",
+          ""
+        ],
+        [
+          "count",
+          3
+        ],
+        [
+          "checked",
+          "Pencil"
+        ]
+      ]
+    }
+  },
+  "clickable-row": {
+    "features": "clickable",
+    "goal": "Open a dialog from the displayed name.",
+    "contract": {
+      "version": 1,
+      "classes": [
+        "zcl_clickable_row"
+      ],
+      "state": {},
+      "controls": [],
+      "actions": [
+        {
+          "trigger": "{NAME}",
+          "event": "SHOW"
+        }
+      ],
+      "outputs": [],
+      "steps": [
+        [
+          "link",
+          "Pen"
+        ],
+        [
+          "dialog",
+          "Pen"
+        ],
+        [
+          "click",
+          "Close"
+        ],
+        [
+          "closed"
+        ]
+      ]
+    }
+  },
+  "navigation-state": {
+    "features": "search,navigation,clickable",
+    "goal": "Return to the filtered result.",
+    "contract": {
+      "version": 1,
+      "classes": [
+        "zcl_navigation_state",
+        "zcl_navigation_state_detail"
+      ],
+      "state": {},
+      "controls": [],
+      "actions": [
+        {
+          "trigger": "{NAME}",
+          "event": "OPEN"
+        }
+      ],
+      "outputs": [],
+      "steps": [
+        [
+          "search",
+          "Pen"
+        ],
+        [
+          "count",
+          2
+        ],
+        [
+          "link",
+          "Pencil"
+        ],
+        [
+          "text",
+          "Pencil"
+        ],
+        [
+          "click",
+          "Back"
+        ],
+        [
+          "count",
+          2
+        ],
+        [
+          "query",
+          "Pen"
+        ]
+      ]
+    }
+  },
+  "value-help-selection": {
+    "features": "lookup",
+    "goal": "Choose a key and return it to the input.",
+    "contract": {
+      "version": 1,
+      "classes": [
+        "zcl_value_help_selection"
+      ],
+      "state": {},
+      "controls": [
+        {
+          "id": "unit",
+          "type": "Input"
+        }
+      ],
+      "actions": [
+        {
+          "trigger": "unit",
+          "event": "HELP"
+        },
+        {
+          "trigger": "KG",
+          "event": "PICK"
+        }
+      ],
+      "outputs": [],
+      "steps": [
+        [
+          "help",
+          "unit"
+        ],
+        [
+          "link",
+          "KG"
+        ],
+        [
+          "closed"
+        ],
+        [
+          "value",
+          "unit",
+          "KG"
+        ],
+        [
+          "help",
+          "unit"
+        ],
+        [
+          "link",
+          "M"
+        ],
+        [
+          "value",
+          "unit",
+          "M"
+        ]
+      ]
+    }
+  },
+  "validation-preserve-input": {
+    "features": "form",
+    "goal": "Keep the entered date when the name is missing.",
+    "contract": {
+      "version": 1,
+      "classes": [
+        "zcl_validation_preserve_input"
+      ],
+      "state": {},
+      "controls": [
+        {
+          "id": "name",
+          "type": "Input"
+        },
+        {
+          "id": "birthday",
+          "type": "DatePicker"
+        }
+      ],
+      "actions": [
+        {
+          "trigger": "Save",
+          "event": "SAVE"
+        }
+      ],
+      "outputs": [],
+      "steps": [
+        [
+          "fill",
+          "birthday",
+          "2020-03-01"
+        ],
+        [
+          "click",
+          "Save"
+        ],
+        [
+          "dialog",
+          "Enter a name"
+        ],
+        [
+          "click",
+          "Close"
+        ],
+        [
+          "value",
+          "birthday",
+          "Mar 1, 2020"
+        ],
+        [
+          "fill",
+          "name",
+          "Jo"
+        ],
+        [
+          "click",
+          "Save"
+        ],
+        [
+          "toast",
+          "Saved"
+        ]
+      ]
+    }
+  },
+  "nested-navigation": {
+    "features": "nested",
+    "goal": "Pass the selected product down two levels and return in reverse order.",
+    "contract": {
+      "version": 1,
+      "classes": [
+        "zcl_nested_navigation",
+        "zcl_nested_navigation_detail",
+        "zcl_nested_navigation_more"
+      ],
+      "state": {},
+      "controls": [],
+      "actions": [
+        {
+          "trigger": "Open",
+          "event": "OPEN"
+        }
+      ],
+      "outputs": [],
+      "steps": [
+        [
+          "rowClick",
+          "Paper",
+          "Open"
+        ],
+        [
+          "click",
+          "More"
+        ],
+        [
+          "text",
+          "Paper"
+        ],
+        [
+          "click",
+          "Return"
+        ],
+        [
+          "text",
+          "Paper"
+        ],
+        [
+          "click",
+          "Back"
+        ],
+        [
+          "count",
+          3
+        ]
+      ]
+    }
+  },
+  "legacy-migration": {
+    "features": "dashboard",
+    "goal": "Preserve the initial value and increment behavior when replacing a legacy model update with a binding.",
+    "contract": {
+      "version": 1,
+      "classes": [
+        "zcl_legacy_migration"
+      ],
+      "state": {},
+      "controls": [],
+      "actions": [],
+      "outputs": [
+        "total"
+      ],
+      "steps": [
+        [
+          "text",
+          "12"
+        ],
+        [
+          "click",
+          "New order"
+        ],
+        [
+          "text",
+          "13"
+        ],
+        [
+          "click",
+          "New order"
+        ],
+        [
+          "text",
+          "14"
+        ]
+      ]
+    }
+  }
+}

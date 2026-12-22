@@ -1,3 +1,4 @@
+import { blind } from "./blind.mjs";
 import { transfer } from "./transfer.mjs";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -6,7 +7,8 @@ import { readFileSync } from "node:fs";
 // Leave the framework revision out deliberately. Comparing releases is the point.
 export function suiteId(tasks, ui5) {
   const hash = createHash("sha256").update(JSON.stringify({ tasks, ui5 }));
-  if (tasks.some(t => !Object.hasOwn(transfer, t.id))) hash.update(readFileSync(new URL("./cases.mjs", import.meta.url)));
+  if (tasks.some(t => Object.hasOwn(blind, t.id))) hash.update(readFileSync(new URL("./blind.mjs", import.meta.url)));
+  if (tasks.some(t => !Object.hasOwn(transfer, t.id) && !Object.hasOwn(blind, t.id))) hash.update(readFileSync(new URL("./cases.mjs", import.meta.url)));
   if (tasks.some(t => Object.hasOwn(transfer, t.id))) hash.update(readFileSync(new URL("./transfer.mjs", import.meta.url)));
   return hash.digest("hex");
 }

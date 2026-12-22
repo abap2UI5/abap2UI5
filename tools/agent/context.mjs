@@ -28,6 +28,9 @@ export function context(features, name = "zcl_example", limit = 5000, detailClas
     ...(flags.includes("navigation")
       ? ["Write one file per class. Copy only the ABAP between each pair of file markers. Never append the next class."]
       : []),
+    "Plan each requested action: exact control type and ID, clickable target, handler, state change and visible result. Remove unrelated demo fields. Include every action even if absent below.",
+    "Use lowercase local identifiers, one class per file, no file markers. For formatted results bind a public string and recompute it on every change. Use Link for clickable text.",
+    "For migrations preserve original data, wording, types and actions. Check cancel, repeated input, duplicates and return paths.",
     "API (? means optional)", ...api,
     "Rules", ...selected.map(r => r.id + " " + r.rule),
     ...Object.entries(files).map(([file, code]) => "* BEGIN FILE " + file + "\n" + code + "* END FILE " + file),
