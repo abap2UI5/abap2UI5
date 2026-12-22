@@ -6,6 +6,11 @@ CLASS ltcl_test_http_handler DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION LONG.
 
   PRIVATE SECTION.
+    " the UI5 namespace the frontend is registered under: z2ui5 here, the
+    " installation's own in a renamed one (npm run rename) - a test takes it
+    " from the generated class and never spells it out
+    CONSTANTS c_ns TYPE string VALUE z2ui5_cl_ui5f_preload=>ui5_namespace.
+
     METHODS test_http_get_status   FOR TESTING RAISING cx_static_check.
     METHODS test_http_get_html     FOR TESTING RAISING cx_static_check.
     METHODS test_http_get_ui5_boot FOR TESTING RAISING cx_static_check.
@@ -410,7 +415,7 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
 
     LOOP AT lt_lines INTO DATA(lv_line).
 
-      IF lv_line NP `      "z2ui5/*": '*',`.
+      IF lv_line NP |      "{ c_ns }/*": '*',|.
         CONTINUE.
       ENDIF.
 
@@ -450,16 +455,16 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
         xsdbool( find( val = ls_result-body
                        sub = `(function () {` ) = 0 ) ).
     cl_abap_unit_assert=>assert_true(
-        xsdbool( ls_result-body CS `"z2ui5/Component.js": function()` ) ).
+        xsdbool( ls_result-body CS |"{ c_ns }/Component.js": function()| ) ).
     " (the modules, the tail among them, are delivered minified - the texts
     " below are terser's print of bundle/tail/embed.js, not its source lines)
     " ...the component a second time, under the name the control creates it
     " by when the page's own component is z2ui5 (the BSP of src/03/02 and
     " the app of the branch cloud)
     cl_abap_unit_assert=>assert_true(
-        xsdbool( ls_result-body CS `"z2ui5/embed/frontend/Component.js": entries["z2ui5/Component.js"]` ) ).
+        xsdbool( ls_result-body CS |"{ c_ns }/embed/frontend/Component.js": entries["{ c_ns }/Component.js"]| ) ).
     cl_abap_unit_assert=>assert_true(
-        xsdbool( ls_result-body CS `componentName:"z2ui5.embed.frontend",` ) ).
+        xsdbool( ls_result-body CS |componentName:"{ c_ns }.embed.frontend",| ) ).
     " ...and the one call the embedding control makes: the app is made by
     " the bundle's own module, with the installation's settings
     cl_abap_unit_assert=>assert_true(
@@ -467,14 +472,14 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true(
         xsdbool( ls_result-body CS `resolve(Embed.create(settings,installation))` ) ).
     cl_abap_unit_assert=>assert_true(
-        xsdbool( ls_result-body CS `"z2ui5/core/Embed.js": function()` ) ).
+        xsdbool( ls_result-body CS |"{ c_ns }/core/Embed.js": function()| ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS `<!DOCTYPE` ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS `onInitComponent` ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS `ComponentSupport` ) ).
     " ...and the module the embedding page recognises it by, with the
     " sibling BSPs the page itself hands the component as well
     cl_abap_unit_assert=>assert_true(
-        xsdbool( ls_result-body CS `sap.ui.define("z2ui5/embed",function(){` ) ).
+        xsdbool( ls_result-body CS |sap.ui.define("{ c_ns }/embed",function()\{| ) ).
     cl_abap_unit_assert=>assert_true(
         xsdbool( ls_result-body CS `ccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_cci",` ) ).
     cl_abap_unit_assert=>assert_true(
@@ -535,16 +540,16 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_ui5f_preload=>get_devtools( )
                                         act = ls_result-body ).
     cl_abap_unit_assert=>assert_true(
-        xsdbool( ls_result-body CS `"z2ui5/devtools/DeveloperTools.js": function()` ) ).
+        xsdbool( ls_result-body CS |"{ c_ns }/devtools/DeveloperTools.js": function()| ) ).
     cl_abap_unit_assert=>assert_true(
-        xsdbool( ls_result-body CS `"z2ui5/devtools/DeveloperTools.fragment.xml": '` ) ).
+        xsdbool( ls_result-body CS |"{ c_ns }/devtools/DeveloperTools.fragment.xml": '| ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS `<!DOCTYPE` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS `z2ui5/embed` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS |{ c_ns }/embed| ) ).
     " the eager half of the tools is the shell's, not the bundle's
     cl_abap_unit_assert=>assert_false(
-        xsdbool( ls_result-body CS `"z2ui5/devtools/DevTools.js"` ) ).
+        xsdbool( ls_result-body CS |"{ c_ns }/devtools/DevTools.js"| ) ).
     cl_abap_unit_assert=>assert_false(
-        xsdbool( ls_result-body CS `"z2ui5/devtools/Recorder.js"` ) ).
+        xsdbool( ls_result-body CS |"{ c_ns }/devtools/Recorder.js"| ) ).
 
     " the page's auto-open parameter is not the bundle's
     ls_result = z2ui5_cl_ui5_http_handler=>_main( VALUE #(
@@ -559,11 +564,15 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
         path     = `/sap/bc/z2ui5`
         t_params = VALUE #( ( n = `z2ui5-bundle` v = `x` ) ) ) ).
     cl_abap_unit_assert=>assert_true(
-        xsdbool( ls_result-body CS `sap.ui.define("z2ui5/embed",function(){` ) ).
+        xsdbool( ls_result-body CS |sap.ui.define("{ c_ns }/embed",function()\{| ) ).
 
   ENDMETHOD.
 
   METHOD test_devtools_not_in_shell.
+
+    DATA(lv_page) = replace( val  = z2ui5_cl_ui5f_preload=>page_namespace
+                             sub  = `.`
+                             with = `/` ).
 
     " the frontend bundle carries the eager half of the developer tools and
     " none of the bundled files - and the devtools bundle carries exactly
@@ -572,17 +581,17 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
     " component with one view - and the control that view holds
     DATA(lv_shell)  = z2ui5_cl_ui5f_preload=>get( ).
     DATA(lv_bundle) = z2ui5_cl_ui5f_preload=>get_bundle( ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_shell CS `"z2ui5/Component.js": function()` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_shell CS `"abap2ui5/page/view/Main.view.xml": '` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_shell CS |"{ c_ns }/Component.js": function()| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_shell CS |"{ lv_page }/view/Main.view.xml": '| ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_shell CS `\x3cz2ui5:Container` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_shell CS `"z2ui5/embed/Container.js": function()` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_shell CS `"z2ui5/core/` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_shell CS `"z2ui5/devtools/` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_bundle CS `"z2ui5/devtools/DevTools.js"` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_bundle CS `"z2ui5/devtools/Console.js"` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_bundle CS `"z2ui5/devtools/Recorder.js"` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_bundle CS `"z2ui5/devtools/DeveloperTools.js"` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_bundle CS `"z2ui5/devtools/Picker.js"` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_shell CS |"{ c_ns }/embed/Container.js": function()| ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_shell CS |"{ c_ns }/core/| ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_shell CS |"{ c_ns }/devtools/| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_bundle CS |"{ c_ns }/devtools/DevTools.js"| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_bundle CS |"{ c_ns }/devtools/Console.js"| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_bundle CS |"{ c_ns }/devtools/Recorder.js"| ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_bundle CS |"{ c_ns }/devtools/DeveloperTools.js"| ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_bundle CS |"{ c_ns }/devtools/Picker.js"| ) ).
     cl_abap_unit_assert=>assert_not_initial( z2ui5_cl_ui5f_preload=>devtools_hash ).
     cl_abap_unit_assert=>assert_differs( exp = z2ui5_cl_ui5f_preload=>build_hash
                                          act = z2ui5_cl_ui5f_preload=>devtools_hash ).
@@ -606,20 +615,20 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
         xsdbool( find( val = ls_result-body
                        sub = `sap.ui.require.preload({` ) = 0 ) ).
     cl_abap_unit_assert=>assert_true(
-        xsdbool( ls_result-body CS `"z2ui5/cc/Dirty.js": function()` ) ).
+        xsdbool( ls_result-body CS |"{ c_ns }/cc/Dirty.js": function()| ) ).
     cl_abap_unit_assert=>assert_true(
-        xsdbool( ls_result-body CS `"z2ui5/cc/Websocket.js": function()` ) ).
+        xsdbool( ls_result-body CS |"{ c_ns }/cc/Websocket.js": function()| ) ).
     " ...and the module the frontend tells this bundle from any other 200
     " answer by (z2ui5/core/CustomControls)
     cl_abap_unit_assert=>assert_true(
-        xsdbool( ls_result-body CS `sap.ui.define("z2ui5/cc/bundle", function () {` ) ).
+        xsdbool( ls_result-body CS |sap.ui.define("{ c_ns }/cc/bundle", function () \{| ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS `<!DOCTYPE` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS `z2ui5/embed` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS |{ c_ns }/embed| ) ).
     " (a control names modules of the frontend bundle as its dependencies -
     " what the bundle does not do is carry one)
-    cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS `"z2ui5/Component.js"` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS `"z2ui5/core/Lib.js"` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS `"z2ui5/devtools/` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS |"{ c_ns }/Component.js"| ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS |"{ c_ns }/core/Lib.js"| ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS |"{ c_ns }/devtools/| ) ).
 
     " the version the frontend asks with changes nothing about the answer:
     " a page loaded before a redeployment still gets the controls of today
@@ -677,20 +686,20 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
     DATA(lv_cc)     = z2ui5_cl_ui5f_preload=>get_cc( ).
     " (the shell names two of them - the probe of cc/Dirty, the module the
     " controls bundle ends in - and registers none)
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_bundle CS `"z2ui5/cc/Dirty.js"` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_bundle CS `"z2ui5/cc/InputExt.js"` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_bundle CS `"z2ui5/cc/UITableExt.js"` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_bundle CS `"z2ui5/cc/Websocket.js"` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_bundle CS `"z2ui5/core/CustomControls.js": function()` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_bundle CS |"{ c_ns }/cc/Dirty.js"| ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_bundle CS |"{ c_ns }/cc/InputExt.js"| ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_bundle CS |"{ c_ns }/cc/UITableExt.js"| ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_bundle CS |"{ c_ns }/cc/Websocket.js"| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_bundle CS |"{ c_ns }/core/CustomControls.js": function()| ) ).
     cl_abap_unit_assert=>assert_not_initial( z2ui5_cl_ui5f_preload=>cc_hash ).
     cl_abap_unit_assert=>assert_true(
         xsdbool( lv_bundle CS |ccBundle:"{ z2ui5_cl_ui5f_preload=>cc_hash }",| ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( lv_bundle CS `@z2ui5-cc-version@` ) ).
     " ...and the controls are all there, in the bundle of their own
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_cc CS `"z2ui5/cc/CameraPicture.js": function()` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_cc CS `"z2ui5/cc/InputExt.js": function()` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_cc CS `"z2ui5/cc/MultiInputExt.js": function()` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_cc CS `"z2ui5/cc/UITableExt.js": function()` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_cc CS |"{ c_ns }/cc/CameraPicture.js": function()| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_cc CS |"{ c_ns }/cc/InputExt.js": function()| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_cc CS |"{ c_ns }/cc/MultiInputExt.js": function()| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_cc CS |"{ c_ns }/cc/UITableExt.js": function()| ) ).
     cl_abap_unit_assert=>assert_differs( exp = z2ui5_cl_ui5f_preload=>build_hash
                                          act = z2ui5_cl_ui5f_preload=>cc_hash ).
     cl_abap_unit_assert=>assert_differs( exp = z2ui5_cl_ui5f_preload=>devtools_hash
@@ -699,6 +708,10 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD test_main_get_no_bundle.
+
+    DATA(lv_page) = replace( val  = z2ui5_cl_ui5f_preload=>page_namespace
+                             sub  = `.`
+                             with = `/` ).
 
     " any other parameter - an app_start above all - keeps the page: the node
     " stays the direct way into abap2UI5
@@ -714,13 +727,13 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
     " told that it runs on the node itself, and carries nothing of the
     " frontend: neither its modules nor the module the bundle is recognised
     " by. Which class starts is not the page's business - no name in it
-    cl_abap_unit_assert=>assert_true( xsdbool( ls_result-body CS `"z2ui5/embed/Container.js": function()` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( ls_result-body CS `"abap2ui5/page/view/Main.view.xml": '` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( ls_result-body CS |"{ c_ns }/embed/Container.js": function()| ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( ls_result-body CS |"{ lv_page }/view/Main.view.xml": '| ) ).
     cl_abap_unit_assert=>assert_true(
-        xsdbool( ls_result-body CS `data-settings='{"id" : "z2ui5", "componentData" : {"checkLocal" : true, "bundle" : "` &&
+        xsdbool( ls_result-body CS |data-settings='\{"id" : "{ c_ns }", "componentData" : \{"checkLocal" : true, "bundle" : "| &&
                                     z2ui5_cl_ui5f_preload=>build_hash && `"}}'` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS `"z2ui5/core/` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS `sap.ui.define("z2ui5/embed"` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS |"{ c_ns }/core/| ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS |sap.ui.define("{ c_ns }/embed"| ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( to_upper( ls_result-body ) CS `Z2UI5_CL_UI5_APP_HI_WORLD` ) ).
 
   ENDMETHOD.
@@ -912,6 +925,11 @@ CLASS ltcl_test_http_response DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION LONG.
 
   PRIVATE SECTION.
+    " the UI5 namespace the frontend is registered under: z2ui5 here, the
+    " installation's own in a renamed one (npm run rename) - a test takes it
+    " from the generated class and never spells it out
+    CONSTANTS c_ns TYPE string VALUE z2ui5_cl_ui5f_preload=>ui5_namespace.
+
     DATA mo_handler TYPE REF TO z2ui5_cl_ui5_http_handler.
     DATA mo_mock    TYPE REF TO ltcl_http_mock.
 
@@ -1494,7 +1512,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
         t_params = VALUE #( ( n = `z2ui5-bundle` v = `devtools` ) ) ) ).
     cl_abap_unit_assert=>assert_equals( exp = 403
                                         act = ls_result-status_code ).
-    cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS `z2ui5/devtools/` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( ls_result-body CS |{ c_ns }/devtools/| ) ).
 
     ls_result = z2ui5_cl_ui5_http_handler=>_main( VALUE #(
         method   = `GET`
@@ -2356,7 +2374,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     mo_handler->main( ).
     cl_abap_unit_assert=>assert_equals( exp = 200
                                         act = mo_mock->mv_status ).
-    cl_abap_unit_assert=>assert_true( xsdbool( mo_mock->mv_cdata CS `sap.ui.define("z2ui5/embed"` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_mock->mv_cdata CS |sap.ui.define("{ c_ns }/embed"| ) ).
     cl_abap_unit_assert=>assert_equals( exp = `private, max-age=31536000, immutable`
                                         act = header_value( `cache-control` ) ).
 
@@ -2366,7 +2384,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
                                     path     = `/sap/bc/z2ui5`
                                     t_params = VALUE #( ( n = `z2ui5-bundle` v = `0000000000000000` ) ) ).
     mo_handler->main( ).
-    cl_abap_unit_assert=>assert_true( xsdbool( mo_mock->mv_cdata CS `sap.ui.define("z2ui5/embed"` ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_mock->mv_cdata CS |sap.ui.define("{ c_ns }/embed"| ) ).
     cl_abap_unit_assert=>assert_equals( exp = `private, no-cache`
                                         act = header_value( `cache-control` ) ).
 
