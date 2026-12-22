@@ -527,6 +527,11 @@ CLASS /z2ui5/cl_ui5_test IMPLEMENTATION.
     LOOP AT mt_edit INTO lv_path.
       SPLIT substring( val = lv_path
                        off = 1 ) AT `/` INTO TABLE lt_part.
+      " a path `/` names no attribute: nothing to ship, and lt_part[ 1 ]
+      " would raise CX_SY_ITAB_LINE_NOT_FOUND on the empty table
+      IF lt_part IS INITIAL.
+        CONTINUE.
+      ENDIF.
       temp3 = sy-tabix.
       READ TABLE lt_part INDEX 1 ASSIGNING <temp2>.
       sy-tabix = temp3.
