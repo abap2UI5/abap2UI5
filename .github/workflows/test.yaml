@@ -291,7 +291,7 @@ jobs:
 
     - name: Run generated example workflows and enforce zero lint warnings
       if: matrix.project == 'chromium'
-      run: npm run agent:golden
+      run: npm run agent:golden && npm run agent:business
 
     # The config writes an html report and, on a retry, a trace - and until
     # now neither left the runner, so a flake that only reproduces in CI left

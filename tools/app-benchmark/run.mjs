@@ -8,6 +8,7 @@ import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { references } from "./conditions.mjs";
 import { focused } from "./focused.mjs";
+import { extensionTasks } from "./extension.mjs";
 import { transferTasks } from "./transfer.mjs";
 import { tasks } from "./cases.mjs";
 import { grade, launch, ui5 } from "./grade.mjs";
@@ -52,8 +53,8 @@ async function run() {
     suite: string, condition: string, attempts: string, label: string, baseline: string, out: string,
   } });
   const suite = values.suite ?? "standard";
-  if (!["standard", "transfer", "all"].includes(suite)) throw new Error("Expected standard, transfer or all");
-  const pool = suite === "all" ? [...tasks(), ...transferTasks()] : suite === "transfer" ? transferTasks() : tasks();
+  if (!["standard", "transfer", "extension", "all"].includes(suite)) throw new Error("Expected standard, transfer, extension or all");
+  const pool = suite === "extension" ? extensionTasks() : suite === "all" ? [...tasks(), ...transferTasks()] : suite === "transfer" ? transferTasks() : tasks();
   const selected = pool.filter(t => values.case === undefined || values.case === t.id);
   if (!selected.length) throw new Error("Unknown case. Use --prompts for the list.");
   if (values.prompts) {

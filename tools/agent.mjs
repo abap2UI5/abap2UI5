@@ -9,6 +9,7 @@ const usage = [
   "node tools/agent.mjs compile app.json [--repair] [--requirements prompt.txt|expected.json] [--out src | --check]   Read - for stdin",
   "node tools/agent.mjs scaffold --class zcl_app --features table,search,popup,delete [--out src]",
   "node tools/agent.mjs context --features table,crud [--budget 5000] [--json]",
+  "node tools/agent.mjs recipe [name]      List business recipes or print one contract",
   "node tools/agent.mjs component [sap.m.Table]",
 ].join("\n");
 
@@ -37,6 +38,13 @@ if (topic === "compile") {
     console.error(JSON.stringify({ error: error.message, issue: error.issue }));
     process.exitCode = 2;
   }
+} else if (topic === "recipe" && !extra.length) {
+  const all = JSON.parse(readFileSync(new URL("../docs/agents/business-recipes.json", import.meta.url)));
+  if (key && !Object.hasOwn(all, key)) {
+    console.error("Unknown recipe. Run node tools/agent.mjs recipe");
+    process.exitCode = 1;
+  } else console.log(JSON.stringify(key ? all[key].contract :
+    Object.entries(all).map(([id, r]) => ({ id, features: r.features, class: r.contract.classes[0], goal: r.goal })), null, 2));
 } else if (["context", "scaffold", "component"].includes(topic)) {
   try {
     const { run } = await import("./agent/cli.mjs");
