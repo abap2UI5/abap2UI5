@@ -22,6 +22,7 @@ unreleased
 ! ExcelBridge: oversized exports are refused before cell conversion and repeated number formats are parsed once per read
 * Websocket: changing the channel discards messages, errors and retries still waiting for the previous endpoint
 + Agent tools: generate app starters and focused examples, preflight app classes and repeat browser benchmarks
+* Renamed installations: the unit tests of the HTTP handler expect the UI5 namespace the frontend was generated for
 
 
 2026-12-21 v1.153.0
