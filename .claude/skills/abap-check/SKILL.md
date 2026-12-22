@@ -1021,7 +1021,7 @@ called on the wrong system.
 decide. The rest is **open** by construction: SLIN and ATC run in a system,
 and no gate outside one can stand in for them.
 
-**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-redundant-conversion-gaps, abaplint-timestampl-to-timestamp, abaplint-replacement-object-tables, abaplint-select-from-itab-key
+**Backlog:** abaplint · abaplint-avoid-use-extensions, abaplint-cloud-deprecated-api, abaplint-unit-test-assertions, abaplint-cloud-dynamic-assign-path, abaplint-redundant-conversion-gaps, abaplint-replacement-object-tables, abaplint-select-from-itab-key
 
 ### The warnings of the same pull (2026-11-30)
 
@@ -3159,10 +3159,12 @@ fix.
   field with a formatted literal (`'2024-01-01'`); a literal or constant longer
   than its target; a character variable assigned to a shorter one (cut
   without a message - the code inspector's "Truncate in Conversion"); TIMESTAMPL
-  assigned to TIMESTAMP (the fraction is cut); a constant offset/length on a
+  assigned to TIMESTAMP (rounded, up to second 60); a constant offset/length on a
   string without a length check. The character variable into a shorter c or n
   target is reported by `literal_exceeds_target` with the option `variables`
-  from the release after 2.120.151 (abaplint/abaplint#5242).
+  from the release after 2.120.151 (abaplint/abaplint#5242), the TIMESTAMPL
+  into a short time stamp by `timestampl_to_timestamp` from the same release
+  (abaplint/abaplint#5244).
 - **References.** A data reference dereferenced on a path where it can be
   initial.
 - **VALUE for a unique-key table** with two literal rows of the same key — a
@@ -3206,7 +3208,7 @@ fix.
   a FOR TESTING class are reported by `unit_test_side_effects` from 2.120.151
   (abaplint/abaplint#5227).
 
-**Backlog:** abaplint · abaplint-loop-target-misuse, abaplint-char-numeric-comparison, abaplint-timestampl-to-timestamp, abaplint-string-offset-unguarded, abaplint-possibly-unbound-reference, abaplint-value-duplicate-unique-key, abaplint-caught-never-raised, abaplint-catch-handling, abaplint-unused-returning-value, abaplint-duplicate-code, abaplint-variable-scope, abaplint-sql-without-where, abaplint-inner-join-text-table, abaplint-fae-duplicate-rows, abaplint-commit-in-select-loop, abaplint-wildcard-mismatch, abaplint-control-level-restricted-loop, abaplint-rap-forbidden-statement, abaplint-unit-test-assertions, abaplint-assert-in-production
+**Backlog:** abaplint · abaplint-loop-target-misuse, abaplint-char-numeric-comparison, abaplint-string-offset-unguarded, abaplint-possibly-unbound-reference, abaplint-value-duplicate-unique-key, abaplint-caught-never-raised, abaplint-catch-handling, abaplint-unused-returning-value, abaplint-duplicate-code, abaplint-variable-scope, abaplint-sql-without-where, abaplint-inner-join-text-table, abaplint-fae-duplicate-rows, abaplint-commit-in-select-loop, abaplint-wildcard-mismatch, abaplint-control-level-restricted-loop, abaplint-rap-forbidden-statement, abaplint-unit-test-assertions, abaplint-assert-in-production
 
 ### Activation — the system refuses these, `check_syntax` does not yet
 
