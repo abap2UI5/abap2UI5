@@ -1,3 +1,4 @@
+import { blind } from "./blind.mjs";
 // Feature selection is explicit. No expected output, assertion or test data
 // is included in the references.
 const features = {
@@ -11,7 +12,7 @@ const features = {
 
 export async function focused(task) {
   const { context } = await import("../agent/context.mjs");
-  const selected = features[task.id];
+  const selected = features[task.id] ?? blind[task.id]?.features;
   if (!selected) throw new Error("Missing feature selection for " + task.id);
   return context(selected, task.classes[0], 5000, task.classes[1]);
 }

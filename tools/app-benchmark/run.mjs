@@ -5,6 +5,7 @@ import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { references } from "./conditions.mjs";
 import { focused } from "./focused.mjs";
+import { blindTasks } from "./blind.mjs";
 import { transferTasks } from "./transfer.mjs";
 import { tasks } from "./cases.mjs";
 import { grade, launch, ui5 } from "./grade.mjs";
@@ -21,8 +22,10 @@ async function run() {
     suite: string, condition: string, attempts: string, label: string, baseline: string, out: string,
   } });
   const suite = values.suite ?? "standard";
-  if (!["standard", "transfer", "all"].includes(suite)) throw new Error("Expected standard, transfer or all");
-  const pool = suite === "all" ? [...tasks(), ...transferTasks()] : suite === "transfer" ? transferTasks() : tasks();
+  // "all" is the historical 16-task comparison. Blind prompts require explicit opt-in.
+  const suites = { standard: tasks, transfer: transferTasks, all: () => [...tasks(), ...transferTasks()], blind: blindTasks };
+  if (!Object.hasOwn(suites, suite)) throw new Error("Expected standard, transfer, all or blind");
+  const pool = suites[suite]();
   const selected = pool.filter(t => values.case === undefined || values.case === t.id);
   if (!selected.length) throw new Error("Unknown case. Use --prompts for the list.");
   if (values.prompts) {
@@ -32,6 +35,7 @@ async function run() {
   if (!values.input || !values.label) throw new Error("Supply --input <folder> --label <model/setup> or --prompts");
   const limit = Number(values.attempts ?? 1);
   if (!Number.isSafeInteger(limit) || limit < 1 || limit > 10) throw new Error("Use 1 to 10 attempts");
+  if (suite === "blind" && limit !== 1) throw new Error("Blind cases allow one attempt only");
   const input = path.resolve(values.input);
   const compact = values.condition === "focused";
   const context = !compact && values.condition ? references(values.condition) : undefined;

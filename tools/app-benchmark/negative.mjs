@@ -5,11 +5,17 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { grade, launch } from "./grade.mjs";
+import { blindTasks } from "./blind.mjs";
 import { tasks } from "./cases.mjs";
 
 const names = ["Pen", "Pencil", "Book", "Paper", "Ink", "Ruler"];
 const rows = names.map(name => '<ColumnListItem><cells><Text text="' + name + '"/></cells></ColumnListItem>');
 const broken = {
+  // A static initial value must not pass a stateful blind task.
+  odometer: {
+    body: ['<Text text="Miles 998"/><Button text="Mile"/><Button text="New trip"/>'],
+    reason: /Miles 999/,
+  },
   "form-save": {
     body: ['<CheckBox/><Input id="birthday"/>'],
     reason: /Expected: true[\s\S]*Received: false/,
@@ -47,7 +53,7 @@ ENDCLASS.
 export async function checkCounterexamples(dir) {
   const browser = await launch();
   try {
-    for (const task of tasks().filter(t => Object.hasOwn(broken, t.id))) {
+    for (const task of [...tasks(), ...blindTasks()].filter(t => Object.hasOwn(broken, t.id))) {
       const fixture = broken[task.id];
       const input = path.join(dir, task.id);
       fs.mkdirSync(path.join(input, "src"), { recursive: true });

@@ -7,6 +7,42 @@ The [plugin evaluation](../../plugin/evals/README.md) supplies nine original
 prompts and separately measures Claude Code with and without the plugin.
 The duplicate-delete story lives in `cases.mjs`. The benchmark adds fixed data and UI requirements for repeatable browser tests.
 
+## Blind-50
+
+Use `--suite blind` for a separate, single-attempt evaluation with 50 scenarios.
+The historical `standard`, `transfer` and `all` selections stay at 10, 6 and
+16 tasks. The new suite exercises six forms, three value helps, three
+navigation chains, six calculations, three capacity limits, two counters and
+27 table workflows. Some combine filtering, sorting, editing, state changes,
+selection, undo and navigation in the same app.
+
+```sh
+npm run --silent benchmark:apps -- --suite blind --prompts > prompts.json
+npm run --silent benchmark:apps -- --suite blind --input answers --label model-a --out raw.json
+npm run --silent benchmark:apps -- --suite blind --input fixed --label model-a-fixed --baseline raw.json --out fixed.json
+```
+
+1. Freeze the checkout, UI5 build and reference pack before collecting answers.
+   Run the model outside the checkout with only the exported task and any
+   declared references. The export contains IDs, ordered class names and
+   prompts. Keep the grader, browser traces, comparison reports and other
+   submissions out of model context. The runner does not sandbox an adapter.
+2. Collect one answer per task in `answers/<id>/1/src/<class>.clas.abap`.
+   Use separate sessions and directories for independent repetitions.
+   Start the browser grader only after freezing the answers. Missing answers
+   count as failures. The blind suite rejects `--attempts` above one.
+3. To measure a linter, copy the tree to `fixed` and apply the same verified
+   fixes to each copy. Keep the original unchanged. Run the two grading
+   commands above. Exit 1 indicates at least one failing app. Keep the report
+   and continue with the second pass. Exit 2 indicates a runner error.
+4. Report pass counts out of 50 per run, changed files, gains and regressions.
+   Keep retries and preflight results separate from the first answer.
+   A prompt, browser probe or UI5 version change invalidates the baseline.
+
+The prompts and probes are published for reproducibility. Future runs are
+blind only if the agents have had no access to the probes or prior results.
+Retire this set for measuring unseen tasks if it has informed training or tuning.
+
 ## Start here
 
 Use Node 22 from the repository root. The first command lists the complete
@@ -24,8 +60,8 @@ npm run benchmark:smoke
 
 The smoke test submits a wrong greeting and repairs it in both conditions.
 It passes only if the app renders both times and the repair changes the
-outcome. Three additional counterexamples must render and then fail for a
-plain birthday input, missing product fields and a missing airport name. CI runs this check on the Chromium job. The static gate
+outcome. Four additional counterexamples must render and then fail for a
+plain birthday input, missing product fields, a missing airport name and a static odometer. CI runs this check on the Chromium job. The static gate
 `npm run check:benchmark` verifies task loading, scoring and comparisons.
 Neither check measures a model or sends prompts to a provider.
 
