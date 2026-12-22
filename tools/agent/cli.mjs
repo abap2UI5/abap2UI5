@@ -3,9 +3,9 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { generate } from "./apps.mjs";
 
-function scaffold(name, features, dir) {
+export function writeClasses(sources, dir) {
   const files = [];
-  for (const [key, source] of Object.entries(generate(name, features))) {
+  for (const [key, source] of Object.entries(sources)) {
     const base = path.join(dir, key + ".clas.");
     files.push([base + "abap", source], [base + "xml", `<?xml version="1.0" encoding="utf-8"?>
 <abapGit version="v1.0.0" serializer="LCL_OBJECT_CLAS" serializer_version="v1.0.0">
@@ -42,7 +42,7 @@ export async function run(topic, args) {
   let result;
   if (topic === "scaffold") {
     if (!values.class) throw new Error("Supply --class");
-    result = scaffold(values.class, values.features ?? "hello", values.out ?? "src");
+    result = writeClasses(generate(values.class, values.features ?? "hello"), values.out ?? "src");
   } else {
     const { component, context } = await import("./context.mjs");
     if (positionals.length > 1) throw new Error("Supply one component");
