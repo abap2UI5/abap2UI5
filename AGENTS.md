@@ -2,7 +2,7 @@
 
 ## Choose the task
 
-**Generating apps from JSON?** Read the [declarative guide](docs/agents/declarative.md) and run `node tools/agent.mjs compile app.json --check`.
+**Generating apps from JSON?** Read the [declarative guide](docs/agents/declarative.md) and run `node tools/agent.mjs compile app.json --check`. Use `compile app.json --repair --check` to preview safe corrections. Follow `issue.hint` for remaining errors.
 
 **Starting a new app?** Choose a [tested starter](docs/agents/first-pass.md).
 Run `node tools/agent.mjs context --features table,search` for a compact

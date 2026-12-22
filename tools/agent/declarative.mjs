@@ -6,11 +6,20 @@ const text = x => typeof x === "string" && x.length <= 90 && x.trim() && !/[`{}\
 const id = x => typeof x === "string" && /^[A-Za-z][A-Za-z0-9_]{0,23}$/.test(x);
 const integer = x => Number.isInteger(x) && Math.abs(x) <= 1000000;
 const list = (a, fn) => Array.isArray(a) && a.length > 0 && a.length <= 100 && a.every(fn);
+export class ContractError extends Error {
+  constructor(field, hint) {
+    super("Invalid or missing " + field);
+    this.issue = { field, hint };
+  }
+}
 function need(ok, key) {
-  if (!ok) throw new Error("Invalid or missing " + key);
+  if (!ok) throw new ContractError(key);
 }
 function keys(o, allowed) {
-  for (const k of Object.keys(o)) need(allowed.split(" ").includes(k), k);
+  const names = allowed.split(" ");
+  for (const k of Object.keys(o)) {
+    if (!names.includes(k)) throw new ContractError(k, "Allowed keys: " + names.join(", "));
+  }
 }
 const input = (key, field) => tag("page", "Input", { id: literal(key), value: bind(field) });
 const display = field => tag("page", "Text", { text: bind(field) });
