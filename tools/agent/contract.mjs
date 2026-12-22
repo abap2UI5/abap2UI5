@@ -1,4 +1,5 @@
 import { compile, ContractError } from "./declarative.mjs";
+import { checkRequirements } from "./requirements.mjs";
 
 const hints = new Map([
   ["classes", "Use distinct lowercase global Z/Y class names in the requested order."],
@@ -49,7 +50,7 @@ function normalize(o) {
   return changes;
 }
 
-export function checkContract(input, { repair = false } = {}) {
+export function checkContract(input, { repair = false, requirements } = {}) {
   let spec = input;
   let changes = [];
   if (repair && input && typeof input === "object" && !Array.isArray(input)) {
@@ -57,7 +58,8 @@ export function checkContract(input, { repair = false } = {}) {
     changes = normalize(spec);
   }
   try {
-    return { spec, changes, files: compile(spec) };
+    const report = requirements === undefined ? {} : { requirements: checkRequirements(spec ?? {}, requirements) };
+    return { spec, changes, files: compile(spec), ...report };
   } catch (error) {
     if (!(error instanceof ContractError)) throw error;
     error.issue.hint ??= hints.get(error.issue.field) ?? "Check this field against docs/agents/declarative.md.";

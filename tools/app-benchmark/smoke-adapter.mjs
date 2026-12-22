@@ -5,6 +5,17 @@ import assert from "node:assert/strict";
 
 const { task, attempt, previous, condition, references } = JSON.parse(fs.readFileSync(0, "utf8"));
 assert.equal(task.id, "hello-app");
+if (condition === "semantic") {
+  const spec = attempt === 1 ? { classes: task.classes, kind: "form", fields: { name: "input" },
+    button: "Submit", toast: "Hello {name}" } : previous.input;
+  if (attempt === 2) {
+    assert.equal(previous.generated, false);
+    assert.equal(previous.issue.field, "button");
+    spec.button = previous.issue.failures[0].expected;
+  }
+  fs.writeFileSync("app.json", JSON.stringify(spec));
+  process.exit(0);
+}
 if (condition === "declarative-repair") {
   assert.ok(references["app.md"]);
   const spec = attempt === 1 ? { classes: task.classes[0], kind: "form", fields: { name: "input" },
