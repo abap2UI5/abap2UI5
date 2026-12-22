@@ -157,3 +157,57 @@ test("declarative specs keep values separate from ABAP identifiers and expressio
   assert.match(toggle, /WHERE id = key/);
   assert.match(toggle, /caption = `Remaining `/);
 });
+
+test("repair is opt-in, atomic and idempotent", async () => {
+  const { checkContract } = await import("../../tools/agent/contract.mjs");
+  const input = { kind: "form", classes: "ZCL_EXAMPLE", fields: { name: "input" },
+    required: "name", errorButton: "Close", button: "Save", toast: "Saved {name}" };
+  const original = structuredClone(input);
+  assert.throws(() => checkContract(input), e => e.issue.field === "classes");
+  const { spec, changes, files } = checkContract(input, { repair: true });
+  assert.deepEqual(input, original);
+  assert.deepEqual(spec.classes, ["zcl_example"]);
+  assert.deepEqual(spec.required, ["name"]);
+  assert.ok(!Object.hasOwn(spec, "errorButton"));
+  assert.ok(changes.length);
+  assert.deepEqual(checkContract(spec, { repair: true }), { spec, changes: [], files });
+  assert.throws(() => checkContract({ ...input, errorButton: "Retry" }, { repair: true }),
+    e => e.issue.field === "errorButton" && e.issue.hint.includes("Allowed keys"));
+  assert.throws(() => checkContract({ ...input, unknown: true }, { repair: true }));
+  assert.throws(() => checkContract({ ...input, classes: "../APP" }, { repair: true }));
+});
+
+test("repair preserves table data and refuses ambiguous navigation", async () => {
+  const { checkContract } = await import("../../tools/agent/contract.mjs");
+  const fix = input => checkContract(input, { repair: true });
+  const table = { kind: "table", classes: ["zcl_items"], columns: ["Item", "Selected"],
+    rows: [["A", false], ["B", false]], pick: "0" };
+  const { spec } = fix(table);
+  assert.deepEqual(spec, { ...table, columns: ["Item"], rows: [["A"], ["B"]], pick: 0 });
+  assert.throws(() => fix({ ...table, rows: [["A", true]] }));
+  assert.throws(() => fix({ ...table, sort: 1 }));
+  assert.throws(() => fix({ ...table, columns: ["Item", "Stock"] }));
+  const nav = { kind: "navigate", classes: ["zcl_home", "zcl_detail"], id: "ref", next: "Show" };
+  assert.deepEqual(fix(nav).spec.next, ["Show"]);
+  assert.throws(() => fix({ ...nav, next: ["A", "B"] }), e => e.issue.hint.includes("table"));
+  assert.throws(() => fix({ ...nav, classes: ["ZCL_HOME", "zcl_home"] }));
+});
+
+test("CLI exposes corrected JSON and never emits partial classes", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "app-contract-"));
+  try {
+    const file = path.join(dir, "app.json"), out = path.join(dir, "src");
+    const input = JSON.stringify({ classes: "ZCL_APP", kind: "counter", initial: 1, increment: "+", reset: "Reset" });
+    fs.writeFileSync(file, input);
+    assert.equal(run("compile", file, "--check").status, 2);
+    const ok = run("compile", file, "--repair", "--check");
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.deepEqual(JSON.parse(ok.stdout).spec.classes, ["zcl_app"]);
+    assert.equal(fs.readFileSync(file, "utf8"), input);
+    fs.writeFileSync(file, input.replace("increment", "action"));
+    const fail = run("compile", file, "--repair", "--out", out);
+    assert.equal(fail.status, 2);
+    assert.equal(JSON.parse(fail.stderr).issue.field, "action");
+    assert.ok(!fs.existsSync(out));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

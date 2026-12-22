@@ -20,6 +20,15 @@ try {
   assert.equal(report.guided.firstPass, 0);
   assert.equal(report.guided.passed, 1);
   assert.equal(report.guided.meanRepairsToPass, 1);
+  const repaired = JSON.parse(execFileSync(process.execPath, [
+    file("run.mjs"), "--condition", "declarative-repair", "--case", "hello-app",
+    "--adapter", file("smoke-adapter.mjs"), "--attempts", "2",
+    "--input", path.join(dir, "json"), "--label", "contract retry",
+  ], { stdio: ["ignore", "pipe", "inherit"] }));
+  const [first, second] = repaired.rows[0].attempts;
+  assert.equal(first.generated, false);
+  assert.equal(second.passed, true);
+  assert.equal(second.changes[0].field, "classes");
   await checkCounterexamples(dir);
   console.log("Benchmark smoke test passed");
 } finally {

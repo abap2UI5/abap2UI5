@@ -58,3 +58,37 @@ in `answers/hello-app/1/app.json` and run the following command.
 ```sh
 npm run --silent benchmark:apps -- --condition declarative --case hello-app --input answers --label demo
 ```
+
+## Correct a draft
+
+Strict validation is the default. To preview changes or generate from a corrected copy, run
+
+```sh
+node tools/agent.mjs compile app.json --repair --check
+node tools/agent.mjs compile app.json --repair --out ../books/src
+```
+
+Both commands return the complete corrected `spec` and a `changes` list with
+fields and reasons. The input file stays intact. The same contract validates
+the whole result before any files are written. A second pass on `spec` should
+give an empty list. No model or network is required for these corrections.
+
+- Normalize ABAP class casing and wrap a single class, required field or
+  two-page navigation label in an array.
+- Omit an explicit default `errorButton: "Close"`. Keep other labels as errors.
+- Convert decimal column index strings to numbers. With `pick`, omit a
+  redundant trailing `Selected` column only when every value is false and
+  all remaining references still validate.
+
+For example, `{"classes":"ZCL_COUNT","kind":"counter","initial":1,"increment":"+","reset":"Reset"}`
+becomes a counter with `"classes":["zcl_count"]`. On a contract failure,
+read `issue.field` and `issue.hint` from stderr. Correct the original draft
+against the task and retry. Never infer records from a list of button labels.
+
+For a paired benchmark, grade the same saved answers with `--condition
+declarative` and `--condition declarative-repair`. The latter records changes
+on each attempt. With `--adapter` and `--attempts 2` the adapter automatically
+gets a second call on failure. For contract errors it receives the draft in
+`previous.input` and the diagnosis in `previous.issue`. Return a complete
+replacement app.json. Report retries separately from first-pass success.
+The runner never starts a model on its own.

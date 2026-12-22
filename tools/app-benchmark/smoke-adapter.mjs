@@ -5,6 +5,19 @@ import assert from "node:assert/strict";
 
 const { task, attempt, previous, condition, references } = JSON.parse(fs.readFileSync(0, "utf8"));
 assert.equal(task.id, "hello-app");
+if (condition === "declarative-repair") {
+  assert.ok(references["app.md"]);
+  const spec = attempt === 1 ? { classes: task.classes[0], kind: "form", fields: { name: "input" },
+    button: "Send", toast: "Hello {name}", errorButton: "Retry" } : previous.input;
+  if (attempt === 2) {
+    assert.equal(previous.issue.field, "errorButton");
+    assert.match(previous.issue.hint, /Allowed keys/);
+    assert.equal(spec.errorButton, "Retry");
+    delete spec.errorButton;
+  }
+  fs.writeFileSync("app.json", JSON.stringify(spec));
+  process.exit(0);
+}
 if (condition === "guided") assert.ok(references["docs/agents/app-api.json"]);
 if (condition === "unaided") assert.deepEqual(references, {});
 if (attempt === 2) {

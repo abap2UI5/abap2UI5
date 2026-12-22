@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { compile } from "../agent/declarative.mjs";
+import { checkContract } from "../agent/contract.mjs";
 import { writeClasses } from "../agent/cli.mjs";
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
@@ -19,25 +19,30 @@ const print = data => JSON.stringify(data, null, 2) + "\n";
 const string = { type: "string" };
 
 // Grade a fresh build of the JSON. Ignore pre-existing ABAP in the answer folder.
-async function gradeSpec(browser, task, dir) {
+async function gradeSpec(browser, task, dir, repair) {
   const file = path.join(dir, "app.json");
   const invalid = reason => ({ generated: false, compiled: false, rendered: false, passed: false, reason });
-  let files, fd;
+  let files, fd, changes, input;
   try {
     const { O_RDONLY, O_NOFOLLOW, O_NONBLOCK } = fs.constants;
     fd = fs.openSync(file, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
     if (!fs.fstatSync(fd).isFile()) return invalid("Expected a regular app.json file");
-    files = compile(JSON.parse(fs.readFileSync(fd, "utf8")));
+    input = JSON.parse(fs.readFileSync(fd, "utf8"));
+    ({ files, changes } = checkContract(input, { repair }));
   } catch (error) {
-    return invalid(error.code === "ENOENT" ? "Missing app.json" : error.message);
+    return { ...invalid(error.code === "ENOENT" ? "Missing app.json" : error.message),
+      ...(error.issue && { issue: error.issue, input }) };
   } finally {
     if (fd !== undefined) fs.closeSync(fd);
   }
-  if (JSON.stringify(Object.keys(files)) !== JSON.stringify(task.classes)) return invalid("Wrong class manifest");
+  if (JSON.stringify(Object.keys(files)) !== JSON.stringify(task.classes)) {
+    return { ...invalid("Wrong class manifest"), input,
+      issue: { field: "classes", hint: "Use exactly task.classes in order." } };
+  }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "app-json-"));
   try {
     writeClasses(files, path.join(tmp, "src"));
-    return { generated: true, ...await grade(browser, task, tmp) };
+    return { generated: true, changes, ...await grade(browser, task, tmp) };
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
@@ -74,7 +79,9 @@ async function run() {
   if (values.adapter) fs.mkdirSync(input); // never overwrite earlier model answers
   else if (!fs.statSync(input).isDirectory()) throw new Error("Expected an input directory");
 
-  const evaluate = values.condition === "declarative" ? gradeSpec : grade;
+  const repair = values.condition === "declarative-repair";
+  const evaluate = repair || values.condition === "declarative"
+    ? (browser, task, dir) => gradeSpec(browser, task, dir, repair) : grade;
   const browser = await launch();
   try {
     for (const [index, task] of selected.entries()) {
