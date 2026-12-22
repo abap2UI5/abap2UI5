@@ -3,8 +3,9 @@ target: abaplint
 title: 'prefer_abap_bool: read method signatures, a configurable type list and a pseudo comment'
 summary: 'the rule reads DATA/TYPES statements only and names four fixed types - IMPORTING iv_x TYPE flag passes, boolean, xsdboolean and char1 cannot be added, and one deliberate declaration can only be accepted by excluding its file; abap2UI5 decides it with a generic_regex line pattern instead'
 priority: medium
-state: filed
+state: done
 filed: https://github.com/abaplint/abaplint/pull/5228
+done: 2026-12-21
 checked_upstream: 2026-12-20
 first_seen: 2026-12-03
 upstream: abaplint/abaplint
@@ -16,6 +17,8 @@ evidence:
   - 'abaplint/abaplint#5212 (opened 2026-12-20), the signature half only: parameters of METHODS, CLASS-METHODS, EVENTS, CLASS-EVENTS and FORM typed XFELD/SAP_BOOL/BOOLE_D/FLAG are reported, with the quick fix. 16 new tests and 3 fix tests, 14 failed on main ab40847b6; full core suite and lint green. The configurable type list and the pseudo comment stay open'
   - 'abaplint/abaplint#5212 merged 2026-12-21, not yet in a release (2.120.149 is the latest): the configurable type list and the pseudo comment are still open'
   - 'abaplint/abaplint#5212 released in 2.120.150 (2026-12-21); the rest - option types (quick fix for the four defaults only) and the pseudo comment "#EC PREFER_ABAP_BOOL - in abaplint/abaplint#5228 (opened 2026-12-21), 22 new tests, 12 failed on main 6994cad15'
+  - 'abaplint/abaplint#5228 merged 2026-12-21; not yet in a release (2.120.150 is the latest)'
+  - 'abaplint/abaplint#5228 released in 2.120.151 (2026-12-21)'
 ---
 
 # `prefer_abap_bool`: signatures, a configurable list, a pseudo comment

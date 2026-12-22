@@ -514,7 +514,9 @@ errors, with every transpiled suite green.
   run with empty tables and knows one user. Put a store in memory behind the
   seam (`z2ui5_cl_ui5_srv_draft=>set_instance( )`) in `setup` and the one
   that was there back in `teardown`, or use a key that is new on every run.
-  Gate: open - no script knows which names end up in a table.
+  Gate: abaplint's `unit_test_side_effects` reports the database write in a
+  FOR TESTING class from 2.120.151 (abaplint/abaplint#5227);
+  which names end up in a table no script knows.
 - **A `READ-ONLY` attribute is written by its own class only, also through
   `ASSIGN obj->(name)`.** A superclass that restores the public attributes of
   the object by name ran into `MOVE_TO_LIT_NOTALLOWED_NODATA` for a
@@ -538,7 +540,7 @@ errors, with every transpiled suite green.
   answers a failure with an empty result, keep one test that runs its steps
   uncaught and names the step in the message. Gate: open.
 
-**Backlog:** abaplint · abaplint-test-class-writes-database, abaplint-possibly-unbound-reference
+**Backlog:** abaplint · abaplint-possibly-unbound-reference
 **Backlog:** open-abap · runtime-read-only-attribute-dynamic-assign
 **Backlog:** open-abap · TODO: a screen number written through a `TYPE n LENGTH 4` field from `condense( )` read `1000` on a system and `0100` transpiled - which of the two steps differs is not measured
 

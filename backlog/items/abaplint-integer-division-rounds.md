@@ -3,13 +3,15 @@ target: abaplint
 title: 'Report / between integers where a whole-number quotient is meant (the ceiling idiom needs DIV)'
 summary: '( total + size - 1 ) / size with all operands TYPE i rounds commercially - 4 rows of page size 2 gave 3 pages; DIV was meant, nothing reports it'
 priority: medium
-state: open
-checked_upstream: 2026-12-14
+state: filed
+filed: https://github.com/abaplint/abaplint/pull/5243
+checked_upstream: 2026-12-21
 first_seen: 2026-11-27
 upstream: abaplint/abaplint
 evidence:
   - 'abap-util/technical-api 3235c85, 2026-11 ("itab_paginate rounded the page count instead of dividing (4 rows, size 2: 3)"): total_pages = COND #( WHEN page_size <= 0 THEN 1 ELSE ( total_count + page_size - 1 ) / page_size ). with every operand TYPE i, fixed to DIV; found by review and a unit test'
   - 'probed 2026-11-27 against abaplint main, v750, every default rule on: no finding for the statement; no rule mentions DIV except test data of inline_packed_computation'
+  - 'abaplint/abaplint#5243 (opened 2026-12-21): new rule integer_division_rounds (the ceiling idiom with quick fix DIV, a / inside ceil/floor/trunc, option allIntegerDivisions); probe over abap2UI5, samples and technical-api: 0 findings by default'
 ---
 
 # `/` between integers rounds

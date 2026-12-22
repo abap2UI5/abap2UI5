@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
+* Test helper: z2ui5_cl_ui5_test skips an edited path without an attribute (`/`) instead of raising CX_SY_ITAB_LINE_NOT_FOUND
 + Agents: --repair converts decimal integer strings in declared quantity columns and preserves identifiers
 + Agents: compare JSON app drafts with prompts or explicit requirements before generation and report evidence for retries
 + Agents: preview automatic JSON corrections and retry invalid app descriptions with field-specific feedback
