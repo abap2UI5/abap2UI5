@@ -29,6 +29,14 @@ try {
   assert.equal(first.generated, false);
   assert.equal(second.passed, true);
   assert.equal(second.changes[0].field, "classes");
+  const semantic = JSON.parse(execFileSync(process.execPath, [
+    file("run.mjs"), "--condition", "semantic", "--case", "hello-app",
+    "--adapter", file("smoke-adapter.mjs"), "--attempts", "2",
+    "--input", path.join(dir, "semantic"), "--label", "semantic retry",
+  ], { stdio: ["ignore", "pipe", "inherit"] }));
+  assert.equal(semantic.summary.firstPass, 0);
+  assert.equal(semantic.summary.passed, 1);
+  assert.equal(semantic.rows[0].attempts[1].requirements.mode, "partial");
   await checkCounterexamples(dir);
   console.log("Benchmark smoke test passed");
 } finally {

@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
++ Agents: compare JSON app drafts with prompts or explicit requirements before generation and report evidence for retries
 + Agents: preview automatic JSON corrections and retry invalid app descriptions with field-specific feedback
 + Agents: compile JSON application descriptions to ABAP classes and run declarative benchmark submissions
 * Protocol 3: negotiate model patches through HTTP headers and keep roundtrip JSON compatible with older servers

@@ -211,3 +211,53 @@ test("CLI exposes corrected JSON and never emits partial classes", () => {
     assert.ok(!fs.existsSync(out));
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("semantic checks compare behavior, retain evidence and reject unsupported prompts", async () => {
+  const { checkContract } = await import("../../tools/agent/contract.mjs");
+  const spec = { classes: ["zcl_a", "zcl_b", "zcl_c"], kind: "navigate", id: "sku", next: ["Show", "Log"] };
+  const prompt = "Use an Input ID sku and a Show button. Details has buttons Log and Back.";
+  const run = (input, requirements) => checkContract(input, { requirements });
+  assert.deepEqual(run(spec, prompt).files, checkContract(spec).files);
+  assert.throws(() => run({ ...spec, next: ["Log", "Back"] }, prompt),
+    e => e.issue.failures[0].field === "next" && e.issue.failures[0].expected[0] === "Show");
+  assert.throws(() => run(spec, "Make each product clickable."),
+    e => e.issue.failures.some(f => f.field === "link" && f.evidence.includes("clickable")));
+  assert.throws(() => run(spec, "Use a pleasant layout."), e => e.issue.field === "requirements");
+  assert.throws(() => run(spec, {}), e => e.issue.field === "requirements");
+  assert.throws(() => run(spec, "Do not add a SearchField."), e => e.issue.field === "requirements");
+});
+
+test("computed captions, ordered data, localized row counts and legacy wording", async () => {
+  const { checkRequirements } = await import("../../tools/agent/requirements.mjs");
+  const sum = { kind: "sum", terms: { pens: [2, 4], pads: [3, 5] }, prefix: "Due " };
+  assert.equal(checkRequirements(sum, "Show Text 'Due 23'.").mode, "partial");
+  assert.throws(() => checkRequirements(sum, "Show Text 'Due 24'."), e => e.issue.failures[0].actual === "Due 23");
+  assert.equal(checkRequirements(sum, { terms: { pens: [2, 4] } }).mode, "explicit");
+  assert.throws(() => checkRequirements(sum, { terms: { pens: [4, 2] } }));
+  const table = { kind: "table", rows: [["A"], ["B"]], search: 0 };
+  checkRequirements(table, "Tabelle mit Suchfeld und mindestens 2 Zeilen.");
+  assert.throws(() => checkRequirements(table, "Exactly three rows."), e => e.issue.field === "rows.length");
+  assert.throws(() => checkRequirements(table, { rows: [["B"], ["A"]] }));
+  const prompt = "Preserve toast wording.\nCLASS zcl_old DEFINITION.\nclient->message_toast_display( |Done - { total } kg| ).";
+  checkRequirements({ toast: "Done - {total} kg" }, prompt);
+  assert.throws(() => checkRequirements({ toast: "Done {total} kg" }, prompt), e => e.issue.field === "toast");
+});
+
+test("CLI checks requirements before writing and reports all mismatches", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "app-semantic-"));
+  try {
+    const file = path.join(dir, "app.json"), expected = path.join(dir, "expected.json");
+    const prompt = path.join(dir, "request.txt"), out = path.join(dir, "src");
+    fs.writeFileSync(file, JSON.stringify({ classes: "ZCL_SAVE", kind: "form", fields: { item: "input", code: "input" },
+      button: "Store", toast: "Saved {code}" }));
+    fs.writeFileSync(expected, JSON.stringify({ button: "Store", fields: { item: "input" } }));
+    const ok = run("compile", file, "--repair", "--requirements", expected, "--check");
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.equal(JSON.parse(ok.stdout).requirements.checks.length, 2);
+    fs.writeFileSync(prompt, 'Use a button "Save". Show toast "Saved <item>".');
+    const fail = run("compile", file, "--repair", "--requirements", prompt, "--out", out);
+    assert.equal(fail.status, 2);
+    assert.deepEqual(JSON.parse(fail.stderr).issue.failures.map(f => f.field), ["button", "toast"]);
+    assert.ok(!fs.existsSync(out));
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

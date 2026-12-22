@@ -92,3 +92,50 @@ gets a second call on failure. For contract errors it receives the draft in
 `previous.input` and the diagnosis in `previous.issue`. Return a complete
 replacement app.json. Report retries separately from first-pass success.
 The runner never starts a model on its own.
+
+## Compare a draft with its requirements
+
+Keep the user request separate from the proposed app. Run the same command
+with `--out ../books/src` instead of `--check` to enforce the checks during
+generation. The check is offline. It runs after optional normalization and
+before the ABAP compiler or file writer.
+
+```sh
+node tools/agent.mjs compile app.json --repair --requirements request.txt --check
+node tools/agent.mjs compile app.json --requirements expected.json --check
+```
+
+For the books example above, a request could read “Use a sap.m.Table with
+a SearchField and exactly two rows. Make each title clickable.” Inspect
+`requirements.checks` on stdout. Each check records the field, expected
+value, actual value and evidence. A failed comparison exits 2 and reports
+all mismatches in `issue.failures` on stderr. Correct the draft against the
+original request. Keep the requirements unchanged.
+
+**Text mode is partial.** It uses deterministic English patterns and some
+German equivalents, such as “Tabelle mit Suchfeld und mindestens 2 Zeilen”.
+Recognized patterns include control types, input IDs, numeric row counts,
+quoted buttons and toast messages, ordered navigation labels, initial
+totals and a single legacy ABAP toast template when preservation is explicit.
+It can miss paraphrases or misread ambiguous sentences. It skips common
+negations and rejects a request with zero recognized checks. Review the
+reported evidence and test the actual workflow in a browser. A matching
+initial total alone cannot establish that the prices are correct.
+
+**Explicit mode** uses a nonempty JSON object containing the expected
+subset of app fields. Keys on nested objects are checked individually.
+Arrays and scalar values must match exactly, including order and types.
+For example, require the search column, linked column and exact catalog
+while allowing any title or column labels.
+
+```json
+{"kind":"table","search":0,"link":0,"rows":[["Emma","Austen"],["Dune","Herbert"]]}
+```
+
+In `benchmark:apps` use `--condition semantic` to apply the repair rules and
+check each draft against `task.prompt`. With an adapter and `--attempts 2`,
+a rejected draft and the evidence go to the next call as `previous.input`
+and `previous.issue`. The adapter supplies the replacement. Compare the
+same saved inputs with `--condition declarative-repair` to isolate the
+additional check. No browser assertions or reference solutions are used
+to infer requirements.
