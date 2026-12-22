@@ -41,7 +41,8 @@ const route = (id, value, ...labels) => async page => {
     await shown(value)(page);
     await expect(button(page, "Back")).toBeVisible();
   }
-  for (const label of labels.reverse()) {
+  // The same probe may grade several submissions in one process.
+  for (const label of labels.toReversed()) {
     await press("Back")(page);
     await expect(button(page, label)).toBeVisible();
   }
@@ -91,8 +92,8 @@ add("parcel-slip", "form", "Parcel label. Inputs street, town and zip. Button La
   retained("street", "Oak 6"), fill("town", "Linz"), press("Label"), toast("01234 Linz / Oak 6"),
 ]);
 add("room-request", "form", "Room request. Input host, DatePicker day, checkbox projector. Request requires host and day, otherwise dialog Incomplete with Close. On success toast Booked for <host>. Retain the checked projector on errors.", [
-  page => page.getByRole("checkbox").click(), fill("host", "Tariq"), invalid("Request", "Incomplete"),
-  page => expect(page.getByRole("checkbox")).toBeChecked(),
+  page => checkbox(page).click(), fill("host", "Tariq"), invalid("Request", "Incomplete"),
+  page => expect(checkbox(page)).toBeChecked(),
   page => page.locator('[id$="--day"] .sapMInputBaseIcon').click(),
   page => page.locator(".sapUiCalItem:visible:not(.sapUiCalItemOtherMonth):not([aria-disabled='true'])").first().click(),
   press("Request"), toast("Booked for Tariq"),
@@ -100,7 +101,7 @@ add("room-request", "form", "Room request. Input host, DatePicker day, checkbox 
 add("return-label", "form", "Returns. Input order, dropdown cause (Damage, Size, Delay), checkbox sealed. Authorize toasts R-<order>-<cause>. Allow changing the reason without resetting order.", [
   fill("order", "482"), select("Delay"), press("Authorize"), toast("R-482-Delay"),
   select("Size"), retained("order", "482"), press("Authorize"), toast("R-482-Size"),
-  page => expect(page.getByRole("checkbox")).toBeVisible(),
+  page => expect(checkbox(page)).toBeVisible(),
 ]);
 
 // Value help, overwrite and multi-screen return paths
@@ -181,8 +182,10 @@ const filter = value => async page => {
 // UI5 includes column headers in row button accessible names.
 const action = (index, label) => page => at(page, index).getByRole("button", { name: label })
   .filter({ hasText: new RegExp("^" + label + "$") }).click();
-const mark = index => page => at(page, index).getByRole("checkbox").click();
-const marked = (index, checked) => page => expect(at(page, index).getByRole("checkbox")).toBeChecked({ checked });
+// UI5 also renders a native input inside its accessible checkbox wrapper.
+const checkbox = scope => scope.locator('[role="checkbox"]:visible');
+const mark = index => page => checkbox(at(page, index)).click();
+const marked = (index, checked) => page => expect(checkbox(at(page, index))).toBeChecked({ checked });
 const cell = (index, value) => page => expect(text(at(page, index), value)).toBeVisible();
 const open = (index, label) => page => text(at(page, index), label).click();
 const popup = (...values) => async page => {
