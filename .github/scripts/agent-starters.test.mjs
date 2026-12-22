@@ -261,3 +261,42 @@ test("CLI checks requirements before writing and reports all mismatches", () => 
     assert.ok(!fs.existsSync(out));
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("repair parses signed decimal quantities only, with cell paths and no input mutation", async () => {
+  const { checkContract } = await import("../../tools/agent/contract.mjs");
+  const input = { kind: "table", classes: ["zcl_stock"], columns: ["SKU", "Count", "Bin"],
+    quantity: "1", toast: "Units {total}", rows: [
+      ["0010", "007", "03"], ["-12", "-1000000", "+5"], ["1e2", "+1000000", "7"],
+      ["010", 4, "0"], ["020", "-0", "22"],
+    ] };
+  const expected = [["0010", 7, "03"], ["-12", -1000000, "+5"], ["1e2", 1000000, "7"],
+    ["010", 4, "0"], ["020", 0, "22"]];
+  const original = structuredClone(input);
+  assert.throws(() => checkContract({ ...input, quantity: 1 }), /rows/);
+  const { spec, changes, files } = checkContract(input, { repair: true, requirements: { rows: expected } });
+  assert.deepEqual(input, original);
+  assert.deepEqual(spec.rows, expected);
+  assert.deepEqual(changes.map(c => c.field), ["quantity", "rows[0][1]", "rows[1][1]", "rows[2][1]", "rows[4][1]"]);
+  assert.deepEqual(checkContract(spec, { repair: true }), { spec, files, changes: [] });
+  assert.deepEqual(files, checkContract({ ...input, quantity: 1, rows: expected }).files);
+  const plain = { ...input };
+  delete plain.quantity;
+  delete plain.toast;
+  assert.deepEqual(checkContract(plain, { repair: true }).spec, plain);
+});
+
+test("quantity repair composes with selection cleanup and rejects ambiguous or invalid rows atomically", async () => {
+  const { checkContract } = await import("../../tools/agent/contract.mjs");
+  const table = { kind: "table", classes: ["zcl_cart"], columns: ["Units", "Code", "Selected"],
+    quantity: 0, pick: 1, toast: "{total} units", rows: [["0", "009", false]] };
+  const fix = input => checkContract(input, { repair: true });
+  assert.deepEqual(fix(table).spec.rows, [[0, "009"]]);
+  for (const value of ["", " ", " 12", "12 ", "1.0", "1,000", "1e2", "0x10", "1_2", "+", "--1",
+    "4\n", "1000001", "-1000001", "9".repeat(400), null, false, {}, []]) {
+    const input = { ...table, rows: [...table.rows, [value, "008", false]] };
+    assert.throws(() => fix(input), /rows/);
+    assert.equal(input.rows[0][0], "0");
+  }
+  assert.throws(() => fix({ ...table, rows: [null] }));
+  assert.throws(() => fix({ ...table, quantity: 3 }));
+});

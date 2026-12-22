@@ -5,7 +5,7 @@ const hints = new Map([
   ["classes", "Use distinct lowercase global Z/Y class names in the requested order."],
   ["kind", "Choose form, lookup, navigate, sum, balance, counter or table."],
   ["id or next", "Use an input ID and one forward label per additional class. Back is implicit. For clickable records use table with link, rows and any required search column."],
-  ["rows", "Match each row to columns. Use strings or integers. A pick column adds checkboxes automatically."],
+  ["rows", "Match each row to columns. Use integers for quantity cells or run --repair on decimal integer strings. A pick column adds checkboxes automatically."],
   ["detail class", "Use one class, or two with a visible link column."],
   ["quantity and toast", "Supply quantity and toast together. Use {total} for the sum."],
   ["required field", "Each required ID must exist in fields."],
@@ -38,6 +38,20 @@ function normalize(o) {
       if (typeof o[key] === "string" && /^(0|[1-9][0-9]?)$/.test(o[key])) {
         replace(key, Number(o[key]), "Use a numeric column index");
       }
+    }
+    // Only the declared quantity has numeric semantics. Preserve codes such
+    // as "0010" elsewhere. The compiler enforces the same bounds as for JSON numbers.
+    const column = o.quantity;
+    if (Number.isInteger(column) && column >= 0 && Array.isArray(o.columns) &&
+        column < o.columns.length && Array.isArray(o.rows)) {
+      o.rows = o.rows.map((row, index) => {
+        if (!Array.isArray(row)) return row;
+        const value = row[column];
+        if (typeof value !== "string" || !/^[+-]?[0-9]+$/.test(value)) return row;
+        changes.push({ field: "rows[" + index + "][" + column + "]", reason: "Use an integer quantity" });
+        const amount = Number(value);
+        return row.with(column, amount === 0 ? 0 : amount); // Canonicalize signed zero.
+      });
     }
     // Never renumber referenced columns or discard an actual selection.
     const last = Array.isArray(o.columns) ? o.columns.length - 1 : -1;

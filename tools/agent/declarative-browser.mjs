@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { expect } from "@playwright/test";
 import { exercise, launch, withBuild } from "../app-benchmark/grade.mjs";
-import { compile } from "./declarative.mjs";
+import { checkContract } from "./contract.mjs";
 import { writeClasses } from "./cli.mjs";
 
 const field = (page, id) => page.locator('[id$="--' + id + '-inner"]');
@@ -58,6 +58,16 @@ const tests = [
     await page.getByRole("button", { name: "Back" }).click();
     await expect(field(page, "code")).toHaveValue("ABC");
   }],
+  [{ kind: "table", columns: ["SKU", "Units"], rows: [["0010", "007"], ["0004", "3"]], quantity: 1,
+    toast: "Packed {total}" }, async page => {
+    await shown(page, "0010");
+    await shown(page, "0004");
+    const inputs = page.locator("tbody .sapMListTblRow:visible input");
+    await expect(inputs.first()).toHaveValue("7");
+    await inputs.last().fill("5");
+    await click(page, "Save");
+    await expect(toast(page)).toHaveText("Packed 12");
+  }, true],
   [{ kind: "table", columns: ["Label", "Count"], rows: [["Ink", 2], ["Pad", 3]], quantity: 1,
     toast: "Units {total}", details: "Inspect" }, async page => {
     const rows = page.locator("tbody .sapMListTblRow:visible");
@@ -86,9 +96,9 @@ const tests = [
 ];
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "declarative-"));
 try {
-  const cases = tests.map(([spec, check], i) => {
+  const cases = tests.map(([spec, check, repair = false], i) => {
     const classes = ["zcl_draft_" + i, ...(spec.next ?? []).map((_, n) => "zcl_level_" + i + "_" + n)];
-    const { files } = writeClasses(compile({ ...spec, classes }), dir);
+    const { files } = writeClasses(checkContract({ ...spec, classes }, { repair }).files, dir);
     return { classes, check, files: files.filter(file => file.endsWith(".abap")) };
   });
   const result = await withBuild(cases.flatMap(c => c.files), async output => {

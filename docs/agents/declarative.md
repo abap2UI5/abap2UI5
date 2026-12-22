@@ -76,6 +76,11 @@ give an empty list. No model or network is required for these corrections.
 - Normalize ABAP class casing and wrap a single class, required field or
   two-page navigation label in an array.
 - Omit an explicit default `errorButton: "Close"`. Keep other labels as errors.
+- Convert decimal integer strings only in the declared `quantity` column.
+  With `"quantity":1`, `["0012","007"]` becomes `["0012",7]`. An optional
+  leading `+` or `-` is allowed. Values must be within ±1,000,000. Spaces,
+  fractions, grouping separators and exponents are rejected. Each converted
+  cell appears in `changes` with a zero-based path such as `rows[0][1]`.
 - Convert decimal column index strings to numbers. With `pick`, omit a
   redundant trailing `Selected` column only when every value is false and
   all remaining references still validate.
