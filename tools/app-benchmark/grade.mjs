@@ -1,4 +1,5 @@
 import { extension } from "./extension.mjs";
+import { blind } from "./blind.mjs";
 import { fork, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -46,7 +47,7 @@ function listen(child) {
   });
 }
 
-export async function exercise(browser, task, output, result, check = (cases[task.id] ?? transfer[task.id] ?? extension[task.id])?.check) {
+export async function exercise(browser, task, output, result, check = (cases[task.id] ?? transfer[task.id] ?? extension[task.id] ?? blind[task.id])?.check) {
   const page = await browser.newPage({ locale: "en-US" });
   const child = fork(new URL("serve.mjs", import.meta.url), [path.join(output, "host.mjs")], {
     stdio: ["ignore", "ignore", "inherit", "ipc"],

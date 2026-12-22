@@ -124,3 +124,32 @@ test("extension leaves the original suite intact and discloses prompts only", as
     assert.ok((await focused(task)).tokens < 5000);
   }
 });
+
+test("blind suite keeps 50 distinct one-shot probes out of the historical score", async () => {
+  const { blind, blindTasks } = await import("../../tools/app-benchmark/blind.mjs");
+  const { focused } = await import("../../tools/app-benchmark/focused.mjs");
+  const group = blindTasks();
+  const old = JSON.parse(run("--suite", "all", "--prompts").stdout);
+  assert.deepEqual(JSON.parse(run("--suite", "blind", "--prompts").stdout), group);
+  assert.equal(group.length, 50);
+  assert.equal(old.length, 16);
+  assert.equal(new Set([...old, ...group].map(t => t.id)).size, 66);
+  assert.equal(new Set(Object.values(blind).map(t => t.prompt)).size, 50);
+  const names = [...old, ...group].flatMap(t => t.classes);
+  assert.equal(names.length, new Set(names).size);
+  for (const task of group) {
+    assert.deepEqual(Object.keys(task).sort(), ["classes", "id", "prompt"]);
+    assert.equal(typeof blind[task.id].check, "function");
+    for (const name of task.classes) {
+      assert.match(name, /^zcl_b50_[a-z0-9_]{1,22}$/);
+      assert.ok(task.prompt.includes(name));
+    }
+    const pack = await focused(task);
+    assert.ok(pack.tokens > 0 && pack.tokens < 5000);
+    assert.ok(!pack.content.includes(blind[task.id].prompt));
+  }
+  assert.deepEqual(JSON.parse(run("--suite", "blind", "--case", group[0].id, "--prompts").stdout), [group[0]]);
+  assert.equal(run("--suite", "blind", "--case", "hello-app", "--prompts").status, 2);
+  assert.match(run("--suite", "blind", "--input", ".", "--label", "demo", "--attempts", "2").stderr, /one attempt/);
+  assert.notEqual(suiteId(group, "v1"), suiteId(group.slice(1), "v1"));
+});
