@@ -39,8 +39,8 @@ fix.
   assigned to TIMESTAMP (rounded, up to second 60); a constant offset/length on a
   string without a length check. The character variable into a shorter c or n
   target is reported by `literal_exceeds_target` with the option `variables`
-  from the release after 2.120.151 (abaplint/abaplint#5242), the TIMESTAMPL
-  into a short time stamp by `timestampl_to_timestamp` from the same release
+  from 2.120.152 (abaplint/abaplint#5242), the TIMESTAMPL
+  into a short time stamp by `timestampl_to_timestamp` from 2.120.152
   (abaplint/abaplint#5244).
 - **References.** A data reference dereferenced on a path where it can be
   initial.

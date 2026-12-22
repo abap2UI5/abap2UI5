@@ -13,7 +13,7 @@ evidence:
   - 'abap2UI5 .github/scripts/exception-cause-gate.mjs (115 lines, a statement splitter, no parser): five raises in one framework class put get_text( ) of the caught exception into a string template - the four option marshallers and the action builder; the caught exception''s position was the only thing that said which option was malformed, and the 500 body no longer carried it'
   - 'gh search 2026-12-05 in abaplint/abaplint ("previous get_text"): nothing'
   - 'abaplint/abaplint#5248 (opened 2026-12-21): new rule exception_cause_inlined - RAISE EXCEPTION TYPE / NEW and THROW in CATCH ... INTO x whose arguments call x->get_text( ) or get_longtext( ) without previous = x; quick fix adds previous = x. Narrower than abap2UI5''s exception-cause-gate.mjs, which also refuses the text when previous is passed and does not need INTO: the gate stays. Probe: 0 issues in abap2UI5, samples, samples-stack, technical-api'
-  - 'abaplint/abaplint#5248 merged 2026-12-22; not yet in a release (2.120.151 is the latest)'
+  - 'abaplint/abaplint#5248 merged and released in 2.120.152 (2026-12-22)'
 ---
 
 # Report a cause inlined into the message of a new exception

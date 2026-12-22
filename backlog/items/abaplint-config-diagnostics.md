@@ -3,8 +3,7 @@ target: abaplint
 title: 'Configuration diagnostics: unknown options, rules that do nothing at the configured version, excludes that match no file'
 summary: 'a misspelled or misplaced rule option is ignored silently, cloud_types is on in 29 non-Cloud configurations of the abap2UI5 ecosystem where it checks nothing, and an exclude naming a file that was renamed long ago stays forever - one report over the configuration would name all three'
 priority: medium
-state: filed
-filed: https://github.com/abaplint/abaplint/pull/5266
+state: open
 first_seen: 2026-12-05
 checked_upstream: 2026-12-22
 upstream: abaplint/abaplint
@@ -14,6 +13,7 @@ evidence:
   - 'abap2UI5 .github/abaplint/abap_702.jsonc carries a comment that parser_702_chaining "is only active at v702 and below, so the entry in abaplint.jsonc (v750) checks nothing" - found by reading the rule source, the configuration itself said nothing'
   - 'measured 2026-12-05: 12 rule excludes in three addon configurations match no file of their repository (abap-cloud-gui 8x "src/r2c/" - the folder no longer exists; app-sql-console 3; custom-controls 1)'
   - 'abaplint/abaplint#5266 (opened 2026-12-22): step 1 only - the CLI names an option the rule does not have on stderr, with the rule that has it; issue list, exit code and stdout unchanged. The configurations of the first evidence line no longer have such options on main (read 2026-12-22). Left: a rule inactive at the configured version, an exclude that matches no file, unknown rule keys'
+  - 'abaplint/abaplint#5266 merged and released in 2.120.152 (2026-12-22); unknown rule keys, a rule inactive at the configured version and an exclude that matches no file are open'
 ---
 
 # Configuration diagnostics

@@ -11,11 +11,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | abaplint: downport to 7.02 | 0 | 0 | 23 |
 | abaplint: rename | 0 | 2 | 13 |
 | abaplint: syntax check / parser | 0 | 0 | 38 |
-| abaplint: rule ideas | 64 | 14 | 49 |
+| abaplint: rule ideas | 65 | 12 | 50 |
 | transpiler | 0 | 3 | 11 |
 | transpiler runtime | 0 | 3 | 21 |
 | open-abap (core library, shim) | 1 | 1 | 9 |
-| **total** | **65** | **23** | **164** |
+| **total** | **66** | **21** | **165** |
 
 ### abaplint: downport to 7.02 (0, 23 done)
 
@@ -102,14 +102,14 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] SELECT FROM @itab: an unknown column in ORDER BY is not reported – abaplint/abaplint#4791 · found 2026-11-25, fixed 2026-11-27
 - [x] check_syntax: RAISE EXCEPTION (and a RAISING clause) in a method or function module that declares classic EXCEPTIONS – abaplint/abaplint#4547 · found 2026-10-24, fixed 2026-11-20
 
-### abaplint: rule ideas (78, 49 done)
+### abaplint: rule ideas (77, 50 done)
 
 - [ ] 🔴 Check the actual parameters of a dynamic method call whose class and method are literals – abaplint/abaplint#5081 · found 2026-12-10
-- [ ] 🟠 Configuration diagnostics: unknown options, rules that do nothing at the configured version, excludes that match no file – abaplint/abaplint#5266 · found 2026-12-05
 - [ ] 🟠 global.exclude is matched against the absolute file name, global.files against the configuration folder – abaplint/abaplint#5256 · found 2026-11-30
 - [ ] 🟠 Report dynamic SQL clauses built from input without cl_abap_dyn_prg – abaplint/abaplint#167 · found 2026-10-11
 - [ ] 🟠 CLI: a baseline file - fail only on findings that are not in it · found 2026-12-05
 - [ ] 🟠 CLI: verify that every enabled rule can fire under the configuration (run its badExample) · found 2026-12-05
+- [ ] 🟠 Configuration diagnostics: unknown options, rules that do nothing at the configured version, excludes that match no file · found 2026-12-05
 - [ ] 🟠 Configuration: "extends" - take the rules from a shared file or URL and override locally · found 2026-12-05
 - [ ] 🟠 db_operation_in_loop: report configured expensive function modules called in a loop · found 2026-11-24
 - [ ] 🟠 Dependencies: a commit next to the branch, so a config can pin what it reads · found 2026-12-01
@@ -133,7 +133,6 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] ⚪ Report method parameters no caller supplies – abaplint/abaplint#2066 · found 2026-10-11
 - [ ] ⚪ Report numeric literals in comparisons and control flow (magic numbers) – abaplint/abaplint#3296 · found 2026-10-12
 - [ ] ⚪ Report transactions whose program, class or screen does not exist – abaplint/abaplint#723 · found 2026-10-12
-- [ ] ⚪ The file information of a class has no exceptions of its methods - `exceptions: [], // todo` – abaplint/abaplint#5265 · found 2026-10-24
 - [ ] ⚪ Use FINAL( ) for inline declarations that are never changed – abaplint/abaplint#2744 · found 2026-10-12
 - [ ] ⚪ Variable scope: shadowed names, a block-local declaration used after the block – abaplint/abaplint#603 · found 2026-10-12
 - [ ] ⚪ avoid_use options: the implicit default key, COLLECT · found 2026-09-19
@@ -185,6 +184,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] Report / between integers where a whole-number quotient is meant (the ceiling idiom needs DIV) – abaplint/abaplint#5243 · found 2026-11-27, fixed 2026-12-22
 - [x] Report a direct assignment of TIMESTAMPL to TIMESTAMP – abaplint/abaplint#5244 · found 2026-10-11, fixed 2026-12-22
 - [x] Report a RAISE in a CATCH that puts the caught exception's text into the message instead of passing it as previous – abaplint/abaplint#5248 · found 2026-12-05, fixed 2026-12-22
+- [x] The file information of a class has no exceptions of its methods - `exceptions: [], // todo` – abaplint/abaplint#5265 · found 2026-10-24, fixed 2026-12-22
 - [x] unit_test_assertions: report a FOR TESTING method that asserts nothing – abaplint/abaplint#5259 · found 2026-12-05, fixed 2026-12-22
 - [x] A sy-subrc or sy-tabix that is stale where it is read – abaplint/abaplint#5236 · found 2026-10-11, fixed 2026-12-21
 - [x] prefer_abap_bool: read method signatures, a configurable type list and a pseudo comment – abaplint/abaplint#5228 · found 2026-12-03, fixed 2026-12-21
