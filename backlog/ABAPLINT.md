@@ -107,7 +107,6 @@ _an issue or PR exists; when it merges the item moves to done_
 | [`abaplint-rename-method-parameter-macro`](items/abaplint-rename-method-parameter-macro.md) | the renamer's open bugs for method parameters (#3134) and macros (#1466) - not hit by us, since the namespace rename renames objects only (CLAS, INTF, TABL) and src/ has no macro; recorded so the three are checked before a rename of members is ever planned<br><sub>https://github.com/abaplint/abaplint/issues/3134</sub> | low | 2026-11-26 | abaplint/abaplint |
 | [`abaplint-tran-consistency`](items/abaplint-tran-consistency.md) | 'a TRAN pointing at a missing report or class fails at start; abaplint has consistency checks for SMIM/SICF/MSAG/NROB but not TRAN'<br><sub>written up in [Objects and files](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/abaplint/abaplint/issues/723</sub> | low | 2026-10-12 | abaplint/abaplint |
 | [`abaplint-unused-method-parameter-global`](items/abaplint-unused-method-parameter-global.md) | 'an OPTIONAL importing parameter no caller in the repository ever supplies, or a RETURNING no caller uses, is dead interface'<br><sub>written up in [Style and Clean ABAP — only where the house style asks for it](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/abaplint/abaplint/issues/2066</sub> | low | 2026-10-11 | abaplint/abaplint |
-| [`abaplint-unused-variables-dynamic-where`](items/abaplint-unused-variables-dynamic-where.md) | 'DELETE <tab> WHERE (lv_clause). - lv_clause is reported as unused; sql-console keeps it in skipNames'<br><sub>https://github.com/abaplint/abaplint/pull/5276</sub> | low | 2026-11-29 | abaplint/abaplint |
 | [`abaplint-variable-scope`](items/abaplint-variable-scope.md) | 'a local that shadows an attribute or global, and a DATA inside IF/LOOP/CASE used after the block, are the two scoping traps of ABAP''s procedure-wide scope'<br><sub>written up in [Wrong results and dumps — read every change for these](../.claude/skills/abap-check/SKILL.md)</sub><br><sub>https://github.com/abaplint/abaplint/issues/603</sub> | low | 2026-10-12 | abaplint/abaplint |
 
 ---
@@ -127,6 +126,7 @@ _a decision was made not to do this now, and why_
 
 _merged or fixed upstream - it may not be in a release yet_
 
+- 2026-12-23 [`abaplint-unused-variables-dynamic-where`](items/abaplint-unused-variables-dynamic-where.md) — abaplint/abaplint#5276
 - 2026-12-22 [`abaplint-exception-cause-inlined`](items/abaplint-exception-cause-inlined.md) — abaplint/abaplint#5248
 - 2026-12-22 [`abaplint-file-information-method-exceptions`](items/abaplint-file-information-method-exceptions.md) — abaplint/abaplint#5265
 - 2026-12-22 [`abaplint-integer-division-rounds`](items/abaplint-integer-division-rounds.md) — abaplint/abaplint#5243

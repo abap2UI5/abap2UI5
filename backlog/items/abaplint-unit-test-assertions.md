@@ -15,6 +15,7 @@ evidence:
   - 'filed 2026-11-17 as abaplint/abaplint#4583, the rule `unit_test_assertions` with the options cannotFail and assertStatement; the tolerable fail( ), exp before act, assert_equals where assert_true/assert_subrc says it and the expected exception without fail( ) are follow-ups'
   - 'the options cannotFail and assertStatement shipped in abaplint 2.120.109 as unit_test_assertions (abaplint/abaplint#4583), on in abaplint.jsonc. What is left: the tolerable fail( ), assert_equals where assert_true/assert_subrc says it, exp passed before act, and an expected exception without fail( )'
   - 'checked 2026-12-14 against abaplint main bc7814cf3: unit_test_assertions (#4583) has cannotFail and assertStatement only; a tolerable fail( ), exp before act and an expected exception without fail( ) are open'
+  - 'the expected exception without fail( ) is the option missingFail of unit_test_assertions, off by default (abaplint/abaplint#5299, released in 2.120.153, 2026-12-23): over 35 public repositories two findings, both real, no false positive. Left: the tolerable fail( ), exp before act, assert_equals where assert_true/assert_subrc says it'
 ---
 
 # Unit-test assertions: pointless, imprecise or missing
