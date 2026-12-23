@@ -11,11 +11,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | abaplint: downport to 7.02 | 0 | 0 | 23 |
 | abaplint: rename | 0 | 2 | 13 |
 | abaplint: syntax check / parser | 0 | 0 | 38 |
-| abaplint: rule ideas | 65 | 12 | 50 |
+| abaplint: rule ideas | 64 | 13 | 50 |
 | transpiler | 0 | 3 | 11 |
 | transpiler runtime | 0 | 3 | 21 |
 | open-abap (core library, shim) | 1 | 1 | 9 |
-| **total** | **66** | **21** | **165** |
+| **total** | **65** | **22** | **165** |
 
 ### abaplint: downport to 7.02 (0, 23 done)
 
@@ -133,6 +133,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] ⚪ Report method parameters no caller supplies – abaplint/abaplint#2066 · found 2026-10-11
 - [ ] ⚪ Report numeric literals in comparisons and control flow (magic numbers) – abaplint/abaplint#3296 · found 2026-10-12
 - [ ] ⚪ Report transactions whose program, class or screen does not exist – abaplint/abaplint#723 · found 2026-10-12
+- [ ] ⚪ unused_variables reports a variable used only as a dynamic WHERE of DELETE on an internal table – abaplint/abaplint#5276 · found 2026-11-29
 - [ ] ⚪ Use FINAL( ) for inline declarations that are never changed – abaplint/abaplint#2744 · found 2026-10-12
 - [ ] ⚪ Variable scope: shadowed names, a block-local declaration used after the block – abaplint/abaplint#603 · found 2026-10-12
 - [ ] ⚪ avoid_use options: the implicit default key, COLLECT · found 2026-09-19
@@ -180,7 +181,6 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] ⚪ Size metrics: methods, attributes, events, interfaces, output parameters per class, statements per WHEN · found 2026-10-12
 - [ ] ⚪ SQL without WHERE: DELETE/UPDATE on a whole table, SELECT without WHERE or pseudo comment · found 2026-10-11
 - [ ] ⚪ try_cast_empty_catch: also report a CATCH cx_sy_move_cast_error that only records the outcome · found 2026-11-24
-- [ ] ⚪ unused_variables reports a variable used only as a dynamic WHERE of DELETE on an internal table · found 2026-11-29
 - [x] Report / between integers where a whole-number quotient is meant (the ceiling idiom needs DIV) – abaplint/abaplint#5243 · found 2026-11-27, fixed 2026-12-22
 - [x] Report a direct assignment of TIMESTAMPL to TIMESTAMP – abaplint/abaplint#5244 · found 2026-10-11, fixed 2026-12-22
 - [x] Report a RAISE in a CATCH that puts the caught exception's text into the message instead of passing it as previous – abaplint/abaplint#5248 · found 2026-12-05, fixed 2026-12-22
