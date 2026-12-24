@@ -11,11 +11,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | abaplint: downport to 7.02 | 0 | 0 | 23 |
 | abaplint: rename | 0 | 2 | 13 |
 | abaplint: syntax check / parser | 0 | 0 | 38 |
-| abaplint: rule ideas | 45 | 13 | 54 |
+| abaplint: rule ideas | 45 | 12 | 55 |
 | transpiler | 0 | 3 | 11 |
 | transpiler runtime | 0 | 3 | 21 |
 | open-abap (core library, shim) | 1 | 1 | 9 |
-| **total** | **46** | **22** | **169** |
+| **total** | **46** | **21** | **170** |
 
 ### abaplint: downport to 7.02 (0, 23 done)
 
@@ -102,7 +102,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] SELECT FROM @itab: an unknown column in ORDER BY is not reported – abaplint/abaplint#4791 · found 2026-11-25, fixed 2026-11-27
 - [x] check_syntax: RAISE EXCEPTION (and a RAISING clause) in a method or function module that declares classic EXCEPTIONS – abaplint/abaplint#4547 · found 2026-10-24, fixed 2026-11-20
 
-### abaplint: rule ideas (58, 54 done)
+### abaplint: rule ideas (57, 55 done)
 
 - [ ] 🔴 Check the actual parameters of a dynamic method call whose class and method are literals – abaplint/abaplint#5081 · found 2026-12-10
 - [ ] 🟠 global.exclude is matched against the absolute file name, global.files against the configuration folder – abaplint/abaplint#5256 · found 2026-11-30
@@ -127,7 +127,6 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] ⚪ Duplicate code: identical WHEN bodies, copied statement blocks – abaplint/abaplint#432 · found 2026-10-12
 - [ ] ⚪ Report "#EC CI_SUBRC where sy-subrc is checked right after the statement – abaplint/abaplint#5327 · found 2026-10-12
 - [ ] ⚪ Report CATCH of an exception nothing in the TRY can raise – abaplint/abaplint#1612 · found 2026-10-11
-- [ ] ⚪ Report COMMIT/ROLLBACK WORK, IN UPDATE TASK and SUBMIT in RAP behavior handlers and savers – abaplint/abaplint#5326 · found 2026-10-11
 - [ ] ⚪ Report comparisons of character fields with numbers and of d/t fields with formatted literals – abaplint/abaplint#661 · found 2026-10-11
 - [ ] ⚪ Report method parameters no caller supplies – abaplint/abaplint#2066 · found 2026-10-11
 - [ ] ⚪ Report numeric literals in comparisons and control flow (magic numbers) – abaplint/abaplint#3296 · found 2026-10-12
@@ -164,6 +163,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] ⚪ try_cast_empty_catch: also report a CATCH cx_sy_move_cast_error that only records the outcome · found 2026-11-24
 - [x] Report a RETURNING parameter that is not assigned on some path – abaplint/abaplint#5325 · found 2026-11-24, fixed 2026-12-24
 - [x] Report an object whose XML carries another ABAP language version than the configuration – abaplint/abaplint#5322 · found 2026-11-27, fixed 2026-12-24
+- [x] Report COMMIT/ROLLBACK WORK, IN UPDATE TASK and SUBMIT in RAP behavior handlers and savers – abaplint/abaplint#5326 · found 2026-10-11, fixed 2026-12-24
 - [x] Report transactions whose program, class or screen does not exist – abaplint/abaplint#5319 · found 2026-10-12, fixed 2026-12-24
 - [x] unused_variables reports a variable used only as a dynamic WHERE of DELETE on an internal table – abaplint/abaplint#5276 · found 2026-11-29, fixed 2026-12-23
 - [x] Report / between integers where a whole-number quotient is meant (the ceiling idiom needs DIV) – abaplint/abaplint#5243 · found 2026-11-27, fixed 2026-12-22
