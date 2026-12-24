@@ -3,9 +3,9 @@ target: abaplint
 title: 'avoid_use options: the implicit default key, COLLECT'
 summary: 'two statements avoid_use does not cover yet - a table declared with the IMPLICIT default key (avoid_use.defaultKey only sees WITH DEFAULT KEY) and COLLECT - both fit as options of the existing rule'
 priority: low
-state: open
+state: deferred
 first_seen: 2026-09-19
-checked_upstream: 2026-12-14
+checked_upstream: 2026-12-24
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5/samples-controls app 034 shipped `TYPE TABLE OF` without a key clause; the corpus gate grew a regex for it (`pattern-lint`), promoted 2026-09-12 into the abap2UI5-linter as `default-key-table` — which reads app classes only'
@@ -14,6 +14,7 @@ evidence:
   - 're-measured 2026-09-23 on 2.120.52 and 2.120.59, v750, isolated class - `fully_type_itabs` reports `DATA lt TYPE TABLE OF string.` ("Specify table type"), `DATA lt TYPE STANDARD TABLE OF string.` and `TYPES ty TYPE STANDARD TABLE OF string.` ("Specify table key"), and leaves `… WITH EMPTY KEY` alone; `avoid_use.defaultKey` reports only `… WITH DEFAULT KEY`. abap2UI5 and samples-controls both have `fully_type_itabs` on'
   - 'probed 2026-10-12 against abaplint main after v2.120.75 with every default rule on (Config.getDefault, v750): no rule reports the bad example'
   - 'checked 2026-12-14 against abaplint main bc7814cf3: fully_type_itabs reports the default key; avoid_use has no COLLECT option - only COLLECT is left'
+  - 'deferred 2026-12-24: fully_type_itabs reports the default key, only COLLECT is left, which is no defect; open for more than 90 days without a reason to file it'
 ---
 
 # avoid_use options: the implicit default key, COLLECT

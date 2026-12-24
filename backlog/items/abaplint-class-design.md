@@ -3,12 +3,13 @@ target: abaplint
 title: 'Class design: static-only classes, constant interfaces, public methods outside an interface'
 summary: 'three structural Clean ABAP checks - a class of only static methods, an interface of only constants, public instance methods that are not interface methods'
 priority: low
-state: open
+state: deferred
 first_seen: 2026-10-12
-checked_upstream: 2026-12-14
+checked_upstream: 2026-12-24
 upstream: abaplint/abaplint
 evidence:
   - 'probed 2026-10-12 against abaplint main after v2.120.75 with every default rule on (Config.getDefault, v750): no rule reports the bad example'
+  - 'deferred 2026-12-24: no defect behind it, a style preference with many findings'
 ---
 
 # Class design: static-only classes, constant interfaces, public methods outside an interface

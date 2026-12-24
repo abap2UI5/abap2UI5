@@ -3,12 +3,13 @@ target: abaplint
 title: 'Method signature style: boolean IMPORTING, OPTIONAL parameters, boolean methods without is_/has_'
 summary: 'three Clean ABAP signature checks - boolean input parameters, OPTIONAL parameters, and methods returning abap_bool whose name does not say so'
 priority: low
-state: open
+state: deferred
 first_seen: 2026-10-12
-checked_upstream: 2026-12-14
+checked_upstream: 2026-12-24
 upstream: abaplint/abaplint
 evidence:
   - 'probed 2026-10-12 against abaplint main after v2.120.75 with every default rule on (Config.getDefault, v750): no rule reports the bad example'
+  - 'deferred 2026-12-24: no defect behind it, a style preference with many findings'
 ---
 
 # Method signature style: boolean IMPORTING, OPTIONAL parameters, boolean methods without is_/has_

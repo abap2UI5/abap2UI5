@@ -3198,8 +3198,10 @@ fix.
   release after 2.120.144 (abaplint/abaplint#5082).
 - **Control levels** (`AT NEW`, `AT END OF`, `AT FIRST`/`LAST`) inside
   `LOOP … WHERE` or `FROM`/`TO` — they see the filtered rows and break wrongly.
-- **RAP.** COMMIT/ROLLBACK WORK, IN UPDATE TASK or SUBMIT in a behavior
-  handler or saver.
+- **RAP.** COMMIT/ROLLBACK WORK or SUBMIT in a behavior handler or saver; IN
+  UPDATE TASK outside the late save phase (`save`, `save_modified`). Reported
+  by abaplint's `rap_forbidden_statement` from the release after 2.120.154
+  (abaplint/abaplint#5326).
 - **Tests.** A test that expects an exception but has no `fail( )` after the
   call; DB writes, COMMIT, SUBMIT or RFC in a FOR TESTING class; ASSERT in
   production code (a dump, not an error). An assertion that cannot fail and an
@@ -3208,7 +3210,7 @@ fix.
   a FOR TESTING class are reported by `unit_test_side_effects` from 2.120.151
   (abaplint/abaplint#5227).
 
-**Backlog:** abaplint · abaplint-loop-target-misuse, abaplint-char-numeric-comparison, abaplint-string-offset-unguarded, abaplint-possibly-unbound-reference, abaplint-value-duplicate-unique-key, abaplint-caught-never-raised, abaplint-catch-handling, abaplint-unused-returning-value, abaplint-duplicate-code, abaplint-variable-scope, abaplint-sql-without-where, abaplint-inner-join-text-table, abaplint-fae-duplicate-rows, abaplint-commit-in-select-loop, abaplint-wildcard-mismatch, abaplint-control-level-restricted-loop, abaplint-rap-forbidden-statement, abaplint-unit-test-assertions, abaplint-assert-in-production
+**Backlog:** abaplint · abaplint-loop-target-misuse, abaplint-char-numeric-comparison, abaplint-string-offset-unguarded, abaplint-possibly-unbound-reference, abaplint-value-duplicate-unique-key, abaplint-caught-never-raised, abaplint-catch-handling, abaplint-unused-returning-value, abaplint-duplicate-code, abaplint-variable-scope, abaplint-sql-without-where, abaplint-inner-join-text-table, abaplint-fae-duplicate-rows, abaplint-commit-in-select-loop, abaplint-wildcard-mismatch, abaplint-control-level-restricted-loop, abaplint-unit-test-assertions, abaplint-assert-in-production
 
 ### Activation — the system refuses these, `check_syntax` does not yet
 
@@ -3281,10 +3283,12 @@ These are Clean ABAP clean-ups, not defects. AGENTS.md
 - PROG/FUGR/CLAS XML without fixed point arithmetic.
 - An object whose original language is not the configured one.
 - Append-structure fields without the ZZ/YY prefix.
-- A transaction whose program, class or screen does not exist.
+- A transaction whose screen, or whose class, does not exist. The program is
+  checked by abaplint's `tran_consistency` from 2.120.154
+  (abaplint/abaplint#5319).
 - A global class with logic and no test class.
 
-**Backlog:** abaplint · abaplint-abap-file-bom, abaplint-fixed-point-arithmetic, abaplint-master-language, abaplint-append-field-prefix, abaplint-tran-consistency, abaplint-class-without-test-class
+**Backlog:** abaplint · abaplint-abap-file-bom, abaplint-fixed-point-arithmetic, abaplint-master-language, abaplint-append-field-prefix, abaplint-class-without-test-class
 
 ---
 

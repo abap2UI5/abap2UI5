@@ -3,13 +3,14 @@ target: abaplint
 title: 'Hardcoded values: system fields compared with literals, icon codes as literals'
 summary: 'sy-uname/sy-sysid/sy-mandt compared with a literal, literal paths/URLs, and icon codes like ''@00@'' instead of ICON_ constants are values that belong in configuration or constants'
 priority: low
-state: open
+state: deferred
 first_seen: 2026-10-11
-checked_upstream: 2026-12-14
+checked_upstream: 2026-12-24
 upstream: abaplint/abaplint
 evidence:
   - 'the 2026-10-11 harvest (other linters, 18 ABAP repositories'' fix history, the abaplint tracker): checked against abaplint 2.120.74 - most examples probed with every rule on, the rest against the rule sources; no rule covers the shape'
   - 'probed 2026-10-12 against abaplint main after v2.120.75 with every default rule on (Config.getDefault, v750): no rule reports the bad example'
+  - 'deferred 2026-12-24: no defect behind it, a style preference with many findings'
 ---
 
 # Hardcoded values: system fields compared with literals, icon codes as literals

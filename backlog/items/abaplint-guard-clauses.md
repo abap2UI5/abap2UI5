@@ -3,12 +3,13 @@ target: abaplint
 title: 'Guard clauses: CHECK in loops, long IF blocks at the end of a loop or method'
 summary: 'CHECK inside a loop and a long IF wrapping the rest of a loop or method body both hide the early exit; Clean ABAP turns them into IF NOT … CONTINUE/RETURN'
 priority: low
-state: open
+state: deferred
 first_seen: 2026-10-12
-checked_upstream: 2026-12-14
+checked_upstream: 2026-12-24
 upstream: abaplint/abaplint
 evidence:
   - 'probed 2026-10-12 against abaplint main after v2.120.75 with every default rule on (Config.getDefault, v750): no rule reports the bad example'
+  - 'deferred 2026-12-24: no defect behind it, a style preference with many findings'
 ---
 
 # Guard clauses: CHECK in loops, long IF blocks at the end of a loop or method
