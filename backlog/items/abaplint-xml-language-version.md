@@ -3,13 +3,16 @@ target: abaplint
 title: 'Report an object whose XML carries another ABAP language version than the configuration'
 summary: 'five .clas.xml of one addon had UNICODE 5 (ABAP for Cloud Development), eleven had X - CI green, the 702 branch shipped five Cloud classes to standard systems; abaplint takes the version from the configuration and never looks at the object'
 priority: medium
-state: open
-checked_upstream: 2026-12-14
+state: done
+filed: https://github.com/abaplint/abaplint/pull/5322
+done: 2026-12-24
+checked_upstream: 2026-12-24
 first_seen: 2026-11-27
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5-addons/layout-management 2a91e97, 2026-11: five .clas.xml (four samples and z2ui5_cl_layo_xml_builder) had <UNICODE>5</UNICODE>, the other eleven X; set to X by hand'
   - 'abaplint main 2026-11-27: only the downport rule reads the field (abaplint/abaplint#4735, the language version of an object becomes standard ABAP), so only under v702'
+  - 'abaplint/abaplint#5322 merged 2026-12-24, rule abap_language_version: no findings in 2188 objects of the repositories it was tried on; released in 2.120.154'
 ---
 
 # The ABAP language version of an object against the configuration

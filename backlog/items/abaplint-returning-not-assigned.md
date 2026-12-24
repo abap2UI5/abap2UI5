@@ -3,14 +3,17 @@ target: abaplint
 title: 'Report a RETURNING parameter that is not assigned on some path'
 summary: 'a method that leaves through an early RETURN (or falls off the end of a branch) without setting its RETURNING value hands the caller an initial value - or for a reference, nothing - and the caller has no way to tell that from a real result'
 priority: medium
-state: open
+state: done
+filed: https://github.com/abaplint/abaplint/pull/5325
+done: 2026-12-24
 first_seen: 2026-11-24
-checked_upstream: 2026-12-14
+checked_upstream: 2026-12-24
 upstream: abaplint/abaplint
 evidence:
   - 'a downstream app repository, review of 2026-11 - a selection class leaves a method through an early RETURN without setting its result object, so the caller works on initial data'
   - 'the backlog item abaplint-possibly-unbound-reference reports the dereference at the CALLER and needs this analysis of the callee as its first half'
   - 'abaplint 2.120.118: unnecessary_return, else_after_all_returns, prefer_returning_to_exporting and mix_returning look at RETURN and RETURNING, none at whether the result is assigned on every path; searched abaplint/abaplint issues 2026-11-24 (returning not assigned, returning value initial): nothing'
+  - 'abaplint/abaplint#5325 merged 2026-12-24, rule returning_not_assigned, narrower than proposed: a RETURNING parameter no statement mentions, and for references a missing ELSE / WHEN OTHERS at the end of the method when all other branches assign. Every path without an assignment was measured first: for references nearly all findings were lookups that return an unbound reference on purpose. abapGit keeps two findings, the other repositories none'
 ---
 
 # Report a RETURNING parameter that is not assigned on some path

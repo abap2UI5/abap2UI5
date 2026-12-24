@@ -3,13 +3,14 @@ target: abaplint
 title: 'CATCH handling: cx_root, empty CATCHes that can merge, RAISE without previous'
 summary: 'three class-based exception checks - CATCH cx_root swallows system errors, several empty CATCHes in one TRY can be one, and a RAISE in CATCH … INTO x that drops previous = x loses the cause'
 priority: low
-state: open
+state: deferred
 first_seen: 2026-10-11
-checked_upstream: 2026-12-14
+checked_upstream: 2026-12-24
 upstream: abaplint/abaplint
 evidence:
   - 'probed 2026-10-12 against abaplint main after v2.120.75 with every default rule on (Config.getDefault, v750): no rule reports the bad example'
   - 'the 2026-10-11 harvest (other linters, 18 ABAP repositories'' fix history, the abaplint tracker): checked against abaplint 2.120.74 - most examples probed with every rule on, the rest against the rule sources; no rule covers the shape'
+  - 'deferred 2026-12-24: measured 2026-12-24 over eight public ABAP repositories (abap2UI5, samples, samples-controls, samples-stack, technical-api, ui-toolkit, abapGit, abap2xlsx), RAISE without previous hits 158 places, nearly all pass the caught exception in another parameter of the exception class, at most three lose it; two mergeable empty CATCH blocks exist once. CATCH cx_root is a matter of style'
 ---
 
 # CATCH handling: cx_root, empty CATCHes that can merge, RAISE without previous

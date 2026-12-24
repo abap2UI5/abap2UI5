@@ -7,7 +7,7 @@ state: done
 filed: https://github.com/abaplint/abaplint/pull/5276
 done: 2026-12-23
 first_seen: 2026-11-29
-checked_upstream: 2026-12-22
+checked_upstream: 2026-12-24
 upstream: abaplint/abaplint
 evidence:
   - 'abap2UI5-addons/sql-console abaplint.jsonc:516, unused_variables skipNames lv_clause'
@@ -15,6 +15,7 @@ evidence:
   - 'probed 2026-12-22 with @abaplint/cli 2.120.151, a control finding firing: still reported, for DELETE <tab> WHERE (lv_clause) and for DELETE tab WHERE (lv_clause) on a typed table, when the variable is declared inline'
   - 'abaplint/abaplint#5276 (opened 2026-12-22): the syntax check reads the data object in WHERE / USING KEY / COMPARING / TRANSPORTING / WITH KEY (name) of DELETE, MODIFY, INSERT, APPEND and READ TABLE; 13 forms were reported before. Still reported, measured with the same probe: PERFORM (name) IN PROGRAM, IMPORT (name), EXPORT (name) and ASSIGN struc-(name)'
   - 'abaplint/abaplint#5276 and its follow-up abaplint/abaplint#5295 (PERFORM, IMPORT, EXPORT with its short form, ASSIGN CASTING, struct-(name)) merged and released in 2.120.153 (2026-12-23). Still reported: tab[ (name) = ... ], GROUP BY (name), CONNECTION (name) and ASSIGN LOCAL COPY OF INITIAL (name)'
+  - 'follow-ups of 2026-12-23 and 2026-12-24, all merged: abaplint/abaplint#5306 (list, screen, OLE and other statements), abaplint/abaplint#5307 (host variables in SQL), abaplint/abaplint#5313 (tab[ (name) = ... ]), abaplint/abaplint#5314 (MERGE)'
 ---
 
 # `unused_variables` and a dynamic `WHERE`

@@ -3,12 +3,13 @@ target: abaplint
 title: 'Report global classes without a local test class (configurable)'
 summary: 'a class with logic and no testclasses include is untested by construction'
 priority: low
-state: open
+state: deferred
 first_seen: 2026-10-12
-checked_upstream: 2026-12-14
+checked_upstream: 2026-12-24
 upstream: abaplint/abaplint
 evidence:
   - 'checked 2026-10-12 against the rule sources of abaplint main after v2.120.75 (an XML or cross-object check, not probed with a snippet): no rule decides it'
+  - 'deferred 2026-12-24: no defect behind it, a style preference with many findings'
 ---
 
 # Report global classes without a local test class (configurable)
