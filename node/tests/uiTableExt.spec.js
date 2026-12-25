@@ -138,7 +138,13 @@ function makeColumn(prop) {
 
 // A fake ListBinding that records filter()/sort() invocations.
 function makeBinding({ filters = [], sorters = [], path = "/TAB" } = {}) {
-  const calls = { filter: 0, sort: 0, lastFilters: null, lastSorters: null };
+  const calls = {
+    filter: 0,
+    sort: 0,
+    lastFilters: null,
+    lastFilterType: null,
+    lastSorters: null,
+  };
   return {
     aSorters: sorters,
     getPath: () => path,
@@ -147,9 +153,10 @@ function makeBinding({ filters = [], sorters = [], path = "/TAB" } = {}) {
     // binding filters, which the fixture leaves empty - asking for the wrong
     // type reads [] and restores nothing after a rebuild
     getFilters: (type) => (type === "Control" ? filters : []),
-    filter(f) {
+    filter(f, type) {
       calls.filter++;
       calls.lastFilters = f;
+      calls.lastFilterType = type;
     },
     sort(s) {
       calls.sort++;
@@ -294,6 +301,9 @@ test.describe("filter preservation across a binding rebuild", () => {
     ]);
     expect(col.state.filterValue).toBe("=Bob");
     expect(col.state.filtered).toBe(true);
+    // as CONTROL filters: a filter( ) without a type also empties the
+    // application filters - the app's own filters of the rebuilt binding
+    expect(b1.calls.lastFilterType).toBe("Control");
   });
 
   test("reads the CONTROL filters - the ones the column filter row applies", () => {
@@ -475,6 +485,27 @@ test.describe("redundancy guard: binding unchanged since read", () => {
     expect(col.state.filtered).toBeUndefined();
   });
 
+  // A table nobody filtered: the fresh binding of a rebuild carries no
+  // control filter either, and filter([]) would re-index the dataset and
+  // fire a change for the identical result.
+  test("a rebuild with no filter to restore does not call binding.filter()", () => {
+    const env = load();
+    const ext = makeExt(env);
+    const col = makeColumn("NAME");
+    env.setTable(makeTable(makeBinding(), [col]));
+    ext.readBackend();
+
+    const b1 = makeBinding();
+    env.setTable(makeTable(b1, [col]));
+    ext.applyBackend();
+    ext.applyBackend(); // an incidental re-render
+
+    expect(b1.calls.filter).toBe(0);
+    // the sorters are applied all the same: an empty list is how a cleared
+    // view-defined sorter stays cleared
+    expect(b1.calls.sort).toBe(1);
+  });
+
   // The guard has to follow the re-apply: after a rebuild the state was
   // written into the NEW binding, and that one is now the binding to skip.
   // It kept pointing at the binding readBackend saw, so every incidental
@@ -622,6 +653,35 @@ test.describe("a deferral on a table that never rendered", () => {
     // ... and the next roundtrip defers again, so the flag did not latch
     ext.applyBackend();
     expect(env.pendingRenders).toHaveLength(3);
+  });
+
+  // The next roundtrip reads the state before the response is applied. A
+  // rebuilt table that has not rendered yet (a tab not opened, a closed
+  // popup) still has its fresh, empty binding - read, that replaced the
+  // snapshot the pending deferral was going to restore.
+  test("a roundtrip before the rebuilt table rendered keeps what is to restore", () => {
+    const env = load({ deferRender: true });
+    const ext = makeExt(env);
+    const col = makeColumn("NAME");
+    const filters = [{ sPath: "NAME", sOperator: "EQ", oValue1: "Bob" }];
+    env.setTable(makeTable(makeBinding({ filters }), [col]));
+    ext.readBackend();
+
+    // the rebuild: a new table with a fresh binding, not rendered
+    const b1 = makeBinding({ filters: [] });
+    env.setTable(makeTable(b1, [col]));
+    ext.applyBackend();
+    expect(env.pendingRenders).toHaveLength(1);
+
+    // another roundtrip while it still waits
+    ext.readBackend();
+    ext.applyBackend();
+    expect(env.pendingRenders).toHaveLength(1);
+
+    env.flushRenders();
+    expect(b1.calls.filter).toBe(1);
+    expect(b1.calls.lastFilters).toEqual(filters);
+    expect(col.state.filterValue).toBe("=Bob");
   });
 
   test("the same table instance still gets one deferral", () => {

@@ -50,13 +50,18 @@ function load({
     getData() {
       return this.data;
     }
-    destroy() {}
+    destroy() {
+      this.destroyed = true;
+    }
   }
 
   const fragment = {
     destroyed: false,
     setModel(oModel) {
       fragment.model = oModel;
+    },
+    getModel() {
+      return fragment.model;
     },
     destroy() {
       fragment.destroyed = true;
@@ -203,6 +208,9 @@ test("a POPOVER display without options reports the missing anchor", async () =>
 
   expect(errors.some((m) => m.includes("openBy control"))).toBe(true);
   expect(fragment.destroyed).toBe(true);
+  // ... and the model the build set on it: no aggregation of the fragment,
+  // so the fragment's own destroy left it (its data copy, its tracker) behind
+  expect(fragment.model.destroyed).toBe(true);
 });
 
 test("a POPOVER display opens on the anchor the options name", async () => {
@@ -536,7 +544,7 @@ test.describe("the fragment slots build through the serialized chain", () => {
     expect(loads).toHaveLength(2);
     // the popover's anchor is not resolvable here - a handled miss, and the
     // chain stays usable for the next build either way
-    loads[1].resolve({ setModel() {}, destroy() {}, openBy() {} });
+    loads[1].resolve({ setModel() {}, getModel() {}, destroy() {}, openBy() {} });
     await Promise.all([p1, p2]);
   });
 });
