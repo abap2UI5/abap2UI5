@@ -51,7 +51,11 @@ const released = new Set(sections.map((s) => s.version));
 
 // `check:version` owns this comparison; repeated because a release must not be
 // cut on a tree where it is broken, and this script may run on its own.
-if (abap && pkg !== abap) {
+// A constant that is not found is a failure too: skipped, the success line
+// below claimed a bump in a file this script could not read the version of.
+if (abap === null) {
+  problems.push(`${INTERFACE} carries no \`version\` constant this gate can read - run npm run check:version`);
+} else if (pkg !== abap) {
   problems.push(`package.json says ${pkg}, ${INTERFACE} says ${abap} - run npm run check:version`);
 }
 

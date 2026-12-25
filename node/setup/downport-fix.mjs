@@ -39,6 +39,17 @@ function abapFiles(dir) {
   return out;
 }
 
+/* A mode that needs node/downport says so when it is not there. check-702
+ * died with a raw `scandir` stack trace instead, and prepare-transpile was
+ * worse: cpSync creates the missing folder, so on a fresh clone it left a
+ * node/downport holding only the node/srv files - and that was transpiled. */
+function requireDownport(label) {
+  if (!existsSync(DOWNPORT)) {
+    console.error(`${label}: node/downport does not exist - run 'npm run downport'`);
+    process.exit(1);
+  }
+}
+
 /* Rewrite every .abap under node/downport with `fn`, and report how many
  * files actually changed - a rewrite that matches nothing is how the BSD
  * `sed` version failed, silently. */
@@ -222,6 +233,7 @@ const MODES = {
         process.exit(1);
       }
     }
+    requireDownport("check-702");
     const files = abapFiles(DOWNPORT);
     const findings = files.flatMap((file) =>
       check702Findings(readFileSync(file, "utf8")).map((f) => ({ file: file.slice(DOWNPORT.length + 1), ...f })));
@@ -236,6 +248,7 @@ const MODES = {
   /* Clear node/output/ and drop the test-server sources into the downport
    * tree so the transpiler folds them in. Was `rm -rf && cp`. */
   "prepare-transpile": () => {
+    requireDownport("prepare-transpile");
     rmSync(join(ROOT, "node", "output"), { recursive: true, force: true });
     let copied = 0;
     for (const entry of readdirSync(join(ROOT, "node", "srv"))) {

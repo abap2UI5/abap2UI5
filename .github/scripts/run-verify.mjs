@@ -21,7 +21,8 @@
  * everyone downstream (fetch-deps re-runs idempotently).
  *
  * `--full` is `npm run verify:full`: the same run plus the frontend gates —
- * the ui5lint zero-error gate (check:ui5) and the app ESLint — which need
+ * the ui5lint zero-error gate (check:ui5), the type check (check:types), the
+ * bundle's ESLint and the Prettier check — which need
  * bundle/node_modules. The runner HOISTS that install out of the pool in --full
  * mode only, the way it hoists `npm run deps`, because both members need it
  * and a concurrent install twice over is not a thing.

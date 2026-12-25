@@ -7,7 +7,7 @@
  * sidecars are exempt - they run in CI and must follow the core internals
  * they assert on.
  *
- * Two things are allowed to make an object leave the package, and both
+ * Three things are allowed to make an object leave the package, and all
  * follow from what the freeze is for - an installation that upgrades from
  * the last release must keep compiling:
  *

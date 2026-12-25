@@ -20,9 +20,10 @@
 //
 // Run: node .github/scripts/assertion-gate.mjs
 
-import { globSync, readFileSync } from "fs";
+import { readFileSync } from "fs";
 import { join } from "path";
 import { fileURLToPath } from "url";
+import { walk } from "./lib/walk.mjs";
 
 // cwd-independent on purpose: run from anywhere, this gate used to answer
 // "0 methods, all assert" from a foreign cwd - success over zero files
@@ -80,7 +81,10 @@ function bodiesOf(source) {
 const findings = [];
 let checked = 0;
 
-for (const file of globSync(join(ROOT, "src/**/*.testclasses.abap")).map((f) => f.slice(ROOT.length)).sort()) {
+// walk( ) and not a glob: its paths are "/"-joined on every platform, which
+// is what SKIP is written against - a glob's backslashes on Windows matched
+// none of the patterns, and the vendored mirrors were judged there
+for (const file of walk(ROOT, "src").filter((f) => f.endsWith(".testclasses.abap")).sort()) {
   if (SKIP.some((rx) => rx.test(file))) continue;
   const source = readFileSync(join(ROOT, file), "utf8");
   const tests = testMethodNames(source);

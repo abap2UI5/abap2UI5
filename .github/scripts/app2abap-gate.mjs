@@ -26,8 +26,13 @@
 // Run: node .github/scripts/app2abap-gate.mjs   (npm run check:app2abap)
 
 import { execFileSync } from "child_process";
+import { fileURLToPath } from "url";
 
-const git = (...args) => execFileSync("git", args, { encoding: "utf8" });
+// cwd-independent: git answers with paths relative to the repository root,
+// and `git hash-object -- <path>` resolved them against the caller's folder
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
+
+const git = (...args) => execFileSync("git", args, { encoding: "utf8", cwd: ROOT });
 
 /** Every path git considers modified, staged, or untracked, with its status.
  *
@@ -83,7 +88,7 @@ const beforeContent = contentOf(before.keys());
 
 // npm is npm.cmd on Windows and needs a shell there (see run-verify.mjs)
 const WIN = process.platform === "win32";
-execFileSync(WIN ? "npm.cmd" : "npm", ["run", "app2abap"], { stdio: "inherit", shell: WIN });
+execFileSync(WIN ? "npm.cmd" : "npm", ["run", "app2abap"], { stdio: "inherit", shell: WIN, cwd: ROOT });
 
 const after = treeState();
 const afterContent = contentOf(after.keys());
