@@ -14,6 +14,7 @@ unreleased
 * UITableExt: restoring the column filters after a view rebuild keeps the application filters of the table's binding
 * UITableExt: a roundtrip before a rebuilt table has rendered (a tab not opened, a closed popup) no longer drops the filter and sort that were still to be restored
 ! UITableExt: a rebuild with no column filter to restore no longer re-filters the fresh binding
+* Tree: a roundtrip before a rebuilt tree has rendered (a tab not opened, a closed popup) no longer drops the expansion that was still to be restored
 * Frontend: an app left while a roundtrip is still running no longer leaves the busy indicator over the page
 * Popover: a popover whose anchor control is not found frees its model together with the fragment
 ! Frontend: a view that does not name the community controls is no longer scanned for them

@@ -72,6 +72,13 @@ sap.ui.define(
           if (!key) return;
           const treeStates = this._treeStates("setBackend");
           if (!treeStates) return;
+          // A companion that has not rendered yet (a tab not opened, a
+          // closed popup) has restored nothing: its tree's fresh binding is
+          // still collapsed, and nobody can have expanded a node of it. Its
+          // predecessor's snapshot is what the first rendering is going to
+          // restore - snapshotting now replaced it with the collapsed
+          // state, and the user's expansion was gone.
+          if (!this._rendered && treeStates[key]) return;
           const binding = this._getTreeBinding();
           // Only overwrite the snapshot when the binding is actually
           // resolvable - a momentarily missing binding must not wipe a
@@ -110,6 +117,8 @@ sap.ui.define(
       },
 
       onAfterRendering() {
+        // from here on the snapshot is this instance's to replace (setBackend)
+        this._rendered = true;
         try {
           const key = this._stateKey();
           if (!key) return;

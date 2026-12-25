@@ -224,6 +224,33 @@ test("an unresolvable binding leaves a still-valid snapshot alone", () => {
   expect(l.treeStates["MAIN/tbl"]).toEqual(entry({ kept: true }));
 });
 
+// A rebuild replaces the companion with its view. One that has not rendered
+// (a tab not opened, a closed popup) has restored nothing yet, and its
+// tree's fresh binding is collapsed - a roundtrip in between snapshotted
+// that over the state the first rendering was going to restore.
+test("a roundtrip before the rebuilt companion rendered keeps the snapshot", () => {
+  const kept = entry({ of: "expanded" });
+  const fresh = makeBinding("collapsed");
+  const { instance, treeStates } = load({
+    trees: { T: { getBinding: () => fresh } },
+    treeStates: { "MAIN/T": kept },
+  });
+  const inst = instance("T");
+
+  inst.setBackend();
+  expect(treeStates["MAIN/T"]).toBe(kept);
+
+  // the first rendering restores it ...
+  inst.onAfterRendering();
+  expect(fresh.calls).toEqual([
+    ["setTreeState", { of: "expanded" }],
+    ["refresh", true],
+  ]);
+  // ... and from then on the tree's own state is what a roundtrip keeps
+  inst.setBackend();
+  expect(treeStates["MAIN/T"]).toEqual(entry({ of: "collapsed" }));
+});
+
 test("an empty tree_id snapshots nothing", () => {
   const l = load({ treeStates: {} });
 
