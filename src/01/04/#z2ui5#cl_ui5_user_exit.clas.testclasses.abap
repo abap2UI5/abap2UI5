@@ -135,6 +135,7 @@ CLASS ltcl_test_user_exit DEFINITION FINAL
     METHODS test_set_instance_host    FOR TESTING RAISING cx_static_check.
     METHODS test_set_instance_reset   FOR TESTING RAISING cx_static_check.
     METHODS test_set_instance_subclass FOR TESTING RAISING cx_static_check.
+    METHODS test_lookup_subclass      FOR TESTING RAISING cx_static_check.
     METHODS test_context_app_start   FOR TESTING RAISING cx_static_check.
     " the POST config: asked once per request, never kept across requests
     " or outside one, and a raising exit is not remembered
@@ -829,17 +830,76 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD test_lookup_subclass.
+
+    " the same subclass, found by the repository lookup instead of handed to
+    " set_instance( ): exit_instantiate binds it as gi_user_exit, and left
+    " there the shipped body dispatched to itself without end - on every
+    " request of the system
+    DATA ls_config TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
+    DATA ls_post   TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
+
+    DATA temp24 TYPE REF TO /z2ui5/if_ui5_exit.
+    DATA lo_sub TYPE REF TO ltcl_exit_subclass.
+    DATA temp17 TYPE xsdboolean.
+    DATA li_exit TYPE REF TO /z2ui5/if_ui5_exit.
+    DATA temp18 TYPE xsdboolean.
+    DATA temp25 TYPE REF TO /z2ui5/if_ui5_exit.
+    DATA lo_host TYPE REF TO ltcl_exit_host.
+    DATA temp19 TYPE xsdboolean.
+    DATA temp26 TYPE REF TO /z2ui5/if_ui5_exit.
+    CLEAR temp24.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp24 ).
+    CREATE OBJECT lo_sub TYPE ltcl_exit_subclass.
+    " what CREATE OBJECT gi_user_exit TYPE (iv_class_name) leaves behind
+    /z2ui5/cl_ui5_user_exit=>gi_user_exit = lo_sub.
+    /z2ui5/cl_ui5_user_exit=>exit_install( ).
+    " ... and what get_instance( ) latches after it: no second lookup, which
+    " on a system would answer with whatever exit is installed there
+    /z2ui5/cl_ui5_user_exit=>gv_exit_class_known = abap_true.
+
+    temp17 = boolc( /z2ui5/cl_ui5_user_exit=>gi_me = lo_sub ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp17 ).
+    cl_abap_unit_assert=>assert_not_bound( /z2ui5/cl_ui5_user_exit=>gi_user_exit ).
+
+    " returns with the defaults - the recursion would never get here
+    li_exit = /z2ui5/cl_ui5_user_exit=>get_instance( ).
+    temp18 = boolc( li_exit = lo_sub ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp18 ).
+    li_exit->set_config_http_get( CHANGING cs_config = ls_config ).
+    li_exit->set_config_http_post( CHANGING cs_config = ls_post ).
+    cl_abap_unit_assert=>assert_equals( exp = `sap_horizon`
+                                        act = ls_config-theme ).
+    cl_abap_unit_assert=>assert_equals( exp = 4
+                                        act = ls_post-draft_exp_time_in_hours ).
+
+    " a customer exit that is no subclass stays the exit the shipped body
+    " calls
+    CLEAR temp25.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp25 ).
+    CREATE OBJECT lo_host TYPE ltcl_exit_host.
+    /z2ui5/cl_ui5_user_exit=>gi_user_exit = lo_host.
+    /z2ui5/cl_ui5_user_exit=>exit_install( ).
+    temp19 = boolc( /z2ui5/cl_ui5_user_exit=>gi_user_exit = lo_host ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp19 ).
+    cl_abap_unit_assert=>assert_not_bound( /z2ui5/cl_ui5_user_exit=>gi_me ).
+
+    CLEAR temp26.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp26 ).
+
+  ENDMETHOD.
+
   METHOD test_set_instance_reset.
 
     " an unbound reference restores the lookup: nothing latched, nothing
     " bound, and the next get_instance( ) asks the repository again
-    DATA temp24 TYPE REF TO ltcl_exit_host.
-    DATA temp25 TYPE REF TO /z2ui5/if_ui5_exit.
+    DATA temp27 TYPE REF TO ltcl_exit_host.
+    DATA temp28 TYPE REF TO /z2ui5/if_ui5_exit.
     DATA lv_answered TYPE abap_bool.
-    CREATE OBJECT temp24 TYPE ltcl_exit_host.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp24 ).
-    CLEAR temp25.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp25 ).
+    CREATE OBJECT temp27 TYPE ltcl_exit_host.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp27 ).
+    CLEAR temp28.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp28 ).
 
     cl_abap_unit_assert=>assert_equals( exp = abap_false
                                         act = /z2ui5/cl_ui5_user_exit=>gv_exit_class_known ).
@@ -873,9 +933,9 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     " branches this runtime takes is asked of the lookup itself first;
     " both are the contract, and one of them runs on every target
     DATA lv_answered TYPE abap_bool.
-    DATA temp26 TYPE string.
+    DATA temp29 TYPE string.
     DATA li_first LIKE /z2ui5/cl_ui5_user_exit=>gi_me.
-    DATA temp17 TYPE xsdboolean.
+    DATA temp20 TYPE xsdboolean.
     TRY.
         /z2ui5/cl_ui5_user_exit=>exit_class_lookup( ).
         lv_answered = abap_true.
@@ -895,11 +955,11 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     " is latched - never to a remembered empty answer
     " - and a lookup that raised says so instead of "no exit"
     IF lv_answered = abap_true.
-      temp26 = /z2ui5/cl_ui5_user_exit=>gv_exit_class.
+      temp29 = /z2ui5/cl_ui5_user_exit=>gv_exit_class.
     ELSE.
-      temp26 = `(lookup failed)`.
+      temp29 = `(lookup failed)`.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = temp26
+    cl_abap_unit_assert=>assert_equals( exp = temp29
                                         act = /z2ui5/cl_ui5_user_exit=>get_user_exit_class( ) ).
 
     " the next get_instance( ) asks again while nothing is latched - not
@@ -907,8 +967,8 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     " either way
     li_first = /z2ui5/cl_ui5_user_exit=>gi_me.
     /z2ui5/cl_ui5_user_exit=>get_instance( ).
-    temp17 = boolc( /z2ui5/cl_ui5_user_exit=>gi_me = li_first ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp17 ).
+    temp20 = boolc( /z2ui5/cl_ui5_user_exit=>gi_me = li_first ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp20 ).
     cl_abap_unit_assert=>assert_equals( exp = lv_answered
                                         act = /z2ui5/cl_ui5_user_exit=>gv_exit_class_known ).
 

@@ -73,6 +73,34 @@ CLASS ltcl_store IMPLEMENTATION.
 ENDCLASS.
 
 
+" switches the session on with its first render and fails on the event BOOM
+CLASS ltcl_app_sticky DEFINITION FINAL.
+  PUBLIC SECTION.
+    INTERFACES /z2ui5/if_app.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+CLASS ltcl_app_sticky IMPLEMENTATION.
+
+  METHOD /z2ui5/if_app~main.
+
+    IF client->check_on_init( ) = abap_true.
+      client->set_session_stateful( ).
+      client->view_display(
+          `<mvc:View xmlns:mvc="sap.ui.core.mvc" xmlns="sap.m"><Text text="sticky"/></mvc:View>` ).
+      RETURN.
+    ENDIF.
+    IF client->get( )-event = `BOOM`.
+      RAISE EXCEPTION TYPE cx_sy_zerodivide.
+    ENDIF.
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+
 CLASS ltcl_test DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
@@ -85,6 +113,9 @@ CLASS ltcl_test DEFINITION FINAL
     METHODS test_nothing_yet     FOR TESTING RAISING cx_static_check.
     METHODS test_start_and_draft FOR TESTING RAISING cx_static_check.
     METHODS test_event_on_draft  FOR TESTING RAISING cx_static_check.
+    " a stateful session survives the failure of the roundtrip right
+    " after the one that switched it on
+    METHODS test_sticky_after_failure FOR TESTING RAISING cx_static_check.
 
     " the draft id a response names
     METHODS id_of
@@ -163,28 +194,59 @@ CLASS ltcl_test IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD test_sticky_after_failure.
+
+    DATA lo_tab TYPE REF TO /z2ui5/cl_ui5_headless.
+    DATA lv_id TYPE string.
+    DATA temp1 TYPE REF TO ltcl_app_sticky.
+    CREATE OBJECT lo_tab TYPE /z2ui5/cl_ui5_headless.
+    CREATE OBJECT temp1 TYPE ltcl_app_sticky.
+    lv_id = id_of( lo_tab->request(
+        body = `{"value":{"S_FRONT":{"ORIGIN":"https://localhost","PATHNAME":"/sap/bc/z2ui5"}}}`
+        app  = temp1 ) ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_tab->check_sticky( ) ).
+
+    " the roundtrip right after the switch fails: the held handler puts
+    " back the action it started with (session_roll_back) ...
+    TRY.
+        lo_tab->request( |\{"value":\{"S_FRONT":\{"ID":"{ lv_id }","EVENT":"BOOM"\}\}\}| ).
+        cl_abap_unit_assert=>fail( `the app raises on BOOM` ).
+      CATCH cx_root ##NO_HANDLER.
+    ENDTRY.
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_tab->check_sticky( ) ).
+
+    " ... and with it the state the FAILED request started in, which is
+    " stateful. Put back to the start state of the request before it - the
+    " one that switched the session on, so abap_false - the next roundtrip
+    " ran as a stateless one and the instance was let go, in a session the
+    " server still held
+    lo_tab->request( |\{"value":\{"S_FRONT":\{"ID":"{ lv_id }","EVENT":"HIT"\}\}\}| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_tab->check_sticky( ) ).
+
+  ENDMETHOD.
+
   METHOD test_event_on_draft.
 
     DATA lo_tab TYPE REF TO /z2ui5/cl_ui5_headless.
     DATA lv_id TYPE string.
-    DATA temp1 TYPE REF TO /z2ui5/cl_ui5_app_hi_world.
+    DATA temp2 TYPE REF TO /z2ui5/cl_ui5_app_hi_world.
     DATA lv_response TYPE string.
-    DATA temp2 TYPE REF TO /z2ui5/cl_ui5_headless.
-    DATA temp3 TYPE xsdboolean.
+    DATA temp3 TYPE REF TO /z2ui5/cl_ui5_headless.
+    DATA temp4 TYPE xsdboolean.
     CREATE OBJECT lo_tab TYPE /z2ui5/cl_ui5_headless.
-    CREATE OBJECT temp1 TYPE /z2ui5/cl_ui5_app_hi_world.
+    CREATE OBJECT temp2 TYPE /z2ui5/cl_ui5_app_hi_world.
     lv_id = id_of( lo_tab->request(
         body = `{"value":{"S_FRONT":{"ORIGIN":"https://localhost","PATHNAME":"/sap/bc/z2ui5"}}}`
-        app  = temp1 ) ).
+        app  = temp2 ) ).
 
     " an event of a stateless app restores it from its draft - a new tab
     " that knows only the id is the same as the one that started it
-    CREATE OBJECT temp2 TYPE /z2ui5/cl_ui5_headless.
-    lv_response = temp2->request(
+    CREATE OBJECT temp3 TYPE /z2ui5/cl_ui5_headless.
+    lv_response = temp3->request(
         |\{"value":\{"S_FRONT":\{"ID":"{ lv_id }","EVENT":"BUTTON_POST"\},"MODEL":\{"NAME":"Ada"\}\}\}| ).
 
-    temp3 = boolc( lv_response CS `Ada` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp3
+    temp4 = boolc( lv_response CS `Ada` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp4
                                       msg = lv_response ).
     cl_abap_unit_assert=>assert_differs( exp = lv_id
                                          act = id_of( lv_response ) ).
