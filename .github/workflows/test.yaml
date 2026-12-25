@@ -49,7 +49,8 @@ jobs:
   # Doc-only changes (about one commit in five) skip the expensive jobs
   # below: nothing in docs/, backlog/, .claude/, skills/, a ROOT *.md file
   # or the changelog is an input to the transpile, the unit suites or the
-  # browser legs. Root only: a *.md deeper in the tree can be a build input
+  # browser legs - except the docs/agents/*.json data the agent legs play in
+  # the browser (business-recipes.json, ai-rules.json), which is code here. Root only: a *.md deeper in the tree can be a build input
   # (node/setup/npm.README.md ships inside @abap2ui5/node-runtime and
   # pack-npm.mjs refuses to pack without it), so it counts as code. This
   # is a job-level `if`, NOT a paths-ignore on the trigger, on
@@ -79,7 +80,7 @@ jobs:
           files=$(git diff --name-only "$BASE" "$HEAD")
           echo "changed files:"
           echo "$files"
-          if [ -n "$files" ] && ! echo "$files" | grep -qvE '^(docs/|backlog/|\.claude/|skills/|\.github/ISSUE_TEMPLATE/|LICENSE$|changelog\.txt$|llms\.txt$)|^[^/]+\.md$'; then
+          if [ -n "$files" ] && ! echo "$files" | grep -qvE '^(docs/|backlog/|\.claude/|skills/|\.github/ISSUE_TEMPLATE/|LICENSE$|changelog\.txt$|llms\.txt$)|^[^/]+\.md$' && ! echo "$files" | grep -qE '^docs/agents/[^/]+\.json$'; then
             code=false
           fi
         fi

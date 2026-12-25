@@ -1,7 +1,7 @@
 name: trigger_local
 
 # Keeps abap2UI5/abap2UI5-local in sync with this repository: every push to
-# main refreshes the input/ copy in abap2UI5-local and pushes it to its main
+# main that touches src/ refreshes the input/ copy in abap2UI5-local and pushes it to its main
 # branch via a deploy key. That push then triggers the
 # generate_702/standard/cloud workflows over there, which rebuild the artifact
 # branches. The monthly update_input cron in abap2UI5-local remains as a

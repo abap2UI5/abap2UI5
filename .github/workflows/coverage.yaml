@@ -35,6 +35,9 @@ concurrency:
 
 jobs:
   coverage:
+    # the schedule is this repository's: a fork with Actions on ran the
+    # 25-minute job every month and filed its failures on itself
+    if: github.event_name != 'schedule' || github.repository == 'abap2UI5/abap2UI5'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -73,7 +76,7 @@ jobs:
             echo "A report, not a gate: the useful question is which file is low and"
             echo "whether that matters, not whether a number cleared a bar."
             echo "docs/agents/commands.md, section \"What the suite covers\", carries"
-            echo "the reason for each of the three low ones."
+            echo "the reason for each of the low ones."
           } >> "$GITHUB_STEP_SUMMARY"
 
       # The table, kept as a file as well: the job summary is not addressable
