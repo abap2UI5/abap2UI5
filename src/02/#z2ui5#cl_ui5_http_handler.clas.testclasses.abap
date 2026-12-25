@@ -988,6 +988,7 @@ CLASS ltcl_test_http_response DEFINITION FINAL
     METHODS test_head_terminate_ping     FOR TESTING RAISING cx_static_check.
     METHODS test_head_token_fetch_keeps  FOR TESTING RAISING cx_static_check.
     METHODS test_fwd_host_trusted        FOR TESTING RAISING cx_static_check.
+    METHODS test_fwd_host_padded         FOR TESTING RAISING cx_static_check.
     " the contextid handover, cookie -> header and back
     METHODS test_ctxid_cookie_to_header  FOR TESTING RAISING cx_static_check.
     METHODS test_ctxid_cookie_kept       FOR TESTING RAISING cx_static_check.
@@ -1490,6 +1491,31 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
                                         v = `internal.host:8000` )
                                       ( n = `x-forwarded-host`
                                         v = `portal.corp, internal.host:8000` ) ).
+
+    mo_handler->main( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 200
+                                        act = mo_mock->mv_status ).
+
+  ENDMETHOD.
+
+  METHOD test_fwd_host_padded.
+
+    " a proxy that pads the entry: the blank in front of it is no part of
+    " the authority, and left on it every POST of the installation was a 403
+    DATA(lo_exit) = NEW ltcl_exit_stub( ).
+    lo_exit->mv_trust_forwarded = abap_true.
+    ltcl_exit_injector=>inject( lo_exit ).
+
+    handler_create( ).
+    mo_mock->ms_req_info = VALUE #( method = `POST`
+                                    body   = `{"value":{}}` ).
+    mo_mock->mt_req_header = VALUE #( ( n = `origin`
+                                        v = `https://portal.corp` )
+                                      ( n = `host`
+                                        v = `internal.host:8000` )
+                                      ( n = `x-forwarded-host`
+                                        v = ` portal.corp , internal.host:8000` ) ).
 
     mo_handler->main( ).
 
