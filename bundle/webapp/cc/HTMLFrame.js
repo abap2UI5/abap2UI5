@@ -72,7 +72,14 @@ sap.ui.define(
     function formData(form, submitter) {
       const params = new URLSearchParams();
       for (const el of Array.from(form.elements || [])) {
-        if (!el.name || el.disabled) continue;
+        if (!el.name) continue;
+        // listed in form.elements, and never part of a submission - their
+        // `value` is undefined (or a computed text), which went out as
+        // "name=undefined"
+        if (["FIELDSET", "OUTPUT", "OBJECT"].includes(el.tagName)) continue;
+        // :disabled is also true for a control inside <fieldset disabled>,
+        // whose own `disabled` is false
+        if (el.disabled || el.matches?.(":disabled")) continue;
         const type = String(el.type || "").toLowerCase();
         if (["submit", "button", "image", "reset", "file"].includes(type)) {
           continue;
