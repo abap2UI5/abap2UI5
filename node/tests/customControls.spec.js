@@ -340,6 +340,13 @@ test.describe("which community controls a view names", () => {
     ).toEqual(["Clock"]);
   });
 
+  test("a view that does not name the addon names no control", () => {
+    // decided by one test for the addon's name, before any pattern runs
+    expect(of('<mvc:View xmlns="sap.m" xmlns:mvc="sap.ui.core.mvc"><Page><Gauge/></Page></mvc:View>')).toEqual([]);
+    expect(of("")).toEqual([]);
+    expect(of(undefined)).toEqual([]);
+  });
+
   test("a module id and a class name anywhere in the text", () => {
     expect(of('<Button core:require="{ S: \'z2ui5_cci/cc/SignaturePad\' }"/>')).toEqual([
       "SignaturePad",

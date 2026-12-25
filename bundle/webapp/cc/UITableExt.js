@@ -86,6 +86,13 @@ sap.ui.define(
       // used to walk it four times per roundtrip.
       readBackend() {
         const table = this._getTable();
+        // A restore still waiting for this table's first rendering (a tab
+        // not opened, a closed popup): its binding does not carry the
+        // snapshot yet, and a table without DOM cannot have been filtered
+        // or sorted by the user - there is nothing new to read. Read all
+        // the same, the fresh empty binding replaced the snapshot the
+        // deferral was going to apply, and the user's filter was gone.
+        if (this._applyPending && this._pendingTable === table) return;
         // set by readFilter, which reads the binding under its own guard
         this._readPath = undefined;
         this.readFilter(table);
@@ -252,7 +259,23 @@ sap.ui.define(
         // an identical result. Only re-apply when the binding was replaced
         // (a fresh view build produced a new, unfiltered binding).
         if (binding === this._filterBinding) return;
-        binding.filter(aFilters);
+        // Nothing to restore: a fresh binding carries no control filter,
+        // and filter([]) would still re-index the dataset and fire a
+        // change for the identical result. (Not so for the sorters - an
+        // empty list there is how a cleared view-defined sorter stays
+        // cleared.)
+        if (!aFilters.length) {
+          this._filterBinding = binding;
+          return;
+        }
+        // As CONTROL filters, which is what they were read as (readFilter,
+        // Env.controlFilters) and what the column filter row applies. A
+        // filter( ) without a type is the pre-1.x form UI5 keeps for old
+        // callers: it sets the control filters AND empties the application
+        // filters - the app's own `filters` of the binding, or the ones a
+        // backend filter action set - so the rows the app had filtered out
+        // were back after every rebuild.
+        binding.filter(aFilters, "Control");
         // the NEW binding now carries these filters - remember it, or every
         // incidental re-render until the next roundtrip (theme, density, a
         // popup re-rendering the page) re-filtered the whole dataset again

@@ -240,7 +240,11 @@ sap.ui.define(
 
       if (!oControl) {
         Lib.logError(`displayPopover: openBy control '${openById}' not found`);
+        // the model with it: loadSlotFragment set one on the fragment, and
+        // a discarded build destroys both
+        const oModel = oFragment.getModel();
         oFragment.destroy();
+        oModel?.destroy();
         return;
       }
       ViewSlots.setView(ctx, "POPOVER", oFragment, xml);

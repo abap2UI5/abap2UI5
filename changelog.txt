@@ -11,6 +11,12 @@ Legend
 
 unreleased
 ----------
+* UITableExt: restoring the column filters after a view rebuild keeps the application filters of the table's binding
+* UITableExt: a roundtrip before a rebuilt table has rendered (a tab not opened, a closed popup) no longer drops the filter and sort that were still to be restored
+! UITableExt: a rebuild with no column filter to restore no longer re-filters the fresh binding
+* Frontend: an app left while a roundtrip is still running no longer leaves the busy indicator over the page
+* Popover: a popover whose anchor control is not found frees its model together with the fragment
+! Frontend: a view that does not name the community controls is no longer scanned for them
 * Binding: a cell bind (tab, tab_index) into an empty table raises BINDING_ERROR_TAB_CELL_LEVEL like any row that does not exist, instead of binding val as an attribute of its own
 * Events: a text argument that only looks like an event expression in another case (`.eb(x)`) is quoted like any other text - only .eB( / .eBP( / .eF( as written stay raw
 ! Performance: a delta cell builds its path once and asks the row's type once per table, flat tables of several row types keep their component lists side by side, a frontend creates its event service with the first event it queues, and a stored model row is copied once on the draft save

@@ -135,6 +135,8 @@ sap.ui.define([], () => {
   const CCI_ELEMENT = /<(?:([\w.-]+):)?([A-Z]\w*)[\s/>]/g;
   const CCI_MODULE = /z2ui5_cci\/cc\/(\w+)/g;
   const CCI_CLASS = /z2ui5_cci\.cc\.([A-Z]\w*)/g;
+  // what all four need in the text - asked first (communityControls)
+  const CCI_ANY = /z2ui5_cci/;
 
   // whether the controls are in (page-wide), and the load in flight
   let loaded = false;
@@ -157,6 +159,9 @@ sap.ui.define([], () => {
   // backend's to skip.
   function communityControls(xml) {
     const text = String(xml ?? "");
+    // every pattern below needs this text, and nearly no view has it: one
+    // test instead of three passes over the XML of every view and fragment
+    if (!CCI_ANY.test(text)) return [];
     const names = new Set();
     const prefixes = new Set();
     for (const [, prefix] of text.matchAll(CCI_XMLNS)) {
