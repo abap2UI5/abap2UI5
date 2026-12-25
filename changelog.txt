@@ -11,6 +11,12 @@ Legend
 
 unreleased
 ----------
+* Model: a numeric text (NUMC) inside a structure or a table sent whole - what an Input bound to a member of a structure sends - is checked like a table cell: a letter, a sign or a digit too many is refused and traced instead of silently dropped
+* Model: a table sent whole into a SORTED table puts the client's model back in key order with the response, so the next cell edit lands in the row it was made in
+* Start page: a configuration app that is installed and fails to start shows its own error, not "not installed"
+* Node host: a request body the parser refuses (over bodyLimit, an unreadable encoding) is answered in plain text instead of express's HTML error page with a stack trace
+* Node host: `npm run express:live` takes HOST=* like `npm run express`; registerClass( ) takes a namespaced class name (/NS/CL_X); abap2ui5-transpile and abap2ui5-own-apps can be imported by a script started without its file extension
+* @abap2ui5/bsp: check and bsp2app read page files checked out with CRLF line ends
 * UITableExt: restoring the column filters after a view rebuild keeps the application filters of the table's binding
 * UITableExt: a roundtrip before a rebuilt table has rendered (a tab not opened, a closed popup) no longer drops the filter and sort that were still to be restored
 ! UITableExt: a rebuild with no column filter to restore no longer re-filters the fresh binding
