@@ -285,6 +285,16 @@ test("repair parses signed decimal quantities only, with cell paths and no input
   assert.deepEqual(checkContract(plain, { repair: true }).spec, plain);
 });
 
+test("the quantity column takes no search and no pick", async () => {
+  // an integer in the generated class: `NS query` and `&&` want text
+  const { checkContract } = await import("../../tools/agent/contract.mjs");
+  const table = { kind: "table", classes: ["zcl_q"], columns: ["Item", "Qty"],
+    rows: [["Ink", 2], ["Pad", 3]], quantity: 1, toast: "Units {total}" };
+  assert.ok(checkContract({ ...table, search: 0, pick: 0 }).spec);
+  assert.throws(() => checkContract({ ...table, search: 1 }), /quantity/);
+  assert.throws(() => checkContract({ ...table, pick: 1 }), /quantity/);
+});
+
 test("quantity repair composes with selection cleanup and rejects ambiguous or invalid rows atomically", async () => {
   const { checkContract } = await import("../../tools/agent/contract.mjs");
   const table = { kind: "table", classes: ["zcl_cart"], columns: ["Units", "Code", "Selected"],

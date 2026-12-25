@@ -63,6 +63,26 @@ test("a page is 255-character lines, no newline after the last", () => {
   );
 });
 
+test("a page checked out with CRLF line ends reads like the LF one", () => {
+  const text = "sap.ui.define([], function () {\n  return 1;\n});\n";
+  const page = toPage(text);
+  assert.equal(toFile(page.replaceAll("\n", "\r\n")), toFile(page));
+  assert.equal(toFile(page.replaceAll("\n", "\r\n")), text);
+  const webapp = app({ "index.html": "<html/>", "a.js": "var a = 1;\nvar b = 2;\n" });
+  const work = scratch();
+  try {
+    const bsp = join(work, "bsp");
+    app2bsp({ webapp, target: bsp, name: "ZX" });
+    for (const file of readdirSync(bsp).filter((name) => name.includes(".wapa.") && !name.endsWith(".xml"))) {
+      writeFileSync(join(bsp, file), readFileSync(join(bsp, file), "utf8").replaceAll("\n", "\r\n"));
+    }
+    assert.deepEqual(checkBspFolder(bsp).problems, []);
+  } finally {
+    rmSync(webapp, { recursive: true, force: true });
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
 test("the path mapping is the format the UI5 repository writes", () => {
   // the checked-in page abap2UI5 has delivered for years, for the files it lists
   const shipped = readFileSync(join(repo, "tools/bsp/test/reference/z2ui5.wapa.ui5repositorypathmapping.xml"), "utf8");

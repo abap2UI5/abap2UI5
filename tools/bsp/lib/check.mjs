@@ -35,7 +35,8 @@ export function checkBspFolder(dir) {
         continue;
       }
       const content = readFileSync(file, "utf8");
-      content.split("\n").forEach((line, index) => {
+      // any line ending: the "\r" of a CRLF checkout is no character of the line
+      content.split(/\r\n|\r|\n/).forEach((line, index) => {
         if (line.length > LINE_WIDTH) {
           note(`${page} line ${index + 1} is ${line.length} characters (max ${LINE_WIDTH})`);
         }

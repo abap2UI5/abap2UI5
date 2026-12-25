@@ -1,10 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { references } from "../../tools/app-benchmark/conditions.mjs";
 import { diagnostic, compilerReason } from "../../tools/app-benchmark/feedback.mjs";
 import { tasks } from "../../tools/app-benchmark/cases.mjs";
+import { extensionTasks } from "../../tools/app-benchmark/extension.mjs";
 import { compare, suiteId, summarize } from "../../tools/app-benchmark/score.mjs";
 
 const runner = fileURLToPath(new URL("../../tools/app-benchmark/run.mjs", import.meta.url));
@@ -47,6 +50,15 @@ test("release comparison names gains and regressions even at the same pass rate"
   assert.throws(() => compare(report, { ...baseline, limit: 1 }));
   assert.throws(() => compare(report, { ...baseline, suite: suiteId(tasks(), "other") }));
   assert.notEqual(suite, suiteId(tasks().slice(1), "ui5"));
+});
+
+test("the extension suite's id follows the file its browser checks live in", () => {
+  // the task JSON carries no check( ) - the file does, and it is extension.mjs
+  const selected = extensionTasks();
+  const plain = file => createHash("sha256").update(JSON.stringify({ tasks: selected, ui5: "ui5" }))
+    .update(readFileSync(new URL("../../tools/app-benchmark/" + file, import.meta.url))).digest("hex");
+  assert.equal(suiteId(selected, "ui5"), plain("extension.mjs"));
+  assert.notEqual(suiteId(selected, "ui5"), plain("cases.mjs"));
 });
 
 test("the migration prompt carries only the old ABAP class and both conditions use the same tasks", () => {

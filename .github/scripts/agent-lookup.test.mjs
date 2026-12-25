@@ -24,4 +24,11 @@ for (const args of [["api", "missing"], ["guide", "0"], ["bad"], ["guide", "2", 
   assert.equal(result.stdout, "");
   assert.match(result.stderr, /node tools\/agent.mjs/);
 }
+// the LAST method of the list ends where the next section starts: what
+// follows the methods (obsolete names, constants) is not part of its entry
+const last = lookup("api").trim().split("\n").at(-1);
+const lastEntry = lookup("api", last);
+assert.match(lastEntry, new RegExp("^### `" + last + "`"));
+assert.doesNotMatch(lastEntry, /^## /m);
+
 console.log("Agent lookup OK");
