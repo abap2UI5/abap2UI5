@@ -116,6 +116,17 @@ CLASS ltcl_test IMPLEMENTATION.
         act = lo_event->get_event( val   = `POST`
                                    t_arg = VALUE #( ( `${$source>/KEY}` ) ) ) ).
 
+    " an event expression is raw by the names the frontend knows, as
+    " written - a text in another case is data and stays quoted
+    cl_abap_unit_assert=>assert_equals(
+        exp = `.eB(['POST'], .eB(['X']))`
+        act = lo_event->get_event( val   = `POST`
+                                   t_arg = VALUE #( ( `.eB(['X'])` ) ) ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `.eB(['POST'], '.eb(x)')`
+        act = lo_event->get_event( val   = `POST`
+                                   t_arg = VALUE #( ( `.eb(x)` ) ) ) ).
+
   ENDMETHOD.
 
   METHOD event_client.

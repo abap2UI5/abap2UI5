@@ -11,6 +11,9 @@ Legend
 
 unreleased
 ----------
+* Binding: a cell bind (tab, tab_index) into an empty table raises BINDING_ERROR_TAB_CELL_LEVEL like any row that does not exist, instead of binding val as an attribute of its own
+* Events: a text argument that only looks like an event expression in another case (`.eb(x)`) is quoted like any other text - only .eB( / .eBP( / .eF( as written stay raw
+! Performance: a delta cell builds its path once and asks the row's type once per table, flat tables of several row types keep their component lists side by side, a frontend creates its event service with the first event it queues, and a stored model row is copied once on the draft save
 * HTTP handler: an X-Forwarded-Host header whose first entry is empty no longer switches the origin check off - the Host header decides, as without the header
 + HTTP handler: a 405 response names the accepted methods in an Allow header
 * HTTP handler: the 500 body of a failure before the request was read says `an HTTP request` instead of leaving a gap for the method, and EMPTY_HTTP_HANDLER_CALL_ERROR says what to pass to factory( )

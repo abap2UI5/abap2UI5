@@ -153,9 +153,16 @@ CLASS ltcl_test_user_exit DEFINITION FINAL
     " whatever exit class the SYSTEM has installed, parked for the test's
     " duration - see setup
     DATA installed_exit TYPE REF TO z2ui5_if_ui5_exit.
+    " ... and the one that SUBCLASSES the shipped exit, which is installed as
+    " the exit instance itself (exit_install) and not behind it
+    DATA installed_me   TYPE REF TO z2ui5_if_ui5_exit.
 
     METHODS setup.
     METHODS teardown.
+    " what setup and teardown do - methods of their own, so a test can ask
+    " for them (the fixture methods themselves cannot be called)
+    METHODS park_installed.
+    METHODS restore_installed.
 
     METHODS test_defaults_http_get   FOR TESTING RAISING cx_static_check.
     METHODS test_no_secure_ctx_header FOR TESTING RAISING cx_static_check.
@@ -168,6 +175,8 @@ CLASS ltcl_test_user_exit DEFINITION FINAL
     METHODS test_set_instance_reset   FOR TESTING RAISING cx_static_check.
     METHODS test_set_instance_subclass FOR TESTING RAISING cx_static_check.
     METHODS test_lookup_subclass      FOR TESTING RAISING cx_static_check.
+    " the fixture parks an installed exit that subclasses the shipped one
+    METHODS test_setup_parks_subclass FOR TESTING RAISING cx_static_check.
     METHODS test_context_app_start   FOR TESTING RAISING cx_static_check.
     " a subclass installed as the exit itself is handed the context too
     METHODS test_context_to_subclass FOR TESTING RAISING cx_static_check.
@@ -191,6 +200,12 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
 
   METHOD setup.
 
+    park_installed( ).
+
+  ENDMETHOD.
+
+  METHOD park_installed.
+
     " get_instance( ) binds gi_user_exit to the exit class it FINDS on the
     " system, and the shipped exit dispatches to it. Every test here asserts
     " the shipped defaults or an exit it installs itself, so an installed
@@ -201,16 +216,35 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     z2ui5_cl_ui5_user_exit=>get_instance( ).
     installed_exit = z2ui5_cl_ui5_user_exit=>gi_user_exit.
     CLEAR z2ui5_cl_ui5_user_exit=>gi_user_exit.
+    " an installed exit that subclasses the shipped one IS gi_me: parked
+    " as well, with the shipped class itself in its place for the test
+    IF z2ui5_cl_ui5_user_exit=>gi_me IS BOUND
+        AND z2ui5_cl_ui5_user_exit=>go_shipped IS NOT BOUND.
+      installed_me = z2ui5_cl_ui5_user_exit=>gi_me.
+      DATA(lo_shipped) = NEW z2ui5_cl_ui5_user_exit( ).
+      z2ui5_cl_ui5_user_exit=>go_shipped = lo_shipped.
+      z2ui5_cl_ui5_user_exit=>gi_me      = lo_shipped.
+    ENDIF.
 
   ENDMETHOD.
 
 
   METHOD teardown.
 
+    restore_installed( ).
+
+  ENDMETHOD.
+
+  METHOD restore_installed.
+
     " no request stays open behind a test - the memo of config_http_post
     " is class-wide like the exit itself
     z2ui5_cl_ui5_user_exit=>close_context( ).
     z2ui5_cl_ui5_user_exit=>gi_user_exit = installed_exit.
+    IF installed_me IS BOUND.
+      CLEAR z2ui5_cl_ui5_user_exit=>go_shipped.
+      z2ui5_cl_ui5_user_exit=>gi_me = installed_me.
+    ENDIF.
 
   ENDMETHOD.
 
@@ -755,6 +789,31 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 4
                                         act = ls_post-draft_exp_time_in_hours ).
 
+    z2ui5_cl_ui5_user_exit=>set_instance( VALUE #( ) ).
+
+  ENDMETHOD.
+
+  METHOD test_setup_parks_subclass.
+
+    " a system whose exit subclasses the shipped class: the lookup leaves
+    " it as gi_me, and every test of the shipped defaults measured its
+    " redefinitions instead
+    DATA(lo_sub) = NEW ltcl_exit_subclass( ).
+    z2ui5_cl_ui5_user_exit=>set_instance( lo_sub ).
+    z2ui5_cl_ui5_user_exit=>gv_exit_class_known = abap_true.
+
+    park_installed( ).
+
+    cl_abap_unit_assert=>assert_true( xsdbool( installed_me = lo_sub ) ).
+    cl_abap_unit_assert=>assert_bound( z2ui5_cl_ui5_user_exit=>go_shipped ).
+    cl_abap_unit_assert=>assert_true(
+        xsdbool( z2ui5_cl_ui5_user_exit=>get_instance( ) = z2ui5_cl_ui5_user_exit=>go_shipped ) ).
+
+    restore_installed( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( z2ui5_cl_ui5_user_exit=>gi_me = lo_sub ) ).
+
+    " nothing of this test's own exit stays behind
+    CLEAR installed_me.
     z2ui5_cl_ui5_user_exit=>set_instance( VALUE #( ) ).
 
   ENDMETHOD.

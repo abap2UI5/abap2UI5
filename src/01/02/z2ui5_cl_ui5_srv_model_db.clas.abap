@@ -600,9 +600,9 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
       IF check_attri_stored( lr_attri ) = abap_false.
         CONTINUE.
       ENDIF.
-      DATA(ls_row) = lr_attri->*.
-      CLEAR ls_row-o_typedescr.
-      INSERT ls_row INTO TABLE result.
+      " one copy per row, cleared where it lands (o_typedescr is in no key)
+      INSERT lr_attri->* INTO TABLE result REFERENCE INTO DATA(lr_row).
+      CLEAR lr_row->o_typedescr.
     ENDLOOP.
 
   ENDMETHOD.

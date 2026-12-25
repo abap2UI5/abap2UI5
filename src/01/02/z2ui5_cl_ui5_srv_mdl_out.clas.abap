@@ -437,10 +437,19 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
         iv_json   TYPE any
       RAISING
         z2ui5_cx_ui5_ajs_error.
-    " One descriptor per internal session. Identity distinguishes dynamic
-    " types with the same name. Never retain app instances or row data.
-    CLASS-DATA go_flat_type TYPE REF TO cl_abap_typedescr.
-    CLASS-DATA gt_flat TYPE z2ui5_cl_ui5_util_context=>ty_t_flat_comp.
+    " The flat components of the row types last asked for, per internal
+    " session. Identity distinguishes dynamic types with the same name.
+    " Never retain app instances or row data - descriptors only. A handful
+    " of entries, not one: a view with two bound flat tables asks for them
+    " in turn (snapshot A, B, stringify A, B), and a single slot missed on
+    " every one of those calls
+    TYPES:
+      BEGIN OF ty_s_flat_cache,
+        o_type TYPE REF TO cl_abap_typedescr,
+        t_comp TYPE z2ui5_cl_ui5_util_context=>ty_t_flat_comp,
+      END OF ty_s_flat_cache.
+    CONSTANTS c_flat_cache_max TYPE i VALUE 8.
+    CLASS-DATA gt_flat_cache TYPE STANDARD TABLE OF ty_s_flat_cache WITH EMPTY KEY.
     CLASS-METHODS flat_components
       IMPORTING
         ir_ref        TYPE REF TO data
@@ -471,14 +480,21 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
   METHOD flat_components.
 
     DATA(lo_type) = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( ir_ref ).
-    IF lo_type IS BOUND AND lo_type = go_flat_type.
-      result = gt_flat.
-      RETURN.
+    IF lo_type IS BOUND.
+      READ TABLE gt_flat_cache REFERENCE INTO DATA(lr_hit) WITH KEY o_type = lo_type. "#EC CI_SORTSEQ
+      IF sy-subrc = 0.
+        result = lr_hit->t_comp.
+        RETURN.
+      ENDIF.
     ENDIF.
     result = z2ui5_cl_ui5_util_context=>rtti_get_flat_components( ir_ref ).
     IF lo_type IS BOUND AND result IS NOT INITIAL.
-      go_flat_type = lo_type.
-      gt_flat = result.
+      " the oldest goes when the handful is full
+      IF lines( gt_flat_cache ) >= c_flat_cache_max.
+        DELETE gt_flat_cache INDEX 1.
+      ENDIF.
+      INSERT VALUE #( o_type = lo_type
+                      t_comp = result ) INTO TABLE gt_flat_cache.
     ENDIF.
 
   ENDMETHOD.

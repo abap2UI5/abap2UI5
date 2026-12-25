@@ -66,8 +66,8 @@ CLASS z2ui5_cl_ui5_frontend DEFINITION PUBLIC CREATE PUBLIC.
 
     "! The roundtrip's browser-history intent as the response's NAV section -
     "! the options Router.sync takes, which computes ONE outcome from the
-    "! whole object: adopt the hash, push a route entry, replace it, or write
-    "! the app-state hash. Unbound when the roundtrip carries no intent, the
+    "! whole object: adopt the hash, push a route entry or replace it.
+    "! Unbound when the roundtrip carries no intent, the
     "! COMMON case: the frontend syncs the URL once per response anyway, with
     "! the response's own id.
     METHODS nav_serialize
@@ -192,7 +192,6 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
   METHOD constructor.
 
     mo_action = action.
-    mo_srv_event = NEW #( ).
 
   ENDMETHOD.
 
@@ -232,6 +231,12 @@ CLASS z2ui5_cl_ui5_frontend IMPLEMENTATION.
 
   METHOD queue_app_event.
 
+    " created with the first event: a roundtrip builds several frontends
+    " (the client's, the slot teardowns of a navigation, the response's
+    " slots and intent), and nearly all of them queue none
+    IF mo_srv_event IS NOT BOUND.
+      mo_srv_event = NEW #( ).
+    ENDIF.
     INSERT VALUE #( o_json = mo_srv_event->get_event_client_ajson(
                                  val   = val
                                  view  = view
