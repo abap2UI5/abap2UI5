@@ -893,8 +893,17 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
       IF iv_to IS INITIAL.
         CLEAR lr_child->name_ref.
       ELSE.
-        lr_child->name_ref = iv_to && shift_left( val = lr_child->name
-                                                  sub = iv_from ).
+        " the prefix ONCE: shift_left( sub ) takes every repetition of it
+        " off, and a name can repeat it - an object whose reference
+        " attribute is named like the one that holds it (a linked node,
+        " MO_NEXT->MO_NEXT->MV_X) lost a level of its path
+        DATA(lv_tail) = lr_child->name.
+        IF find( val = lv_tail
+                 sub = iv_from ) = 0.
+          lv_tail = substring( val = lv_tail
+                               off = strlen( iv_from ) ).
+        ENDIF.
+        lr_child->name_ref = iv_to && lv_tail.
       ENDIF.
       refs_below_set( iv_parent = lr_child->name
                       iv_from   = iv_from

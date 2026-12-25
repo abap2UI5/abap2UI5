@@ -75,14 +75,7 @@ const UNDOCUMENTED = new Map([
   // app-template regeneration are one change, made when both repositories can
   // be touched. Drop these entries then; the check below asks for them
   // again the moment somebody does.
-  ["_bind_path", "PENDING the app-template mirror sync - named form of _bind( path = abap_true )"],
-  ["get", "PENDING the app-template mirror sync - the request context, incl. t_model_skipped"],
   ["set_session_stateful", "PENDING the app-template mirror sync - the sticky-session switch"],
-  ["app_state_set_active", "PENDING the app-template mirror sync - the bookmarkable app-state hash"],
-  ["app_state_get_href", "PENDING the app-template mirror sync - the app-state link, composed backend-side"],
-  ["hash_set", "PENDING the app-template mirror sync - HashChanger#setHash, the app hash with a history entry"],
-  ["hash_replace", "PENDING the app-template mirror sync - HashChanger#replaceHash, the no-entry twin"],
-  ["get_app", "reaches another app instance on the stack - get_app_prev( ) is the documented case"],
   ["check_app_prev_stack", "a stack predicate for get_app_prev( ), documented through it"],
 ]);
 
@@ -97,6 +90,10 @@ for (const m of methods) {
 for (const m of UNDOCUMENTED.keys()) {
   if (!methods.has(m)) {
     problems.push(`UNDOCUMENTED names client->${m}, which is not on the interface — drop the entry`);
+  } else if (new RegExp(`client->${m}\\b`, "i").test(guide)) {
+    // the other way the list goes stale: seven entries stood here as
+    // "pending" long after the guide had got their text
+    problems.push(`UNDOCUMENTED names client->${m}, which the guide documents now — drop the entry`);
   }
 }
 

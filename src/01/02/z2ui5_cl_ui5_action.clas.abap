@@ -55,6 +55,11 @@ CLASS z2ui5_cl_ui5_action DEFINITION PUBLIC.
         VALUE(result) TYPE string.
 
   PROTECTED SECTION.
+    "! the characters a class name an app start may name is made of - one
+    "! list for the check (app_create) and for the strip of the name the
+    "! error text quotes (app_start_safe), which must never drift apart
+    CONSTANTS c_class_name_chars TYPE string VALUE `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_/`.
+
     "! whether the session is stateful at the END of this roundtrip: what a
     "! set_session_stateful( ) of this request switched it to, else what the
     "! request found (z2ui5_cl_ui5_handler->mv_session_sticky)
@@ -286,7 +291,7 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " helper never meant to be an entry point. Refused like an unknown class.
     DATA li_app_type TYPE REF TO z2ui5_if_app.
     DATA(lv_app_intf) = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_app_type ).
-    IF lv_app_start CN `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_/`
+    IF lv_app_start CN c_class_name_chars
         OR z2ui5_cl_ui5_util_context=>rtti_check_class_impl_intf( class = lv_app_start
                                                                   intf  = lv_app_intf ) = abap_false.
       RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
@@ -395,7 +400,7 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " the response body
     result = z2ui5_cl_ui5_util_context=>c_filter_chars(
         val     = val
-        allowed = `ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_/` ).
+        allowed = c_class_name_chars ).
 
   ENDMETHOD.
 
@@ -444,6 +449,7 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " bounded like any walk of a chain that a broken draft could close
     DATA(lv_next) = mo_app->ms_draft-id_prev_app_stack.
     DATA(lv_count) = 0.
+    DATA(li_store) = z2ui5_cl_ui5_srv_draft=>get_instance( ).
     WHILE lv_next IS NOT INITIAL AND lv_count < 50.
       IF lv_next = id.
         result = abap_true.
@@ -453,7 +459,7 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
       TRY.
           " the id chain only: a db_load( ) parsed every ancestor's whole
           " state (asXML, attribute load, buffer insert) to read one field
-          lv_next = z2ui5_cl_ui5_srv_draft=>get_instance( )->read_info( lv_next )-id_prev_app_stack.
+          lv_next = li_store->read_info( lv_next )-id_prev_app_stack.
         CATCH cx_root.
           " an expired link ends the stack the way Back would find it
           RETURN.

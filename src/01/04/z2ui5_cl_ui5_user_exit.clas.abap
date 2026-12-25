@@ -36,6 +36,17 @@ CLASS z2ui5_cl_ui5_user_exit DEFINITION PUBLIC.
       CHANGING
         cs_config TYPE z2ui5_if_ui5_exit=>ty_s_http_config_post.
 
+    "! The GET config as the installed exit leaves it, asked with the
+    "! request's context. The one place the exit is called for it: a
+    "! subclass of the shipped exit is the instance itself (set_instance,
+    "! exit_install), so its redefinition is called directly - and called
+    "! without the context it read an initial is_context, where an exit
+    "! behind the shipped one got the request's.
+    "! @parameter cs_config | the config, as the exit left it
+    CLASS-METHODS config_http_get
+      CHANGING
+        cs_config TYPE z2ui5_if_ui5_exit=>ty_s_http_config.
+
     "! The response headers of the exit (t_security_header of the GET
     "! config) for a response that is not the page - a roundtrip, a bundle,
     "! a HEAD, an error. Every response carries them, but only the page
@@ -100,7 +111,7 @@ CLASS z2ui5_cl_ui5_user_exit DEFINITION PUBLIC.
     " customer exit installed set_config_http_get runs on EVERY request -
     " z2ui5_cl_ui5_http_handler=>set_response reads the exit's security
     " headers on a POST as well (security_headers) - and the tag is a
-    " constant, so the seven-fragment template ran per roundtrip for the
+    " constant, so the multi-fragment template ran per roundtrip for the
     " same string. Lazily filled on first use, not in a class
     " constructor: a class_constructor outside the PUBLIC SECTION is the
     " activation trap abap-check names, and the view builder's
@@ -222,9 +233,10 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
       gi_me = io_exit.
       " the shipped class itself and not a subclass of it: the defaults
       " and nothing else (see go_shipped). Asked once, at installation
-      DATA(lo_default) = NEW z2ui5_cl_ui5_user_exit( ).
+      " - by the name of the reference's own type, no instance is created
+      " to read it from (exit_class_lookup names the class the same way)
       IF z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( lo_shipped )
-          = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( lo_default ).
+          = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( lo_shipped ).
         go_shipped = lo_shipped.
       ENDIF.
     ELSE.
@@ -498,7 +510,7 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
 
   METHOD security_headers.
 
-    DATA(li_exit) = get_instance( ).
+    get_instance( ).
 
     " no customer code anywhere: no exit behind the shipped one, and the
     " shipped one is the instance this class created of itself. The rows
@@ -510,8 +522,16 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     ENDIF.
 
     DATA ls_config TYPE z2ui5_if_ui5_exit=>ty_s_http_config.
-    li_exit->set_config_http_get( CHANGING cs_config = ls_config ).
+    config_http_get( CHANGING cs_config = ls_config ).
     result = ls_config-t_security_header.
+
+  ENDMETHOD.
+
+  METHOD config_http_get.
+
+    DATA(li_exit) = get_instance( ).
+    li_exit->set_config_http_get( EXPORTING is_context = gs_context
+                                  CHANGING  cs_config  = cs_config ).
 
   ENDMETHOD.
 
@@ -526,7 +546,8 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
     " exit wrote before it raised is the caller's to read (see the method's
     " documentation)
     DATA(li_exit) = get_instance( ).
-    li_exit->set_config_http_post( CHANGING cs_config = cs_config ).
+    li_exit->set_config_http_post( EXPORTING is_context = gs_context
+                                   CHANGING  cs_config  = cs_config ).
 
     " reached only when the exit returned - and kept only for a request
     IF gv_context_open = abap_true.

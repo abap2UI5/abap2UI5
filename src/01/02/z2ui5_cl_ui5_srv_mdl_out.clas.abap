@@ -1082,6 +1082,14 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
 
   METHOD check_json_token_path.
 
+    " the kind first: asked for every bound attribute of every document,
+    " and most of them are elementary - no text has to be searched and no
+    " path built to say no to those
+    IF ir_attri->type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table
+        AND ir_attri->type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
+        AND ir_attri->type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
+      RETURN.
+    ENDIF.
     " a path with an empty segment (`/MS_ROW//ABC/FIELD`, the client name
     " a namespaced component had before z2ui5_cl_ui5_srv_bind=>get_client_name
     " collapsed it - a draft of a session started then still carries it):
@@ -1099,19 +1107,16 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
     " alone, the splice the structure's own JSON, and the component arrives
     " as the quoted string that binding exists to avoid. On the general
     " road the structure is an object and the later set replaces its member
-    DATA(lv_below) = |{ ir_attri->name_client }/|.
-    LOOP AT it_json_path INTO DATA(lv_json_path).
-      IF find( val = lv_json_path
-               sub = lv_below ) = 0.
-        RETURN.
-      ENDIF.
-    ENDLOOP.
-    CASE ir_attri->type_kind.
-      WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table
-          OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
-          OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
-        result = abap_true.
-    ENDCASE.
+    IF it_json_path IS NOT INITIAL.
+      DATA(lv_below) = |{ ir_attri->name_client }/|.
+      LOOP AT it_json_path INTO DATA(lv_json_path).
+        IF find( val = lv_json_path
+                 sub = lv_below ) = 0.
+          RETURN.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+    result = abap_true.
 
   ENDMETHOD.
 

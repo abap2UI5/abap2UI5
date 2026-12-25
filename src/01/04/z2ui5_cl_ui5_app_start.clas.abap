@@ -249,7 +249,10 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
   METHOD on_init.
 
     reset_button_state( ).
-    ms_home-classname = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( NEW z2ui5_cl_ui5_app_hi_world( ) ).
+    " the name of the reference's type - no instance of the app is created
+    " to read it from (check_class names a class the same way)
+    DATA lo_hi_world TYPE REF TO z2ui5_cl_ui5_app_hi_world.
+    ms_home-classname = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( lo_hi_world ).
 
   ENDMETHOD.
 

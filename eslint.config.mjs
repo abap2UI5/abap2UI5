@@ -27,7 +27,7 @@ export default [
   {
     ignores: [
       // Generated or vendored trees. tools/out/ is written by
-      // `npm run frontend:build` and node/downport, node/output and
+      // `npm run cloud:build` (and `rename:cloud`) and node/downport, node/output and
       // node/deps by the downport/transpile pipeline; bundle/ has its own
       // config and is linted by `npm --prefix bundle run lint`.
       // (tools/out/ is git-ignored, but ESLint does not read .gitignore.)
@@ -43,7 +43,7 @@ export default [
       "node/open-abap-core/**",
       "node/coverage/**",
       "node_modules/**",
-      // the two page apps' own installs and builds
+      // the page app's own install and build
       "app_source/node_modules/**",
       "app_source/dist/**",
     ],

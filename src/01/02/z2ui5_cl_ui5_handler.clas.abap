@@ -1366,8 +1366,10 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     " - a declaration other than the one last sent (ms_timer_sent).
     " An unchanged running timer sends nothing, so a tick that changed
     " nothing still answers with the draft it continued (main_end_reuse).
+    " The frontend is created where an event is queued, not up here: this
+    " runs at the end of every roundtrip, nearly all of them have no timer,
+    " and a frontend brings an event service with it
     DATA(lo_app) = mo_action->mo_app.
-    DATA(lo_front) = NEW z2ui5_cl_ui5_frontend( mo_action ).
 
     IF lo_app->ms_timer IS INITIAL.
       " no timer: stop the one this app had running, and the one
@@ -1377,7 +1379,7 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
       " same roundtrip still wins
       IF lo_app->ms_timer_sent IS NOT INITIAL
           OR mo_action->ms_next-check_timer_end = abap_true.
-        lo_front->queue_app_event( z2ui5_if_client=>cs_event-stop_timer ).
+        NEW z2ui5_cl_ui5_frontend( mo_action )->queue_app_event( z2ui5_if_client=>cs_event-stop_timer ).
         DATA(ls_stop) = mo_action->ms_next-s_action-t_custom[ lines( mo_action->ms_next-s_action-t_custom ) ].
         DELETE mo_action->ms_next-s_action-t_custom INDEX lines( mo_action->ms_next-s_action-t_custom ).
         INSERT ls_stop INTO mo_action->ms_next-s_action-t_custom INDEX 1.
@@ -1392,12 +1394,13 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    lo_front->queue_app_event( val   = z2ui5_if_client=>cs_event-start_timer
-                               t_arg = VALUE #( ( lo_app->ms_timer-event )
-                                                ( |{ lo_app->ms_timer-delay_ms }| )
-                                                ( COND #( WHEN lo_app->ms_timer-no_busy = abap_true
-                                                          THEN `X` ) )
-                                                ( `X` ) ) ).
+    NEW z2ui5_cl_ui5_frontend( mo_action )->queue_app_event(
+        val   = z2ui5_if_client=>cs_event-start_timer
+        t_arg = VALUE #( ( lo_app->ms_timer-event )
+                         ( |{ lo_app->ms_timer-delay_ms }| )
+                         ( COND #( WHEN lo_app->ms_timer-no_busy = abap_true
+                                   THEN `X` ) )
+                         ( `X` ) ) ).
     lo_app->ms_timer_sent = lo_app->ms_timer.
 
   ENDMETHOD.

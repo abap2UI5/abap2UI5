@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
-export const FORMAT_RULES = [
+const FORMAT_RULES = [
   "align_parameters",
   "align_type_expressions",
   "colon_missing_space",

@@ -11,6 +11,12 @@ Legend
 
 unreleased
 ----------
+* HTTP handler: an X-Forwarded-Host header whose first entry is empty no longer switches the origin check off - the Host header decides, as without the header
++ HTTP handler: a 405 response names the accepted methods in an Allow header
+* HTTP handler: the 500 body of a failure before the request was read says `an HTTP request` instead of leaving a gap for the method, and EMPTY_HTTP_HANDLER_CALL_ERROR says what to pass to factory( )
+* User exit: a subclass of the shipped exit that redefines set_config_http_get / set_config_http_post is handed the request's context (is_context) like an exit behind the shipped one - it read an initial one before
+* Model: a path below an aliased reference that repeats the alias' prefix (MO_NEXT->MO_NEXT->MV_X) keeps every level of it
+! Performance: the omit_initial filter asks its timestamp pattern only of a value that starts like the zero instant, a roundtrip without a timer creates no frontend for it, and the stringify decides by the type before it searches a path
 * Model: a component bound with json = abap_true below a bound flat structure arrives as an object, not as a quoted string
 * Model: a bound value behind a data reference that was created anew with another type counts as changed instead of being compared across the two types
 * Messages: an exception's public TEXT or TYPE attribute that is empty no longer replaces its get_text( ) and severity, and an xstring is rendered as a text like a fixed-length x

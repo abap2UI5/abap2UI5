@@ -138,9 +138,10 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
         " in a string_table is the EMPTY string, which the former test
         " `lv_arg <> ` `` read as ON. The single space an app wrote for
         " `false` before still means off
+        DATA(lv_flag) = to_upper( condense( lv_arg ) ).
         z2ui5_if_client~app_state_set_active( xsdbool( lines( t_arg ) = 0
-                                                       OR to_upper( condense( lv_arg ) ) = `X`
-                                                       OR to_upper( condense( lv_arg ) ) = `TRUE` ) ).
+                                                       OR lv_flag = `X`
+                                                       OR lv_flag = `TRUE` ) ).
         RETURN.
 
       WHEN z2ui5_if_client=>cs_event-start_timer

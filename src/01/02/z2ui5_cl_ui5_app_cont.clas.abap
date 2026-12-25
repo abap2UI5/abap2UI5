@@ -428,9 +428,12 @@ CLASS z2ui5_cl_ui5_app_cont IMPLEMENTATION.
     " bookmark of any of them must last until the expiry. A failure here
     " costs nothing but the draft's earlier end: the save above is done
     " and committed, and cleanup( ) still takes the draft by age
+    IF mv_app_state_active = abap_true.
+      RETURN.
+    ENDIF.
     DATA(ls_config) = VALUE z2ui5_if_ui5_exit=>ty_s_http_config_post( ).
     z2ui5_cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config ).
-    IF ls_config-draft_keep_per_chain <= 0 OR mv_app_state_active = abap_true.
+    IF ls_config-draft_keep_per_chain <= 0.
       RETURN.
     ENDIF.
     TRY.

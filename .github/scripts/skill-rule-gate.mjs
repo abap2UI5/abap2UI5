@@ -38,7 +38,7 @@
  */
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SKILLS = path.join(ROOT, '.claude', 'skills');
@@ -114,8 +114,10 @@ function markdownFiles(dir, out = []) {
   return out;
 }
 
+// as a file URL: import( ) takes a URL, and an absolute Windows path
+// (`C:\...`) is read as one with the scheme `c:` and refused
 const { RULES } = await import(
-  path.join(ROOT, 'node_modules', '@abap2ui5', 'linter', 'lib', 'findings.mjs')
+  pathToFileURL(path.join(ROOT, 'node_modules', '@abap2ui5', 'linter', 'lib', 'findings.mjs')).href
 );
 const known = new Set(RULES);
 const scripts = new Set(Object.keys(

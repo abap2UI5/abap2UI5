@@ -111,6 +111,41 @@ CLASS ltcl_exit_subclass IMPLEMENTATION.
 ENDCLASS.
 
 
+" A subclass that redefines both methods and records the context it was
+" handed: installed as the exit instance itself, it is called directly and
+" must get the request's context like an exit behind the shipped one.
+CLASS ltcl_exit_ctx_subclass DEFINITION INHERITING FROM z2ui5_cl_ui5_user_exit FINAL.
+  PUBLIC SECTION.
+    DATA mv_app_get  TYPE string.
+    DATA mv_app_post TYPE string.
+    METHODS z2ui5_if_ui5_exit~set_config_http_get REDEFINITION.
+    METHODS z2ui5_if_ui5_exit~set_config_http_post REDEFINITION.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+CLASS ltcl_exit_ctx_subclass IMPLEMENTATION.
+
+  METHOD z2ui5_if_ui5_exit~set_config_http_get.
+
+    super->z2ui5_if_ui5_exit~set_config_http_get( EXPORTING is_context = is_context
+                                                  CHANGING  cs_config  = cs_config ).
+    mv_app_get = is_context-app_start.
+
+  ENDMETHOD.
+
+  METHOD z2ui5_if_ui5_exit~set_config_http_post.
+
+    super->z2ui5_if_ui5_exit~set_config_http_post( EXPORTING is_context = is_context
+                                                   CHANGING  cs_config  = cs_config ).
+    mv_app_post = is_context-app_start.
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+
 CLASS ltcl_test_user_exit DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
@@ -134,6 +169,8 @@ CLASS ltcl_test_user_exit DEFINITION FINAL
     METHODS test_set_instance_subclass FOR TESTING RAISING cx_static_check.
     METHODS test_lookup_subclass      FOR TESTING RAISING cx_static_check.
     METHODS test_context_app_start   FOR TESTING RAISING cx_static_check.
+    " a subclass installed as the exit itself is handed the context too
+    METHODS test_context_to_subclass FOR TESTING RAISING cx_static_check.
     " the POST config: asked once per request, never kept across requests
     " or outside one, and a raising exit is not remembered
     METHODS test_post_once_per_request FOR TESTING RAISING cx_static_check.
@@ -550,6 +587,37 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     z2ui5_cl_ui5_user_exit=>get_instance( )->set_config_http_post( CHANGING cs_config = ls_config ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_ui5_srv_draft=>c_max_exp_time_in_hours
                                         act = ls_config-draft_exp_time_in_hours ).
+
+  ENDMETHOD.
+
+  METHOD test_context_to_subclass.
+
+    DATA ls_post TYPE z2ui5_if_ui5_exit=>ty_s_http_config_post.
+    DATA ls_get  TYPE z2ui5_if_ui5_exit=>ty_s_http_config.
+
+    DATA(lo_sub) = NEW ltcl_exit_ctx_subclass( ).
+    z2ui5_cl_ui5_user_exit=>set_instance( lo_sub ).
+    z2ui5_cl_ui5_user_exit=>init_context( VALUE #(
+        t_params = VALUE #( ( n = `app_start` v = `zcl_my_app` ) ) ) ).
+
+    z2ui5_cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_post ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_MY_APP`
+                                        act = lo_sub->mv_app_post ).
+
+    z2ui5_cl_ui5_user_exit=>config_http_get( CHANGING cs_config = ls_get ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_MY_APP`
+                                        act = lo_sub->mv_app_get ).
+    cl_abap_unit_assert=>assert_equals( exp = `sap_horizon`
+                                        act = ls_get-theme ).
+
+    " ... and the headers of a response that is not the page ask the same way
+    CLEAR lo_sub->mv_app_get.
+    z2ui5_cl_ui5_user_exit=>security_headers( ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_MY_APP`
+                                        act = lo_sub->mv_app_get ).
+
+    z2ui5_cl_ui5_user_exit=>close_context( ).
+    z2ui5_cl_ui5_user_exit=>set_instance( VALUE #( ) ).
 
   ENDMETHOD.
 
