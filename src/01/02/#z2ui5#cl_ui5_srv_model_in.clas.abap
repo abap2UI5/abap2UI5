@@ -147,25 +147,27 @@ CLASS /z2ui5/cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
         /z2ui5/cx_ui5_ajs_error.
 
     "! The data object the cells of one delta row go into: the row itself,
-    "! or - iv_ref_rows, a table of references - the row its reference
+    "! or - a table of references - the row its reference
     "! points to. Nothing for a row no cell can go into: an unbound
-    "! reference, a line that is no structure
+    "! reference, a line that is no structure. iv_line_kind is the type
+    "! kind of the table's line
     METHODS delta_row_target
       IMPORTING
         ir_row        TYPE REF TO data
-        iv_ref_rows   TYPE abap_bool
+        iv_line_kind  TYPE string
       RETURNING
         VALUE(result) TYPE REF TO data.
 
     "! A delta member that names no component of the row but a NAMESPACE
     "! of some (`CWM` for `/CWM/XCWMAT`, json_ns_text): every member of its
     "! object is applied to the component `/CWM/&lt;member&gt;` as a cell of
-    "! its own. ev_taken abap_false when the member is no such object - the
-    "! caller goes on as before
+    "! its own. ev_taken abap_false when none of its members names a
+    "! component - the caller goes on as before. Called for a member that is
+    "! an object, with its path (iv_path)
     METHODS delta_apply_ns
       IMPORTING
         io_delta      TYPE REF TO /z2ui5/if_ui5_ajs
-        iv_row_path   TYPE string
+        iv_path       TYPE string
         iv_fld        TYPE string
         iv_table      TYPE string
         iv_row        TYPE i
@@ -728,6 +730,7 @@ CLASS /z2ui5/cl_ui5_srv_model_in IMPLEMENTATION.
     DATA lo_prev_type TYPE REF TO object.
     DATA lr_target   TYPE REF TO data.
     DATA lt_col_kind TYPE ty_t_col_kind.
+    DATA lv_line_kind TYPE string.
     DATA lv_ref_rows TYPE abap_bool.
     DATA temp1 TYPE xsdboolean.
     DATA lt_idx TYPE string_table.
@@ -746,8 +749,10 @@ CLASS /z2ui5/cl_ui5_srv_model_in IMPLEMENTATION.
     " a table of REFERENCES to rows (STANDARD TABLE OF REF TO struc): ajson
     " writes the row each one points to, so that is what the client shows
     " and edits - the cells go into the target (delta_row_target)
-    temp1 = boolc( /z2ui5/cl_ui5_util_context=>rtti_get_type_kind( <work_row> )
-= /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_dref ).
+    " The kind of the line, asked once: every row of the table has it, so
+    " delta_row_target asks again only for the row a reference points to
+    lv_line_kind = /z2ui5/cl_ui5_util_context=>rtti_get_type_kind( <work_row> ).
+    temp1 = boolc( lv_line_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_dref ).
     lv_ref_rows = temp1.
 
     lt_idx = io_delta->members( iv_base ).
@@ -767,8 +772,8 @@ CLASS /z2ui5/cl_ui5_srv_model_in IMPLEMENTATION.
       READ TABLE ct_tab INDEX lv_tabix ASSIGNING <delta_row>.
       IF <delta_row> IS ASSIGNED.
 GET REFERENCE OF <delta_row> INTO temp3.
-lr_target = delta_row_target( ir_row      = temp3
-                                      iv_ref_rows = lv_ref_rows ).
+lr_target = delta_row_target( ir_row       = temp3
+                                      iv_line_kind = lv_line_kind ).
       ENDIF.
       IF lr_target IS NOT BOUND.
         " an index past the table's end - the client edited a row the
@@ -820,7 +825,8 @@ delta_apply_row( EXPORTING io_delta      = io_delta
     DATA lt_fld TYPE string_table.
     DATA lv_fld LIKE LINE OF lt_fld.
       FIELD-SYMBOLS <comp> TYPE any.
-      DATA lv_ns_taken TYPE abap_bool.
+      DATA lv_cell_path TYPE string.
+        DATA lv_ns_taken TYPE abap_bool.
       DATA temp5 TYPE REF TO data.
 DATA temp1 TYPE REF TO data.
 DATA temp2 TYPE /z2ui5/if_client=>ty_s_model_skip.
@@ -839,18 +845,24 @@ DATA temp2 TYPE /z2ui5/if_client=>ty_s_model_skip.
       " a relative binding `{CWM/XCWMAT}` edits. Asked first: a column
       " named `CWM` next to them is not in the model (it gave way to the
       " namespace object), so the object is never its value
-      delta_apply_ns( EXPORTING io_delta      = io_delta
-                                iv_row_path   = iv_row_path
-                                iv_fld        = lv_fld
-                                iv_table      = iv_table
-                                iv_row        = iv_row
-                                iv_row_parent = iv_row_parent
-                                ir_row        = ir_row
-                                ir_work_row   = ir_work_row
-                      IMPORTING ev_taken      = lv_ns_taken
-                      CHANGING  ct_col_kind   = ct_col_kind ).
-      IF lv_ns_taken = abap_true.
-        CONTINUE.
+      " ... and asked only of a member that IS an object: nearly every
+      " cell is a scalar, and this loop runs once per changed cell of a
+      " mass edit - the path is built once for both roads
+      lv_cell_path = |{ iv_row_path }/{ lv_fld }|.
+      IF io_delta->get_node_type( lv_cell_path ) = /z2ui5/if_ui5_ajs_types=>node_type-object.
+        delta_apply_ns( EXPORTING io_delta      = io_delta
+                                  iv_path       = lv_cell_path
+                                  iv_fld        = lv_fld
+                                  iv_table      = iv_table
+                                  iv_row        = iv_row
+                                  iv_row_parent = iv_row_parent
+                                  ir_row        = ir_row
+                                  ir_work_row   = ir_work_row
+                        IMPORTING ev_taken      = lv_ns_taken
+                        CHANGING  ct_col_kind   = ct_col_kind ).
+        IF lv_ns_taken = abap_true.
+          CONTINUE.
+        ENDIF.
       ENDIF.
       " a member that names no column is passed over: no edit of a bound
       " value writes one, so it is nothing the user typed
@@ -870,7 +882,7 @@ temp2-row = iv_row.
 temp2-field = lv_fld.
 temp2-row_parent = iv_row_parent.
 delta_apply_field( EXPORTING io_delta    = io_delta
-                                   iv_path     = |{ iv_row_path }/{ lv_fld }|
+                                   iv_path     = lv_cell_path
                                    is_cell     = temp2
                                    ir_comp     = temp1
                                    ir_before   = temp5
@@ -896,10 +908,11 @@ AND iv_name NA `-+(>` ).
     FIELD-SYMBOLS <row>    TYPE any.
     FIELD-SYMBOLS <target> TYPE any.
     DATA lr_target TYPE REF TO data.
-    DATA lv_kind TYPE string.
+    DATA lv_kind LIKE iv_line_kind.
 
     result = ir_row.
-    IF iv_ref_rows = abap_true.
+    lv_kind = iv_line_kind.
+    IF iv_line_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_dref.
       ASSIGN ir_row->* TO <row>.
       lr_target = <row>.
       IF lr_target IS NOT BOUND.
@@ -907,9 +920,9 @@ AND iv_name NA `-+(>` ).
         RETURN.
       ENDIF.
       result = lr_target.
+      ASSIGN result->* TO <target>.
+      lv_kind = /z2ui5/cl_ui5_util_context=>rtti_get_type_kind( <target> ).
     ENDIF.
-    ASSIGN result->* TO <target>.
-    lv_kind = /z2ui5/cl_ui5_util_context=>rtti_get_type_kind( <target> ).
     IF lv_kind <> /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_struct1
         AND lv_kind <> /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_struct2.
       CLEAR result.
@@ -923,7 +936,6 @@ AND iv_name NA `-+(>` ).
     FIELD-SYMBOLS <work>   TYPE any.
     FIELD-SYMBOLS <comp>   TYPE any.
     FIELD-SYMBOLS <before> TYPE any.
-    DATA lv_path TYPE string.
     DATA lt_sub TYPE string_table.
     DATA lv_sub LIKE LINE OF lt_sub.
       DATA lv_name TYPE string.
@@ -932,16 +944,12 @@ DATA temp2 TYPE REF TO data.
 DATA temp3 TYPE /z2ui5/if_client=>ty_s_model_skip.
 
     ev_taken = abap_false.
-    lv_path = |{ iv_row_path }/{ iv_fld }|.
-    IF io_delta->get_node_type( lv_path ) <> /z2ui5/if_ui5_ajs_types=>node_type-object.
-      RETURN.
-    ENDIF.
     ASSIGN ir_row->* TO <row>.
     ASSIGN ir_work_row->* TO <work>.
 
     " the member is a namespace when at least one of its members names a
     " component `/<member>/<name>` - only then is the object taken here
-    lt_sub = io_delta->members( lv_path ).
+    lt_sub = io_delta->members( iv_path ).
     LOOP AT lt_sub INTO lv_sub.
       IF check_member_name( lv_sub ) = abap_false.
         CONTINUE.
@@ -965,7 +973,7 @@ temp3-row = iv_row.
 temp3-field = lv_name.
 temp3-row_parent = iv_row_parent.
 delta_apply_field( EXPORTING io_delta    = io_delta
-                                   iv_path     = |{ lv_path }/{ lv_sub }|
+                                   iv_path     = |{ iv_path }/{ lv_sub }|
                                    is_cell     = temp3
                                    ir_comp     = temp2
                                    ir_before   = temp6

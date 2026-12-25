@@ -305,7 +305,7 @@ CLASS /z2ui5/cl_ui5_srv_bind IMPLEMENTATION.
   METHOD impl_name.
 
     DATA ls_memo TYPE /z2ui5/cl_ui5_srv_bind=>ty_s_impl_name.
-    DATA temp82 TYPE /z2ui5/cl_ui5_srv_bind=>ty_s_impl_name.
+    DATA temp83 TYPE /z2ui5/cl_ui5_srv_bind=>ty_s_impl_name.
     READ TABLE mt_impl_names INTO ls_memo WITH TABLE KEY ref = ir_ref.
     IF sy-subrc = 0.
       result = ls_memo-name.
@@ -313,10 +313,10 @@ CLASS /z2ui5/cl_ui5_srv_bind IMPLEMENTATION.
     ENDIF.
 
     result = /z2ui5/cl_ui5_util_context=>rtti_get_classname_by_ref( ir_ref ).
-    CLEAR temp82.
-    temp82-ref = ir_ref.
-    temp82-name = result.
-    INSERT temp82 INTO TABLE mt_impl_names.
+    CLEAR temp83.
+    temp83-ref = ir_ref.
+    temp83-name = result.
+    INSERT temp83 INTO TABLE mt_impl_names.
 
   ENDMETHOD.
 
@@ -437,7 +437,14 @@ CLASS /z2ui5/cl_ui5_srv_bind IMPLEMENTATION.
 
   METHOD main.
 
-    IF /z2ui5/cl_ui5_util_context=>check_bound_a_not_initial( config-tab ) IS NOT INITIAL.
+    " a cell bind names its table - and an EMPTY table is initial like the
+    " dummy an unsupplied tab arrives as: with a row index it is a cell bind
+    " all the same, answered with the documented error for a row that does
+    " not exist. Taken for a plain bind it bound val as an attribute of its
+    " own and said nothing. The type is asked only for that case
+    IF /z2ui5/cl_ui5_util_context=>check_bound_a_not_initial( config-tab ) IS NOT INITIAL
+        OR ( config-tab_index <> 0
+             AND /z2ui5/cl_ui5_util_context=>rtti_check_table_standard( config-tab ) = abap_true ).
       result = main_cell( val    = val
                           config = config ).
     ELSE.
@@ -505,12 +512,12 @@ CLASS /z2ui5/cl_ui5_srv_bind IMPLEMENTATION.
     " options without a word, which the _bind( ) doc does not promise.
     " check_json stays with the cell
     " and has no effect there - a property of the table's rows, see the doc
-    DATA temp83 TYPE /z2ui5/if_ui5_types=>ty_s_bind_config.
-    CLEAR temp83.
-    temp83-path_only = abap_true.
-    temp83-custom_filter = config-custom_filter.
+    DATA temp84 TYPE /z2ui5/if_ui5_types=>ty_s_bind_config.
+    CLEAR temp84.
+    temp84-path_only = abap_true.
+    temp84-custom_filter = config-custom_filter.
     result = bind_attri( val    = config-tab
-                         config = temp83 ).
+                         config = temp84 ).
     ms_config = config.
 
     result = bind_tab_cell( iv_name = result

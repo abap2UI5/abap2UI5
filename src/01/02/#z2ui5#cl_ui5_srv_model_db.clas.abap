@@ -635,14 +635,14 @@ INSERT temp1 INTO TABLE lt_dref.
     " search compares travels as text (type_name, type_kind, kind)
     DATA temp8 LIKE LINE OF mt_attri->*.
     DATA lr_attri LIKE REF TO temp8.
-      DATA ls_row TYPE /z2ui5/if_ui5_types=>ty_s_attri.
+      DATA lr_row TYPE REF TO /z2ui5/if_ui5_types=>ty_s_attri.
     LOOP AT mt_attri->* REFERENCE INTO lr_attri.
       IF check_attri_stored( lr_attri ) = abap_false.
         CONTINUE.
       ENDIF.
-      ls_row = lr_attri->*.
-      CLEAR ls_row-o_typedescr.
-      INSERT ls_row INTO TABLE result.
+      " one copy per row, cleared where it lands (o_typedescr is in no key)
+      INSERT lr_attri->* INTO TABLE result REFERENCE INTO lr_row.
+      CLEAR lr_row->o_typedescr.
     ENDLOOP.
 
   ENDMETHOD.

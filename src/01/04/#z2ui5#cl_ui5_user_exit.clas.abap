@@ -203,8 +203,8 @@ CLASS /z2ui5/cl_ui5_user_exit IMPLEMENTATION.
 
   METHOD set_instance.
     DATA lo_shipped TYPE REF TO /z2ui5/cl_ui5_user_exit.
-    DATA temp32 TYPE REF TO /z2ui5/cl_ui5_user_exit.
-    DATA temp33 TYPE abap_bool.
+    DATA temp33 TYPE REF TO /z2ui5/cl_ui5_user_exit.
+    DATA temp34 TYPE abap_bool.
 
     CLEAR gi_me.
     CLEAR gi_user_exit.
@@ -229,12 +229,12 @@ CLASS /z2ui5/cl_ui5_user_exit IMPLEMENTATION.
     " itself, and dump on the first request. Installed as gi_me the
     " subclass's own redefinitions run, and everything else is the default
     TRY.
-        temp32 ?= io_exit.
-        temp33 = boolc( temp32 IS BOUND ).
+        temp33 ?= io_exit.
+        temp34 = boolc( temp33 IS BOUND ).
       CATCH cx_sy_move_cast_error.
-        temp33 = abap_false.
+        temp34 = abap_false.
     ENDTRY.
-    IF temp33 = abap_true.
+    IF temp34 = abap_true.
       lo_shipped ?= io_exit.
     ENDIF.
     IF lo_shipped IS BOUND.
@@ -305,15 +305,15 @@ CLASS /z2ui5/cl_ui5_user_exit IMPLEMENTATION.
     " set_instance( ) has always installed such an instance as gi_me; the
     " lookup path does the same here. Its own redefinitions run, everything
     " else is the default, and the class stays named as the exit installed
-    DATA temp34 TYPE REF TO /z2ui5/cl_ui5_user_exit.
-    DATA temp35 TYPE abap_bool.
+    DATA temp35 TYPE REF TO /z2ui5/cl_ui5_user_exit.
+    DATA temp36 TYPE abap_bool.
     TRY.
-        temp34 ?= gi_user_exit.
-        temp35 = boolc( temp34 IS BOUND ).
+        temp35 ?= gi_user_exit.
+        temp36 = boolc( temp35 IS BOUND ).
       CATCH cx_sy_move_cast_error.
-        temp35 = abap_false.
+        temp36 = abap_false.
     ENDTRY.
-    IF temp35 = abap_true.
+    IF temp36 = abap_true.
       gi_me = gi_user_exit.
       CLEAR gi_user_exit.
     ENDIF.
@@ -353,8 +353,8 @@ CLASS /z2ui5/cl_ui5_user_exit IMPLEMENTATION.
     DATA lv_intf    TYPE string.
     DATA lv_shipped TYPE string.
     DATA exit_classes TYPE /z2ui5/cl_ui5_util_context=>ty_t_classes.
-    DATA temp36 TYPE string.
-    DATA temp37 TYPE /z2ui5/cl_ui5_util_context=>ty_s_class_descr.
+    DATA temp37 TYPE string.
+    DATA temp38 TYPE /z2ui5/cl_ui5_util_context=>ty_s_class_descr.
 
     lv_intf    = /z2ui5/cl_ui5_util_context=>rtti_get_ref_type_name( li_exit ).
     lv_shipped = /z2ui5/cl_ui5_util_context=>rtti_get_ref_type_name( lo_shipped ).
@@ -370,12 +370,12 @@ CLASS /z2ui5/cl_ui5_user_exit IMPLEMENTATION.
     " transport or a system copy. Sorting makes it reproducible.
     SORT exit_classes BY classname.
 
-    CLEAR temp36.
-    READ TABLE exit_classes INTO temp37 INDEX 1.
+    CLEAR temp37.
+    READ TABLE exit_classes INTO temp38 INDEX 1.
     IF sy-subrc = 0.
-      temp36 = temp37-classname.
+      temp37 = temp38-classname.
     ENDIF.
-    result = temp36.
+    result = temp37.
 
   ENDMETHOD.
 
@@ -522,25 +522,25 @@ CLASS /z2ui5/cl_ui5_user_exit IMPLEMENTATION.
     " the reasoning for what is NOT in this table - cache-control, HSTS,
     " Cross-Origin-Opener-Policy - is where it is assigned
     " (set_config_http_get)
-    DATA temp38 TYPE /z2ui5/if_client=>ty_t_name_value.
-    DATA temp39 LIKE LINE OF temp38.
-    CLEAR temp38.
-    temp39-n = `X-Content-Type-Options`.
-    temp39-v = `nosniff`.
-    INSERT temp39 INTO TABLE temp38.
-    temp39-n = `X-Frame-Options`.
-    temp39-v = `SAMEORIGIN`.
-    INSERT temp39 INTO TABLE temp38.
-    temp39-n = `Referrer-Policy`.
-    temp39-v = `strict-origin-when-cross-origin`.
-    INSERT temp39 INTO TABLE temp38.
-    temp39-n = `Permissions-Policy`.
-    temp39-v = `geolocation=(self), microphone=(self), camera=(self), payment=(), usb=()`.
-    INSERT temp39 INTO TABLE temp38.
-    temp39-n = `Cross-Origin-Resource-Policy`.
-    temp39-v = `same-origin`.
-    INSERT temp39 INTO TABLE temp38.
-    result = temp38.
+    DATA temp39 TYPE /z2ui5/if_client=>ty_t_name_value.
+    DATA temp40 LIKE LINE OF temp39.
+    CLEAR temp39.
+    temp40-n = `X-Content-Type-Options`.
+    temp40-v = `nosniff`.
+    INSERT temp40 INTO TABLE temp39.
+    temp40-n = `X-Frame-Options`.
+    temp40-v = `SAMEORIGIN`.
+    INSERT temp40 INTO TABLE temp39.
+    temp40-n = `Referrer-Policy`.
+    temp40-v = `strict-origin-when-cross-origin`.
+    INSERT temp40 INTO TABLE temp39.
+    temp40-n = `Permissions-Policy`.
+    temp40-v = `geolocation=(self), microphone=(self), camera=(self), payment=(), usb=()`.
+    INSERT temp40 INTO TABLE temp39.
+    temp40-n = `Cross-Origin-Resource-Policy`.
+    temp40-v = `same-origin`.
+    INSERT temp40 INTO TABLE temp39.
+    result = temp39.
 
   ENDMETHOD.
 
@@ -657,8 +657,8 @@ CLASS /z2ui5/cl_ui5_user_exit IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD init_context.
-    DATA temp40 TYPE /z2ui5/if_client=>ty_s_name_value-v.
-    DATA temp41 TYPE /z2ui5/if_client=>ty_s_name_value.
+    DATA temp41 TYPE /z2ui5/if_client=>ty_s_name_value-v.
+    DATA temp42 TYPE /z2ui5/if_client=>ty_s_name_value.
 
     " a new request: nothing the exit said for the previous one stands. A
     " stateful session keeps these statics across requests, so the memo is
@@ -677,13 +677,13 @@ CLASS /z2ui5/cl_ui5_user_exit IMPLEMENTATION.
     " URI) and when the app is named by the hash route, which never reaches
     " the server - a hint for the page request, not the authority on what
     " runs (see the interface doc)
-    CLEAR temp40.
-    READ TABLE http_info-t_params INTO temp41 WITH KEY n = `app_start`.
+    CLEAR temp41.
+    READ TABLE http_info-t_params INTO temp42 WITH KEY n = `app_start`.
     IF sy-subrc = 0.
-      temp40 = temp41-v.
+      temp41 = temp42-v.
     ENDIF.
     gs_context-app_start = /z2ui5/cl_ui5_handler=>app_start_normalize(
-        temp40 ). "#EC CI_SORTSEQ
+        temp41 ). "#EC CI_SORTSEQ
 
   ENDMETHOD.
 
