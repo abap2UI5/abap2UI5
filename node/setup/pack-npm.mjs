@@ -436,12 +436,17 @@ if (!check) process.exit(0);
  */
 console.log("\npack-npm --check: installing the tarball into a scratch project");
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "abap2ui5-node-check-"));
+/* process.exit( ) skips the finally below, so a failed check removes the
+ * scratch project itself - an npm install with express and the runtime in
+ * it stayed in the temp folder after every failed run */
+const fail = (message) => {
+  console.error(message);
+  fs.rmSync(scratch, { recursive: true, force: true });
+  process.exit(1);
+};
 const run = (cmd, argv, opts = {}) => {
   const r = spawnSync(cmd, spawnArgs(cmd, argv), { cwd: scratch, shell: viaShell(cmd), stdio: "inherit", ...opts });
-  if (r.status !== 0) {
-    console.error(`pack-npm --check: ${[cmd, ...argv].join(" ")} failed (exit ${r.status})`);
-    process.exit(1);
-  }
+  if (r.status !== 0) fail(`pack-npm --check: ${[cmd, ...argv].join(" ")} failed (exit ${r.status})`);
 };
 try {
   fs.writeFileSync(path.join(scratch, "package.json"), JSON.stringify({ name: "host", version: "0.0.0", private: true, type: "module" }, null, 2));
@@ -524,8 +529,7 @@ try {
   const unit = spawnSync(process.execPath, ["abap2ui5/index.mjs"], { cwd: scratch, encoding: "utf8" });
   const ran = (unit.stdout || "").split("\n").filter((line) => line.includes(": running "));
   if (unit.status !== 0 || ran.length !== 1 || !ran[0].includes("ZCL_HOST_APP: running ltcl_host->builds_a_view")) {
-    console.error(`pack-npm --check: abap2ui5-transpile --unit-tests - the generated runner (abap2ui5/index.mjs) did not run exactly the host's one test (exit ${unit.status}):\n${unit.stdout}${unit.stderr}`);
-    process.exit(1);
+    fail(`pack-npm --check: abap2ui5-transpile --unit-tests - the generated runner (abap2ui5/index.mjs) did not run exactly the host's one test (exit ${unit.status}):\n${unit.stdout}${unit.stderr}`);
   }
   console.log("ok  abap2ui5-transpile --unit-tests: abap2ui5/index.mjs runs the host's ABAP Unit test and none of the framework's");
 
@@ -671,10 +675,7 @@ try {
 }
 `);
   const ranges = String(template.peerDependencies?.express ?? "").split("||").map((r) => r.trim()).filter(Boolean);
-  if (!ranges.length) {
-    console.error("pack-npm --check: the manifest names no express peer range to check against");
-    process.exit(1);
-  }
+  if (!ranges.length) fail("pack-npm --check: the manifest names no express peer range to check against");
   for (const range of ranges) {
     console.log(`\npack-npm --check: express ${range}`);
     run(NPM, ["install", "--no-audit", "--no-fund", `express@${range}`]);

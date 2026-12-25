@@ -67,6 +67,15 @@ test("a class of the framework is not replaced by accident", () => {
   expect(replace.kept).toBe(true);
 });
 
+test("a namespaced name registers, a slash anywhere else is no class name", () => {
+  const { names } = framework();
+  expect(names.namespaced).toBeNull();
+  expect(names.registered).toBe(true);
+  for (const refused of [names.slashInside, names.slashAtEnd, names.openNamespace]) {
+    expect(refused).toMatch(/is no ABAP class name/);
+  }
+});
+
 test("the boxes are what the framework's parameters take", () => {
   const { box } = framework();
   expect(box.bool).toEqual(["X", " "]);

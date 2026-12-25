@@ -43,6 +43,29 @@ const PACKAGE_OUTPUT = {
   "open-abap-core/#ui2#cl_json.clas.mjs": "",
 };
 
+test("imports into a script that node started without its extension", () => {
+  // `node build` resolves build.js, and argv[1] stays the path as typed: no
+  // file of that name. Asking for its real path to tell "run as the bin"
+  // from "imported" threw there, and the import failed with ENOENT
+  const { spawnSync } = require("child_process");
+  const dir = tree({
+    "build.js": `(async () => {
+      for (const file of ${JSON.stringify([MODULE, path.join(path.dirname(MODULE), "transpile.mjs")])}) {
+        await import(require("url").pathToFileURL(file).href);
+      }
+      console.log("imported");
+    })().catch((e) => { console.error(e.message); process.exit(1); });`,
+  });
+  try {
+    const r = spawnSync(process.execPath, ["build"], { cwd: dir, encoding: "utf8" });
+    expect(r.stderr).toBe("");
+    expect(r.stdout.trim()).toBe("imported");
+    expect(r.status).toBe(0);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("keeps the host's files and points every other import at the package", async () => {
   const { ownApps } = await load();
   const runtimeOutput = tree(PACKAGE_OUTPUT);

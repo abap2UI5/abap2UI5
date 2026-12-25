@@ -27,6 +27,7 @@ function request(base, pathname, { method = "GET", headers = {}, body } = {}) {
           encoding: encoding ?? null,
           etag: res.headers.etag ?? null,
           vary: res.headers.vary ?? null,
+          type: res.headers["content-type"] ?? null,
           length: Number(res.headers["content-length"] ?? raw.length),
           rawLength: raw.length,
           text: decoded.toString("utf8"),
@@ -129,6 +130,22 @@ try {
   out.off = { ...res, text: undefined };
 } finally {
   off.close();
+}
+
+// a body the parser refuses: answered in plain text, not with express's
+// HTML error page (the stack and the server's paths in it)
+const small = express();
+small.use(await createApp({ bodyLimit: "1kb" }));
+const limited = await new Promise((resolve, reject) => {
+  const s = small.listen(0, "127.0.0.1", () => resolve(s)).on("error", reject);
+});
+try {
+  const res = await request(`http://127.0.0.1:${limited.address().port}`, "/", {
+    method: "POST", headers: { "content-type": "application/json" }, body: "x".repeat(2048),
+  });
+  out.tooLarge = { status: res.status, type: res.type, text: res.text };
+} finally {
+  limited.close();
 }
 
 process.stdout.write(JSON.stringify(out));

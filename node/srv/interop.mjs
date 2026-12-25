@@ -53,7 +53,8 @@ const classes = () => {
 export function registerClass(cls, { name, interfaces = [], attributes = {}, replace = false } = /** @type {any} */ ({})) {
   if (typeof cls !== "function") throw new Error("abap2ui5: registerClass( ) takes a class");
   const NAME = String(name ?? "").toUpperCase();
-  if (!/^[A-Z_][A-Z0-9_/]*$/.test(NAME)) throw new Error(`abap2ui5: registerClass( ): "${name}" is no ABAP class name`);
+  // a name, or one in a namespace: /NS/CL_X
+  if (!/^(?:\/[A-Z0-9_]+\/)?[A-Z_][A-Z0-9_]*$/.test(NAME)) throw new Error(`abap2ui5: registerClass( ): "${name}" is no ABAP class name`);
   const registry = classes();
   const existing = registry[NAME];
   if (existing && existing !== cls && !replace) {

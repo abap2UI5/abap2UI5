@@ -464,9 +464,10 @@ export function createHandler({ handlerClass = HANDLER_CLASS, ...options } = {})
   const init = initOptions(options);
   return async function handle(req, res) {
     await initialize(init);
-    // express.raw() leaves req.body undefined on a request without one (every
-    // GET); the shim reads it as a Buffer either way
-    if (!req.body) req.body = Buffer.alloc(0);
+    // express.raw() leaves no Buffer on a request without a body (every
+    // GET): undefined in express 5, an empty OBJECT in express 4 - the shim
+    // reads a Buffer either way
+    if (!Buffer.isBuffer(req.body)) req.body = Buffer.alloc(0);
     await exclusive(() => withSession(req, res, () => framework().cl_express_icf_shim.run({ req, res, class: handlerClass })));
   };
 }
@@ -503,6 +504,15 @@ export async function createApp({ bodyLimit = "10mb", compression = true, ...opt
   const handle = createHandler(options);
   app.use((req, res, next) => {
     handle(req, res).catch(next);
+  });
+  // A body the parser refuses (too large, an encoding it cannot read) is
+  // answered in the framework's own form: plain text, one line. express's
+  // default is an HTML page with the stack and the server's paths in it,
+  // which the frontend then shows as the error text. Only the parser's
+  // errors (they carry a `type`) - a failing handler stays the host's.
+  app.use((err, req, res, next) => {
+    if (res.headersSent || !err?.type || !(err.status >= 400 && err.status < 500)) return next(err);
+    res.status(err.status).type("text/plain; charset=UTF-8").send(`abap2UI5: ${err.message}`);
   });
   return app;
 }

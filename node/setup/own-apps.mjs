@@ -224,8 +224,16 @@ export function ownApps({ output, apps, runtimeOutput = RUNTIME_OUTPUT, cwd = pr
   return { files: [...texts.keys(), "index.mjs"], modules: order };
 }
 
-/* Run as the bin, not when imported. */
-const invoked = process.argv[1] && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+/* Run as the bin, not when imported. An importer whose own argv[1] is no
+ * file path (`node build`, a main resolved without its extension) is not the
+ * bin either - realpath throws there, and that must not fail the import. */
+const invoked = (() => {
+  try {
+    return process.argv[1] !== undefined && fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
 if (invoked) {
   const [output, apps] = process.argv.slice(2);
   if (!output || !apps) {
