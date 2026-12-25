@@ -138,7 +138,13 @@ function makeColumn(prop) {
 
 // A fake ListBinding that records filter()/sort() invocations.
 function makeBinding({ filters = [], sorters = [], path = "/TAB" } = {}) {
-  const calls = { filter: 0, sort: 0, lastFilters: null, lastSorters: null };
+  const calls = {
+    filter: 0,
+    sort: 0,
+    lastFilters: null,
+    lastFilterType: null,
+    lastSorters: null,
+  };
   return {
     aSorters: sorters,
     getPath: () => path,
@@ -147,9 +153,10 @@ function makeBinding({ filters = [], sorters = [], path = "/TAB" } = {}) {
     // binding filters, which the fixture leaves empty - asking for the wrong
     // type reads [] and restores nothing after a rebuild
     getFilters: (type) => (type === "Control" ? filters : []),
-    filter(f) {
+    filter(f, type) {
       calls.filter++;
       calls.lastFilters = f;
+      calls.lastFilterType = type;
     },
     sort(s) {
       calls.sort++;
@@ -294,6 +301,9 @@ test.describe("filter preservation across a binding rebuild", () => {
     ]);
     expect(col.state.filterValue).toBe("=Bob");
     expect(col.state.filtered).toBe(true);
+    // as CONTROL filters: a filter( ) without a type also empties the
+    // application filters - the app's own filters of the rebuilt binding
+    expect(b1.calls.lastFilterType).toBe("Control");
   });
 
   test("reads the CONTROL filters - the ones the column filter row applies", () => {

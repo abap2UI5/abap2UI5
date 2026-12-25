@@ -252,7 +252,14 @@ sap.ui.define(
         // an identical result. Only re-apply when the binding was replaced
         // (a fresh view build produced a new, unfiltered binding).
         if (binding === this._filterBinding) return;
-        binding.filter(aFilters);
+        // As CONTROL filters, which is what they were read as (readFilter,
+        // Env.controlFilters) and what the column filter row applies. A
+        // filter( ) without a type is the pre-1.x form UI5 keeps for old
+        // callers: it sets the control filters AND empties the application
+        // filters - the app's own `filters` of the binding, or the ones a
+        // backend filter action set - so the rows the app had filtered out
+        // were back after every rebuild.
+        binding.filter(aFilters, "Control");
         // the NEW binding now carries these filters - remember it, or every
         // incidental re-render until the next roundtrip (theme, density, a
         // popup re-rendering the page) re-filtered the whole dataset again
