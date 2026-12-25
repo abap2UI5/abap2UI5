@@ -132,6 +132,11 @@ CLASS z2ui5_cl_ui5_user_exit DEFINITION PUBLIC.
     CLASS-METHODS exit_instantiate
       IMPORTING
         iv_class_name TYPE string.
+
+    " what exit_instantiate bound, put where it is called from: a subclass
+    " of this class answers as the instance itself, never as a customer
+    " exit the shipped body dispatches to (see there)
+    CLASS-METHODS exit_install.
   PRIVATE SECTION.
 ENDCLASS.
 
@@ -262,6 +267,27 @@ CLASS z2ui5_cl_ui5_user_exit IMPLEMENTATION.
           EXPORTING
             val = lx.
     ENDTRY.
+
+    exit_install( ).
+
+  ENDMETHOD.
+
+  METHOD exit_install.
+
+    " The lookup names every class that implements the interface, and a
+    " subclass of this class implements it by inheritance - the shape an
+    " installation writes to "extend" the defaults. Bound as gi_user_exit
+    " it is the customer exit the shipped set_config_http_get/post dispatch
+    " to, and a method it does not redefine (or redefines with a super->
+    " call) IS that shipped body: it finds gi_user_exit bound, calls
+    " itself, and every request of the system ends in a stack overflow.
+    " set_instance( ) has always installed such an instance as gi_me; the
+    " lookup path does the same here. Its own redefinitions run, everything
+    " else is the default, and the class stays named as the exit installed
+    IF gi_user_exit IS INSTANCE OF z2ui5_cl_ui5_user_exit.
+      gi_me = gi_user_exit.
+      CLEAR gi_user_exit.
+    ENDIF.
 
   ENDMETHOD.
 

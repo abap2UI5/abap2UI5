@@ -132,6 +132,7 @@ CLASS ltcl_test_user_exit DEFINITION FINAL
     METHODS test_set_instance_host    FOR TESTING RAISING cx_static_check.
     METHODS test_set_instance_reset   FOR TESTING RAISING cx_static_check.
     METHODS test_set_instance_subclass FOR TESTING RAISING cx_static_check.
+    METHODS test_lookup_subclass      FOR TESTING RAISING cx_static_check.
     METHODS test_context_app_start   FOR TESTING RAISING cx_static_check.
     " the POST config: asked once per request, never kept across requests
     " or outside one, and a raising exit is not remembered
@@ -685,6 +686,50 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
                                         act = ls_config-theme ).
     cl_abap_unit_assert=>assert_equals( exp = 4
                                         act = ls_post-draft_exp_time_in_hours ).
+
+    z2ui5_cl_ui5_user_exit=>set_instance( VALUE #( ) ).
+
+  ENDMETHOD.
+
+  METHOD test_lookup_subclass.
+
+    " the same subclass, found by the repository lookup instead of handed to
+    " set_instance( ): exit_instantiate binds it as gi_user_exit, and left
+    " there the shipped body dispatched to itself without end - on every
+    " request of the system
+    DATA ls_config TYPE z2ui5_if_ui5_exit=>ty_s_http_config.
+    DATA ls_post   TYPE z2ui5_if_ui5_exit=>ty_s_http_config_post.
+
+    z2ui5_cl_ui5_user_exit=>set_instance( VALUE #( ) ).
+    DATA(lo_sub) = NEW ltcl_exit_subclass( ).
+    " what CREATE OBJECT gi_user_exit TYPE (iv_class_name) leaves behind
+    z2ui5_cl_ui5_user_exit=>gi_user_exit = lo_sub.
+    z2ui5_cl_ui5_user_exit=>exit_install( ).
+    " ... and what get_instance( ) latches after it: no second lookup, which
+    " on a system would answer with whatever exit is installed there
+    z2ui5_cl_ui5_user_exit=>gv_exit_class_known = abap_true.
+
+    cl_abap_unit_assert=>assert_true( xsdbool( z2ui5_cl_ui5_user_exit=>gi_me = lo_sub ) ).
+    cl_abap_unit_assert=>assert_not_bound( z2ui5_cl_ui5_user_exit=>gi_user_exit ).
+
+    " returns with the defaults - the recursion would never get here
+    DATA(li_exit) = z2ui5_cl_ui5_user_exit=>get_instance( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( li_exit = lo_sub ) ).
+    li_exit->set_config_http_get( CHANGING cs_config = ls_config ).
+    li_exit->set_config_http_post( CHANGING cs_config = ls_post ).
+    cl_abap_unit_assert=>assert_equals( exp = `sap_horizon`
+                                        act = ls_config-theme ).
+    cl_abap_unit_assert=>assert_equals( exp = 4
+                                        act = ls_post-draft_exp_time_in_hours ).
+
+    " a customer exit that is no subclass stays the exit the shipped body
+    " calls
+    z2ui5_cl_ui5_user_exit=>set_instance( VALUE #( ) ).
+    DATA(lo_host) = NEW ltcl_exit_host( ).
+    z2ui5_cl_ui5_user_exit=>gi_user_exit = lo_host.
+    z2ui5_cl_ui5_user_exit=>exit_install( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( z2ui5_cl_ui5_user_exit=>gi_user_exit = lo_host ) ).
+    cl_abap_unit_assert=>assert_not_bound( z2ui5_cl_ui5_user_exit=>gi_me ).
 
     z2ui5_cl_ui5_user_exit=>set_instance( VALUE #( ) ).
 
