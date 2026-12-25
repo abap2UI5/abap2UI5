@@ -11,6 +11,10 @@ Legend
 
 unreleased
 ----------
+* Stateful sessions: a roundtrip that fails right after the one that switched the session on keeps the session's handler instead of running the next request as a stateless one
+* Stateful sessions: an app started inside a stateful session (Back/Forward to a route, a hash edited by hand) that does not keep it ends it on the server instead of leaving the work process pinned until the timeout
+* Session data: the launchpad ComponentData (startup parameters) and the routing-mode latch survive a request that sends the device block again
+* Monitor: check_sticky of a failed roundtrip reports the state the request started in, the one the rollback was decided by
 * Test helper: z2ui5_cl_ui5_test skips an edited path without an attribute (`/`) instead of raising CX_SY_ITAB_LINE_NOT_FOUND
 + Agents: --repair converts decimal integer strings in declared quantity columns and preserves identifiers
 + Agents: compare JSON app drafts with prompts or explicit requirements before generation and report evidence for retries

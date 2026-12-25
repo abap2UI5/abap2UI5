@@ -436,6 +436,9 @@ CLASS ltcl_01_request DEFINITION FINAL INHERITING FROM ltcl_00_base
     METHODS test_request_parse FOR TESTING RAISING cx_static_check.
     METHODS test_request_origin FOR TESTING RAISING cx_static_check.
     METHODS test_request_launchpad FOR TESTING RAISING cx_static_check.
+    " a request carrying the device block replaces the stored block - but
+    " not what travels on a cadence of its own
+    METHODS test_session_block_keeps FOR TESTING RAISING cx_static_check.
     METHODS test_parse_body_with_wrapper FOR TESTING RAISING cx_static_check.
     METHODS test_parse_body_no_wrapper FOR TESTING RAISING cx_static_check.
     METHODS test_parse_body_model FOR TESTING RAISING cx_static_check.
@@ -534,6 +537,36 @@ CLASS ltcl_01_request IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals( exp = `https://example.org`
                                         act = ls_request-s_front-origin ).
+
+  ENDMETHOD.
+
+  METHOD test_session_block_keeps.
+
+    " the launchpad ComponentData and the nav_mode_sent latch are stored
+    " with the session and a block-carrying request without ComponentData
+    " must not wipe them. They were read off the structure inside the
+    " VALUE #( ) that was being assigned to it - which is cleared first -
+    " so both arrived empty every time
+    DATA lv_payload TYPE string.
+    DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
+    lv_payload = `{"value":{"S_FRONT":{"ID":"X","CONFIG":{"S_DEVICE":{"SYSTEM":"desktop"}}}}}`.
+
+    lo_handler = NEW #( lv_payload ).
+    lo_handler->ms_request = lo_handler->request_json_to_abap( lv_payload ).
+    lo_handler->mo_action->mo_app->ms_session-s_device-system = `phone`.
+    lo_handler->mo_action->mo_app->ms_session-comp_data       = `{"startupParameters":{"p":["v"]}}`.
+    lo_handler->mo_action->mo_app->ms_session-nav_mode_sent   = `KEEP`.
+
+    lo_handler->session_merge( ).
+
+    " the block the request carries wins ...
+    cl_abap_unit_assert=>assert_equals( exp = `desktop`
+                                        act = lo_handler->mo_action->mo_app->ms_session-s_device-system ).
+    " ... and what it does not carry stays
+    cl_abap_unit_assert=>assert_equals( exp = `{"startupParameters":{"p":["v"]}}`
+                                        act = lo_handler->mo_action->mo_app->ms_session-comp_data ).
+    cl_abap_unit_assert=>assert_equals( exp = `KEEP`
+                                        act = lo_handler->mo_action->mo_app->ms_session-nav_mode_sent ).
 
   ENDMETHOD.
 
@@ -3066,6 +3099,12 @@ CLASS ltcl_app_boom IMPLEMENTATION.
         ls_db-data  = `written before the raise`.
         MODIFY z2ui5_t_01 FROM @ls_db ##SUBRC_OK.
         RAISE EXCEPTION TYPE cx_sy_zerodivide.
+      WHEN `ON_BOOM`.
+        client->set_session_stateful( ).
+        RAISE EXCEPTION TYPE cx_sy_zerodivide.
+      WHEN `OFF_BOOM`.
+        client->set_session_stateful( abap_false ).
+        RAISE EXCEPTION TYPE cx_sy_zerodivide.
     ENDCASE.
   ENDMETHOD.
 
@@ -3091,6 +3130,12 @@ CLASS ltcl_05_monitor DEFINITION FINAL INHERITING FROM ltcl_00_base
     " a non-sticky request whose app switches the session on and then
     " raises is rolled back like any other failed non-sticky request
     METHODS failure_rollback_sticky_on FOR TESTING RAISING cx_static_check.
+    " on a failed roundtrip check_sticky is the state the request started
+    " in - what the rollback was decided by - whatever the app switched
+    METHODS failure_sticky_start_state FOR TESTING RAISING cx_static_check.
+    " a request that starts in a stateful session and ends on an app that
+    " never touched the switch ends the session - nobody holds it any more
+    METHODS start_in_session_ends_it FOR TESTING RAISING cx_static_check.
     METHODS broken_monitor_fails_open FOR TESTING RAISING cx_static_check.
     METHODS durations_per_phase FOR TESTING RAISING cx_static_check.
     METHODS durations_failed_in_main FOR TESTING RAISING cx_static_check.
@@ -3230,6 +3275,72 @@ CLASS ltcl_05_monitor IMPLEMENTATION.
 
     DELETE FROM z2ui5_t_01 WHERE id = @( `TEST_ROLLBACK_STICKY_BOOM` ) ##SUBRC_OK.
     COMMIT WORK.
+
+  ENDMETHOD.
+
+  METHOD failure_sticky_start_state.
+
+    DATA(lo_first) = started_with( NEW ltcl_app_boom( ) ).
+    DATA(lv_id) = lo_first->mo_action->mo_app->ms_draft-id.
+
+    " a request that is not sticky, an app that switches the session on and
+    " raises: the LUW was rolled back, so it is not the app's
+    DATA(lo_on) = NEW z2ui5_cl_ui5_handler(
+        `{"value":{"S_FRONT":{"ID":"` && lv_id && `","EVENT":"ON_BOOM","ORIGIN":"O","PATHNAME":"/","SEARCH":""}}}` ).
+    TRY.
+        lo_on->main( ).
+        cl_abap_unit_assert=>fail( `the app raises on ON_BOOM` ).
+      CATCH z2ui5_cx_ui5_util_error ##NO_HANDLER.
+    ENDTRY.
+
+    " a request of a stateful session, an app that switches it off and
+    " raises: nothing was rolled back, the LUW is still the app's
+    DATA(lo_off) = NEW z2ui5_cl_ui5_handler(
+        `{"value":{"S_FRONT":{"ID":"` && lv_id && `","EVENT":"OFF_BOOM","ORIGIN":"O","PATHNAME":"/","SEARCH":""}}}` ).
+    lo_off->mv_session_sticky = abap_true.
+    TRY.
+        lo_off->main( ).
+        cl_abap_unit_assert=>fail( `the app raises on OFF_BOOM` ).
+      CATCH z2ui5_cx_ui5_util_error ##NO_HANDLER.
+    ENDTRY.
+
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( mo_monitor->mt_calls ) ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true
+                                        act = mo_monitor->mt_calls[ 1 ]-check_error ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false
+                                        act = mo_monitor->mt_calls[ 1 ]-check_sticky ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true
+                                        act = mo_monitor->mt_calls[ 2 ]-check_error ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true
+                                        act = mo_monitor->mt_calls[ 2 ]-check_sticky ).
+
+  ENDMETHOD.
+
+  METHOD start_in_session_ends_it.
+
+    DATA(lv_payload) = `{"value":{"S_FRONT":{"ORIGIN":"O","PATHNAME":"/p","SEARCH":"?app_start=Z2UI5_CL_UI5_APP_HI_WORLD"}}}`.
+
+    " an app start inside a stateful session - Back/Forward restoring a
+    " route, a hash edited by hand: the app never touches the switch, the
+    " host drops its handler, and the server is told that the session ends
+    DATA(lo_inside) = NEW z2ui5_cl_ui5_handler( lv_payload ).
+    lo_inside->mv_session_sticky = abap_true.
+    DATA(ls_res) = lo_inside->main( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = abap_false
+                                        act = lo_inside->check_session_keep( ) ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true
+                                        act = ls_res-s_stateful-switched ).
+    cl_abap_unit_assert=>assert_equals( exp = 0
+                                        act = ls_res-s_stateful-active ).
+
+    " the same start outside one switches nothing
+    DATA(lo_outside) = NEW z2ui5_cl_ui5_handler( lv_payload ).
+    ls_res = lo_outside->main( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = abap_false
+                                        act = ls_res-s_stateful-switched ).
 
   ENDMETHOD.
 
