@@ -495,8 +495,8 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
     " out equal. Another type is a change. Asked only where the type can
     " move at all: a reference in the attribute's path
     IF iv_name CS `->`
-        AND z2ui5_cl_ui5_util_context=>rtti_check_same_type( ir_one = ir_before
-                                                             ir_two = ir_after ) = abap_false.
+        AND z2ui5_cl_ui5_util_context=>rtti_check_same_type( a = ir_before
+                                                             b = ir_after ) = abap_false.
       result = abap_true.
       RETURN.
     ENDIF.

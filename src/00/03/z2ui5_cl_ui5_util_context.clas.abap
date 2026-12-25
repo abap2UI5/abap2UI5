@@ -204,8 +204,8 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
     "! a runtime error no CATCH reaches
     CLASS-METHODS rtti_check_same_type
       IMPORTING
-        ir_one        TYPE REF TO data
-        ir_two        TYPE REF TO data
+        a             TYPE REF TO data
+        b             TYPE REF TO data
       RETURNING
         VALUE(result) TYPE abap_bool.
 
@@ -2245,11 +2245,11 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
   METHOD rtti_check_same_type.
 
-    IF ir_one IS NOT BOUND OR ir_two IS NOT BOUND.
+    IF a IS NOT BOUND OR b IS NOT BOUND.
       RETURN.
     ENDIF.
     TRY.
-        result = CAST cl_abap_datadescr( rtti_describe_by_data_ref( ir_one ) )->applies_to_data_ref( ir_two ).
+        result = CAST cl_abap_datadescr( rtti_describe_by_data_ref( a ) )->applies_to_data_ref( b ).
       CATCH cx_root.
         result = abap_false.
     ENDTRY.

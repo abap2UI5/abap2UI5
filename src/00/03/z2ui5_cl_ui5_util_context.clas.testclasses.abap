@@ -904,18 +904,18 @@ CLASS ltcl_rtti IMPLEMENTATION.
     CREATE DATA lr_tab TYPE string_table.
 
     cl_abap_unit_assert=>assert_true(
-        z2ui5_cl_ui5_util_context=>rtti_check_same_type( ir_one = lr_int
-                                                         ir_two = lr_int2 ) ).
+        z2ui5_cl_ui5_util_context=>rtti_check_same_type( a = lr_int
+                                                         b = lr_int2 ) ).
     cl_abap_unit_assert=>assert_false(
-        z2ui5_cl_ui5_util_context=>rtti_check_same_type( ir_one = lr_int
-                                                         ir_two = lr_string ) ).
+        z2ui5_cl_ui5_util_context=>rtti_check_same_type( a = lr_int
+                                                         b = lr_string ) ).
     cl_abap_unit_assert=>assert_false(
-        z2ui5_cl_ui5_util_context=>rtti_check_same_type( ir_one = lr_tab
-                                                         ir_two = lr_string ) ).
+        z2ui5_cl_ui5_util_context=>rtti_check_same_type( a = lr_tab
+                                                         b = lr_string ) ).
     " a reference that is not bound has no type to be the same
     cl_abap_unit_assert=>assert_false(
-        z2ui5_cl_ui5_util_context=>rtti_check_same_type( ir_one = lr_int
-                                                         ir_two = lr_none ) ).
+        z2ui5_cl_ui5_util_context=>rtti_check_same_type( a = lr_int
+                                                         b = lr_none ) ).
 
   ENDMETHOD.
 
