@@ -39,10 +39,16 @@ CLASS lcl_node_value IMPLEMENTATION.
         " zero instant (format_timestamp) - kept, it reached a
         " DateTimePicker as 0000-00-00 in place of the control's own default.
         " The one spelling no other value has, the fraction of timestampl
-        " included
-        result = xsdbool( is_node-value IS INITIAL
-                       OR find( val   = is_node-value
-                                regex = `^0000-00-00T00:00:00(\.0+)?Z$` ) = 0 ) ##REGEX_POSIX.
+        " included.
+        " The pattern is asked only of a value that starts like the zero
+        " instant: this runs once per string cell of a bound table, and a
+        " POSIX pattern is compiled anew on every call
+        IF is_node-value IS INITIAL.
+          result = abap_true.
+        ELSEIF strlen( is_node-value ) >= 20 AND is_node-value(11) = `0000-00-00T`.
+          result = xsdbool( find( val   = is_node-value
+                                  regex = `^0000-00-00T00:00:00(\.0+)?Z$` ) = 0 ) ##REGEX_POSIX.
+        ENDIF.
     ENDCASE.
 
   ENDMETHOD.
