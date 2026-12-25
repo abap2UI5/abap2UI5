@@ -371,6 +371,10 @@ CLASS ltcl_fast_json DEFINITION FINAL
     METHODS splice_any_order         FOR TESTING RAISING cx_static_check.
     METHODS splice_no_token          FOR TESTING RAISING cx_static_check.
     METHODS splice_token_lost        FOR TESTING RAISING cx_static_check.
+    " a component bound with json = abap_true below a bound flat structure
+    METHODS json_below_fast_struct   FOR TESTING RAISING cx_static_check.
+    " a value behind a reference that came back with another type
+    METHODS differ_on_retyped_ref    FOR TESTING RAISING cx_static_check.
     " the edit popup of table-maintenance over a table with namespaced
     " fields - MODEL_FAST_PATH_TOKEN_LOST on initial rendering (1.150.0)
     METHODS tm_pop_namespaced_fields FOR TESTING RAISING cx_static_check.
@@ -822,6 +826,83 @@ CLASS ltcl_fast_json IMPLEMENTATION.
                                         act = lv_act ).
     cl_abap_unit_assert=>assert_true( xsdbool( lv_act CS `"MT_ROWS":[{"DAY":"2024-01-01","ID":1,"NAME":"one","OK":true,"PRICE":1.50},` ) ).
     cl_abap_unit_assert=>assert_false( xsdbool( lv_act CS `z2ui5-fast-` ) ).
+
+  ENDMETHOD.
+
+  METHOD json_below_fast_struct.
+
+    " ms_head is bound as a whole and travels as a token - and its component
+    " NAME is bound once more with json = abap_true, to arrive as the object
+    " its text holds. Set below the token, a string node, the object never
+    " reached the document: NAME arrived as the quoted string
+    DATA(lo_app) = CAST ltcl_app_fast( mo_model->mo_app ).
+    lo_app->ms_head = VALUE #( id   = 9
+                               name = `{"a":1}` ).
+    mo_model->main_attri_refresh( ).
+    DATA(lr_head) = mo_model->main_attri_search( REF #( lo_app->ms_head ) ).
+    lr_head->bind        = abap_true.
+    lr_head->name_client = `/MS_HEAD`.
+    DATA(lr_name) = mo_model->main_attri_search( REF #( lo_app->ms_head-name ) ).
+    lr_name->bind        = abap_true.
+    lr_name->check_json  = abap_true.
+    lr_name->name_client = `/MS_HEAD/NAME`.
+
+    " what the tree alone writes: the structure, then the member replaced
+    DATA(li_exp) = z2ui5_cl_ui5_ajs=>create_empty( ii_custom_mapping = z2ui5_cl_ui5_util_json_fl=>mapper_upper( ) ).
+    li_exp->set( iv_ignore_empty = abap_false
+                 iv_path         = `/MS_HEAD`
+                 iv_val          = lo_app->ms_head ).
+    li_exp->set( iv_path = `/MS_HEAD/NAME`
+                 iv_val  = z2ui5_cl_ui5_ajs=>parse( lo_app->ms_head-name ) ).
+
+    DATA(lv_act) = mo_out->main_json_stringify( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = li_exp->stringify( )
+                                        act = lv_act ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_act CS `"NAME":{"a":1}` ) ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_act CS `z2ui5-fast-` ) ).
+
+    " a structure with no such component below it keeps the token road
+    cl_abap_unit_assert=>assert_true( mo_out->check_json_token_path(
+                                          ir_attri     = lr_head
+                                          it_json_path = VALUE #( ( `/MS_HEADER/NAME` ) ( `/MT_ROWS` ) ) ) ).
+    cl_abap_unit_assert=>assert_false( mo_out->check_json_token_path(
+                                           ir_attri     = lr_head
+                                           it_json_path = VALUE #( ( `/MS_HEAD/NAME` ) ) ) ).
+
+  ENDMETHOD.
+
+  METHOD differ_on_retyped_ref.
+
+    " the app created the reference anew with another type: 1 as a number
+    " before, `1` as a text after. Compared as values the two are converted
+    " and come out equal (and tables of two line types are not comparable
+    " at all) - another type is a change
+    DATA lr_before TYPE REF TO data.
+    DATA lr_after  TYPE REF TO data.
+    FIELD-SYMBOLS <before> TYPE any.
+    FIELD-SYMBOLS <after>  TYPE any.
+
+    CREATE DATA lr_before TYPE i.
+    ASSIGN lr_before->* TO <before>.
+    <before> = 1.
+    CREATE DATA lr_after TYPE string.
+    ASSIGN lr_after->* TO <after>.
+    <after> = `1`.
+
+    cl_abap_unit_assert=>assert_true( mo_out->values_differ( ir_before = lr_before
+                                                             ir_after  = lr_after
+                                                             iv_kind   = `g`
+                                                             iv_name   = `MR_VALUE->*` ) ).
+
+    " the same type and the same value: no change, behind a reference too
+    CREATE DATA lr_after TYPE i.
+    ASSIGN lr_after->* TO <after>.
+    <after> = 1.
+    cl_abap_unit_assert=>assert_false( mo_out->values_differ( ir_before = lr_before
+                                                              ir_after  = lr_after
+                                                              iv_kind   = `I`
+                                                              iv_name   = `MR_VALUE->*` ) ).
 
   ENDMETHOD.
 

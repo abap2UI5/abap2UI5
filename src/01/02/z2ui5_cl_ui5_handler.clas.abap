@@ -926,6 +926,23 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
                       status_code   = 200
                       status_reason = `OK` ).
 
+    " A request that started in a stateful session and is answered by a
+    " container whose flag is down, with no switch on the way: an app
+    " start inside the session - Back/Forward restoring a route, a hash
+    " edited by hand, the start page - whose app never touched the switch.
+    " The host drops its handler for such a container (check_session_keep),
+    " so nothing holds the session any more; left as it was, the server
+    " kept it stateful - the locks and the roll area of the app that was
+    " left - until it timed out, and no later set_session_stateful(
+    " abap_false ) could reach it, every following request starting
+    " stateless. The server is told here what the host is about to do
+    IF mv_session_sticky = abap_true
+        AND result-s_stateful-switched = abap_false
+        AND check_session_keep( ) = abap_false.
+      result-s_stateful-active   = 0.
+      result-s_stateful-switched = abap_true.
+    ENDIF.
+
     " after the draft save (main_end_save) and its commit - see the LUW note
     " on z2ui5_if_ui5_monitor
     monitor_notify( ).
@@ -944,8 +961,14 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
     ENDIF.
     mo_action = io_action_before.
     CLEAR mo_action->ms_next.
+    " the state the FAILED request started in is the session's
+    " (mv_session_sticky), which the host sets before every main( ). Not the
+    " start state of the action put back: that one is the request BEFORE
+    " this one, and for the roundtrip that switched the session on it reads
+    " abap_false - the first failure after set_session_stateful( ) then
+    " dropped the handler of a session the server still held stateful
     IF mo_action->mo_app IS BOUND.
-      mo_action->mo_app->mv_check_sticky = mo_action->mv_check_sticky_start.
+      mo_action->mo_app->mv_check_sticky = mv_session_sticky.
     ENDIF.
 
   ENDMETHOD.
@@ -1193,13 +1216,15 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
       " launchpad ComponentData travels on its own session cadence, so a
       " block-carrying request WITHOUT it must not wipe what the draft
       " stored - the IF below only overwrites when the request carries one
-      mo_action->mo_app->ms_session = VALUE #( s_ui5         = ms_request-s_front-s_ui5
-                                               s_device      = ms_request-s_front-s_device
-                                               origin        = ms_request-s_front-origin
-                                               pathname      = ms_request-s_front-pathname
-                                               search        = ms_request-s_front-search
-                                               comp_data     = mo_action->mo_app->ms_session-comp_data
-                                               nav_mode_sent = mo_action->mo_app->ms_session-nav_mode_sent ).
+      " So the block's own five fields are assigned one by one and the two
+      " kept ones are simply not touched. A VALUE #( ) naming them from
+      " the structure it is assigned to does NOT keep them: the target is
+      " cleared before its operands are evaluated, and both arrived empty
+      mo_action->mo_app->ms_session-s_ui5    = ms_request-s_front-s_ui5.
+      mo_action->mo_app->ms_session-s_device = ms_request-s_front-s_device.
+      mo_action->mo_app->ms_session-origin   = ms_request-s_front-origin.
+      mo_action->mo_app->ms_session-pathname = ms_request-s_front-pathname.
+      mo_action->mo_app->ms_session-search   = ms_request-s_front-search.
       IF ms_request-s_front-o_comp_data IS BOUND.
         TRY.
             mo_action->mo_app->ms_session-comp_data = ms_request-s_front-o_comp_data->stringify( ).
@@ -1710,6 +1735,13 @@ CLASS z2ui5_cl_ui5_handler IMPLEMENTATION.
 
     result-check_error = abap_true.
     result-error_text  = z2ui5_cx_ui5_util_error=>get_text_full( ix_error ).
+    " whose LUW it is on the error path is decided by the state the request
+    " STARTED in - the CATCH of main( ) rolls back by it - and not by the
+    " container's flag, which the app may have switched in the very main( )
+    " that raised: an app that switched the session off and failed still
+    " holds its uncommitted work (a monitor told "not sticky" would commit
+    " it), one that switched it on and failed was rolled back
+    result-check_sticky = mv_session_sticky.
 
     " the root cause is the innermost link - bounded like get_text_full's
     " walk, so a chain that loops cannot hold the request

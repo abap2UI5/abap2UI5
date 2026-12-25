@@ -197,6 +197,18 @@ CLASS z2ui5_cl_ui5_util_context DEFINITION
       RETURNING
         VALUE(result) TYPE REF TO cl_abap_typedescr.
 
+    "! Do the data objects behind two references have the same type - false
+    "! when they do not, and when either reference is not bound. The question
+    "! to ask before two generically typed values are compared: values of two
+    "! types are converted first, and two that are not comparable at all are
+    "! a runtime error no CATCH reaches
+    CLASS-METHODS rtti_check_same_type
+      IMPORTING
+        a             TYPE REF TO data
+        b             TYPE REF TO data
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
     " one component of a flat structure, with the one fact a JSON writer
     " decides by: json_kind is B for a boolean (abap_bool and its DDIC
     " twins, by type name - as ajson tells them apart), N for a number
@@ -1948,7 +1960,10 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     ENDIF.
 
     DATA(lv_type_kind) = rtti_get_type_kind( val ).
+    " both byte-like kinds: an xstring renders as its hex digits exactly
+    " like a fixed-length x does
     result = xsdbool( lv_type_kind = cl_abap_datadescr=>typekind_hex
+                      OR lv_type_kind = cl_abap_datadescr=>typekind_xstring
                       OR rtti_check_typekind_number( lv_type_kind ) = abap_true ).
 
   ENDMETHOD.
@@ -2225,6 +2240,19 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
     IF sy-subrc <> 0.
       CLEAR result.
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD rtti_check_same_type.
+
+    IF a IS NOT BOUND OR b IS NOT BOUND.
+      RETURN.
+    ENDIF.
+    TRY.
+        result = CAST cl_abap_datadescr( rtti_describe_by_data_ref( a ) )->applies_to_data_ref( b ).
+      CATCH cx_root.
+        result = abap_false.
+    ENDTRY.
 
   ENDMETHOD.
 
@@ -3815,6 +3843,15 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
       UNASSIGN <comp>.
       ASSIGN io_obj->(ls_attri_o->name) TO <comp>.
       IF <comp> IS NOT ASSIGNED.
+        CONTINUE.
+      ENDIF.
+      " an attribute that holds nothing says nothing: an exception class
+      " with a public attribute TEXT or TYPE it does not fill (the text
+      " comes from its T100 key or text id) lost the get_text( ) and the
+      " severity handed in with is_msg to that empty value - a message box
+      " with no text. A part nothing was handed in for stays initial either
+      " way
+      IF <comp> IS INITIAL.
         CONTINUE.
       ENDIF.
       result = msg_map( name = ls_attri_o->name

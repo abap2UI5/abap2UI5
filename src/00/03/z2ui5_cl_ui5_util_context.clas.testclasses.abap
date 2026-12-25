@@ -672,6 +672,8 @@ CLASS ltcl_rtti DEFINITION FINAL
     METHODS test_attri_include_suffix FOR TESTING RAISING cx_static_check.
     METHODS test_check_clike     FOR TESTING RAISING cx_static_check.
     METHODS test_printable_decfloat FOR TESTING RAISING cx_static_check.
+    METHODS test_printable_xstring  FOR TESTING RAISING cx_static_check.
+    METHODS test_same_type          FOR TESTING RAISING cx_static_check.
     METHODS test_srtti_pair_roundtrip FOR TESTING RAISING cx_static_check.
     METHODS test_html_get_plain FOR TESTING RAISING cx_static_check.
     METHODS test_html_check FOR TESTING RAISING cx_static_check.
@@ -874,6 +876,49 @@ CLASS ltcl_rtti IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD test_printable_xstring.
+
+    " both byte-like kinds render as their hex digits: an xstring handed to
+    " the framework exception as its text was UNKNOWN_ERROR, a fixed-length
+    " x beside it was not
+    DATA lv_xstring TYPE xstring.
+    DATA lv_hex     TYPE x LENGTH 2.
+    lv_xstring = `0AFF`.
+
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>rtti_check_printable( lv_xstring ) ).
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>rtti_check_printable( lv_hex ) ).
+
+  ENDMETHOD.
+
+  METHOD test_same_type.
+
+    DATA lr_int    TYPE REF TO data.
+    DATA lr_int2   TYPE REF TO data.
+    DATA lr_string TYPE REF TO data.
+    DATA lr_tab    TYPE REF TO data.
+    DATA lr_none   TYPE REF TO data.
+
+    CREATE DATA lr_int TYPE i.
+    CREATE DATA lr_int2 TYPE i.
+    CREATE DATA lr_string TYPE string.
+    CREATE DATA lr_tab TYPE string_table.
+
+    cl_abap_unit_assert=>assert_true(
+        z2ui5_cl_ui5_util_context=>rtti_check_same_type( a = lr_int
+                                                         b = lr_int2 ) ).
+    cl_abap_unit_assert=>assert_false(
+        z2ui5_cl_ui5_util_context=>rtti_check_same_type( a = lr_int
+                                                         b = lr_string ) ).
+    cl_abap_unit_assert=>assert_false(
+        z2ui5_cl_ui5_util_context=>rtti_check_same_type( a = lr_tab
+                                                         b = lr_string ) ).
+    " a reference that is not bound has no type to be the same
+    cl_abap_unit_assert=>assert_false(
+        z2ui5_cl_ui5_util_context=>rtti_check_same_type( a = lr_int
+                                                         b = lr_none ) ).
+
+  ENDMETHOD.
+
   METHOD test_check_clike.
 
     DATA lv_int  TYPE i VALUE 5.
@@ -963,11 +1008,31 @@ CLASS ltcl_rtti IMPLEMENTATION.
 ENDCLASS.
 
 
+" an exception whose text comes from get_text( ) and that has public
+" attributes named like message parts - filled or not
+CLASS ltcl_msg_cx DEFINITION FINAL INHERITING FROM cx_static_check.
+  PUBLIC SECTION.
+    DATA text TYPE string.
+    DATA type TYPE string.
+    METHODS if_message~get_text REDEFINITION.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+CLASS ltcl_msg_cx IMPLEMENTATION.
+  METHOD if_message~get_text.
+    result = `the text of get_text`.
+  ENDMETHOD.
+ENDCLASS.
+
+
 CLASS ltcl_msg DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
   PRIVATE SECTION.
     METHODS test_msg_type_mapping FOR TESTING RAISING cx_static_check.
+    " an exception's empty public attribute does not take its text away
+    METHODS test_msg_cx_empty_attri   FOR TESTING RAISING cx_static_check.
     " what msg_get_internal does with a STRUCTURE the caller handed in
     METHODS test_msg_initial_struct   FOR TESTING RAISING cx_static_check.
     METHODS test_msg_item_component   FOR TESTING RAISING cx_static_check.
@@ -978,6 +1043,33 @@ ENDCLASS.
 
 
 CLASS ltcl_msg IMPLEMENTATION.
+
+  METHOD test_msg_cx_empty_attri.
+
+    " TEXT and TYPE are public attributes the class does not fill: the
+    " message keeps what the exception itself says - it was an entry with
+    " neither a text nor a type, a message box with nothing in it
+    DATA(lx) = NEW ltcl_msg_cx( ).
+    DATA(lt_msg) = z2ui5_cl_ui5_util_context=>msg_get_t( lx ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lt_msg ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `the text of get_text`
+                                        act = lt_msg[ 1 ]-text ).
+    cl_abap_unit_assert=>assert_equals( exp = `E`
+                                        act = lt_msg[ 1 ]-type ).
+
+    " an attribute that IS filled still says it over the exception's own
+    lx->text = `the attribute's text`.
+    lx->type = `W`.
+    lt_msg = z2ui5_cl_ui5_util_context=>msg_get_t( lx ).
+
+    cl_abap_unit_assert=>assert_equals( exp = `the attribute's text`
+                                        act = lt_msg[ 1 ]-text ).
+    cl_abap_unit_assert=>assert_equals( exp = `W`
+                                        act = lt_msg[ 1 ]-type ).
+
+  ENDMETHOD.
 
   METHOD test_msg_initial_struct.
 

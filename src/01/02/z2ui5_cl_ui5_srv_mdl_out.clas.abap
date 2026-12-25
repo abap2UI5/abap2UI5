@@ -223,8 +223,16 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
     METHODS check_json_token_path
       IMPORTING
         ir_attri      TYPE REF TO z2ui5_if_ui5_types=>ty_s_attri
+        it_json_path  TYPE string_table OPTIONAL
       RETURNING
         VALUE(result) TYPE abap_bool.
+
+    "! the client names of the attributes bound with json = abap_true -
+    "! what check_json_token_path needs to know of the other attributes,
+    "! read once for a document and empty for nearly every app
+    METHODS json_bound_paths
+      RETURNING
+        VALUE(result) TYPE string_table.
 
     "! a bound table or structure through the fast path: when the value
     "! takes it, its JSON is kept on cs_fast and a token set into the tree
@@ -444,6 +452,7 @@ CLASS z2ui5_cl_ui5_srv_mdl_out DEFINITION PUBLIC CREATE PUBLIC.
         ir_before     TYPE REF TO data
         ir_after      TYPE REF TO data
         iv_kind       TYPE string
+        iv_name       TYPE string OPTIONAL
       RETURNING
         VALUE(result) TYPE abap_bool.
   PRIVATE SECTION.
@@ -478,6 +487,19 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
 
     FIELD-SYMBOLS <old> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <new> TYPE STANDARD TABLE.
+    " A value behind a data reference can come back with ANOTHER type: the
+    " app created the reference anew (a table built at runtime, one column
+    " more). The two are then not compared as values - tables of different
+    " line types do not compare at all, which is a runtime error no CATCH
+    " reaches, and two elementary types are converted first and can come
+    " out equal. Another type is a change. Asked only where the type can
+    " move at all: a reference in the attribute's path
+    IF iv_name CS `->`
+        AND z2ui5_cl_ui5_util_context=>rtti_check_same_type( a = ir_before
+                                                             b = ir_after ) = abap_false.
+      result = abap_true.
+      RETURN.
+    ENDIF.
     " A late edit otherwise compares the entire unchanged prefix twice,
     " first here and then to collect cells. Keep native equality for
     " shared, unchanged tables and for changes away from the last row.
@@ -583,7 +605,8 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
 
       IF values_differ( ir_before = lr_snap->o_data
                         ir_after  = lr_ref
-                        iv_kind   = lr_attri->type_kind ) = abap_true OR ( lr_snap->t_ref IS NOT INITIAL
+                        iv_kind   = lr_attri->type_kind
+                        iv_name   = lr_attri->name ) = abap_true OR ( lr_snap->t_ref IS NOT INITIAL
           AND snapshot_refs_changed( lr_snap->t_ref ) = abap_true ).
         result-changed = abap_true.
         IF lv_collect = abap_false.
@@ -919,6 +942,7 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
         " written as text directly and spliced into the stringified tree
         " afterwards - its tokens and their JSON live here
         DATA ls_fast TYPE ty_s_fast_state.
+        DATA(lt_json_path) = json_bound_paths( ).
 
         LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri) "#EC CI_SORTSEQ
              WHERE bind = abap_true
@@ -969,7 +993,8 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
           ENDIF.
 
           " the two token roads - the fast path, then the namespaced one
-          IF check_json_token_path( lr_attri ) = abap_true.
+          IF check_json_token_path( ir_attri     = lr_attri
+                                    it_json_path = lt_json_path ) = abap_true.
             json_fast_set( EXPORTING ir_ref    = lr_ref
                                      ir_attri  = lr_attri
                                      io_result = li_ajson_result
@@ -1067,12 +1092,35 @@ CLASS z2ui5_cl_ui5_srv_mdl_out IMPLEMENTATION.
              sub = `//` ) >= 0.
       RETURN.
     ENDIF.
+    " an attribute bound with json = abap_true BELOW this one - a component
+    " of the structure, bound on its own - is set into the tree after it,
+    " as a parsed node under this one's path. A token there is a string
+    " node, which has no place for a member: the stringify writes the token
+    " alone, the splice the structure's own JSON, and the component arrives
+    " as the quoted string that binding exists to avoid. On the general
+    " road the structure is an object and the later set replaces its member
+    DATA(lv_below) = |{ ir_attri->name_client }/|.
+    LOOP AT it_json_path INTO DATA(lv_json_path).
+      IF find( val = lv_json_path
+               sub = lv_below ) = 0.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
     CASE ir_attri->type_kind.
       WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table
           OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
           OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
         result = abap_true.
     ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD json_bound_paths.
+
+    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri) "#EC CI_SORTSEQ
+         WHERE bind = abap_true AND check_json = abap_true.
+      INSERT lr_attri->name_client INTO TABLE result.
+    ENDLOOP.
 
   ENDMETHOD.
 
