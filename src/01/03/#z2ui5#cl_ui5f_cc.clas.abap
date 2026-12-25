@@ -327,12 +327,13 @@ CLASS /z2ui5/cl_ui5f_cc IMPLEMENTATION.
              `tProperty("tree_id"));return treeControl?.getBinding("items")},_treeStates(where){const states=Context.of(this)?.state.treeStates;if(states)return states;if(!this._noContextLogged){this._noContextLogg`.
     result = result &&
              `ed=true;Lib.logError(``Tree.${where}: no component context, tree state not preserved``)}return null},_stateKey(){const id=this.getProperty("tree_id");if(!id)return undefined;const slot=ViewSlots.conta` &&
-             `iningSlotKey(Context.of(this),this)??"MAIN";return``${slot}/${id}``},setBackend(){try{const key=this._stateKey();if(!key)return;const treeStates=this._treeStates("setBackend");if(!treeStates)return;co` &&
-             `nst binding=this._getTreeBinding();if(binding){treeStates[key]={treeState:binding.getCurrentTreeState(),path:binding.getPath?.()}}}catch(e){Lib.logError(``Tree.setBackend: failed for tree_id '${this.g` &&
-             `etProperty("tree_id")}'``,e)}},init(){this._unhook=CcLib.hookCallback(this,"onBeforeRoundtrip","setBackend")},exit(){this._unhook()},onAfterRendering(){try{const key=this._stateKey();if(!key)return;co` &&
-             `nst snapshot=this._treeStates("onAfterRendering")?.[key];if(!snapshot)return;const binding=this._getTreeBinding();if(!binding)return;if(snapshot.path!==binding.getPath?.())return;if(this._appliedSnaps` &&
-             `hot===snapshot&&this._appliedBinding===binding){return}this._appliedSnapshot=snapshot;this._appliedBinding=binding;binding.setTreeState(snapshot.treeState);binding.refresh(true)}catch(e){Lib.logError(` &&
-             ```Tree.onAfterRendering: setTreeState failed for tree_id '${this.getProperty("tree_id")}'``,e)}},renderer:{apiVersion:2,render:CcLib.renderInvisibleSpan}});return Env.ownClass(Tree)});` && |\n| &&
+             `iningSlotKey(Context.of(this),this)??"MAIN";return``${slot}/${id}``},setBackend(){try{const key=this._stateKey();if(!key)return;const treeStates=this._treeStates("setBackend");if(!treeStates)return;if` &&
+             `(!this._rendered&&treeStates[key])return;const binding=this._getTreeBinding();if(binding){treeStates[key]={treeState:binding.getCurrentTreeState(),path:binding.getPath?.()}}}catch(e){Lib.logError(``Tr` &&
+             `ee.setBackend: failed for tree_id '${this.getProperty("tree_id")}'``,e)}},init(){this._unhook=CcLib.hookCallback(this,"onBeforeRoundtrip","setBackend")},exit(){this._unhook()},onAfterRendering(){this.` &&
+             `_rendered=true;try{const key=this._stateKey();if(!key)return;const snapshot=this._treeStates("onAfterRendering")?.[key];if(!snapshot)return;const binding=this._getTreeBinding();if(!binding)return;if(s` &&
+             `napshot.path!==binding.getPath?.())return;if(this._appliedSnapshot===snapshot&&this._appliedBinding===binding){return}this._appliedSnapshot=snapshot;this._appliedBinding=binding;binding.setTreeState(s` &&
+             `napshot.treeState);binding.refresh(true)}catch(e){Lib.logError(``Tree.onAfterRendering: setTreeState failed for tree_id '${this.getProperty("tree_id")}'``,e)}},renderer:{apiVersion:2,render:CcLib.rend` &&
+             `erInvisibleSpan}});return Env.ownClass(Tree)});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "nsz2ui5/cc/UITableExt.js": function(){sap.ui.define(["sap/ui/core/Control","nsz2ui5/core/Lib","nsz2ui5/core/Env","nsz2ui5/core/ViewSlots","nsz2ui5/core/Context","nsz2ui5/cc/lib"],(Control,Lib,E` &&
@@ -340,26 +341,27 @@ CLASS /z2ui5/cl_ui5f_cc IMPLEMENTATION.
              `${v??""}``};function columnIndex(columns,count,property){if(count<16||columns.length<32)return null;const index=new Map;for(const column of columns){const path=property(column);let matches=index.get(p` &&
              `ath);if(!matches){matches=[];index.set(path,matches)}matches.push(column)}return index}const UITableExt=Control.extend("nsz2ui5.cc.UITableExt",{metadata:{properties:{tableId:{type:"string"}}},init(){t` &&
              `his._unhooks=[CcLib.hookCallback(this,"onBeforeRoundtrip","readBackend"),CcLib.hookCallback(this,"onAfterRendering","applyBackend")]},exit(){for(const unhook of this._unhooks)unhook()},readBackend(){c` &&
-             `onst table=this._getTable();this._readPath=undefined;this.readFilter(table);this.readSort(table);const kept=this._tableStates();const key=this._stateKey();if(kept&&key){kept[key]={filters:this.aFilter` &&
-             `s,sorters:this.aSorters,path:this._readPath}}},_tableStates(){return Context.of(this)?.state.tableStates??null},_stateKey(){const id=this.getProperty("tableId");if(!id)return undefined;const slot=View` &&
-             `Slots.containingSlotKey(Context.of(this),this)??"MAIN";return``${slot}/${id}``},_keptFor(oTable){try{const kept=this._tableStates()?.[this._stateKey()];if(!kept)return{};const path=oTable.getBinding()` &&
-             `?.getPath?.();return kept.path===path?kept:{}}catch(e){Lib.logError(``UITableExt._keptFor failed${this._forTable()}``,e);return{}}},applyBackend(){try{const oTable=this._getTable();if(!oTable)return;i` &&
-             `f(this._applyPending&&this._pendingTable===oTable)return;this._applyPending=true;this._pendingTable=oTable;Lib.whenRendered(oTable,this,()=>{if(this._pendingTable!==oTable)return;this._applyPending=fa` &&
-             `lse;this._pendingTable=null;const kept=this._keptFor(oTable);this._applyGuarded(oTable,this.aFilters??kept.filters,"_applyFilters");this._applyGuarded(oTable,this.aSorters??kept.sorters,"_applySorters` &&
-             `")})}catch(e){this._applyPending=false;this._pendingTable=null;Lib.logError(``UITableExt.applyBackend failed${this._forTable()}``,e)}},_applyGuarded(oTable,aValues,method){try{this[method](oTable,aVal` &&
-             `ues)}catch(e){Lib.logError(``UITableExt.${method} failed${this._forTable()}``,e)}},_forTable(){return`` for tableId '${this.getProperty("tableId")}'``},_getTable(){return ViewSlots.byIdOfOwner(this,th` &&
-             `is.getProperty("tableId"))},readFilter(oTable){try{const binding=oTable?.getBinding();this._filterBinding=binding;this._readPath=binding?.getPath?.();this.aFilters=Env.controlFilters(binding)}catch(e)` &&
-             `{Lib.logError(``UITableExt.readFilter failed${this._forTable()}``,e)}},_applyFilters(oTable,aFilters){if(!aFilters)return;const binding=oTable.getBinding();if(!binding)return;if(binding===this._filter` &&
-             `Binding)return;binding.filter(aFilters);this._filterBinding=binding;const columns=oTable.getColumns();const byPath=columnIndex(columns,aFilters.length,col=>col.getFilterProperty?.());for(const oFilter` &&
-             ` of aFilters){let sProperty=oFilter.sPath;if(!sProperty&&oFilter.aFilters?.[0]){sProperty=oFilter.aFilters[0].sPath}if(!sProperty)continue;const operator=oFilter.sOperator;let vValue=oFilter.oValue1;i` &&
-             `f(vValue===undefined)vValue=oFilter.oValue2;if(vValue===undefined&&oFilter.aFilters?.[0]){vValue=oFilter.aFilters[0].oValue1}let displayFn;if(operator==="BT"){displayFn=v=>{const from=Lib.toText(v);co` &&
-             `nst to=Lib.toText(oFilter.oValue2);return``${from}..${to}``}}else if(filterDisplayFns[operator]){displayFn=filterDisplayFns[operator]}else if(opSymbols[operator]){const prefix=opSymbols[operator];disp` &&
-             `layFn=v=>``${prefix}${Lib.toText(v)}``}const display=displayFn?displayFn(vValue):"";for(const oCol of byPath?byPath.get(sProperty)||[]:columns){if(byPath||oCol.getFilterProperty?.()===sProperty){oCol.` &&
-             `setFilterValue(display);oCol.setFiltered(displayFn?Boolean(display):true)}}}},readSort(oTable){try{const binding=oTable?.getBinding();this._sortBinding=binding;this.aSorters=binding?binding.aSorters:u` &&
-             `ndefined}catch(e){Lib.logError(``UITableExt.readSort failed${this._forTable()}``,e)}},_applySorters(oTable,aSorters){if(!aSorters)return;const binding=oTable.getBinding();if(!binding)return;if(binding` &&
-             `===this._sortBinding)return;binding.sort(aSorters);this._sortBinding=binding;const columns=oTable.getColumns();const byPath=columnIndex(columns,aSorters.length,col=>col.getSortProperty?.());for(const[` &&
-             `index,sorter]of aSorters.entries()){for(const oCol of byPath?byPath.get(sorter.sPath)||[]:columns){if(byPath||oCol.getSortProperty?.()===sorter.sPath){oCol.setSorted(true);oCol.setSortOrder(sorter.bDe` &&
-             `scending?"Descending":"Ascending");if(oCol.setSortIndex)oCol.setSortIndex(index)}}}},renderer:Lib.EMPTY_RENDERER});return Env.ownClass(UITableExt)});` && |\n| &&
+             `onst table=this._getTable();if(this._applyPending&&this._pendingTable===table)return;this._readPath=undefined;this.readFilter(table);this.readSort(table);const kept=this._tableStates();const key=this.` &&
+             `_stateKey();if(kept&&key){kept[key]={filters:this.aFilters,sorters:this.aSorters,path:this._readPath}}},_tableStates(){return Context.of(this)?.state.tableStates??null},_stateKey(){const id=this.getPr` &&
+             `operty("tableId");if(!id)return undefined;const slot=ViewSlots.containingSlotKey(Context.of(this),this)??"MAIN";return``${slot}/${id}``},_keptFor(oTable){try{const kept=this._tableStates()?.[this._sta` &&
+             `teKey()];if(!kept)return{};const path=oTable.getBinding()?.getPath?.();return kept.path===path?kept:{}}catch(e){Lib.logError(``UITableExt._keptFor failed${this._forTable()}``,e);return{}}},applyBacken` &&
+             `d(){try{const oTable=this._getTable();if(!oTable)return;if(this._applyPending&&this._pendingTable===oTable)return;this._applyPending=true;this._pendingTable=oTable;Lib.whenRendered(oTable,this,()=>{if` &&
+             `(this._pendingTable!==oTable)return;this._applyPending=false;this._pendingTable=null;const kept=this._keptFor(oTable);this._applyGuarded(oTable,this.aFilters??kept.filters,"_applyFilters");this._apply` &&
+             `Guarded(oTable,this.aSorters??kept.sorters,"_applySorters")})}catch(e){this._applyPending=false;this._pendingTable=null;Lib.logError(``UITableExt.applyBackend failed${this._forTable()}``,e)}},_applyGu` &&
+             `arded(oTable,aValues,method){try{this[method](oTable,aValues)}catch(e){Lib.logError(``UITableExt.${method} failed${this._forTable()}``,e)}},_forTable(){return`` for tableId '${this.getProperty("tableI` &&
+             `d")}'``},_getTable(){return ViewSlots.byIdOfOwner(this,this.getProperty("tableId"))},readFilter(oTable){try{const binding=oTable?.getBinding();this._filterBinding=binding;this._readPath=binding?.getPa` &&
+             `th?.();this.aFilters=Env.controlFilters(binding)}catch(e){Lib.logError(``UITableExt.readFilter failed${this._forTable()}``,e)}},_applyFilters(oTable,aFilters){if(!aFilters)return;const binding=oTable.` &&
+             `getBinding();if(!binding)return;if(binding===this._filterBinding)return;if(!aFilters.length){this._filterBinding=binding;return}binding.filter(aFilters,"Control");this._filterBinding=binding;const col` &&
+             `umns=oTable.getColumns();const byPath=columnIndex(columns,aFilters.length,col=>col.getFilterProperty?.());for(const oFilter of aFilters){let sProperty=oFilter.sPath;if(!sProperty&&oFilter.aFilters?.[0` &&
+             `]){sProperty=oFilter.aFilters[0].sPath}if(!sProperty)continue;const operator=oFilter.sOperator;let vValue=oFilter.oValue1;if(vValue===undefined)vValue=oFilter.oValue2;if(vValue===undefined&&oFilter.aF` &&
+             `ilters?.[0]){vValue=oFilter.aFilters[0].oValue1}let displayFn;if(operator==="BT"){displayFn=v=>{const from=Lib.toText(v);const to=Lib.toText(oFilter.oValue2);return``${from}..${to}``}}else if(filterDi` &&
+             `splayFns[operator]){displayFn=filterDisplayFns[operator]}else if(opSymbols[operator]){const prefix=opSymbols[operator];displayFn=v=>``${prefix}${Lib.toText(v)}``}const display=displayFn?displayFn(vVal` &&
+             `ue):"";for(const oCol of byPath?byPath.get(sProperty)||[]:columns){if(byPath||oCol.getFilterProperty?.()===sProperty){oCol.setFilterValue(display);oCol.setFiltered(displayFn?Boolean(display):true)}}}}` &&
+             `,readSort(oTable){try{const binding=oTable?.getBinding();this._sortBinding=binding;this.aSorters=binding?binding.aSorters:undefined}catch(e){Lib.logError(``UITableExt.readSort failed${this._forTable()` &&
+             `}``,e)}},_applySorters(oTable,aSorters){if(!aSorters)return;const binding=oTable.getBinding();if(!binding)return;if(binding===this._sortBinding)return;binding.sort(aSorters);this._sortBinding=binding;` &&
+             `const columns=oTable.getColumns();const byPath=columnIndex(columns,aSorters.length,col=>col.getSortProperty?.());for(const[index,sorter]of aSorters.entries()){for(const oCol of byPath?byPath.get(sorte` &&
+             `r.sPath)||[]:columns){if(byPath||oCol.getSortProperty?.()===sorter.sPath){oCol.setSorted(true);oCol.setSortOrder(sorter.bDescending?"Descending":"Ascending");if(oCol.setSortIndex)oCol.setSortIndex(ind` &&
+             `ex)}}}},renderer:Lib.EMPTY_RENDERER});return Env.ownClass(UITableExt)});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "nsz2ui5/cc/UploadSetExt.js": function(){sap.ui.define(["sap/ui/core/Control","nsz2ui5/core/Lib","nsz2ui5/core/ViewSlots","nsz2ui5/core/Env","nsz2ui5/cc/lib"],(Control,Lib,ViewSlots,Env,CcLib)=>` &&
@@ -393,10 +395,10 @@ CLASS /z2ui5/cl_ui5f_cc IMPLEMENTATION.
              `this._doneAfterFirst)return;const wait=budget.nextAllowedAt-Date.now();if(!due&&wait>0){this._scheduleConnect(wait);return}const url=this._url;let ws;try{ws=new WebSocket(url)}catch(err){const message` &&
              `="Cannot open "+url+": "+(err.message||err);Lib.logError("Websocket: "+message,err);this._countFailure(url);this._report({kind:"error",code:"CONSTRUCT",message});return}this._ws=ws;this._opened=false;` &&
              `this._openedAt=0;ws.onopen=()=>{if(this._ws===ws){this._opened=true;this._openedAt=Date.now()}};ws.onmessage=event=>{if(Lib.isDestroyed(this)||this._ws!==ws)return;if(typeof event.data!=="string"){Lib` &&
-             `.logError("Websocket: ignored a non-text message");return}this._resetBudget(url);if(!this.getProperty("checkRepeat")){this._doneAfterFirst=true;this._disconnect()}this._report({kind:"message",value:ev` &&
-             `ent.data})};ws.onerror=()=>{Lib.logError("Websocket: connection error on "+url)};ws.onclose=event=>{if(this._ws!==ws)return;this._ws=null;if(Lib.isDestroyed(this))return;const cause=this._opened?"Conn` &&
-             `ection to "+url+" was closed":"Connection to "+url+" could not be established";const message=event.reason?cause+": "+event.reason:cause;Lib.logError("Websocket ("+event.code+"): "+message);if(this._op`.
+             `.logError("Websocket: ignored a non-text message");return}this._resetBudget(url);if(!this.getProperty("checkRepeat")){this._doneAfterFirst=true;this._disconnect()}this._report({kind:"message",value:ev`.
     result = result &&
+             `ent.data})};ws.onerror=()=>{Lib.logError("Websocket: connection error on "+url)};ws.onclose=event=>{if(this._ws!==ws)return;this._ws=null;if(Lib.isDestroyed(this))return;const cause=this._opened?"Conn` &&
+             `ection to "+url+" was closed":"Connection to "+url+" could not be established";const message=event.reason?cause+": "+event.reason:cause;Lib.logError("Websocket ("+event.code+"): "+message);if(this._op` &&
              `ened&&Date.now()-this._openedAt>=CONNECT_STABLE_MS){this._resetBudget(url)}else{this._countFailure(url)}this._report({kind:"error",code:String(event.code),message});this._scheduleReconnect(url)}},_cou` &&
              `ntFailure(url){const budget=this._budget(url);budget.failedAttempts+=1;budget.nextAllowedAt=Date.now()+Math.min(RECONNECT_MAX_MS,RECONNECT_BASE_MS*2**budget.failedAttempts);if(budget.failedAttempts>=M` &&
              `AX_CONNECT_ATTEMPTS){Lib.logError("Websocket: "+MAX_CONNECT_ATTEMPTS+" failed connection attempts to "+url+" - giving up until the app changes the path or switches checkActive off and on again")}},_sc` &&
