@@ -344,6 +344,10 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
       lv_host = mo_server->get_header_field( `host` ).
     ELSE.
       SPLIT lv_host AT `,` INTO lv_host DATA(lv_rest_hosts) ##NEEDED.
+      " a list is written `a, b` as often as `a,b`, and a proxy may pad the
+      " one entry it sends: the blank is no part of the authority, and left
+      " on it the comparison with the Origin fails every POST with a 403
+      lv_host = condense( lv_host ).
     ENDIF.
 
     result = _check_csrf_rejected( active  = abap_true

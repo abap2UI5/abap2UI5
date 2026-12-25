@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
+* HTTP handler: a padded entry in X-Forwarded-Host no longer fails the origin check of every POST
 * User exit: a subclass of z2ui5_cl_ui5_user_exit found by the repository lookup answers with the defaults it does not redefine instead of calling itself without end
 * Stateful sessions: a roundtrip that fails right after the one that switched the session on keeps the session's handler instead of running the next request as a stateless one
 * Stateful sessions: an app started inside a stateful session (Back/Forward to a route, a hash edited by hand) that does not keep it ends it on the server instead of leaving the work process pinned until the timeout
