@@ -1505,6 +1505,8 @@ CLASS ltcl_02_search DEFINITION INHERITING FROM ltcl_00_base FINAL
     " owner's leaf - the rows under a struct alias know their owner at
     " every depth, not only at the first
     METHODS alias_grandchild_as_owner FOR TESTING RAISING cx_static_check.
+    " a path that repeats the alias' prefix loses it once, not every time
+    METHODS alias_prefix_cut_once FOR TESTING RAISING cx_static_check.
     " a row without a descriptor is passed over, not dumped on
     METHODS unreachable_row_skipped   FOR TESTING RAISING cx_static_check.
     " a value that is not there yet: the search dissolves, then refreshes
@@ -1640,6 +1642,33 @@ CLASS ltcl_02_search IMPLEMENTATION.
                                         act = lt_attri[ name = `MR_ALIAS->MS_DATA2-VAL` ]-name_ref ).
     cl_abap_unit_assert=>assert_equals( exp = `MS_DATA-MS_DATA2-MS_DATA2-VAL`
                                         act = lt_attri[ name = `MR_ALIAS->MS_DATA2-MS_DATA2-VAL` ]-name_ref ).
+
+  ENDMETHOD.
+
+  METHOD alias_prefix_cut_once.
+
+    " an object whose reference attribute is named like the attribute that
+    " holds it - a linked node, MO_NEXT->MO_NEXT->MV_X. The rows below the
+    " alias take the owner's path in place of the alias' prefix; cut with
+    " shift_left( sub ), which takes EVERY repetition off, the second level
+    " went with the first and the leaf was bound one level too high
+    DATA lt_attri TYPE z2ui5_if_ui5_types=>ty_t_attri.
+    DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = REF #( lt_attri )
+                                                 app   = NEW ltcl_app_samples( ) ).
+    CLEAR lt_attri.
+    INSERT VALUE #( name        = `MO_NEXT->MO_NEXT->MV_X`
+                    name_parent = `MO_NEXT` ) INTO TABLE lt_attri.
+    INSERT VALUE #( name        = `MO_NEXT->MV_X`
+                    name_parent = `MO_NEXT` ) INTO TABLE lt_attri.
+
+    lo_model->refs_below_set( iv_parent = `MO_NEXT`
+                              iv_from   = `MO_NEXT->`
+                              iv_to     = `MO_OWNER->` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = `MO_OWNER->MO_NEXT->MV_X`
+                                        act = lt_attri[ name = `MO_NEXT->MO_NEXT->MV_X` ]-name_ref ).
+    cl_abap_unit_assert=>assert_equals( exp = `MO_OWNER->MV_X`
+                                        act = lt_attri[ name = `MO_NEXT->MV_X` ]-name_ref ).
 
   ENDMETHOD.
 

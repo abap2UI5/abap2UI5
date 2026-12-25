@@ -1395,6 +1395,27 @@ CLASS ltcl_test_client IMPLEMENTATION.
         exp = `{"row":{"name":"A","ts":"2024-01-15T12:30:00Z"}}`
         act = lo_ajson->filter( NEW lcl_empty_filter_keep_rows( ) )->stringify( ) ).
 
+    " only the zero instant itself is initial: a text that merely starts
+    " like it stays, and so does one too short to be an instant
+    CLEAR ls_row-ts.
+    ls_row-name = `0000-00-00T12:00:00Z`.
+    lo_ajson = z2ui5_cl_ui5_ajs=>create_empty( ).
+    lo_ajson->set( iv_ignore_empty = abap_false
+                   iv_path         = `/row`
+                   iv_val          = ls_row ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `{"row":{"name":"0000-00-00T12:00:00Z"}}`
+        act = lo_ajson->filter( NEW lcl_empty_filter_keep_rows( ) )->stringify( ) ).
+
+    ls_row-name = `0000-00-00T`.
+    lo_ajson = z2ui5_cl_ui5_ajs=>create_empty( ).
+    lo_ajson->set( iv_ignore_empty = abap_false
+                   iv_path         = `/row`
+                   iv_val          = ls_row ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `{"row":{"name":"0000-00-00T"}}`
+        act = lo_ajson->filter( NEW lcl_empty_filter_keep_rows( ) )->stringify( ) ).
+
   ENDMETHOD.
 
   METHOD test_omit_initial_keeps_rows.
