@@ -178,7 +178,10 @@ function table(o, files) {
   need(!own(o, "undo") || (typeof o.undo === "boolean" && (!o.undo || o.delete)), "undo");
   need(!own(o, "link") || (visible.includes(o.link) && !o.details), "link");
   need(o.classes.length === 1 || (o.classes.length === 2 && own(o, "link")), "detail class");
-  need(!own(o, "quantity") || (visible.includes(o.quantity) && o.link !== o.quantity && !o.edit), "quantity");
+  // the quantity column is an integer in the generated class: no link on
+  // it, and no search or pick, which compare and concatenate text
+  need(!own(o, "quantity") || (visible.includes(o.quantity) && o.link !== o.quantity &&
+    o.search !== o.quantity && o.pick !== o.quantity && !o.edit), "quantity");
   need(own(o, "quantity") === own(o, "toast"), "quantity and toast");
   if (own(o, "toggle")) {
     need(Array.isArray(o.toggle) && o.toggle.length === 5 && col(o.toggle[0]) &&

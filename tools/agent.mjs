@@ -73,6 +73,12 @@ if (topic === "compile") {
     console.error("Unknown " + topic + " entry. List choices with node tools/agent.mjs " + topic);
     process.exitCode = 1;
   } else {
-    console.log(source.slice(entries[index].index, entries[index + 1]?.index).trimEnd());
+    // up to the next entry - or, for the last one, up to the next section:
+    // what follows the method list (obsolete names, constants) is not its
+    const start = entries[index].index;
+    const body = start + entries[index][0].length;
+    const section = source.slice(body).search(/^## /m);
+    const end = entries[index + 1]?.index ?? (section < 0 ? undefined : body + section);
+    console.log(source.slice(start, end).trimEnd());
   }
 }

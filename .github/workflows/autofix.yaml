@@ -289,14 +289,18 @@ jobs:
         run: npm run backlog
 
       # Scoped to the paths those fixers own - a fixer that starts writing
-      # somewhere else should be noticed, not committed.
+      # somewhere else should be noticed, not committed. All of them: prettier
+      # (app2abap) also formats bundle/tail and app_source/webapp, and
+      # abaplint --fix and the chain formatter also read node/srv. A fix made
+      # there and left out of the commit is a gate that stays red after a
+      # run that reported nothing to do.
       - name: Commit the fixes
         id: commit
         if: ${{ !cancelled() && steps.pr.outputs.cross != 'true' }}
         uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
         with:
           commit_message: "autofix: ${{ steps.plan.outputs.summary }}"
-          file_pattern: "src/ bundle/webapp/ backlog/"
+          file_pattern: "src/ node/srv/ bundle/webapp/ bundle/tail/ app_source/webapp/ backlog/"
 
       # A commit by the GITHUB_TOKEN does not start a new workflow run, so the
       # checks on the pull request still belong to the commit before it. Say so

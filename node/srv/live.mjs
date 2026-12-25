@@ -28,7 +28,8 @@ const require = createRequire(import.meta.url);
 const { buildTexts, NODE_PATH_TOKEN } = require("../../tools/app2abap/trans2abap.js");
 
 const PORT = process.env.PORT || 3000;
-const HOST = process.env.HOST;
+// "*" is every interface, as in express.mjs (hostcore's serve( ))
+const HOST = process.env.HOST || "*";
 const ALLOWED_HOSTS = process.env.ALLOWED_HOSTS;
 
 // A string as the inside of a JavaScript string literal - what
@@ -101,7 +102,10 @@ try {
   );
   await new Promise((resolve, reject) => {
     server.once("error", reject);
-    server.listen(PORT, HOST, resolve);
+    server.listen(PORT, HOST === "*" ? undefined : HOST, () => {
+      server.off("error", reject);
+      resolve();
+    });
   });
   console.log(`Listening on port ${PORT} - the frontend bundle is served live from bundle/webapp`);
 } catch (err) {

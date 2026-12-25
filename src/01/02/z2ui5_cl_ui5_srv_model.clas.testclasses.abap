@@ -141,6 +141,7 @@ CLASS ltcl_app_conv DEFINITION FINAL
     TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.
 
     DATA mt_row TYPE ty_t_row.
+    DATA ms_row TYPE ty_s_row.
 ENDCLASS.
 
 
@@ -2183,6 +2184,7 @@ CLASS ltcl_04_model_in DEFINITION INHERITING FROM ltcl_00_base FINAL
     METHODS delta_sorted_dup_order   FOR TESTING RAISING cx_static_check.
     " an edited sort key moves the row: the client's order is stale
     METHODS delta_sorted_key_moves   FOR TESTING RAISING cx_static_check.
+    METHODS whole_sorted_array_stale FOR TESTING RAISING cx_static_check.
     " a hashed table keeps its order whatever the delta edits
     METHODS delta_hashed_order       FOR TESTING RAISING cx_static_check.
     " a row index past the table's end, top level and nested
@@ -2243,6 +2245,7 @@ CLASS ltcl_04_model_in DEFINITION INHERITING FROM ltcl_00_base FINAL
     METHODS delta_numc_refused       FOR TESTING RAISING cx_static_check.
     " a text longer than its character field is refused, not cut
     METHODS char_overflow_refused    FOR TESTING RAISING cx_static_check.
+    METHODS numc_whole_refused       FOR TESTING RAISING cx_static_check.
     " a member name is a column name - no selector, no offset, no position
     METHODS member_name_selectors    FOR TESTING RAISING cx_static_check.
 
@@ -2984,6 +2987,37 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
                                         act = lo_app->mt_grp_sorted[ 1 ]-name ).
     cl_abap_unit_assert=>assert_false( lo_model->mv_client_stale ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
+
+  ENDMETHOD.
+
+  METHOD whole_sorted_array_stale.
+
+    " a table sent whole (a row added on the client): a sorted one holds
+    " the rows by its key, whatever the order of the array - the client
+    " still calls the first row of ITS array row 0, and has to be told
+    DATA(lo_app) = typed_app( ).
+    lo_app->mt_sorted = VALUE #( ( name = `A` ) ).
+    DATA(lo_model) = typed_model( lo_app ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->mt_sorted )
+               iv_name  = `/MT_SORTED` ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->mt_tab )
+               iv_name  = `/MT_TAB` ).
+
+    model_in( lo_model )->main_json_to_attri( delta( `{"MT_SORTED":[{"NAME":"B"},{"NAME":"A"}]}` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( lo_app->mt_sorted ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `A`
+                                        act = lo_app->mt_sorted[ 1 ]-name ).
+    cl_abap_unit_assert=>assert_true( lo_model->mv_client_stale ).
+
+    " a standard table keeps the order it was sent in - nothing to tell
+    lo_model->mv_client_stale = abap_false.
+    model_in( lo_model )->main_json_to_attri( delta( `{"MT_TAB":[{"NAME":"B"},{"NAME":"A"}]}` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `B`
+                                        act = lo_app->mt_tab[ 1 ]-name ).
+    cl_abap_unit_assert=>assert_false( lo_model->mv_client_stale ).
 
   ENDMETHOD.
 
@@ -4103,6 +4137,63 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
                                         act = CONV string( lo_app->ms_code-code ) ).
     cl_abap_unit_assert=>assert_equals( exp = `Q`
                                         act = CONV string( lo_app->mt_code[ 1 ]-code ) ).
+    cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
+
+  ENDMETHOD.
+
+  METHOD numc_whole_refused.
+
+    " An Input bound to a member of a structure sends the structure whole,
+    " and a table that gained a row is sent whole too: the numeric text in
+    " them is judged like the one in a cell (delta_numc_refused)
+    DATA(lo_app) = NEW ltcl_app_conv( ).
+    lo_app->ms_row = VALUE #( numc = '00042'
+                              text = `old` ).
+    lo_app->mt_row = VALUE #( ( numc = '00042'
+                                text = `old` ) ).
+    DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
+    CREATE DATA lr_attri.
+    DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = lr_attri
+                                                 app   = lo_app ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->ms_row )
+               iv_name  = `/MS_ROW` ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->mt_row )
+               iv_name  = `/MT_ROW` ).
+
+    DATA(lt_refused) = VALUE string_table( ( `12a3` ) ( `-5` ) ( `123456` ) ).
+    LOOP AT lt_refused INTO DATA(lv_value).
+      CLEAR lo_model->mt_skipped.
+      model_in( lo_model )->main_json_to_attri(
+          delta( |\{"MS_ROW":\{"NUMC":"{ lv_value }","TEXT":"new"\},"MT_ROW":[\{"NUMC":"{ lv_value }","TEXT":"new"\}]\}| ) ).
+      cl_abap_unit_assert=>assert_equals( exp = `00042`
+                                          act = CONV string( lo_app->ms_row-numc )
+                                          msg = lv_value ).
+      cl_abap_unit_assert=>assert_equals( exp = `old`
+                                          act = lo_app->ms_row-text
+                                          msg = lv_value ).
+      cl_abap_unit_assert=>assert_equals( exp = `00042`
+                                          act = CONV string( lo_app->mt_row[ 1 ]-numc )
+                                          msg = lv_value ).
+      cl_abap_unit_assert=>assert_equals( exp = 2
+                                          act = lines( lo_model->mt_skipped )
+                                          msg = lv_value ).
+    ENDLOOP.
+
+    " what the field can hold is taken on both roads: leading zeros are no
+    " digits of the value, the emptied field is 0, a number is its digits
+    CLEAR lo_model->mt_skipped.
+    model_in( lo_model )->main_json_to_attri(
+        delta( `{"MS_ROW":{"NUMC":"0000007","TEXT":"s"},"MT_ROW":[{"NUMC":"","TEXT":"a"},{"NUMC":815,"TEXT":"b"}]}` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `00007`
+                                        act = CONV string( lo_app->ms_row-numc ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `s`
+                                        act = lo_app->ms_row-text ).
+    cl_abap_unit_assert=>assert_equals( exp = `00000`
+                                        act = CONV string( lo_app->mt_row[ 1 ]-numc ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `00815`
+                                        act = CONV string( lo_app->mt_row[ 2 ]-numc ) ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
   ENDMETHOD.

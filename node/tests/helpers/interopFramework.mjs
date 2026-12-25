@@ -78,6 +78,18 @@ const statics = (cls) => Object.getOwnPropertyNames(cls).filter((k) => /^[A-Z_]+
   out.replace = { refused, kept: abap.Classes.Z2UI5_CL_UI5_SRV_DRAFT === original };
 }
 
+// --- a name in a namespace is a class name, a slash anywhere else is not
+{
+  const refusal = (name) => { try { registerClass(class {}, { name }); return null; } catch (e) { return e.message; } };
+  out.names = {
+    namespaced: refusal("/ns/cl_interop_named"),
+    registered: abap.Classes["/NS/CL_INTEROP_NAMED"] !== undefined,
+    slashInside: refusal("zcl/interop"),
+    slashAtEnd: refusal("zcl_interop/"),
+    openNamespace: refusal("/ns/"),
+  };
+}
+
 // --- boxes, as the framework's own parameters take them
 {
   const tab = box.stringTable(["a", "b"]);

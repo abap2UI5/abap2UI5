@@ -40,9 +40,23 @@ export function toPage(content) {
   return padded.join("\n");
 }
 
-/** A BSP page as a text file: the padding off, one newline at the end. */
+/**
+ * A BSP page as a text file: the padding off, one newline at the end. Any
+ * line ending, as toPage reads it: in a CRLF checkout (core.autocrlf) the
+ * "\r" at the end of a line hid the padding from the pattern, and the file
+ * came back with every line 255 characters wide.
+ */
 export function toFile(page) {
-  return page.split("\n").map((line) => line.replace(/ +$/, "")).join("\n") + "\n";
+  return page.split(/\r\n|\r|\n/).map(withoutPadding).join("\n") + "\n";
+}
+
+// The spaces at the end of a line, counted off - not / +$/, which tries
+// every run of spaces in the line before it finds the one at the end
+// (quadratic on a line that is mostly spaces, and a page line is).
+function withoutPadding(line) {
+  let end = line.length;
+  while (end > 0 && line[end - 1] === " ") end -= 1;
+  return line.slice(0, end);
 }
 
 /**

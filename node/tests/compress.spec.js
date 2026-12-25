@@ -286,6 +286,14 @@ test.describe("in front of the framework", () => {
     expect(bundles.bbbbPlain.nodePath).toBe("/bbbb");
   });
 
+  test("a body over the limit is refused in plain text, without a stack", () => {
+    const { tooLarge } = framework();
+    expect(tooLarge.status).toBe(413);
+    expect(tooLarge.type).toMatch(/^text\/plain/);
+    expect(tooLarge.text).toMatch(/^abap2UI5: /);
+    expect(tooLarge.text).not.toMatch(/\n|<|node_modules/);
+  });
+
   test("createApp({ compression: false }) leaves the responses as they are", () => {
     const { off } = framework();
     expect(off.status).toBe(200);
