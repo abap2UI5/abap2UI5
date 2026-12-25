@@ -63,7 +63,6 @@ function loadForExit(
     shortcutResets = [],
     sessionResets = [],
     errorDialogsClosed = [],
-    busyHidden = [],
   } = {},
 ) {
   const noop = () => {};
@@ -88,7 +87,6 @@ function loadForExit(
       "z2ui5/devtools/DevTools": { exit: noop },
       "z2ui5/core/Lib": {
         logError: noop,
-        hideBusy: (ctx) => busyHidden.push(ctx),
         cancelPendingTimers,
         // the shipped isAlive, reduced to the flag a component carries
         isAlive: (obj) => Boolean(obj) && !obj.bIsDestroyed,
@@ -272,25 +270,6 @@ test("exit() resets the session block's send latches", () => {
   const sessionResets = [];
   runExit(fakeAppState(), { sessionResets });
   expect(sessionResets).toEqual([true]);
-});
-
-// A roundtrip that was still running when the app ended: Server.reset makes
-// its response stale, and a stale response never reaches the two places
-// that hide the busy overlay - on a page the component owns that is the
-// global BusyIndicator, which stayed over the launchpad for good.
-test("exit() hides the busy overlay of a roundtrip that was still running", () => {
-  const busyHidden = [];
-  const appState = fakeAppState({ isBusy: true });
-  const ctx = appState.ctx;
-  runExit(appState, { busyHidden });
-  expect(busyHidden).toEqual([ctx]);
-});
-
-test("exit() leaves the busy overlay alone when no roundtrip was running", () => {
-  // the global BusyIndicator may be another component's, or the host's
-  const busyHidden = [];
-  runExit(fakeAppState(), { busyHidden });
-  expect(busyHidden).toEqual([]);
 });
 
 test("exit() resets the cc/Dirty unsaved-changes guard when it is loaded", () => {

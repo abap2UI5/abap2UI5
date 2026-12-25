@@ -533,17 +533,6 @@ sap.ui.define(
         Server.endSession(ctx);
         // and drop the request bookkeeping with it - see Server.reset
         Server.reset(ctx);
-        // ... and the busy overlay of a roundtrip that was still running.
-        // The reset above made its response stale, and a stale response is
-        // dropped before the two places that hide the overlay
-        // (View1._processAfterRendering, Server.responseError). On a page
-        // the component owns that overlay is the GLOBAL BusyIndicator: an
-        // app left in the middle of a roundtrip (an FLP navigation, a host
-        // destroying the container) kept the whole page blocked for good.
-        if (ctx.state.isBusy) {
-          Lib.hideBusy(ctx);
-          ctx.state.isBusy = false;
-        }
         // ... and the once-per-page-load send latches of the session block
         // - see Session.reset
         Session.reset(ctx);

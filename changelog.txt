@@ -11,8 +11,6 @@ Legend
 
 unreleased
 ----------
-* UITableExt: restoring the column filters after a view rebuild keeps the application filters of the table's binding
-* Frontend: an app left while a roundtrip is still running no longer leaves the busy indicator over the page
 * Model: a component bound with json = abap_true below a bound flat structure arrives as an object, not as a quoted string
 * Model: a bound value behind a data reference that was created anew with another type counts as changed instead of being compared across the two types
 * Messages: an exception's public TEXT or TYPE attribute that is empty no longer replaces its get_text( ) and severity, and an xstring is rendered as a text like a fixed-length x
