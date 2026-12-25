@@ -123,6 +123,12 @@ CLASS z2ui5_cl_ui5_http_handler DEFINITION PUBLIC CREATE PROTECTED.
     " not assemble the page config where no exit could have changed it.
     METHODS set_response_exit_headers.
 
+    " A 405 names the methods the resource does take: RFC 9110 15.5.6 asks
+    " for the Allow header on it, and a client or a proxy that probed with
+    " OPTIONS reads the answer there. HEAD is one of them: the frontend's
+    " own keep-alive and session end (main)
+    METHODS set_response_allow.
+
     " What _main( ) does once the request is open: the verb decides, and
     " one catch turns whatever is raised into a 500. main( ) opens the
     " request itself - the CSRF gate asks the exit before anything is
@@ -337,17 +343,21 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     " (z2ui5_if_ui5_exit=>ty_s_http_config_post-check_trust_forwarded_host).
     " The header is client-suppliable, so an installation without such a
     " proxy stops trusting it via that switch
-    DATA(lv_host) = COND string(
-        WHEN is_config-check_trust_forwarded_host = abap_true
-        THEN mo_server->get_header_field( `x-forwarded-host` ) ).
-    IF lv_host IS INITIAL.
-      lv_host = mo_server->get_header_field( `host` ).
-    ELSE.
+    DATA lv_host TYPE string.
+    IF is_config-check_trust_forwarded_host = abap_true.
+      lv_host = mo_server->get_header_field( `x-forwarded-host` ).
       SPLIT lv_host AT `,` INTO lv_host DATA(lv_rest_hosts) ##NEEDED.
       " a list is written `a, b` as often as `a,b`, and a proxy may pad the
       " one entry it sends: the blank is no part of the authority, and left
       " on it the comparison with the Origin fails every POST with a 403
       lv_host = condense( lv_host ).
+    ENDIF.
+    " ... and a header whose first entry is EMPTY (`, internal:8000`, a lone
+    " blank) names no authority at all: the Host header decides then, as
+    " without the header. Left empty there was nothing to compare the
+    " Origin with, and nothing to compare is an allowed request
+    IF lv_host IS INITIAL.
+      lv_host = mo_server->get_header_field( `host` ).
     ENDIF.
 
     result = _check_csrf_rejected( active  = abap_true
@@ -404,7 +414,7 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
     ELSE.
       RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
         EXPORTING
-          val = `EMPTY_HTTP_HANDLER_CALL_ERROR`.
+          val = `EMPTY_HTTP_HANDLER_CALL_ERROR - pass the ICF server object, or both req and res`.
     ENDIF.
 
   ENDMETHOD.
@@ -558,6 +568,8 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
                                    v = `0` ).
     ENDIF.
 
+    set_response_allow( ).
+
     " the exit's own headers (see set_response_exit_headers)
     set_response_exit_headers( ).
 
@@ -582,6 +594,15 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
         mo_server->set_header_field( n = `sap-contextid`
                                      v = lv_contextid ).
       ENDIF.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD set_response_allow.
+
+    IF ms_res-status_code = 405.
+      mo_server->set_header_field( n = `Allow`
+                                   v = `GET, HEAD, POST` ).
     ENDIF.
 
   ENDMETHOD.
@@ -822,7 +843,12 @@ CLASS z2ui5_cl_ui5_http_handler IMPLEMENTATION.
 
     DATA(lv_nl) = z2ui5_cl_ui5_util_context=>cv_char_util_newline.
 
-    result = |abap2UI5 { z2ui5_if_app=>version } - unhandled exception in a { method } request| &&
+    " a failure before the request was read (get_req_info) knows no method
+    " yet - the line then says so instead of leaving a gap in its place
+    DATA(lv_request) = COND string( WHEN method IS INITIAL
+                                    THEN `an HTTP request`
+                                    ELSE |a { method } request| ).
+    result = |abap2UI5 { z2ui5_if_app=>version } - unhandled exception in { lv_request }| &&
              lv_nl && lv_nl && z2ui5_cx_ui5_util_error=>get_text_full( val ).
 
   ENDMETHOD.

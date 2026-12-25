@@ -17,6 +17,8 @@ CLASS ltcl_test_http_handler DEFINITION FINAL
     METHODS test_http_get_title    FOR TESTING RAISING cx_static_check.
     METHODS test_http_post_ok      FOR TESTING RAISING cx_static_check.
     METHODS test_http_post_error   FOR TESTING RAISING cx_static_check.
+    " the first line of the 500 body, with and without a known method
+    METHODS test_error_body_method FOR TESTING RAISING cx_static_check.
     METHODS test_main_post_no_app  FOR TESTING RAISING cx_static_check.
     " a draft that is gone (expired, cleaned up, another user's) answers a
     " 410 with a fixed text, not the 500 dump
@@ -126,6 +128,24 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
                                         act = ls_result-status_code ).
 
     cl_abap_unit_assert=>assert_true( xsdbool( ls_result-body CS `S_FRONT` ) ).
+
+  ENDMETHOD.
+
+  METHOD test_error_body_method.
+
+    DATA(lx) = NEW z2ui5_cx_ui5_util_error( `BOOM` ).
+
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `* - unhandled exception in a POST request*`
+        act = z2ui5_cl_ui5_http_handler=>_error_body( val    = lx
+                                                      method = `POST` ) ).
+    " a failure before the request was read knows no method: no gap where
+    " its name would stand
+    DATA(lv_body) = z2ui5_cl_ui5_http_handler=>_error_body( val    = lx
+                                                            method = `` ).
+    cl_abap_unit_assert=>assert_char_cp( exp = `* - unhandled exception in an HTTP request*`
+                                         act = lv_body ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_body CS `in a  request` ) ).
 
   ENDMETHOD.
 
@@ -982,6 +1002,8 @@ CLASS ltcl_test_http_response DEFINITION FINAL
     METHODS test_get_no_304_on_stale_tag FOR TESTING RAISING cx_static_check.
     METHODS test_cache_control_post      FOR TESTING RAISING cx_static_check.
     METHODS test_cache_control_error     FOR TESTING RAISING cx_static_check.
+    " a 405 names the methods the resource takes
+    METHODS test_allow_on_405            FOR TESTING RAISING cx_static_check.
     METHODS test_cache_control_head      FOR TESTING RAISING cx_static_check.
     " the two HEADs: only the terminate ping ends the stateful session, the
     " X-CSRF-Token fetch a token layer forwards leaves it running
@@ -989,6 +1011,9 @@ CLASS ltcl_test_http_response DEFINITION FINAL
     METHODS test_head_token_fetch_keeps  FOR TESTING RAISING cx_static_check.
     METHODS test_fwd_host_trusted        FOR TESTING RAISING cx_static_check.
     METHODS test_fwd_host_padded         FOR TESTING RAISING cx_static_check.
+    " an X-Forwarded-Host whose first entry is empty does not switch the
+    " origin comparison off - the Host header decides
+    METHODS test_fwd_host_empty_entry    FOR TESTING RAISING cx_static_check.
     " the contextid handover, cookie -> header and back
     METHODS test_ctxid_cookie_to_header  FOR TESTING RAISING cx_static_check.
     METHODS test_ctxid_cookie_kept       FOR TESTING RAISING cx_static_check.
@@ -1297,6 +1322,29 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD test_allow_on_405.
+
+    handler_create( ).
+    mo_mock->ms_req_info = VALUE #( method = `PUT` ).
+
+    mo_handler->main( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 405
+                                        act = mo_mock->mv_status ).
+    cl_abap_unit_assert=>assert_equals( exp = `GET, HEAD, POST`
+                                        act = header_value( `allow` ) ).
+
+    " ... and only a 405 does
+    handler_create( ).
+    mo_handler->ms_req-method = `GET`.
+    mo_handler->ms_res = VALUE #( body          = `Internal Server Error`
+                                  status_code   = 500
+                                  status_reason = `Internal Server Error` ).
+    mo_handler->set_response( ).
+    cl_abap_unit_assert=>assert_initial( header_value( `allow` ) ).
+
+  ENDMETHOD.
+
   METHOD test_cache_control_error.
 
     handler_create( ).
@@ -1516,6 +1564,48 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
                                         v = `internal.host:8000` )
                                       ( n = `x-forwarded-host`
                                         v = ` portal.corp , internal.host:8000` ) ).
+
+    mo_handler->main( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 200
+                                        act = mo_mock->mv_status ).
+
+  ENDMETHOD.
+
+  METHOD test_fwd_host_empty_entry.
+
+    " `, internal.host:8000`: the first entry names no authority. Taken as
+    " the host there was nothing to compare the Origin with - and nothing
+    " to compare is an allowed request, whatever the Origin says
+    DATA(lo_exit) = NEW ltcl_exit_stub( ).
+    lo_exit->mv_trust_forwarded = abap_true.
+    ltcl_exit_injector=>inject( lo_exit ).
+
+    handler_create( ).
+    mo_mock->ms_req_info = VALUE #( method = `POST`
+                                    body   = `{"value":{}}` ).
+    mo_mock->mt_req_header = VALUE #( ( n = `origin`
+                                        v = `https://evil.example` )
+                                      ( n = `host`
+                                        v = `internal.host:8000` )
+                                      ( n = `x-forwarded-host`
+                                        v = ` , internal.host:8000` ) ).
+
+    mo_handler->main( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 403
+                                        act = mo_mock->mv_status ).
+
+    " the same header on a request of the host itself passes
+    handler_create( ).
+    mo_mock->ms_req_info = VALUE #( method = `POST`
+                                    body   = `{"value":{}}` ).
+    mo_mock->mt_req_header = VALUE #( ( n = `origin`
+                                        v = `https://internal.host:8000` )
+                                      ( n = `host`
+                                        v = `internal.host:8000` )
+                                      ( n = `x-forwarded-host`
+                                        v = ` , internal.host:8000` ) ).
 
     mo_handler->main( ).
 
