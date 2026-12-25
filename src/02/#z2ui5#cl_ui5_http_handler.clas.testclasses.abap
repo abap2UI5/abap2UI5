@@ -17,6 +17,8 @@ CLASS ltcl_test_http_handler DEFINITION FINAL
     METHODS test_http_get_title    FOR TESTING RAISING cx_static_check.
     METHODS test_http_post_ok      FOR TESTING RAISING cx_static_check.
     METHODS test_http_post_error   FOR TESTING RAISING cx_static_check.
+    " the first line of the 500 body, with and without a known method
+    METHODS test_error_body_method FOR TESTING RAISING cx_static_check.
     METHODS test_main_post_no_app  FOR TESTING RAISING cx_static_check.
     " a draft that is gone (expired, cleaned up, another user's) answers a
     " 410 with a fixed text, not the 500 dump
@@ -143,6 +145,28 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD test_error_body_method.
+
+    DATA lx TYPE REF TO /z2ui5/cx_ui5_util_error.
+    DATA lv_body TYPE string.
+    DATA temp8 TYPE xsdboolean.
+    CREATE OBJECT lx TYPE /z2ui5/cx_ui5_util_error EXPORTING VAL = `BOOM`.
+
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `* - unhandled exception in a POST request*`
+        act = /z2ui5/cl_ui5_http_handler=>_error_body( val    = lx
+                                                      method = `POST` ) ).
+    " a failure before the request was read knows no method: no gap where
+    " its name would stand
+    lv_body = /z2ui5/cl_ui5_http_handler=>_error_body( val    = lx
+                                                            method = `` ).
+    cl_abap_unit_assert=>assert_char_cp( exp = `* - unhandled exception in an HTTP request*`
+                                         act = lv_body ).
+    temp8 = boolc( lv_body CS `in a  request` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp8 ).
+
+  ENDMETHOD.
+
   METHOD test_http_post_error.
 
     DATA ls_req TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
@@ -186,7 +210,7 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
 
     DATA ls_req TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
     DATA ls_result TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_res.
-    DATA temp8 TYPE xsdboolean.
+    DATA temp9 TYPE xsdboolean.
 
     ls_req-method = `POST`.
     ls_req-body = `{"value":{"S_FRONT":{"ID":"0123456789ABCDEF0123456789ABCDEF","EVENT":"SAVE"}}}`.
@@ -198,8 +222,8 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
     cl_abap_unit_assert=>assert_char_cp( act = ls_result-body
                                          exp = `NO_DRAFT_ENTRY_OF_PREVIOUS_REQUEST_FOUND - the session expired*` ).
     " the fixed text only - no dump, no source position
-    temp8 = boolc( ls_result-body CS `unhandled exception` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp8 ).
+    temp9 = boolc( ls_result-body CS `unhandled exception` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp9 ).
 
   ENDMETHOD.
 
@@ -277,7 +301,7 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
 
     DATA ls_req TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
     DATA ls_result TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_res.
-    DATA temp9 TYPE xsdboolean.
+    DATA temp10 TYPE xsdboolean.
 
     ls_req-method = `GET`.
 
@@ -286,8 +310,8 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 200
                                         act = ls_result-status_code ).
 
-    temp9 = boolc( ls_result-body CS `<!DOCTYPE html>` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp9 ).
+    temp10 = boolc( ls_result-body CS `<!DOCTYPE html>` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp10 ).
 
   ENDMETHOD.
 
@@ -472,7 +496,6 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
     DATA temp2 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp3 LIKE LINE OF temp2.
     DATA ls_result TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_res.
-    DATA temp10 TYPE xsdboolean.
     DATA temp11 TYPE xsdboolean.
     DATA temp12 TYPE xsdboolean.
     DATA temp13 TYPE xsdboolean.
@@ -486,6 +509,7 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
     DATA temp21 TYPE xsdboolean.
     DATA temp22 TYPE xsdboolean.
     DATA temp23 TYPE xsdboolean.
+    DATA temp24 TYPE xsdboolean.
     CLEAR temp1.
     temp1-method = `GET`.
     temp1-path = `/sap/bc/z2ui5`.
@@ -498,57 +522,57 @@ CLASS ltcl_test_http_handler IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 200
                                         act = ls_result-status_code ).
     " the page's preload registration and nothing of the page around it
-    temp10 = boolc( find( val = ls_result-body
+    temp11 = boolc( find( val = ls_result-body
 sub = `(function () {` ) = 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp10 ).
-    temp11 = boolc( ls_result-body CS |"{ c_ns }/Component.js": function()| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp11 ).
+    temp12 = boolc( ls_result-body CS |"{ c_ns }/Component.js": function()| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act =
+        temp12 ).
     " (the modules, the tail among them, are delivered minified - the texts
     " below are terser's print of bundle/tail/embed.js, not its source lines)
     " ...the component a second time, under the name the control creates it
     " by when the page's own component is z2ui5 (the BSP of src/03/02 and
     " the app of the branch cloud)
-    temp12 = boolc( ls_result-body CS |"{ c_ns }/embed/frontend/Component.js": entries["{ c_ns }/Component.js"]| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp12 ).
-    temp13 = boolc( ls_result-body CS |componentName:"{ c_ns }.embed.frontend",| ).
+    temp13 = boolc( ls_result-body CS |"{ c_ns }/embed/frontend/Component.js": entries["{ c_ns }/Component.js"]| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp13 ).
-    " ...and the one call the embedding control makes: the app is made by
-    " the bundle's own module, with the installation's settings
-    temp14 = boolc( ls_result-body CS `create:function(settings){` ).
+    temp14 = boolc( ls_result-body CS |componentName:"{ c_ns }.embed.frontend",| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp14 ).
-    temp15 = boolc( ls_result-body CS `resolve(Embed.create(settings,installation))` ).
+    " ...and the one call the embedding control makes: the app is made by
+    " the bundle's own module, with the installation's settings
+    temp15 = boolc( ls_result-body CS `create:function(settings){` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp15 ).
-    temp16 = boolc( ls_result-body CS |"{ c_ns }/core/Embed.js": function()| ).
+    temp16 = boolc( ls_result-body CS `resolve(Embed.create(settings,installation))` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp16 ).
-    temp17 = boolc( ls_result-body CS `<!DOCTYPE` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp17 ).
-    temp18 = boolc( ls_result-body CS `onInitComponent` ).
+    temp17 = boolc( ls_result-body CS |"{ c_ns }/core/Embed.js": function()| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act =
+        temp17 ).
+    temp18 = boolc( ls_result-body CS `<!DOCTYPE` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp18 ).
-    temp19 = boolc( ls_result-body CS `ComponentSupport` ).
+    temp19 = boolc( ls_result-body CS `onInitComponent` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp19 ).
+    temp20 = boolc( ls_result-body CS `ComponentSupport` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp20 ).
     " ...and the module the embedding page recognises it by, with the
     " sibling BSPs the page itself hands the component as well
-    temp20 = boolc( ls_result-body CS |sap.ui.define("{ c_ns }/embed",function()\{| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp20 ).
-    temp21 = boolc( ls_result-body CS `ccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_cci",` ).
+    temp21 = boolc( ls_result-body CS |sap.ui.define("{ c_ns }/embed",function()\{| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp21 ).
-    temp22 = boolc( ls_result-body CS `cccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_ccc"` ).
+    temp22 = boolc( ls_result-body CS `ccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_cci",` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp22 ).
-    " ...and the path the node has on the system, for a page that reaches
-    " it through a proxy's prefix (Component.init rebases the roots by it)
-    temp23 = boolc( ls_result-body CS `nodePath:"/sap/bc/z2ui5",` ).
+    temp23 = boolc( ls_result-body CS `cccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_ccc"` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp23 ).
+    " ...and the path the node has on the system, for a page that reaches
+    " it through a proxy's prefix (Component.init rebases the roots by it)
+    temp24 = boolc( ls_result-body CS `nodePath:"/sap/bc/z2ui5",` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act =
+        temp24 ).
 
   ENDMETHOD.
 
@@ -561,16 +585,16 @@ sub = `(function () {` ) = 0 ).
     DATA temp5 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp6 LIKE LINE OF temp5.
     DATA ls_result TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_res.
-    DATA temp24 TYPE xsdboolean.
+    DATA temp25 TYPE xsdboolean.
     DATA temp3 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
     DATA temp7 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp8 LIKE LINE OF temp7.
-    DATA temp25 TYPE xsdboolean.
+    DATA temp26 TYPE xsdboolean.
     DATA temp4 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
     DATA temp9 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp10 LIKE LINE OF temp9.
-    DATA temp26 TYPE xsdboolean.
     DATA temp27 TYPE xsdboolean.
+    DATA temp28 TYPE xsdboolean.
     CLEAR temp2.
     temp2-method = `GET`.
     temp2-path = `/sap/bc/z2ui5_other/`.
@@ -579,9 +603,9 @@ sub = `(function () {` ) = 0 ).
     INSERT temp6 INTO TABLE temp5.
     temp2-t_params = temp5.
     ls_result = /z2ui5/cl_ui5_http_handler=>_main( temp2 ).
-    temp24 = boolc( ls_result-body CS `nodePath:"/sap/bc/z2ui5_other/",` ).
+    temp25 = boolc( ls_result-body CS `nodePath:"/sap/bc/z2ui5_other/",` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp24 ).
+        temp25 ).
 
     " a stack that reports no path - a direct call, a shim without the
     " header - leaves the field empty rather than out; Component.init reads
@@ -593,9 +617,9 @@ sub = `(function () {` ) = 0 ).
     INSERT temp8 INTO TABLE temp7.
     temp3-t_params = temp7.
     ls_result = /z2ui5/cl_ui5_http_handler=>_main( temp3 ).
-    temp25 = boolc( ls_result-body CS `nodePath:"",` ).
+    temp26 = boolc( ls_result-body CS `nodePath:"",` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp25 ).
+        temp26 ).
 
     " the path is what the stack reports of the request URL, and an ICF node
     " matches on its prefix - what could end the string literal of a script
@@ -608,12 +632,12 @@ sub = `(function () {` ) = 0 ).
     INSERT temp10 INTO TABLE temp9.
     temp4-t_params = temp9.
     ls_result = /z2ui5/cl_ui5_http_handler=>_main( temp4 ).
-    temp26 = boolc( ls_result-body CS `nodePath:"/sap/bc/z2ui5/a\"b\\c<\/script>",` ).
+    temp27 = boolc( ls_result-body CS `nodePath:"/sap/bc/z2ui5/a\"b\\c<\/script>",` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp26 ).
-    temp27 = boolc( ls_result-body CS `a"b\c</script>` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act =
         temp27 ).
+    temp28 = boolc( ls_result-body CS `a"b\c</script>` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act =
+        temp28 ).
 
   ENDMETHOD.
 
@@ -623,20 +647,20 @@ sub = `(function () {` ) = 0 ).
     DATA temp11 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp12 LIKE LINE OF temp11.
     DATA ls_result TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_res.
-    DATA temp28 TYPE xsdboolean.
     DATA temp29 TYPE xsdboolean.
     DATA temp30 TYPE xsdboolean.
     DATA temp31 TYPE xsdboolean.
     DATA temp32 TYPE xsdboolean.
     DATA temp33 TYPE xsdboolean.
+    DATA temp34 TYPE xsdboolean.
     DATA temp6 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
     DATA temp13 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp14 LIKE LINE OF temp13.
-    DATA temp34 TYPE xsdboolean.
+    DATA temp35 TYPE xsdboolean.
     DATA temp7 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
     DATA temp15 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp16 LIKE LINE OF temp15.
-    DATA temp35 TYPE xsdboolean.
+    DATA temp36 TYPE xsdboolean.
     CLEAR temp5.
     temp5-method = `GET`.
     temp5-path = `/sap/bc/z2ui5`.
@@ -653,23 +677,23 @@ sub = `(function () {` ) = 0 ).
     " embed module around it
     cl_abap_unit_assert=>assert_equals( exp = /z2ui5/cl_ui5f_preload=>get_devtools( )
                                         act = ls_result-body ).
-    temp28 = boolc( ls_result-body CS |"{ c_ns }/devtools/DeveloperTools.js": function()| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp28 ).
-    temp29 = boolc( ls_result-body CS |"{ c_ns }/devtools/DeveloperTools.fragment.xml": '| ).
+    temp29 = boolc( ls_result-body CS |"{ c_ns }/devtools/DeveloperTools.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp29 ).
-    temp30 = boolc( ls_result-body CS `<!DOCTYPE` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp30 ).
-    temp31 = boolc( ls_result-body CS |{ c_ns }/embed| ).
+    temp30 = boolc( ls_result-body CS |"{ c_ns }/devtools/DeveloperTools.fragment.xml": '| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act =
+        temp30 ).
+    temp31 = boolc( ls_result-body CS `<!DOCTYPE` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp31 ).
+    temp32 = boolc( ls_result-body CS |{ c_ns }/embed| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp32 ).
     " the eager half of the tools is the shell's, not the bundle's
-    temp32 = boolc( ls_result-body CS |"{ c_ns }/devtools/DevTools.js"| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act =
-        temp32 ).
-    temp33 = boolc( ls_result-body CS |"{ c_ns }/devtools/Recorder.js"| ).
+    temp33 = boolc( ls_result-body CS |"{ c_ns }/devtools/DevTools.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act =
         temp33 ).
+    temp34 = boolc( ls_result-body CS |"{ c_ns }/devtools/Recorder.js"| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act =
+        temp34 ).
 
     " the page's auto-open parameter is not the bundle's
     CLEAR temp6.
@@ -681,8 +705,8 @@ sub = `(function () {` ) = 0 ).
     INSERT temp14 INTO TABLE temp13.
     temp6-t_params = temp13.
     ls_result = /z2ui5/cl_ui5_http_handler=>_main( temp6 ).
-    temp34 = boolc( ls_result-body CS `<!DOCTYPE html>` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp34 ).
+    temp35 = boolc( ls_result-body CS `<!DOCTYPE html>` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp35 ).
 
     " any other value of the parameter is the frontend bundle
     CLEAR temp7.
@@ -694,9 +718,9 @@ sub = `(function () {` ) = 0 ).
     INSERT temp16 INTO TABLE temp15.
     temp7-t_params = temp15.
     ls_result = /z2ui5/cl_ui5_http_handler=>_main( temp7 ).
-    temp35 = boolc( ls_result-body CS |sap.ui.define("{ c_ns }/embed",function()\{| ).
+    temp36 = boolc( ls_result-body CS |sap.ui.define("{ c_ns }/embed",function()\{| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp35 ).
+        temp36 ).
 
   ENDMETHOD.
 
@@ -705,7 +729,6 @@ sub = `(function () {` ) = 0 ).
     DATA lv_page TYPE string.
     DATA lv_shell TYPE string.
     DATA lv_bundle TYPE string.
-    DATA temp36 TYPE xsdboolean.
     DATA temp37 TYPE xsdboolean.
     DATA temp38 TYPE xsdboolean.
     DATA temp39 TYPE xsdboolean.
@@ -716,6 +739,7 @@ sub = `(function () {` ) = 0 ).
     DATA temp44 TYPE xsdboolean.
     DATA temp45 TYPE xsdboolean.
     DATA temp46 TYPE xsdboolean.
+    DATA temp47 TYPE xsdboolean.
     lv_page = replace( val  = /z2ui5/cl_ui5f_preload=>page_namespace
                              sub  = `.`
                              with = `/` ).
@@ -727,28 +751,28 @@ sub = `(function () {` ) = 0 ).
     " component with one view - and the control that view holds
     lv_shell  = /z2ui5/cl_ui5f_preload=>get( ).
     lv_bundle = /z2ui5/cl_ui5f_preload=>get_bundle( ).
-    temp36 = boolc( lv_shell CS |"{ c_ns }/Component.js": function()| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp36 ).
-    temp37 = boolc( lv_shell CS |"{ lv_page }/view/Main.view.xml": '| ).
+    temp37 = boolc( lv_shell CS |"{ c_ns }/Component.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp37 ).
-    temp38 = boolc( lv_shell CS `\x3cz2ui5:Container` ).
+    temp38 = boolc( lv_shell CS |"{ lv_page }/view/Main.view.xml": '| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp38 ).
-    temp39 = boolc( lv_shell CS |"{ c_ns }/embed/Container.js": function()| ).
+    temp39 = boolc( lv_shell CS `\x3cz2ui5:Container` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp39 ).
-    temp40 = boolc( lv_shell CS |"{ c_ns }/core/| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp40 ).
-    temp41 = boolc( lv_shell CS |"{ c_ns }/devtools/| ).
+    temp40 = boolc( lv_shell CS |"{ c_ns }/embed/Container.js": function()| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp40 ).
+    temp41 = boolc( lv_shell CS |"{ c_ns }/core/| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp41 ).
-    temp42 = boolc( lv_bundle CS |"{ c_ns }/devtools/DevTools.js"| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp42 ).
-    temp43 = boolc( lv_bundle CS |"{ c_ns }/devtools/Console.js"| ).
+    temp42 = boolc( lv_shell CS |"{ c_ns }/devtools/| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp42 ).
+    temp43 = boolc( lv_bundle CS |"{ c_ns }/devtools/DevTools.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp43 ).
-    temp44 = boolc( lv_bundle CS |"{ c_ns }/devtools/Recorder.js"| ).
+    temp44 = boolc( lv_bundle CS |"{ c_ns }/devtools/Console.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp44 ).
-    temp45 = boolc( lv_bundle CS |"{ c_ns }/devtools/DeveloperTools.js"| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp45 ).
-    temp46 = boolc( lv_bundle CS |"{ c_ns }/devtools/Picker.js"| ).
+    temp45 = boolc( lv_bundle CS |"{ c_ns }/devtools/Recorder.js"| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp45 ).
+    temp46 = boolc( lv_bundle CS |"{ c_ns }/devtools/DeveloperTools.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp46 ).
+    temp47 = boolc( lv_bundle CS |"{ c_ns }/devtools/Picker.js"| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp47 ).
     cl_abap_unit_assert=>assert_not_initial( /z2ui5/cl_ui5f_preload=>devtools_hash ).
     cl_abap_unit_assert=>assert_differs( exp = /z2ui5/cl_ui5f_preload=>build_hash
                                          act = /z2ui5/cl_ui5f_preload=>devtools_hash ).
@@ -761,7 +785,6 @@ sub = `(function () {` ) = 0 ).
     DATA temp17 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp18 LIKE LINE OF temp17.
     DATA ls_result TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_res.
-    DATA temp47 TYPE xsdboolean.
     DATA temp48 TYPE xsdboolean.
     DATA temp49 TYPE xsdboolean.
     DATA temp50 TYPE xsdboolean.
@@ -770,13 +793,14 @@ sub = `(function () {` ) = 0 ).
     DATA temp53 TYPE xsdboolean.
     DATA temp54 TYPE xsdboolean.
     DATA temp55 TYPE xsdboolean.
+    DATA temp56 TYPE xsdboolean.
     DATA temp9 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
     DATA temp19 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp20 LIKE LINE OF temp19.
     DATA temp10 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
     DATA temp21 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp22 LIKE LINE OF temp21.
-    DATA temp56 TYPE xsdboolean.
+    DATA temp57 TYPE xsdboolean.
     CLEAR temp8.
     temp8-method = `GET`.
     temp8-path = `/sap/bc/z2ui5`.
@@ -793,33 +817,33 @@ sub = `(function () {` ) = 0 ).
     " the frontend or of the embed module around it
     cl_abap_unit_assert=>assert_equals( exp = /z2ui5/cl_ui5f_preload=>get_cc( )
                                         act = ls_result-body ).
-    temp47 = boolc( find( val = ls_result-body
+    temp48 = boolc( find( val = ls_result-body
 sub = `sap.ui.require.preload({` ) = 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp47 ).
-    temp48 = boolc( ls_result-body CS |"{ c_ns }/cc/Dirty.js": function()| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp48 ).
-    temp49 = boolc( ls_result-body CS |"{ c_ns }/cc/Websocket.js": function()| ).
+    temp49 = boolc( ls_result-body CS |"{ c_ns }/cc/Dirty.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp49 ).
-    " ...and the module the frontend tells this bundle from any other 200
-    " answer by (z2ui5/core/CustomControls)
-    temp50 = boolc( ls_result-body CS |sap.ui.define("{ c_ns }/cc/bundle", function () \{| ).
+    temp50 = boolc( ls_result-body CS |"{ c_ns }/cc/Websocket.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         temp50 ).
-    temp51 = boolc( ls_result-body CS `<!DOCTYPE` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp51 ).
-    temp52 = boolc( ls_result-body CS |{ c_ns }/embed| ).
+    " ...and the module the frontend tells this bundle from any other 200
+    " answer by (z2ui5/core/CustomControls)
+    temp51 = boolc( ls_result-body CS |sap.ui.define("{ c_ns }/cc/bundle", function () \{| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act =
+        temp51 ).
+    temp52 = boolc( ls_result-body CS `<!DOCTYPE` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp52 ).
+    temp53 = boolc( ls_result-body CS |{ c_ns }/embed| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp53 ).
     " (a control names modules of the frontend bundle as its dependencies -
     " what the bundle does not do is carry one)
-    temp53 = boolc( ls_result-body CS |"{ c_ns }/Component.js"| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp53 ).
-    temp54 = boolc( ls_result-body CS |"{ c_ns }/core/Lib.js"| ).
+    temp54 = boolc( ls_result-body CS |"{ c_ns }/Component.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp54 ).
-    temp55 = boolc( ls_result-body CS |"{ c_ns }/devtools/| ).
+    temp55 = boolc( ls_result-body CS |"{ c_ns }/core/Lib.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp55 ).
+    temp56 = boolc( ls_result-body CS |"{ c_ns }/devtools/| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp56 ).
 
     " the version the frontend asks with changes nothing about the answer:
     " a page loaded before a redeployment still gets the controls of today
@@ -848,8 +872,8 @@ sub = `sap.ui.require.preload({` ) = 0 ).
     INSERT temp22 INTO TABLE temp21.
     temp10-t_params = temp21.
     ls_result = /z2ui5/cl_ui5_http_handler=>_main( temp10 ).
-    temp56 = boolc( ls_result-body CS `<!DOCTYPE html>` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp56 ).
+    temp57 = boolc( ls_result-body CS `<!DOCTYPE html>` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp57 ).
 
   ENDMETHOD.
 
@@ -863,8 +887,8 @@ sub = `sap.ui.require.preload({` ) = 0 ).
     DATA temp23 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp24 LIKE LINE OF temp23.
     DATA ls_result TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_res.
-    DATA temp57 TYPE xsdboolean.
     DATA temp58 TYPE xsdboolean.
+    DATA temp59 TYPE xsdboolean.
     DATA temp12 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
     DATA temp25 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp26 LIKE LINE OF temp25.
@@ -882,10 +906,10 @@ sub = `sap.ui.require.preload({` ) = 0 ).
     ls_result = /z2ui5/cl_ui5_http_handler=>_main( temp11 ).
     cl_abap_unit_assert=>assert_equals( exp = 404
                                         act = ls_result-status_code ).
-    temp57 = boolc( ls_result-body CS `<!DOCTYPE` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp57 ).
-    temp58 = boolc( ls_result-body CS `sap.ui.require.preload` ).
+    temp58 = boolc( ls_result-body CS `<!DOCTYPE` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp58 ).
+    temp59 = boolc( ls_result-body CS `sap.ui.require.preload` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp59 ).
 
     " ...and so is a request that names nothing
     CLEAR temp12.
@@ -911,7 +935,6 @@ sub = `sap.ui.require.preload({` ) = 0 ).
     " is a bundle to ask for
     DATA lv_bundle TYPE string.
     DATA lv_cc TYPE string.
-    DATA temp59 TYPE xsdboolean.
     DATA temp60 TYPE xsdboolean.
     DATA temp61 TYPE xsdboolean.
     DATA temp62 TYPE xsdboolean.
@@ -922,35 +945,36 @@ sub = `sap.ui.require.preload({` ) = 0 ).
     DATA temp67 TYPE xsdboolean.
     DATA temp68 TYPE xsdboolean.
     DATA temp69 TYPE xsdboolean.
+    DATA temp70 TYPE xsdboolean.
     lv_bundle = /z2ui5/cl_ui5f_preload=>get_bundle( ).
     lv_cc     = /z2ui5/cl_ui5f_preload=>get_cc( ).
     " (the shell names two of them - the probe of cc/Dirty, the module the
     " controls bundle ends in - and registers none)
-    temp59 = boolc( lv_bundle CS |"{ c_ns }/cc/Dirty.js"| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp59 ).
-    temp60 = boolc( lv_bundle CS |"{ c_ns }/cc/InputExt.js"| ).
+    temp60 = boolc( lv_bundle CS |"{ c_ns }/cc/Dirty.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp60 ).
-    temp61 = boolc( lv_bundle CS |"{ c_ns }/cc/UITableExt.js"| ).
+    temp61 = boolc( lv_bundle CS |"{ c_ns }/cc/InputExt.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp61 ).
-    temp62 = boolc( lv_bundle CS |"{ c_ns }/cc/Websocket.js"| ).
+    temp62 = boolc( lv_bundle CS |"{ c_ns }/cc/UITableExt.js"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp62 ).
-    temp63 = boolc( lv_bundle CS |"{ c_ns }/core/CustomControls.js": function()| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp63 ).
+    temp63 = boolc( lv_bundle CS |"{ c_ns }/cc/Websocket.js"| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp63 ).
+    temp64 = boolc( lv_bundle CS |"{ c_ns }/core/CustomControls.js": function()| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp64 ).
     cl_abap_unit_assert=>assert_not_initial( /z2ui5/cl_ui5f_preload=>cc_hash ).
-    temp64 = boolc( lv_bundle CS |ccBundle:"{ /z2ui5/cl_ui5f_preload=>cc_hash }",| ).
+    temp65 = boolc( lv_bundle CS |ccBundle:"{ /z2ui5/cl_ui5f_preload=>cc_hash }",| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp64 ).
-    temp65 = boolc( lv_bundle CS `@z2ui5-cc-version@` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp65 ).
+        temp65 ).
+    temp66 = boolc( lv_bundle CS `@z2ui5-cc-version@` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp66 ).
     " ...and the controls are all there, in the bundle of their own
-    temp66 = boolc( lv_cc CS |"{ c_ns }/cc/CameraPicture.js": function()| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp66 ).
-    temp67 = boolc( lv_cc CS |"{ c_ns }/cc/InputExt.js": function()| ).
+    temp67 = boolc( lv_cc CS |"{ c_ns }/cc/CameraPicture.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp67 ).
-    temp68 = boolc( lv_cc CS |"{ c_ns }/cc/MultiInputExt.js": function()| ).
+    temp68 = boolc( lv_cc CS |"{ c_ns }/cc/InputExt.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp68 ).
-    temp69 = boolc( lv_cc CS |"{ c_ns }/cc/UITableExt.js": function()| ).
+    temp69 = boolc( lv_cc CS |"{ c_ns }/cc/MultiInputExt.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp69 ).
+    temp70 = boolc( lv_cc CS |"{ c_ns }/cc/UITableExt.js": function()| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp70 ).
     cl_abap_unit_assert=>assert_differs( exp = /z2ui5/cl_ui5f_preload=>build_hash
                                          act = /z2ui5/cl_ui5f_preload=>cc_hash ).
     cl_abap_unit_assert=>assert_differs( exp = /z2ui5/cl_ui5f_preload=>devtools_hash
@@ -965,13 +989,13 @@ sub = `sap.ui.require.preload({` ) = 0 ).
     DATA temp27 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp28 LIKE LINE OF temp27.
     DATA ls_result TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_res.
-    DATA temp70 TYPE xsdboolean.
     DATA temp71 TYPE xsdboolean.
     DATA temp72 TYPE xsdboolean.
     DATA temp73 TYPE xsdboolean.
     DATA temp74 TYPE xsdboolean.
     DATA temp75 TYPE xsdboolean.
     DATA temp76 TYPE xsdboolean.
+    DATA temp77 TYPE xsdboolean.
     lv_page = replace( val  = /z2ui5/cl_ui5f_preload=>page_namespace
                              sub  = `.`
                              with = `/` ).
@@ -989,26 +1013,26 @@ sub = `sap.ui.require.preload({` ) = 0 ).
 
     cl_abap_unit_assert=>assert_equals( exp = 200
                                         act = ls_result-status_code ).
-    temp70 = boolc( ls_result-body CS `<!DOCTYPE html>` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp70 ).
+    temp71 = boolc( ls_result-body CS `<!DOCTYPE html>` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp71 ).
     " ...which is the app with the one view and the embed control in it,
     " told that it runs on the node itself, and carries nothing of the
     " frontend: neither its modules nor the module the bundle is recognised
     " by. Which class starts is not the page's business - no name in it
-    temp71 = boolc( ls_result-body CS |"{ c_ns }/embed/Container.js": function()| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp71 ).
-    temp72 = boolc( ls_result-body CS |"{ lv_page }/view/Main.view.xml": '| ).
+    temp72 = boolc( ls_result-body CS |"{ c_ns }/embed/Container.js": function()| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp72 ).
-    temp73 = boolc( ls_result-body CS |data-settings='\{"id" : "{ c_ns }", "componentData" : \{"checkLocal" : true, "bundle" : "| &&
+    temp73 = boolc( ls_result-body CS |"{ lv_page }/view/Main.view.xml": '| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp73 ).
+    temp74 = boolc( ls_result-body CS |data-settings='\{"id" : "{ c_ns }", "componentData" : \{"checkLocal" : true, "bundle" : "| &&
 /z2ui5/cl_ui5f_preload=>build_hash && `"}}'` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp73 ).
-    temp74 = boolc( ls_result-body CS |"{ c_ns }/core/| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp74 ).
-    temp75 = boolc( ls_result-body CS |sap.ui.define("{ c_ns }/embed"| ).
+        temp74 ).
+    temp75 = boolc( ls_result-body CS |"{ c_ns }/core/| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp75 ).
-    temp76 = boolc( to_upper( ls_result-body ) CS `Z2UI5_CL_UI5_APP_HI_WORLD` ).
+    temp76 = boolc( ls_result-body CS |sap.ui.define("{ c_ns }/embed"| ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp76 ).
+    temp77 = boolc( to_upper( ls_result-body ) CS `Z2UI5_CL_UI5_APP_HI_WORLD` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp77 ).
 
   ENDMETHOD.
 
@@ -1262,6 +1286,8 @@ CLASS ltcl_test_http_response DEFINITION FINAL
     METHODS test_get_no_304_on_stale_tag FOR TESTING RAISING cx_static_check.
     METHODS test_cache_control_post      FOR TESTING RAISING cx_static_check.
     METHODS test_cache_control_error     FOR TESTING RAISING cx_static_check.
+    " a 405 names the methods the resource takes
+    METHODS test_allow_on_405            FOR TESTING RAISING cx_static_check.
     METHODS test_cache_control_head      FOR TESTING RAISING cx_static_check.
     " the two HEADs: only the terminate ping ends the stateful session, the
     " X-CSRF-Token fetch a token layer forwards leaves it running
@@ -1269,6 +1295,9 @@ CLASS ltcl_test_http_response DEFINITION FINAL
     METHODS test_head_token_fetch_keeps  FOR TESTING RAISING cx_static_check.
     METHODS test_fwd_host_trusted        FOR TESTING RAISING cx_static_check.
     METHODS test_fwd_host_padded         FOR TESTING RAISING cx_static_check.
+    " an X-Forwarded-Host whose first entry is empty does not switch the
+    " origin comparison off - the Host header decides
+    METHODS test_fwd_host_empty_entry    FOR TESTING RAISING cx_static_check.
     " the contextid handover, cookie -> header and back
     METHODS test_ctxid_cookie_to_header  FOR TESTING RAISING cx_static_check.
     METHODS test_ctxid_cookie_kept       FOR TESTING RAISING cx_static_check.
@@ -1409,9 +1438,9 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     DATA temp17 LIKE LINE OF temp16.
     DATA temp18 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp19 LIKE LINE OF temp18.
-    DATA temp77 TYPE xsdboolean.
     DATA temp78 TYPE xsdboolean.
     DATA temp79 TYPE xsdboolean.
+    DATA temp80 TYPE xsdboolean.
     CLEAR temp15.
     temp15-theme = `sap_horizon`.
     temp15-src = `https://sdk.example/sap-ui-core.js`.
@@ -1483,12 +1512,12 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     INSERT temp19 INTO TABLE temp18.
     ls_config-t_add_config = temp18.
     lv_body = shell_for_config( ls_config ).
-    temp77 = boolc( lv_body CS `onload=alert(1)` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp77 ).
-    temp78 = boolc( lv_body CS ` data-y='1'` ).
+    temp78 = boolc( lv_body CS `onload=alert(1)` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp78 ).
-    temp79 = boolc( lv_body CS ` 1abc='2'` ).
+    temp79 = boolc( lv_body CS ` data-y='1'` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp79 ).
+    temp80 = boolc( lv_body CS ` 1abc='2'` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp80 ).
     cl_abap_unit_assert=>assert_char_cp( exp = `* data-ok='3'*`
                                          act = lv_body ).
 
@@ -1622,6 +1651,31 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `0`
                                         act = header_value( `expires` ) ).
     cl_abap_unit_assert=>assert_initial( header_value( `etag` ) ).
+
+  ENDMETHOD.
+
+  METHOD test_allow_on_405.
+
+    handler_create( ).
+    CLEAR mo_mock->ms_req_info.
+    mo_mock->ms_req_info-method = `PUT`.
+
+    mo_handler->main( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 405
+                                        act = mo_mock->mv_status ).
+    cl_abap_unit_assert=>assert_equals( exp = `GET, HEAD, POST`
+                                        act = header_value( `allow` ) ).
+
+    " ... and only a 405 does
+    handler_create( ).
+    mo_handler->ms_req-method = `GET`.
+    CLEAR mo_handler->ms_res.
+    mo_handler->ms_res-body = `Internal Server Error`.
+    mo_handler->ms_res-status_code = 500.
+    mo_handler->ms_res-status_reason = `Internal Server Error`.
+    mo_handler->set_response( ).
+    cl_abap_unit_assert=>assert_initial( header_value( `allow` ) ).
 
   ENDMETHOD.
 
@@ -1902,45 +1956,104 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD test_fwd_host_empty_entry.
+
+    " `, internal.host:8000`: the first entry names no authority. Taken as
+    " the host there was nothing to compare the Origin with - and nothing
+    " to compare is an allowed request, whatever the Origin says
+    DATA lo_exit TYPE REF TO ltcl_exit_stub.
+    DATA temp36 TYPE /z2ui5/if_client=>ty_t_name_value.
+    DATA temp37 LIKE LINE OF temp36.
+    DATA temp38 TYPE /z2ui5/if_client=>ty_t_name_value.
+    DATA temp39 LIKE LINE OF temp38.
+    CREATE OBJECT lo_exit TYPE ltcl_exit_stub.
+    lo_exit->mv_trust_forwarded = abap_true.
+    ltcl_exit_injector=>inject( lo_exit ).
+
+    handler_create( ).
+    CLEAR mo_mock->ms_req_info.
+    mo_mock->ms_req_info-method = `POST`.
+    mo_mock->ms_req_info-body = `{"value":{}}`.
+    CLEAR temp36.
+    temp37-n = `origin`.
+    temp37-v = `https://evil.example`.
+    INSERT temp37 INTO TABLE temp36.
+    temp37-n = `host`.
+    temp37-v = `internal.host:8000`.
+    INSERT temp37 INTO TABLE temp36.
+    temp37-n = `x-forwarded-host`.
+    temp37-v = ` , internal.host:8000`.
+    INSERT temp37 INTO TABLE temp36.
+    mo_mock->mt_req_header = temp36.
+
+    mo_handler->main( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 403
+                                        act = mo_mock->mv_status ).
+
+    " the same header on a request of the host itself passes
+    handler_create( ).
+    CLEAR mo_mock->ms_req_info.
+    mo_mock->ms_req_info-method = `POST`.
+    mo_mock->ms_req_info-body = `{"value":{}}`.
+    CLEAR temp38.
+    temp39-n = `origin`.
+    temp39-v = `https://internal.host:8000`.
+    INSERT temp39 INTO TABLE temp38.
+    temp39-n = `host`.
+    temp39-v = `internal.host:8000`.
+    INSERT temp39 INTO TABLE temp38.
+    temp39-n = `x-forwarded-host`.
+    temp39-v = ` , internal.host:8000`.
+    INSERT temp39 INTO TABLE temp38.
+    mo_mock->mt_req_header = temp38.
+
+    mo_handler->main( ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 200
+                                        act = mo_mock->mv_status ).
+
+  ENDMETHOD.
+
   METHOD test_devtools_hidden_refused.
 
     " an exit that hides the error details also keeps the developer tools
     " away: their bundle is refused, the page and the frontend are not
     DATA lo_exit TYPE REF TO ltcl_exit_stub.
-    DATA temp36 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
+    DATA temp40 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
     DATA temp29 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp30 LIKE LINE OF temp29.
     DATA ls_result TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_res.
-    DATA temp80 TYPE xsdboolean.
-    DATA temp37 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
+    DATA temp81 TYPE xsdboolean.
+    DATA temp41 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
     DATA temp31 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp32 LIKE LINE OF temp31.
     CREATE OBJECT lo_exit TYPE ltcl_exit_stub.
     lo_exit->mv_hide_error_details = abap_true.
     ltcl_exit_injector=>inject( lo_exit ).
 
-    CLEAR temp36.
-    temp36-method = `GET`.
-    temp36-path = `/sap/bc/z2ui5`.
+    CLEAR temp40.
+    temp40-method = `GET`.
+    temp40-path = `/sap/bc/z2ui5`.
     CLEAR temp29.
     temp30-n = `z2ui5-bundle`.
     temp30-v = `devtools`.
     INSERT temp30 INTO TABLE temp29.
-    temp36-t_params = temp29.
-    ls_result = /z2ui5/cl_ui5_http_handler=>_main( temp36 ).
+    temp40-t_params = temp29.
+    ls_result = /z2ui5/cl_ui5_http_handler=>_main( temp40 ).
     cl_abap_unit_assert=>assert_equals( exp = 403
                                         act = ls_result-status_code ).
-    temp80 = boolc( ls_result-body CS |{ c_ns }/devtools/| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp80 ).
+    temp81 = boolc( ls_result-body CS |{ c_ns }/devtools/| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp81 ).
 
-    CLEAR temp37.
-    temp37-method = `GET`.
-    temp37-path = `/sap/bc/z2ui5`.
+    CLEAR temp41.
+    temp41-method = `GET`.
+    temp41-path = `/sap/bc/z2ui5`.
     CLEAR temp31.
     temp32-n = `z2ui5-bundle`.
     INSERT temp32 INTO TABLE temp31.
-    temp37-t_params = temp31.
-    ls_result = /z2ui5/cl_ui5_http_handler=>_main( temp37 ).
+    temp41-t_params = temp31.
+    ls_result = /z2ui5/cl_ui5_http_handler=>_main( temp41 ).
     cl_abap_unit_assert=>assert_equals( exp = 200
                                         act = ls_result-status_code ).
 
@@ -1960,15 +2073,15 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     " user exit's POST config outside an open request context, which would
     " already count as a call on the stub before main( ) runs.
     DATA li_monitor TYPE REF TO /z2ui5/if_ui5_monitor.
-    DATA temp38 TYPE REF TO /z2ui5/if_ui5_monitor.
+    DATA temp42 TYPE REF TO /z2ui5/if_ui5_monitor.
     DATA lo_exit TYPE REF TO ltcl_exit_stub.
     DATA ls_config TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
-    DATA temp39 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
+    DATA temp43 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
     DATA lv_calls_main LIKE lo_exit->mv_calls_post.
     DATA lv_calls_after LIKE lo_exit->mv_calls_post.
     li_monitor = /z2ui5/cl_ui5_srv_monitor=>get_monitor( ).
-    CLEAR temp38.
-    /z2ui5/cl_ui5_srv_monitor=>set_monitor( temp38 ).
+    CLEAR temp42.
+    /z2ui5/cl_ui5_srv_monitor=>set_monitor( temp42 ).
 
     CREATE OBJECT lo_exit TYPE ltcl_exit_stub.
     lo_exit->mv_trust_forwarded = abap_true.
@@ -2007,10 +2120,10 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
 
     " a request routed without a server object opens and closes itself -
     " no CSRF gate there, the monitor switch is the one that asks
-    CLEAR temp39.
-    temp39-method = `POST`.
-    temp39-body = `{"value":{}}`.
-    /z2ui5/cl_ui5_http_handler=>_main( temp39 ).
+    CLEAR temp43.
+    temp43-method = `POST`.
+    temp43-body = `{"value":{}}`.
+    /z2ui5/cl_ui5_http_handler=>_main( temp43 ).
     lv_calls_main = lo_exit->mv_calls_post.
     CLEAR ls_config.
     /z2ui5/cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config ).
@@ -2031,8 +2144,8 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     " client-suppliable X-Forwarded-Host via the exit - the same request is
     " then compared against the transport-level Host and rejected
     DATA lo_exit TYPE REF TO ltcl_exit_stub.
-    DATA temp40 TYPE /z2ui5/if_client=>ty_t_name_value.
-    DATA temp41 LIKE LINE OF temp40.
+    DATA temp44 TYPE /z2ui5/if_client=>ty_t_name_value.
+    DATA temp45 LIKE LINE OF temp44.
     CREATE OBJECT lo_exit TYPE ltcl_exit_stub.
     lo_exit->mv_trust_forwarded = abap_false.
     ltcl_exit_injector=>inject( lo_exit ).
@@ -2041,17 +2154,17 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     CLEAR mo_mock->ms_req_info.
     mo_mock->ms_req_info-method = `POST`.
     mo_mock->ms_req_info-body = `{"value":{}}`.
-    CLEAR temp40.
-    temp41-n = `origin`.
-    temp41-v = `https://portal.corp`.
-    INSERT temp41 INTO TABLE temp40.
-    temp41-n = `host`.
-    temp41-v = `internal.host:8000`.
-    INSERT temp41 INTO TABLE temp40.
-    temp41-n = `x-forwarded-host`.
-    temp41-v = `portal.corp, internal.host:8000`.
-    INSERT temp41 INTO TABLE temp40.
-    mo_mock->mt_req_header = temp40.
+    CLEAR temp44.
+    temp45-n = `origin`.
+    temp45-v = `https://portal.corp`.
+    INSERT temp45 INTO TABLE temp44.
+    temp45-n = `host`.
+    temp45-v = `internal.host:8000`.
+    INSERT temp45 INTO TABLE temp44.
+    temp45-n = `x-forwarded-host`.
+    temp45-v = `portal.corp, internal.host:8000`.
+    INSERT temp45 INTO TABLE temp44.
+    mo_mock->mt_req_header = temp44.
 
     mo_handler->main( ).
 
@@ -2106,14 +2219,14 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     " the tag is derived from the cache key and the build hash, not from
     " the assembled body: it changes with the config, comes back for the
     " same config, and names the embedded frontend's build
-    DATA temp42 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
-    DATA ls_config_a LIKE temp42.
+    DATA temp46 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
+    DATA ls_config_a LIKE temp46.
     DATA lv_tag_a LIKE /z2ui5/cl_ui5_http_get=>sv_get_etag.
     DATA ls_config_b LIKE ls_config_a.
-    CLEAR temp42.
-    temp42-theme = `sap_horizon`.
-    temp42-src = `https://sdk.example/sap-ui-core.js`.
-    ls_config_a = temp42.
+    CLEAR temp46.
+    temp46-theme = `sap_horizon`.
+    temp46-src = `https://sdk.example/sap-ui-core.js`.
+    ls_config_a = temp46.
     shell_for_config( ls_config_a ).
     lv_tag_a = /z2ui5/cl_ui5_http_get=>sv_get_etag.
 
@@ -2142,19 +2255,19 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     " right page - and a browser that stores a page under another page's
     " tag is 304'd into keeping it once that other config is current, which
     " is the stale shell the tag exists to prevent.
-    DATA temp43 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
-    DATA ls_config_a LIKE temp43.
+    DATA temp47 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
+    DATA ls_config_a LIKE temp47.
     DATA ls_config_b LIKE ls_config_a.
     DATA lv_tag_a LIKE /z2ui5/cl_ui5_http_get=>sv_get_etag.
     DATA lv_body_b TYPE string.
     DATA lv_tag_b LIKE /z2ui5/cl_ui5_http_get=>sv_get_etag.
     DATA ls_res_304 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_res.
-    DATA temp44 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_res.
-    DATA ls_res_b LIKE temp44.
-    CLEAR temp43.
-    temp43-theme = `sap_horizon`.
-    temp43-src = `https://sdk.example/sap-ui-core.js`.
-    ls_config_a = temp43.
+    DATA temp48 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_res.
+    DATA ls_res_b LIKE temp48.
+    CLEAR temp47.
+    temp47-theme = `sap_horizon`.
+    temp47-src = `https://sdk.example/sap-ui-core.js`.
+    ls_config_a = temp47.
     ls_config_b = ls_config_a.
     ls_config_b-theme = `sap_fiori_3`.
 
@@ -2176,8 +2289,8 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
 
     " ...and now config B again, unconditional: the cached body comes back
     " and it has to carry B's tag, not the one the 304 left behind
-    CLEAR temp44.
-    ls_res_b = temp44.
+    CLEAR temp48.
+    ls_res_b = temp48.
     /z2ui5/cl_ui5_http_get=>ss_config_http_get     = ls_config_b.
     /z2ui5/cl_ui5_http_get=>sv_config_http_get_set = abap_true.
     ls_res_b = /z2ui5/cl_ui5_http_handler=>_http_get( ).
@@ -2199,14 +2312,14 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     " is a function of the config, the version and the build hash, so a
     " fresh work process (no cached body, the cache cleared below) computes
     " the same tag the previous one sent
-    DATA temp45 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
-    DATA ls_config LIKE temp45.
+    DATA temp49 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
+    DATA ls_config LIKE temp49.
     DATA lv_tag LIKE /z2ui5/cl_ui5_http_get=>sv_get_etag.
     DATA ls_res TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_res.
-    CLEAR temp45.
-    temp45-theme = `sap_horizon`.
-    temp45-src = `https://sdk.example/sap-ui-core.js`.
-    ls_config = temp45.
+    CLEAR temp49.
+    temp49-theme = `sap_horizon`.
+    temp49-src = `https://sdk.example/sap-ui-core.js`.
+    ls_config = temp49.
     shell_for_config( ls_config ).
     lv_tag = /z2ui5/cl_ui5_http_get=>sv_get_etag.
     cl_abap_unit_assert=>assert_not_initial( lv_tag ).
@@ -2238,13 +2351,13 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
 
     " a validator of another shell: the full page is built and travels,
     " and the body cache is filled by it
-    DATA temp46 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
-    DATA ls_config LIKE temp46.
+    DATA temp50 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
+    DATA ls_config LIKE temp50.
     DATA ls_res TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_res.
-    CLEAR temp46.
-    temp46-theme = `sap_horizon`.
-    temp46-src = `https://sdk.example/sap-ui-core.js`.
-    ls_config = temp46.
+    CLEAR temp50.
+    temp50-theme = `sap_horizon`.
+    temp50-src = `https://sdk.example/sap-ui-core.js`.
+    ls_config = temp50.
     /z2ui5/cl_ui5_http_get=>sv_if_none_match       = `"1.0-stale-tag"`.
     /z2ui5/cl_ui5_http_get=>ss_config_http_get     = ls_config.
     /z2ui5/cl_ui5_http_get=>sv_config_http_get_set = abap_true.
@@ -2262,7 +2375,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
 
   METHOD test_get_304_end_to_end.
     DATA lv_tag TYPE string.
-    DATA temp47 TYPE /z2ui5/if_client=>ty_s_name_value.
+    DATA temp51 TYPE /z2ui5/if_client=>ty_s_name_value.
 
     " the two requests of a reload as the stack sees them: the first GET
     " answers 200 with a tag, the second - in a NEW work process, so the
@@ -2285,10 +2398,10 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     handler_create( ).
     CLEAR mo_mock->ms_req_info.
     mo_mock->ms_req_info-method = `GET`.
-    CLEAR temp47.
-    temp47-n = `if-none-match`.
-    temp47-v = lv_tag.
-    INSERT temp47 INTO TABLE mo_mock->mt_req_header.
+    CLEAR temp51.
+    temp51-n = `if-none-match`.
+    temp51-v = lv_tag.
+    INSERT temp51 INTO TABLE mo_mock->mt_req_header.
 
     mo_handler->main( ).
 
@@ -2339,17 +2452,17 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     " would switch 'unsafe-inline' off for them
     DATA lt_directive TYPE string_table.
     DATA lv_checked TYPE i.
-    DATA temp48 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
-    DATA ls_config LIKE temp48.
+    DATA temp52 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
+    DATA ls_config LIKE temp52.
     DATA lo_user_exit TYPE REF TO /z2ui5/if_ui5_exit.
     DATA lv_source TYPE string.
     DATA lv_policy TYPE string.
     DATA lv_directive LIKE LINE OF lt_directive.
-        DATA temp81 TYPE xsdboolean.
         DATA temp82 TYPE xsdboolean.
-    DATA temp83 TYPE xsdboolean.
-    CLEAR temp48.
-    ls_config = temp48.
+        DATA temp83 TYPE xsdboolean.
+    DATA temp84 TYPE xsdboolean.
+    CLEAR temp52.
+    ls_config = temp52.
     lo_user_exit = /z2ui5/cl_ui5_user_exit=>get_instance( ).
     lo_user_exit->set_config_http_get( CHANGING cs_config = ls_config ).
     lv_source = |'{ /z2ui5/cl_ui5f_preload=>script_hash }'|.
@@ -2359,19 +2472,19 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     SPLIT lv_policy AT `;` INTO TABLE lt_directive.
     LOOP AT lt_directive INTO lv_directive.
       IF lv_directive CS `script-src`.
-        temp81 = boolc( lv_directive CS lv_source ).
-        cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp81 ).
+        temp82 = boolc( lv_directive CS lv_source ).
+        cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp82 ).
         lv_checked = lv_checked + 1.
       ELSE.
-        temp82 = boolc( lv_directive CS lv_source ).
-        cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp82 ).
+        temp83 = boolc( lv_directive CS lv_source ).
+        cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp83 ).
       ENDIF.
     ENDLOOP.
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lv_checked ).
     " the tag around the policy is untouched
-    temp83 = boolc( lv_policy CP `<meta http-equiv="Content-Security-Policy" content="*"/>` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp83 ).
+    temp84 = boolc( lv_policy CP `<meta http-equiv="Content-Security-Policy" content="*"/>` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp84 ).
 
   ENDMETHOD.
 
@@ -2496,7 +2609,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     " a policy the exit sends as a response header needs the hash as much as
     " the meta tag - the enforcing header and the report-only one alike
     DATA lv_source TYPE string.
-    DATA temp49 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
+    DATA temp53 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
     DATA temp33 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp34 LIKE LINE OF temp33.
     lv_source = |'{ /z2ui5/cl_ui5f_preload=>script_hash }'|.
@@ -2506,7 +2619,7 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     mo_handler->ms_res-body = `<html></html>`.
     mo_handler->ms_res-status_code = 200.
     mo_handler->ms_res-status_reason = `OK`.
-    CLEAR temp49.
+    CLEAR temp53.
     CLEAR temp33.
     temp34-n = `Content-Security-Policy`.
     temp34-v = `script-src 'self'`.
@@ -2517,8 +2630,8 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
     temp34-n = `X-Frame-Options`.
     temp34-v = `SAMEORIGIN`.
     INSERT temp34 INTO TABLE temp33.
-    temp49-t_security_header = temp33.
-    /z2ui5/cl_ui5_http_get=>ss_config_http_get = temp49.
+    temp53-t_security_header = temp33.
+    /z2ui5/cl_ui5_http_get=>ss_config_http_get = temp53.
     /z2ui5/cl_ui5_http_get=>sv_config_http_get_set = abap_true.
 
     mo_handler->set_response( ).
@@ -2536,27 +2649,27 @@ CLASS ltcl_test_http_response IMPLEMENTATION.
 
     " the page's one inline script is exactly the generated text its hash was
     " taken over - one character between the tags and the browser refuses it
-    DATA temp50 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
+    DATA temp54 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
     DATA lv_body TYPE string.
-    DATA temp84 TYPE xsdboolean.
     DATA temp85 TYPE xsdboolean.
+    DATA temp86 TYPE xsdboolean.
     DATA lv_rest TYPE string.
     TYPES temp1 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
 DATA lt_part TYPE temp1.
-    CLEAR temp50.
-    temp50-theme = `sap_horizon`.
-    temp50-src = `https://sdk.example/sap-ui-core.js`.
-    temp50-content_security_policy = `<meta http-equiv="Content-Security-Policy" content="script-src 'self'"/>`.
-    lv_body = shell_for_config( temp50 ).
+    CLEAR temp54.
+    temp54-theme = `sap_horizon`.
+    temp54-src = `https://sdk.example/sap-ui-core.js`.
+    temp54-content_security_policy = `<meta http-equiv="Content-Security-Policy" content="script-src 'self'"/>`.
+    lv_body = shell_for_config( temp54 ).
 
-    temp84 = boolc( find( val = lv_body
+    temp85 = boolc( find( val = lv_body
 sub = |<script>{ /z2ui5/cl_ui5f_preload=>get( ) }</script>| ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp84 ).
-    temp85 = boolc( find( val = lv_body
+        temp85 ).
+    temp86 = boolc( find( val = lv_body
 sub = |script-src 'self' '{ /z2ui5/cl_ui5f_preload=>script_hash }'"| ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp85 ).
+        temp86 ).
     " and it is the only inline script: the other tag is the bootstrap,
     " which loads UI5 by src (the preload itself is taken out first - an
     " embedded .js file may well spell <script in a string)
@@ -2574,32 +2687,32 @@ sub = |script-src 'self' '{ /z2ui5/cl_ui5f_preload=>script_hash }'"| ) >= 0 ).
     " the exit's styles_css is a <style> element of its own - outside the
     " hashed script, so the hash stays fixed - and a < in it cannot end the
     " element: it becomes the CSS escape \3c
-    DATA temp51 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
+    DATA temp55 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
     DATA lv_body TYPE string.
-    DATA temp86 TYPE xsdboolean.
     DATA temp87 TYPE xsdboolean.
-    DATA temp52 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
+    DATA temp88 TYPE xsdboolean.
+    DATA temp56 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
     TYPES temp2 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
 DATA lt_part TYPE temp2.
-    CLEAR temp51.
-    temp51-theme = `sap_horizon`.
-    temp51-src = `https://sdk.example/sap-ui-core.js`.
-    temp51-styles_css = `.a::after { content: '</style><script>x()</script>'; }`.
-    lv_body = shell_for_config( temp51 ).
+    CLEAR temp55.
+    temp55-theme = `sap_horizon`.
+    temp55-src = `https://sdk.example/sap-ui-core.js`.
+    temp55-styles_css = `.a::after { content: '</style><script>x()</script>'; }`.
+    lv_body = shell_for_config( temp55 ).
 
-    temp86 = boolc( find( val = lv_body
+    temp87 = boolc( find( val = lv_body
 sub = `<style>.a::after { content: '\3c /style>\3c script>x()\3c /script>'; }</style>` ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp86 ).
-    temp87 = boolc( find( val = lv_body
+        temp87 ).
+    temp88 = boolc( find( val = lv_body
 sub = `x()</script>` ) >= 0 ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp87 ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp88 ).
 
     " no styles_css, no element: the page's own <style> is the only one
-    CLEAR temp52.
-    temp52-theme = `sap_horizon`.
-    temp52-src = `https://sdk.example/sap-ui-core.js`.
-    lv_body = shell_for_config( temp52 ).
+    CLEAR temp56.
+    temp56-theme = `sap_horizon`.
+    temp56-src = `https://sdk.example/sap-ui-core.js`.
+    lv_body = shell_for_config( temp56 ).
     SPLIT lv_body AT `<style>` INTO TABLE lt_part.
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( lt_part ) ).
@@ -2611,62 +2724,62 @@ sub = `x()</script>` ) >= 0 ).
     " an absolute src: the two hints, in the head, in front of the title -
     " and outside the inline script, whose text (and so its CSP hash) is
     " the generated preload alone
-    DATA temp53 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
+    DATA temp57 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
     DATA lv_body TYPE string.
     DATA lv_hints TYPE string.
-    DATA temp88 TYPE xsdboolean.
     DATA temp89 TYPE xsdboolean.
     DATA temp90 TYPE xsdboolean.
-    DATA temp54 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
     DATA temp91 TYPE xsdboolean.
-    CLEAR temp53.
-    temp53-theme = `sap_horizon`.
-    temp53-src = `https://sdk.example/resources/sap-ui-core.js`.
-    lv_body = shell_for_config( temp53 ).
+    DATA temp58 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
+    DATA temp92 TYPE xsdboolean.
+    CLEAR temp57.
+    temp57-theme = `sap_horizon`.
+    temp57-src = `https://sdk.example/resources/sap-ui-core.js`.
+    lv_body = shell_for_config( temp57 ).
 
     lv_hints = |<link rel="preconnect" href="https://sdk.example">\n| &&
                      |<link rel="preconnect" href="https://sdk.example" crossorigin>\n| &&
                      |<title>abap2UI5</title>|.
-    temp88 = boolc( find( val = lv_body
-sub = lv_hints ) >= 0 ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp88 ).
     temp89 = boolc( find( val = lv_body
-sub = lv_hints ) < find( val = lv_body
-sub = `<script>` ) ).
+sub = lv_hints ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp89 ).
     temp90 = boolc( find( val = lv_body
-sub = |<script>{ /z2ui5/cl_ui5f_preload=>get( ) }</script>| ) >= 0 ).
+sub = lv_hints ) < find( val = lv_body
+sub = `<script>` ) ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp90 ).
+    temp91 = boolc( find( val = lv_body
+sub = |<script>{ /z2ui5/cl_ui5f_preload=>get( ) }</script>| ) >= 0 ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp91 ).
 
     " an origin out of the exit is attribute-escaped like the src itself
-    CLEAR temp54.
-    temp54-theme = `sap_horizon`.
-    temp54-src = `https://a"b.example/x.js`.
-    lv_body = shell_for_config( temp54 ).
-    temp91 = boolc( find( val = lv_body
+    CLEAR temp58.
+    temp58-theme = `sap_horizon`.
+    temp58-src = `https://a"b.example/x.js`.
+    lv_body = shell_for_config( temp58 ).
+    temp92 = boolc( find( val = lv_body
 sub = `href="https://a&quot;b.example"` ) >= 0 ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp91 ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp92 ).
 
   ENDMETHOD.
 
   METHOD test_preconnect_relative.
 
     " a UI5 served by the system itself: no hint at all
-    DATA temp55 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
+    DATA temp59 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
     DATA lv_body TYPE string.
-    DATA temp92 TYPE xsdboolean.
     DATA temp93 TYPE xsdboolean.
-    CLEAR temp55.
-    temp55-theme = `sap_horizon`.
-    temp55-src = `/sap/public/bc/ui5_ui5/1/resources/sap-ui-core.js`.
-    lv_body = shell_for_config( temp55 ).
+    DATA temp94 TYPE xsdboolean.
+    CLEAR temp59.
+    temp59-theme = `sap_horizon`.
+    temp59-src = `/sap/public/bc/ui5_ui5/1/resources/sap-ui-core.js`.
+    lv_body = shell_for_config( temp59 ).
 
-    temp92 = boolc( find( val = lv_body
-sub = `rel="preconnect"` ) >= 0 ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp92 ).
     temp93 = boolc( find( val = lv_body
+sub = `rel="preconnect"` ) >= 0 ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp93 ).
+    temp94 = boolc( find( val = lv_body
 sub = |<meta http-equiv="X-UA-Compatible" content="IE=edge">\n<title>abap2UI5</title>| ) >= 0 ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp93 ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp94 ).
 
   ENDMETHOD.
 
@@ -2677,24 +2790,24 @@ sub = |<meta http-equiv="X-UA-Compatible" content="IE=edge">\n<title>abap2UI5</t
     " scripts, with the relative URL the control builds - the parameter and
     " the build hash the page hands its component - and without a
     " crossorigin attribute, because the control's script element has none
-    DATA temp56 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
-    DATA ls_config LIKE temp56.
+    DATA temp60 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
+    DATA ls_config LIKE temp60.
     DATA lv_body TYPE string.
     DATA lv_hint TYPE string.
-    DATA temp94 TYPE xsdboolean.
     DATA temp95 TYPE xsdboolean.
     DATA temp96 TYPE xsdboolean.
-    DATA temp57 TYPE /z2ui5/if_client=>ty_t_name_value.
-    DATA temp58 LIKE LINE OF temp57.
     DATA temp97 TYPE xsdboolean.
+    DATA temp61 TYPE /z2ui5/if_client=>ty_t_name_value.
+    DATA temp62 LIKE LINE OF temp61.
     DATA temp98 TYPE xsdboolean.
     DATA temp99 TYPE xsdboolean.
+    DATA temp100 TYPE xsdboolean.
     DATA lv_rest TYPE string.
-    CLEAR temp56.
-    temp56-theme = `sap_horizon`.
-    temp56-src = `https://sdk.example/resources/sap-ui-core.js`.
-    temp56-content_security_policy = `<meta http-equiv="Content-Security-Policy" content="script-src 'self'"/>`.
-    ls_config = temp56.
+    CLEAR temp60.
+    temp60-theme = `sap_horizon`.
+    temp60-src = `https://sdk.example/resources/sap-ui-core.js`.
+    temp60-content_security_policy = `<meta http-equiv="Content-Security-Policy" content="script-src 'self'"/>`.
+    ls_config = temp60.
     lv_body = page_for_path( is_config = ls_config
                                    iv_path   = `/sap/bc/z2ui5` ).
 
@@ -2705,43 +2818,43 @@ sub = |<meta http-equiv="X-UA-Compatible" content="IE=edge">\n<title>abap2UI5</t
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = occurrences( val = lv_body
                                                            sub = `rel="preload"` ) ).
-    temp94 = boolc( find( val = lv_body
+    temp95 = boolc( find( val = lv_body
 sub = |<link rel="preconnect" href="https://sdk.example" crossorigin>\n{ lv_hint }<title>| ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp94 ).
-    temp95 = boolc( find( val = lv_body
+        temp95 ).
+    temp96 = boolc( find( val = lv_body
 sub = lv_hint ) < find( val = lv_body
 sub = `<script>` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp95 ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp96 ).
 
     " the hash in the hint is the version the component asks the bundle by
     " (componentData.bundle), and the URL it names is the one the node
     " answers as immutable
-    temp96 = boolc( find( val = lv_body
+    temp97 = boolc( find( val = lv_body
 sub = |"bundle" : "{ /z2ui5/cl_ui5f_preload=>build_hash }"| ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp96 ).
-    CLEAR temp57.
-    temp58-n = `z2ui5-bundle`.
-    temp58-v = /z2ui5/cl_ui5f_preload=>build_hash.
-    INSERT temp58 INTO TABLE temp57.
+        temp97 ).
+    CLEAR temp61.
+    temp62-n = `z2ui5-bundle`.
+    temp62-v = /z2ui5/cl_ui5f_preload=>build_hash.
+    INSERT temp62 INTO TABLE temp61.
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = /z2ui5/cl_ui5_http_get=>_is_bundle_versioned(
-        temp57 ) ).
+        temp61 ) ).
     " lower-case hex: nothing encodeURIComponent( ) or an attribute escape
     " would change, so the two URLs cannot differ by an encoding
-    temp97 = boolc( /z2ui5/cl_ui5f_preload=>build_hash CO `0123456789abcdef` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp97 ).
+    temp98 = boolc( /z2ui5/cl_ui5f_preload=>build_hash CO `0123456789abcdef` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp98 ).
 
     " the hint is a <link>: the inline script is still the generated text
     " its hash was taken over, and still the only inline script
-    temp98 = boolc( find( val = lv_body
+    temp99 = boolc( find( val = lv_body
 sub = |<script>{ /z2ui5/cl_ui5f_preload=>get( ) }</script>| ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp98 ).
-    temp99 = boolc( find( val = lv_body
+        temp99 ).
+    temp100 = boolc( find( val = lv_body
 sub = |script-src 'self' '{ /z2ui5/cl_ui5f_preload=>script_hash }'"| ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp99 ).
+        temp100 ).
     lv_rest = replace( val  = lv_body
                              sub  = /z2ui5/cl_ui5f_preload=>get( )
                              with = `` ).
@@ -2780,13 +2893,13 @@ sub = |script-src 'self' '{ /z2ui5/cl_ui5f_preload=>script_hash }'"| ) >= 0 ).
 
     " _main( ) hands the path of the request it routes to the page: the
     " hint is there for /sap/bc/z2ui5 and not for /sap/bc/z2ui5/ ...
-    DATA temp59 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
+    DATA temp63 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
     DATA ls_res TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_res.
-    DATA temp60 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
-    CLEAR temp59.
-    temp59-method = `GET`.
-    temp59-path = `/sap/bc/z2ui5`.
-    ls_res = /z2ui5/cl_ui5_http_handler=>_main( temp59 ).
+    DATA temp64 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
+    CLEAR temp63.
+    temp63-method = `GET`.
+    temp63-path = `/sap/bc/z2ui5`.
+    ls_res = /z2ui5/cl_ui5_http_handler=>_main( temp63 ).
     cl_abap_unit_assert=>assert_equals( exp = 200
                                         act = ls_res-status_code ).
     cl_abap_unit_assert=>assert_equals( exp = 1
@@ -2794,10 +2907,10 @@ sub = |script-src 'self' '{ /z2ui5/cl_ui5f_preload=>script_hash }'"| ) >= 0 ).
                                                            sub = `rel="preload"` ) ).
 
     caches_clear( ).
-    CLEAR temp60.
-    temp60-method = `GET`.
-    temp60-path = `/sap/bc/z2ui5/`.
-    ls_res = /z2ui5/cl_ui5_http_handler=>_main( temp60 ).
+    CLEAR temp64.
+    temp64-method = `GET`.
+    temp64-path = `/sap/bc/z2ui5/`.
+    ls_res = /z2ui5/cl_ui5_http_handler=>_main( temp64 ).
     cl_abap_unit_assert=>assert_equals( exp = 200
                                         act = ls_res-status_code ).
     cl_abap_unit_assert=>assert_equals( exp = 0
@@ -2822,16 +2935,16 @@ sub = |script-src 'self' '{ /z2ui5/cl_ui5f_preload=>script_hash }'"| ) >= 0 ).
     " cache key tells them apart, and so does the ETag taken over it - a
     " page cached for /node/ must not be handed to /node, nor a browser be
     " 304'd into keeping the other one
-    DATA temp61 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
-    DATA ls_config LIKE temp61.
+    DATA temp65 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
+    DATA ls_config LIKE temp65.
     DATA lv_body_hint TYPE string.
     DATA lv_key_hint LIKE /z2ui5/cl_ui5_http_get=>sv_get_cache_key.
     DATA lv_etag_hint LIKE /z2ui5/cl_ui5_http_get=>sv_get_etag.
     DATA lv_body_none TYPE string.
-    CLEAR temp61.
-    temp61-theme = `sap_horizon`.
-    temp61-src = `https://sdk.example/resources/sap-ui-core.js`.
-    ls_config = temp61.
+    CLEAR temp65.
+    temp65-theme = `sap_horizon`.
+    temp65-src = `https://sdk.example/resources/sap-ui-core.js`.
+    ls_config = temp65.
 
     lv_body_hint = page_for_path( is_config = ls_config
                                         iv_path   = `/sap/bc/z2ui5` ).
@@ -2855,40 +2968,40 @@ sub = |script-src 'self' '{ /z2ui5/cl_ui5f_preload=>script_hash }'"| ) >= 0 ).
 
     " sap.m is named on the bootstrap tag - once, between the tag's own
     " attributes and its src, whatever the path
-    DATA temp62 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
-    DATA ls_config LIKE temp62.
+    DATA temp66 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
+    DATA ls_config LIKE temp66.
     DATA lv_body TYPE string.
-    DATA temp100 TYPE xsdboolean.
     DATA temp101 TYPE xsdboolean.
-    DATA temp63 TYPE /z2ui5/if_client=>ty_t_name_value.
-    DATA temp64 LIKE LINE OF temp63.
-    CLEAR temp62.
-    temp62-theme = `sap_horizon`.
-    temp62-src = `https://sdk.example/resources/sap-ui-core.js`.
-    ls_config = temp62.
+    DATA temp102 TYPE xsdboolean.
+    DATA temp67 TYPE /z2ui5/if_client=>ty_t_name_value.
+    DATA temp68 LIKE LINE OF temp67.
+    CLEAR temp66.
+    temp66-theme = `sap_horizon`.
+    temp66-src = `https://sdk.example/resources/sap-ui-core.js`.
+    ls_config = temp66.
     lv_body = shell_for_config( ls_config ).
 
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = occurrences( val = lv_body
                                                            sub = `data-sap-ui-libs` ) ).
-    temp100 = boolc( find( val = lv_body
+    temp101 = boolc( find( val = lv_body
 sub = |data-sap-ui-bindingSyntax="complex" data-sap-ui-libs="sap.m"\ndata-sap-ui-theme="sap_horizon"| ) >= 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp100 ).
-    temp101 = boolc( find( val = lv_body
+        temp101 ).
+    temp102 = boolc( find( val = lv_body
 sub = `data-sap-ui-libs="sap.m"` ) > find( val = lv_body
 sub = `<script id="sap-ui-bootstrap"` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp101 ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp102 ).
 
     " other attributes of the exit do not take it away
-    CLEAR temp63.
-    temp64-n = `data-sap-ui-language`.
-    temp64-v = `EN`.
-    INSERT temp64 INTO TABLE temp63.
-    temp64-n = `data-sap-ui-config`.
-    temp64-v = `noConflict:true`.
-    INSERT temp64 INTO TABLE temp63.
-    ls_config-t_add_config = temp63.
+    CLEAR temp67.
+    temp68-n = `data-sap-ui-language`.
+    temp68-v = `EN`.
+    INSERT temp68 INTO TABLE temp67.
+    temp68-n = `data-sap-ui-config`.
+    temp68-v = `noConflict:true`.
+    INSERT temp68 INTO TABLE temp67.
+    ls_config-t_add_config = temp67.
     lv_body = shell_for_config( ls_config ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = occurrences( val = lv_body
@@ -2902,59 +3015,59 @@ sub = `<script id="sap-ui-bootstrap"` ) ).
     " takes the first of two attributes with one name, and the exit's rows
     " stand behind the tag's own - so the tag's own is not written, and the
     " exit's value goes out exactly as the exit wrote it
-    DATA temp65 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
+    DATA temp69 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
     DATA temp35 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp36 LIKE LINE OF temp35.
-    DATA ls_config LIKE temp65.
+    DATA ls_config LIKE temp69.
     DATA lv_body TYPE string.
-    DATA temp102 TYPE xsdboolean.
-    DATA temp66 TYPE /z2ui5/if_client=>ty_t_name_value.
-    DATA temp67 LIKE LINE OF temp66.
     DATA temp103 TYPE xsdboolean.
-    DATA temp68 TYPE /z2ui5/if_client=>ty_t_name_value.
-    DATA temp69 LIKE LINE OF temp68.
-    CLEAR temp65.
-    temp65-theme = `sap_horizon`.
-    temp65-src = `https://sdk.example/resources/sap-ui-core.js`.
+    DATA temp70 TYPE /z2ui5/if_client=>ty_t_name_value.
+    DATA temp71 LIKE LINE OF temp70.
+    DATA temp104 TYPE xsdboolean.
+    DATA temp72 TYPE /z2ui5/if_client=>ty_t_name_value.
+    DATA temp73 LIKE LINE OF temp72.
+    CLEAR temp69.
+    temp69-theme = `sap_horizon`.
+    temp69-src = `https://sdk.example/resources/sap-ui-core.js`.
     CLEAR temp35.
     temp36-n = `data-sap-ui-libs`.
     temp36-v = `sap.ui.table,sap.ui.layout`.
     INSERT temp36 INTO TABLE temp35.
-    temp65-t_add_config = temp35.
-    ls_config = temp65.
+    temp69-t_add_config = temp35.
+    ls_config = temp69.
     lv_body = shell_for_config( ls_config ).
 
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = occurrences( val = lv_body
                                                            sub = `data-sap-ui-libs` ) ).
-    temp102 = boolc( find( val = lv_body
+    temp103 = boolc( find( val = lv_body
 sub = ` data-sap-ui-libs='sap.ui.table,sap.ui.layout'` ) >= 0 ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp102 ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp103 ).
     cl_abap_unit_assert=>assert_equals( exp = 0
                                         act = occurrences( val = lv_body
                                                            sub = `data-sap-ui-libs="sap.m"` ) ).
 
     " attribute names are case-insensitive
-    CLEAR temp66.
-    temp67-n = `data-sap-ui-Libs`.
-    temp67-v = `sap.f`.
-    INSERT temp67 INTO TABLE temp66.
-    ls_config-t_add_config = temp66.
+    CLEAR temp70.
+    temp71-n = `data-sap-ui-Libs`.
+    temp71-v = `sap.f`.
+    INSERT temp71 INTO TABLE temp70.
+    ls_config-t_add_config = temp70.
     lv_body = shell_for_config( ls_config ).
     cl_abap_unit_assert=>assert_equals( exp = 0
                                         act = occurrences( val = lv_body
                                                            sub = `data-sap-ui-libs="sap.m"` ) ).
-    temp103 = boolc( find( val = lv_body
+    temp104 = boolc( find( val = lv_body
 sub = ` data-sap-ui-Libs='sap.f'` ) >= 0 ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp103 ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp104 ).
 
     " ... and so does one that names them in data-sap-ui-config, whose libs
     " entry a data-sap-ui-libs attribute would override
-    CLEAR temp68.
-    temp69-n = `data-sap-ui-config`.
-    temp69-v = `libs:'sap.ui.table'`.
-    INSERT temp69 INTO TABLE temp68.
-    ls_config-t_add_config = temp68.
+    CLEAR temp72.
+    temp73-n = `data-sap-ui-config`.
+    temp73-v = `libs:'sap.ui.table'`.
+    INSERT temp73 INTO TABLE temp72.
+    ls_config-t_add_config = temp72.
     lv_body = shell_for_config( ls_config ).
     cl_abap_unit_assert=>assert_equals( exp = 0
                                         act = occurrences( val = lv_body
@@ -2965,8 +3078,8 @@ sub = ` data-sap-ui-Libs='sap.f'` ) >= 0 ).
   METHOD test_bundle_response.
     DATA temp37 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
     DATA temp38 LIKE LINE OF temp37.
-    DATA temp104 TYPE xsdboolean.
     DATA temp105 TYPE xsdboolean.
+    DATA temp106 TYPE xsdboolean.
 
     handler_create( ).
     CLEAR mo_mock->ms_req_info.
@@ -2981,15 +3094,15 @@ sub = ` data-sap-ui-Libs='sap.f'` ) >= 0 ).
 
     cl_abap_unit_assert=>assert_equals( exp = 200
                                         act = mo_mock->mv_status ).
-    temp104 = boolc( find( val = mo_mock->mv_cdata
+    temp105 = boolc( find( val = mo_mock->mv_cdata
 sub = `(function () {` ) = 0 ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp104 ).
+        temp105 ).
     " the path the stack reported (get_req_info, ~path) is the one the
     " module tells the embedding page
-    temp105 = boolc( mo_mock->mv_cdata CS `nodePath:"/sap/bc/z2ui5",` ).
+    temp106 = boolc( mo_mock->mv_cdata CS `nodePath:"/sap/bc/z2ui5",` ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
-        temp105 ).
+        temp106 ).
     cl_abap_unit_assert=>assert_equals( exp = `application/javascript; charset=UTF-8`
                                         act = header_value( `content-type` ) ).
     cl_abap_unit_assert=>assert_equals( exp = `nosniff`
@@ -3007,10 +3120,10 @@ sub = `(function () {` ) = 0 ).
   METHOD test_bundle_versioned.
     DATA temp39 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
     DATA temp40 LIKE LINE OF temp39.
-    DATA temp106 TYPE xsdboolean.
+    DATA temp107 TYPE xsdboolean.
     DATA temp41 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
     DATA temp42 LIKE LINE OF temp41.
-    DATA temp107 TYPE xsdboolean.
+    DATA temp108 TYPE xsdboolean.
 
     " asked for by its version, the bundle may be kept without asking again
     handler_create( ).
@@ -3025,8 +3138,8 @@ sub = `(function () {` ) = 0 ).
     mo_handler->main( ).
     cl_abap_unit_assert=>assert_equals( exp = 200
                                         act = mo_mock->mv_status ).
-    temp106 = boolc( mo_mock->mv_cdata CS |sap.ui.define("{ c_ns }/embed"| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp106 ).
+    temp107 = boolc( mo_mock->mv_cdata CS |sap.ui.define("{ c_ns }/embed"| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp107 ).
     cl_abap_unit_assert=>assert_equals( exp = `private, max-age=31536000, immutable`
                                         act = header_value( `cache-control` ) ).
 
@@ -3041,8 +3154,8 @@ sub = `(function () {` ) = 0 ).
     INSERT temp42 INTO TABLE temp41.
     mo_mock->ms_req_info-t_params = temp41.
     mo_handler->main( ).
-    temp107 = boolc( mo_mock->mv_cdata CS |sap.ui.define("{ c_ns }/embed"| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp107 ).
+    temp108 = boolc( mo_mock->mv_cdata CS |sap.ui.define("{ c_ns }/embed"| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp108 ).
     cl_abap_unit_assert=>assert_equals( exp = `private, no-cache`
                                         act = header_value( `cache-control` ) ).
 
@@ -3129,10 +3242,10 @@ sub = `(function () {` ) = 0 ).
     DATA lv_tag TYPE string.
     DATA temp49 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
     DATA temp50 LIKE LINE OF temp49.
-    DATA temp70 TYPE /z2ui5/if_client=>ty_s_name_value.
+    DATA temp74 TYPE /z2ui5/if_client=>ty_s_name_value.
     DATA temp51 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
     DATA temp52 LIKE LINE OF temp51.
-    DATA temp71 TYPE /z2ui5/if_client=>ty_s_name_value.
+    DATA temp75 TYPE /z2ui5/if_client=>ty_s_name_value.
 
     handler_create( ).
     CLEAR mo_mock->ms_req_info.
@@ -3156,10 +3269,10 @@ sub = `(function () {` ) = 0 ).
     temp50-v = `devtools`.
     INSERT temp50 INTO TABLE temp49.
     mo_mock->ms_req_info-t_params = temp49.
-    CLEAR temp70.
-    temp70-n = `if-none-match`.
-    temp70-v = lv_tag.
-    INSERT temp70 INTO TABLE mo_mock->mt_req_header.
+    CLEAR temp74.
+    temp74-n = `if-none-match`.
+    temp74-v = lv_tag.
+    INSERT temp74 INTO TABLE mo_mock->mt_req_header.
 
     mo_handler->main( ).
 
@@ -3179,10 +3292,10 @@ sub = `(function () {` ) = 0 ).
     temp52-v = `devtools`.
     INSERT temp52 INTO TABLE temp51.
     mo_mock->ms_req_info-t_params = temp51.
-    CLEAR temp71.
-    temp71-n = `if-none-match`.
-    temp71-v = /z2ui5/cl_ui5_http_get=>_bundle_etag( abap_false ).
-    INSERT temp71 INTO TABLE mo_mock->mt_req_header.
+    CLEAR temp75.
+    temp75-n = `if-none-match`.
+    temp75-v = /z2ui5/cl_ui5_http_get=>_bundle_etag( abap_false ).
+    INSERT temp75 INTO TABLE mo_mock->mt_req_header.
 
     mo_handler->main( ).
 
@@ -3310,10 +3423,10 @@ sub = `(function () {` ) = 0 ).
     DATA lv_tag TYPE string.
     DATA temp63 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
     DATA temp64 LIKE LINE OF temp63.
-    DATA temp72 TYPE /z2ui5/if_client=>ty_s_name_value.
+    DATA temp76 TYPE /z2ui5/if_client=>ty_s_name_value.
     DATA temp65 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
     DATA temp66 LIKE LINE OF temp65.
-    DATA temp73 TYPE /z2ui5/if_client=>ty_s_name_value.
+    DATA temp77 TYPE /z2ui5/if_client=>ty_s_name_value.
 
     handler_create( ).
     CLEAR mo_mock->ms_req_info.
@@ -3337,10 +3450,10 @@ sub = `(function () {` ) = 0 ).
     temp64-v = `cc`.
     INSERT temp64 INTO TABLE temp63.
     mo_mock->ms_req_info-t_params = temp63.
-    CLEAR temp72.
-    temp72-n = `if-none-match`.
-    temp72-v = lv_tag.
-    INSERT temp72 INTO TABLE mo_mock->mt_req_header.
+    CLEAR temp76.
+    temp76-n = `if-none-match`.
+    temp76-v = lv_tag.
+    INSERT temp76 INTO TABLE mo_mock->mt_req_header.
 
     mo_handler->main( ).
 
@@ -3360,10 +3473,10 @@ sub = `(function () {` ) = 0 ).
     temp66-v = `cc`.
     INSERT temp66 INTO TABLE temp65.
     mo_mock->ms_req_info-t_params = temp65.
-    CLEAR temp73.
-    temp73-n = `if-none-match`.
-    temp73-v = /z2ui5/cl_ui5_http_get=>_bundle_etag( abap_true ).
-    INSERT temp73 INTO TABLE mo_mock->mt_req_header.
+    CLEAR temp77.
+    temp77-n = `if-none-match`.
+    temp77-v = /z2ui5/cl_ui5_http_get=>_bundle_etag( abap_true ).
+    INSERT temp77 INTO TABLE mo_mock->mt_req_header.
 
     mo_handler->main( ).
 
@@ -3378,9 +3491,9 @@ sub = `(function () {` ) = 0 ).
     DATA lv_tag TYPE string.
     DATA temp69 TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
     DATA temp70 LIKE LINE OF temp69.
-    DATA temp74 TYPE /z2ui5/if_client=>ty_s_name_value.
-    DATA temp75 TYPE /z2ui5/if_client=>ty_s_name_value.
-    DATA temp108 TYPE xsdboolean.
+    DATA temp78 TYPE /z2ui5/if_client=>ty_s_name_value.
+    DATA temp79 TYPE /z2ui5/if_client=>ty_s_name_value.
+    DATA temp109 TYPE xsdboolean.
 
     handler_create( ).
     CLEAR mo_mock->ms_req_info.
@@ -3402,10 +3515,10 @@ sub = `(function () {` ) = 0 ).
     temp70-n = `z2ui5-bundle`.
     INSERT temp70 INTO TABLE temp69.
     mo_mock->ms_req_info-t_params = temp69.
-    CLEAR temp74.
-    temp74-n = `if-none-match`.
-    temp74-v = lv_tag.
-    INSERT temp74 INTO TABLE mo_mock->mt_req_header.
+    CLEAR temp78.
+    temp78-n = `if-none-match`.
+    temp78-v = lv_tag.
+    INSERT temp78 INTO TABLE mo_mock->mt_req_header.
 
     mo_handler->main( ).
 
@@ -3420,17 +3533,17 @@ sub = `(function () {` ) = 0 ).
     handler_create( ).
     CLEAR mo_mock->ms_req_info.
     mo_mock->ms_req_info-method = `GET`.
-    CLEAR temp75.
-    temp75-n = `if-none-match`.
-    temp75-v = lv_tag.
-    INSERT temp75 INTO TABLE mo_mock->mt_req_header.
+    CLEAR temp79.
+    temp79-n = `if-none-match`.
+    temp79-v = lv_tag.
+    INSERT temp79 INTO TABLE mo_mock->mt_req_header.
 
     mo_handler->main( ).
 
     cl_abap_unit_assert=>assert_equals( exp = 200
                                         act = mo_mock->mv_status ).
-    temp108 = boolc( mo_mock->mv_cdata CS `<!DOCTYPE html>` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp108 ).
+    temp109 = boolc( mo_mock->mv_cdata CS `<!DOCTYPE html>` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp109 ).
 
   ENDMETHOD.
 
@@ -3441,7 +3554,7 @@ sub = `(function () {` ) = 0 ).
     " flips - a server without one simply has nothing to flip
     DATA lo_server TYPE REF TO ltcl_server_shape.
     DATA lo_handler TYPE REF TO /z2ui5/cl_ui5_http_handler.
-    DATA temp109 TYPE xsdboolean.
+    DATA temp110 TYPE xsdboolean.
     CREATE OBJECT lo_server TYPE ltcl_server_shape.
     CREATE OBJECT lo_server->response TYPE ltcl_server_shape.
 
@@ -3449,8 +3562,8 @@ sub = `(function () {` ) = 0 ).
 
     cl_abap_unit_assert=>assert_bound( lo_handler->mo_server ).
     cl_abap_unit_assert=>assert_bound( lo_handler->mo_server->mo_server_onprem ).
-    temp109 = boolc( lo_handler->mo_response_onprem = lo_server->response ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp109 ).
+    temp110 = boolc( lo_handler->mo_response_onprem = lo_server->response ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp110 ).
 
   ENDMETHOD.
 

@@ -123,6 +123,12 @@ CLASS /z2ui5/cl_ui5_http_handler DEFINITION PUBLIC CREATE PROTECTED.
     " not assemble the page config where no exit could have changed it.
     METHODS set_response_exit_headers.
 
+    " A 405 names the methods the resource does take: RFC 9110 15.5.6 asks
+    " for the Allow header on it, and a client or a proxy that probed with
+    " OPTIONS reads the answer there. HEAD is one of them: the frontend's
+    " own keep-alive and session end (main)
+    METHODS set_response_allow.
+
     " What _main( ) does once the request is open: the verb decides, and
     " one catch turns whatever is raised into a 500. main( ) opens the
     " request itself - the CSRF gate asks the exit before anything is
@@ -190,8 +196,8 @@ ENDCLASS.
 
 CLASS /z2ui5/cl_ui5_http_handler IMPLEMENTATION.
   METHOD main.
-            DATA temp76 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
-            DATA ls_config_post LIKE temp76.
+            DATA temp80 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
+            DATA ls_config_post LIKE temp80.
               DATA lv_terminate TYPE string.
         DATA lx_fatal TYPE REF TO cx_root.
 
@@ -245,8 +251,8 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
             " one call into the exit's POST config: the monitor switch, the
             " draft cleanup and the error response read the same answer
             " (z2ui5_cl_ui5_user_exit=>config_http_post)
-            CLEAR temp76.
-            ls_config_post = temp76.
+            CLEAR temp80.
+            ls_config_post = temp80.
             /z2ui5/cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config_post ).
 
             IF check_csrf_rejected_request( ls_config_post ) = abap_true.
@@ -318,8 +324,7 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
   METHOD check_csrf_rejected_request.
     DATA lv_origin TYPE string.
     DATA lv_referer TYPE string.
-    DATA temp77 TYPE string.
-    DATA lv_host LIKE temp77.
+    DATA lv_host TYPE string.
       DATA lv_rest_hosts TYPE string.
 
     IF is_config-check_csrf_active = abap_false.
@@ -350,19 +355,19 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
     " The header is client-suppliable, so an installation without such a
     " proxy stops trusting it via that switch
     IF is_config-check_trust_forwarded_host = abap_true.
-      temp77 = mo_server->get_header_field( `x-forwarded-host` ).
-    ELSE.
-      CLEAR temp77.
-    ENDIF.
-    lv_host = temp77.
-    IF lv_host IS INITIAL.
-      lv_host = mo_server->get_header_field( `host` ).
-    ELSE.
+      lv_host = mo_server->get_header_field( `x-forwarded-host` ).
       SPLIT lv_host AT `,` INTO lv_host lv_rest_hosts ##NEEDED.
       " a list is written `a, b` as often as `a,b`, and a proxy may pad the
       " one entry it sends: the blank is no part of the authority, and left
       " on it the comparison with the Origin fails every POST with a 403
       lv_host = condense( lv_host ).
+    ENDIF.
+    " ... and a header whose first entry is EMPTY (`, internal:8000`, a lone
+    " blank) names no authority at all: the Host header decides then, as
+    " without the header. Left empty there was nothing to compare the
+    " Origin with, and nothing to compare is an allowed request
+    IF lv_host IS INITIAL.
+      lv_host = mo_server->get_header_field( `host` ).
     ENDIF.
 
     result = _check_csrf_rejected( active  = abap_true
@@ -373,8 +378,8 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
   ENDMETHOD.
 
   METHOD _check_csrf_rejected.
-    DATA temp78 TYPE string.
-    DATA lv_source LIKE temp78.
+    DATA temp81 TYPE string.
+    DATA lv_source LIKE temp81.
     DATA temp3 TYPE xsdboolean.
 
     IF active = abap_false.
@@ -384,11 +389,11 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
     " prefer Origin (sent on every cross-origin POST and on same-origin
     " fetch), fall back to Referer when Origin is absent
     IF origin IS NOT INITIAL.
-      temp78 = origin.
+      temp81 = origin.
     ELSE.
-      temp78 = referer.
+      temp81 = referer.
     ENDIF.
-    lv_source = temp78.
+    lv_source = temp81.
 
     " lenient: nothing to compare -> allow (do not lock out proxies/old
     " clients that strip these headers); only an explicit mismatch is blocked
@@ -426,7 +431,7 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
     ELSE.
       RAISE EXCEPTION TYPE /z2ui5/cx_ui5_util_error
         EXPORTING
-          val = `EMPTY_HTTP_HANDLER_CALL_ERROR`.
+          val = `EMPTY_HTTP_HANDLER_CALL_ERROR - pass the ICF server object, or both req and res`.
     ENDIF.
 
   ENDMETHOD.
@@ -483,9 +488,9 @@ MOVE-CORRESPONDING mo_server->get_req_info( ) TO ms_req.
     DATA lv_bundle TYPE abap_bool.
     DATA temp4 TYPE xsdboolean.
     DATA lv_etag_get TYPE string.
-      DATA temp79 TYPE string.
-    DATA temp80 TYPE string.
-    DATA lv_content_type LIKE temp80.
+      DATA temp82 TYPE string.
+    DATA temp83 TYPE string.
+    DATA lv_content_type LIKE temp83.
     DATA lv_contextid TYPE string.
     temp4 = boolc( ms_req-method = `GET`
 AND /z2ui5/cl_ui5_http_get=>_is_bundle_request( ms_req-t_params ) = abap_true ).
@@ -493,14 +498,14 @@ AND /z2ui5/cl_ui5_http_get=>_is_bundle_request( ms_req-t_params ) = abap_true ).
     lv_etag_get = ``.
     IF ms_req-method = `GET` AND ( ms_res-status_code = 200 OR ms_res-status_code = 304 ).
       IF lv_bundle = abap_true AND /z2ui5/cl_ui5_http_get=>_is_cci_request( ms_req-t_params ) = abap_true.
-        temp79 = /z2ui5/cl_ui5_http_get=>_cci_etag( ms_req-t_params ).
+        temp82 = /z2ui5/cl_ui5_http_get=>_cci_etag( ms_req-t_params ).
       ELSEIF lv_bundle = abap_true.
-        temp79 = /z2ui5/cl_ui5_http_get=>_bundle_etag( iv_devtools = /z2ui5/cl_ui5_http_get=>_is_devtools_request( ms_req-t_params )
+        temp82 = /z2ui5/cl_ui5_http_get=>_bundle_etag( iv_devtools = /z2ui5/cl_ui5_http_get=>_is_devtools_request( ms_req-t_params )
 iv_cc = /z2ui5/cl_ui5_http_get=>_is_cc_request( ms_req-t_params ) ).
       ELSE.
-        temp79 = /z2ui5/cl_ui5_http_get=>sv_get_etag.
+        temp82 = /z2ui5/cl_ui5_http_get=>sv_get_etag.
       ENDIF.
-      lv_etag_get = temp79.
+      lv_etag_get = temp82.
     ENDIF.
     IF lv_etag_get IS NOT INITIAL AND ms_res-status_code = 200
         AND /z2ui5/cl_ui5_util_context=>http_check_etag_match(
@@ -526,17 +531,17 @@ iv_cc = /z2ui5/cl_ui5_http_get=>_is_cc_request( ms_req-t_params ) ).
     " response, the 500 bodies with exception text included. It is never
     " wrong for any of these bodies; the exit's headers below still follow.
     IF ms_res-status_code >= 400.
-      temp80 = `text/plain; charset=UTF-8`.
+      temp83 = `text/plain; charset=UTF-8`.
     ELSEIF lv_bundle = abap_true AND /z2ui5/cl_ui5_http_get=>_is_css_request( ms_req-t_params ) = abap_true.
-      temp80 = `text/css; charset=UTF-8`.
+      temp83 = `text/css; charset=UTF-8`.
     ELSEIF lv_bundle = abap_true.
-      temp80 = `application/javascript; charset=UTF-8`.
+      temp83 = `application/javascript; charset=UTF-8`.
     ELSEIF ms_req-method = `GET`.
-      temp80 = `text/html; charset=UTF-8`.
+      temp83 = `text/html; charset=UTF-8`.
     ELSE.
-      temp80 = `application/json; charset=UTF-8`.
+      temp83 = `application/json; charset=UTF-8`.
     ENDIF.
-    lv_content_type = temp80.
+    lv_content_type = temp83.
     mo_server->set_header_field( n = `content-type`
                                  v = lv_content_type ).
     mo_server->set_header_field( n = `X-Content-Type-Options`
@@ -597,6 +602,8 @@ iv_cc = /z2ui5/cl_ui5_http_get=>_is_cc_request( ms_req-t_params ) ).
                                    v = `0` ).
     ENDIF.
 
+    set_response_allow( ).
+
     " the exit's own headers (see set_response_exit_headers)
     set_response_exit_headers( ).
 
@@ -620,6 +627,15 @@ iv_cc = /z2ui5/cl_ui5_http_get=>_is_cc_request( ms_req-t_params ) ).
         mo_server->set_header_field( n = `sap-contextid`
                                      v = lv_contextid ).
       ENDIF.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD set_response_allow.
+
+    IF ms_res-status_code = 405.
+      mo_server->set_header_field( n = `Allow`
+                                   v = `GET, HEAD, POST` ).
     ENDIF.
 
   ENDMETHOD.
@@ -778,8 +794,8 @@ MOVE-CORRESPONDING lo_post->main( ) TO result.
   ENDMETHOD.
 
   METHOD _error_response.
-    DATA temp81 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
-    DATA ls_config_post LIKE temp81.
+    DATA temp84 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
+    DATA ls_config_post LIKE temp84.
     DATA lv_body TYPE string.
 
     " The draft is gone: the routine end of every session left idle past
@@ -806,8 +822,8 @@ MOVE-CORRESPONDING lo_post->main( ) TO result.
     " The request's POST config, which the exit has usually answered
     " already (the CSRF gate) - then this is no call into customer code at
     " all. An exit that raised was not remembered and is asked again here.
-    CLEAR temp81.
-    ls_config_post = temp81.
+    CLEAR temp84.
+    ls_config_post = temp84.
     TRY.
         /z2ui5/cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config_post ).
       CATCH cx_root ##NO_HANDLER.
@@ -874,9 +890,19 @@ MOVE-CORRESPONDING lo_post->main( ) TO result.
   METHOD _error_body.
 
     DATA lv_nl LIKE /z2ui5/cl_ui5_util_context=>cv_char_util_newline.
+    DATA temp85 TYPE string.
+    DATA lv_request LIKE temp85.
     lv_nl = /z2ui5/cl_ui5_util_context=>cv_char_util_newline.
 
-    result = |abap2UI5 { /z2ui5/if_app=>version } - unhandled exception in a { method } request| &&
+    " a failure before the request was read (get_req_info) knows no method
+    " yet - the line then says so instead of leaving a gap in its place
+    IF method IS INITIAL.
+      temp85 = `an HTTP request`.
+    ELSE.
+      temp85 = |a { method } request|.
+    ENDIF.
+    lv_request = temp85.
+    result = |abap2UI5 { /z2ui5/if_app=>version } - unhandled exception in { lv_request }| &&
              lv_nl && lv_nl && /z2ui5/cx_ui5_util_error=>get_text_full( val ).
 
   ENDMETHOD.

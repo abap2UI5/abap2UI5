@@ -1458,16 +1458,19 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
     " - a declaration other than the one last sent (ms_timer_sent).
     " An unchanged running timer sends nothing, so a tick that changed
     " nothing still answers with the draft it continued (main_end_reuse).
+    " The frontend is created where an event is queued, not up here: this
+    " runs at the end of every roundtrip, nearly all of them have no timer,
+    " and a frontend brings an event service with it
     DATA lo_app LIKE mo_action->mo_app.
-    DATA lo_front TYPE REF TO /z2ui5/cl_ui5_frontend.
+        DATA temp163 TYPE REF TO /z2ui5/cl_ui5_frontend.
         DATA ls_stop TYPE /z2ui5/if_ui5_types=>ty_s_queued_action.
         FIELD-SYMBOLS <temp53> LIKE LINE OF mo_action->ms_next-s_action-t_custom.
         DATA temp54 LIKE sy-tabix.
-    DATA temp163 TYPE string_table.
-    DATA temp55 LIKE LINE OF temp163.
+    DATA temp164 TYPE string_table.
+    DATA temp55 LIKE LINE OF temp164.
     DATA temp56 TYPE string.
+    DATA temp57 TYPE REF TO /z2ui5/cl_ui5_frontend.
     lo_app = mo_action->mo_app.
-    CREATE OBJECT lo_front TYPE /z2ui5/cl_ui5_frontend EXPORTING ACTION = mo_action.
 
     IF lo_app->ms_timer IS INITIAL.
       " no timer: stop the one this app had running, and the one
@@ -1477,7 +1480,8 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
       " same roundtrip still wins
       IF lo_app->ms_timer_sent IS NOT INITIAL
           OR mo_action->ms_next-check_timer_end = abap_true.
-        lo_front->queue_app_event( /z2ui5/if_client=>cs_event-stop_timer ).
+        CREATE OBJECT temp163 TYPE /z2ui5/cl_ui5_frontend EXPORTING ACTION = mo_action.
+        temp163->queue_app_event( /z2ui5/if_client=>cs_event-stop_timer ).
         temp54 = sy-tabix.
         READ TABLE mo_action->ms_next-s_action-t_custom INDEX lines( mo_action->ms_next-s_action-t_custom ) ASSIGNING <temp53>.
         sy-tabix = temp54.
@@ -1498,19 +1502,21 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
       RETURN.
     ENDIF.
 
-    CLEAR temp163.
-    INSERT lo_app->ms_timer-event INTO TABLE temp163.
+    CLEAR temp164.
+    INSERT lo_app->ms_timer-event INTO TABLE temp164.
     temp55 = |{ lo_app->ms_timer-delay_ms }|.
-    INSERT temp55 INTO TABLE temp163.
+    INSERT temp55 INTO TABLE temp164.
     IF lo_app->ms_timer-no_busy = abap_true.
       temp56 = `X`.
     ELSE.
       CLEAR temp56.
     ENDIF.
-    INSERT temp56 INTO TABLE temp163.
-    INSERT `X` INTO TABLE temp163.
-    lo_front->queue_app_event( val   = /z2ui5/if_client=>cs_event-start_timer
-                               t_arg = temp163 ).
+    INSERT temp56 INTO TABLE temp164.
+    INSERT `X` INTO TABLE temp164.
+    CREATE OBJECT temp57 TYPE /z2ui5/cl_ui5_frontend EXPORTING ACTION = mo_action.
+    temp57->queue_app_event(
+        val   = /z2ui5/if_client=>cs_event-start_timer
+        t_arg = temp164 ).
     lo_app->ms_timer_sent = lo_app->ms_timer.
 
   ENDMETHOD.
@@ -1522,11 +1528,11 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
     DATA lv_base TYPE string.
     DATA lv_cells TYPE string.
     DATA lv_check_display TYPE abap_bool.
-    DATA temp57 LIKE sy-subrc.
+    DATA temp58 LIKE sy-subrc.
     DATA temp99 TYPE xsdboolean.
     DATA li_nav TYPE REF TO /z2ui5/if_ui5_ajs.
-    DATA temp165 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
-    DATA ls_config LIKE temp165.
+    DATA temp166 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
+    DATA ls_config LIKE temp166.
 
     ms_monitor_time-render_start = monitor_clock( ).
 
@@ -1547,8 +1553,8 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
     " later voided by a destroy (slot_reset) counts as no view.
     lv_model = `{}`.
     READ TABLE mo_action->ms_next-t_action_front WITH KEY method = /z2ui5/if_ui5_types=>cs_slot_action-display TRANSPORTING NO FIELDS.
-    temp57 = sy-subrc.
-    temp99 = boolc( temp57 = 0 ).
+    temp58 = sy-subrc.
+    temp99 = boolc( temp58 = 0 ).
     lv_check_display = temp99. "#EC CI_SORTSEQ
     IF lv_check_display = abap_true.
       lv_model = mo_action->mo_app->model_json_stringify( ).
@@ -1604,8 +1610,8 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
     " the request's POST config - the exit has usually answered it already
     " (the CSRF gate), then this is no call into customer code. Read before
     " the response is built: check_hide_error_details travels with it
-    CLEAR temp165.
-    ls_config = temp165.
+    CLEAR temp166.
+    ls_config = temp166.
     /z2ui5/cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config ).
 
     CLEAR ms_response.
@@ -1667,10 +1673,10 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
 
   METHOD main_end_save.
 
-    DATA temp166 LIKE sy-subrc.
+    DATA temp167 LIKE sy-subrc.
       DATA lv_due TYPE timestampl.
     READ TABLE mo_action->mo_app->mt_draft_keep WITH KEY table_line = mo_action->mo_app->ms_draft-id TRANSPORTING NO FIELDS.
-    temp166 = sy-subrc.
+    temp167 = sy-subrc.
     IF mv_draft_reused = abap_true.
       " nothing to write - but cleanup( ) counts a draft's age from its
       " write, and a poll that finds nothing new for longer than
@@ -1687,7 +1693,7 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
       mo_action->mo_app->db_save( ).
     ELSEIF mo_action->mo_app->mv_nav_mode = /z2ui5/if_client=>cs_nav_mode-keep
         OR mo_action->mo_app->mv_app_state_active = abap_true
-        OR temp166 = 0. "#EC CI_SORTSEQ
+        OR temp167 = 0. "#EC CI_SORTSEQ
       " a sticky app whose route (KEEP) or app-state link carries this
       " draft id: the id is written into the URL and into copied links
       " either way, and without a saved draft every Back/Forward, reload or
@@ -1722,14 +1728,14 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
 
   METHOD main_process.
 
-    DATA temp167 TYPE REF TO /z2ui5/if_client.
-    DATA li_client LIKE temp167.
-    DATA temp168 TYPE REF TO /z2ui5/if_app.
-    DATA li_app LIKE temp168.
-    CREATE OBJECT temp167 TYPE /z2ui5/cl_ui5_client EXPORTING ACTION = mo_action.
-    li_client = temp167.
-    temp168 ?= mo_action->mo_app->mo_app.
-    li_app = temp168.
+    DATA temp168 TYPE REF TO /z2ui5/if_client.
+    DATA li_client LIKE temp168.
+    DATA temp169 TYPE REF TO /z2ui5/if_app.
+    DATA li_app LIKE temp169.
+    CREATE OBJECT temp168 TYPE /z2ui5/cl_ui5_client EXPORTING ACTION = mo_action.
+    li_client = temp168.
+    temp169 ?= mo_action->mo_app->mo_app.
+    li_app = temp169.
 
     " automatic model update: snapshot the bound values AFTER the incoming
     " client deltas were applied (factory_by_frontend) and BEFORE main( )
@@ -1931,8 +1937,8 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
   ENDMETHOD.
 
   METHOD monitor_durations.
-    DATA temp169 TYPE timestampl.
-    DATA lv_render_end LIKE temp169.
+    DATA temp170 TYPE timestampl.
+    DATA lv_render_end LIKE temp170.
 
     cs_roundtrip-ms_total = /z2ui5/cl_ui5_util_context=>time_diff_milliseconds( time_from = ms_monitor_time-start
                                                                               time_to    = iv_now ).
@@ -1955,11 +1961,11 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
                                                                              time_to    = ms_monitor_time-render_start ).
 
     IF ms_monitor_time-render_end IS INITIAL.
-      temp169 = iv_now.
+      temp170 = iv_now.
     ELSE.
-      temp169 = ms_monitor_time-render_end.
+      temp170 = ms_monitor_time-render_end.
     ENDIF.
-    lv_render_end = temp169.
+    lv_render_end = temp170.
     cs_roundtrip-ms_render = /z2ui5/cl_ui5_util_context=>time_diff_milliseconds( time_from = ms_monitor_time-render_start
                                                                                time_to    = lv_render_end ).
 

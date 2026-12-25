@@ -29,7 +29,7 @@ CLASS lcl_node_value IMPLEMENTATION.
 
   METHOD check_initial.
         DATA temp1 TYPE xsdboolean.
-        DATA temp2 TYPE xsdboolean.
+          DATA temp2 TYPE xsdboolean.
 
     CASE is_node-type.
       WHEN /z2ui5/if_ui5_ajs_types=>node_type-number.
@@ -42,11 +42,17 @@ CLASS lcl_node_value IMPLEMENTATION.
         " zero instant (format_timestamp) - kept, it reached a
         " DateTimePicker as 0000-00-00 in place of the control's own default.
         " The one spelling no other value has, the fraction of timestampl
-        " included
-        temp2 = boolc( is_node-value IS INITIAL
-OR find( val = is_node-value
+        " included.
+        " The pattern is asked only of a value that starts like the zero
+        " instant: this runs once per string cell of a bound table, and a
+        " POSIX pattern is compiled anew on every call
+        IF is_node-value IS INITIAL.
+          result = abap_true.
+        ELSEIF strlen( is_node-value ) >= 20 AND is_node-value(11) = `0000-00-00T`.
+          temp2 = boolc( find( val = is_node-value
 regex = `^0000-00-00T00:00:00(\.0+)?Z$` ) = 0 ).
-        result = temp2 ##REGEX_POSIX.
+          result = temp2 ##REGEX_POSIX.
+        ENDIF.
     ENDCASE.
 
   ENDMETHOD.
@@ -155,8 +161,8 @@ CLASS lcl_initial_paths_filter IMPLEMENTATION.
       DATA lv_name TYPE string.
         TYPES temp10 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
 DATA lt_parts TYPE temp10.
-        DATA temp146 TYPE string.
-        DATA temp147 TYPE string.
+        DATA temp148 TYPE string.
+        DATA temp149 TYPE string.
     LOOP AT it_paths INTO lv_path.
       lv_name = to_upper( lv_path ).
       " a caller may write the field with or without a leading slash - and
@@ -166,12 +172,12 @@ DATA lt_parts TYPE temp10.
       IF lv_name CS `/`.
         SPLIT lv_name AT `/` INTO TABLE lt_parts.
         DELETE lt_parts WHERE table_line IS INITIAL.
-        CLEAR temp146.
-        READ TABLE lt_parts INTO temp147 INDEX lines( lt_parts ).
+        CLEAR temp148.
+        READ TABLE lt_parts INTO temp149 INDEX lines( lt_parts ).
         IF sy-subrc = 0.
-          temp146 = temp147.
+          temp148 = temp149.
         ENDIF.
-        lv_name = temp146.
+        lv_name = temp148.
       ENDIF.
       IF lv_name IS NOT INITIAL.
         INSERT lv_name INTO TABLE mt_names.
@@ -182,7 +188,7 @@ DATA lt_parts TYPE temp10.
 
 
   METHOD /z2ui5/if_ui5_ajs_filter~keep_node.
-    DATA temp148 TYPE string.
+    DATA temp150 TYPE string.
     DATA temp15 LIKE sy-subrc.
     DATA temp5 TYPE xsdboolean.
 
@@ -194,8 +200,8 @@ DATA lt_parts TYPE temp10.
       RETURN.
     ENDIF.
 
-    temp148 = to_upper( is_node-name ).
-    READ TABLE mt_names WITH KEY table_line = temp148 TRANSPORTING NO FIELDS.
+    temp150 = to_upper( is_node-name ).
+    READ TABLE mt_names WITH KEY table_line = temp150 TRANSPORTING NO FIELDS.
     temp15 = sy-subrc.
     IF NOT temp15 = 0. "#EC CI_SORTSEQ
       RETURN.

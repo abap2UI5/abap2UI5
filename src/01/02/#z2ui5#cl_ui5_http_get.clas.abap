@@ -527,11 +527,9 @@ CLASS /z2ui5/cl_ui5_http_get IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD config_http_get.
-      DATA lo_user_exit TYPE REF TO /z2ui5/if_ui5_exit.
 
     IF sv_config_http_get_set = abap_false.
-      lo_user_exit = /z2ui5/cl_ui5_user_exit=>get_instance( ).
-      lo_user_exit->set_config_http_get( CHANGING cs_config = ss_config_http_get ).
+      /z2ui5/cl_ui5_user_exit=>config_http_get( CHANGING cs_config = ss_config_http_get ).
       sv_config_http_get_set = abap_true.
     ENDIF.
     result = ss_config_http_get.

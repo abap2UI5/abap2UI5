@@ -247,11 +247,12 @@ CLASS /z2ui5/cl_ui5_app_start IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD on_init.
-    DATA temp1 TYPE REF TO /z2ui5/cl_ui5_app_hi_world.
+    DATA lo_hi_world TYPE REF TO /z2ui5/cl_ui5_app_hi_world.
 
     reset_button_state( ).
-    CREATE OBJECT temp1 TYPE /z2ui5/cl_ui5_app_hi_world.
-    ms_home-classname = /z2ui5/cl_ui5_util_context=>rtti_get_classname_by_ref( temp1 ).
+    " the name of the reference's type - no instance of the app is created
+    " to read it from (check_class names a class the same way)
+    ms_home-classname = /z2ui5/cl_ui5_util_context=>rtti_get_ref_type_name( lo_hi_world ).
 
   ENDMETHOD.
 
@@ -441,14 +442,14 @@ CLASS /z2ui5/cl_ui5_app_start IMPLEMENTATION.
     " in the field - a caret behind the last character, nothing selected, so
     " the proposal can be typed over or completed
     DATA lv_end TYPE string.
-    DATA temp2 TYPE string_table.
+    DATA temp1 TYPE string_table.
     lv_end = |{ strlen( ms_home-classname ) }|.
-    CLEAR temp2.
-    INSERT c_id_input INTO TABLE temp2.
-    INSERT lv_end INTO TABLE temp2.
-    INSERT lv_end INTO TABLE temp2.
+    CLEAR temp1.
+    INSERT c_id_input INTO TABLE temp1.
+    INSERT lv_end INTO TABLE temp1.
+    INSERT lv_end INTO TABLE temp1.
     client->follow_up_action( val   = client->cs_event-set_focus
-                              t_arg = temp2 ).
+                              t_arg = temp1 ).
 
   ENDMETHOD.
 

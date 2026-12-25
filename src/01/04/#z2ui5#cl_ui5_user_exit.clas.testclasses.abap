@@ -114,6 +114,41 @@ CLASS ltcl_exit_subclass IMPLEMENTATION.
 ENDCLASS.
 
 
+" A subclass that redefines both methods and records the context it was
+" handed: installed as the exit instance itself, it is called directly and
+" must get the request's context like an exit behind the shipped one.
+CLASS ltcl_exit_ctx_subclass DEFINITION INHERITING FROM /z2ui5/cl_ui5_user_exit FINAL.
+  PUBLIC SECTION.
+    DATA mv_app_get  TYPE string.
+    DATA mv_app_post TYPE string.
+    METHODS /z2ui5/if_ui5_exit~set_config_http_get REDEFINITION.
+    METHODS /z2ui5/if_ui5_exit~set_config_http_post REDEFINITION.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+CLASS ltcl_exit_ctx_subclass IMPLEMENTATION.
+
+  METHOD /z2ui5/if_ui5_exit~set_config_http_get.
+
+    super->/z2ui5/if_ui5_exit~set_config_http_get( EXPORTING is_context = is_context
+                                                  CHANGING  cs_config  = cs_config ).
+    mv_app_get = is_context-app_start.
+
+  ENDMETHOD.
+
+  METHOD /z2ui5/if_ui5_exit~set_config_http_post.
+
+    super->/z2ui5/if_ui5_exit~set_config_http_post( EXPORTING is_context = is_context
+                                                   CHANGING  cs_config  = cs_config ).
+    mv_app_post = is_context-app_start.
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+
 CLASS ltcl_test_user_exit DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
@@ -137,6 +172,8 @@ CLASS ltcl_test_user_exit DEFINITION FINAL
     METHODS test_set_instance_subclass FOR TESTING RAISING cx_static_check.
     METHODS test_lookup_subclass      FOR TESTING RAISING cx_static_check.
     METHODS test_context_app_start   FOR TESTING RAISING cx_static_check.
+    " a subclass installed as the exit itself is handed the context too
+    METHODS test_context_to_subclass FOR TESTING RAISING cx_static_check.
     " the POST config: asked once per request, never kept across requests
     " or outside one, and a raising exit is not remembered
     METHODS test_post_once_per_request FOR TESTING RAISING cx_static_check.
@@ -640,58 +677,100 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD test_context_to_subclass.
+
+    DATA ls_post TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
+    DATA ls_get  TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
+
+    DATA lo_sub TYPE REF TO ltcl_exit_ctx_subclass.
+    DATA temp16 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
+    DATA temp1 TYPE /z2ui5/if_client=>ty_t_name_value.
+    DATA temp2 LIKE LINE OF temp1.
+    DATA temp17 TYPE REF TO /z2ui5/if_ui5_exit.
+    CREATE OBJECT lo_sub TYPE ltcl_exit_ctx_subclass.
+    /z2ui5/cl_ui5_user_exit=>set_instance( lo_sub ).
+    CLEAR temp16.
+    CLEAR temp1.
+    temp2-n = `app_start`.
+    temp2-v = `zcl_my_app`.
+    INSERT temp2 INTO TABLE temp1.
+    temp16-t_params = temp1.
+    /z2ui5/cl_ui5_user_exit=>init_context( temp16 ).
+
+    /z2ui5/cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_post ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_MY_APP`
+                                        act = lo_sub->mv_app_post ).
+
+    /z2ui5/cl_ui5_user_exit=>config_http_get( CHANGING cs_config = ls_get ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_MY_APP`
+                                        act = lo_sub->mv_app_get ).
+    cl_abap_unit_assert=>assert_equals( exp = `sap_horizon`
+                                        act = ls_get-theme ).
+
+    " ... and the headers of a response that is not the page ask the same way
+    CLEAR lo_sub->mv_app_get.
+    /z2ui5/cl_ui5_user_exit=>security_headers( ).
+    cl_abap_unit_assert=>assert_equals( exp = `ZCL_MY_APP`
+                                        act = lo_sub->mv_app_get ).
+
+    /z2ui5/cl_ui5_user_exit=>close_context( ).
+    CLEAR temp17.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp17 ).
+
+  ENDMETHOD.
+
   METHOD test_context_app_start.
 
     " the exit sees the app the way the handler resolves it: a case change
     " or an encoded namespace must not bypass an exit keyed on the name
-    DATA temp16 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
-    DATA temp1 TYPE /z2ui5/if_client=>ty_t_name_value.
-    DATA temp2 LIKE LINE OF temp1.
-    DATA temp17 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
+    DATA temp18 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
     DATA temp3 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp4 LIKE LINE OF temp3.
-    DATA temp18 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
+    DATA temp19 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
     DATA temp5 TYPE /z2ui5/if_client=>ty_t_name_value.
     DATA temp6 LIKE LINE OF temp5.
-    DATA temp19 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
-    CLEAR temp16.
-    temp16-path = `/sap/bc/z2ui5`.
-    CLEAR temp1.
-    temp2-n = `app_start`.
-    temp2-v = ` zcl_my_app `.
-    INSERT temp2 INTO TABLE temp1.
-    temp16-t_params = temp1.
-    /z2ui5/cl_ui5_user_exit=>init_context( temp16 ).
+    DATA temp20 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
+    DATA temp7 TYPE /z2ui5/if_client=>ty_t_name_value.
+    DATA temp8 LIKE LINE OF temp7.
+    DATA temp21 TYPE /z2ui5/cl_ui5_http_handler=>ty_s_http_req.
+    CLEAR temp18.
+    temp18-path = `/sap/bc/z2ui5`.
+    CLEAR temp3.
+    temp4-n = `app_start`.
+    temp4-v = ` zcl_my_app `.
+    INSERT temp4 INTO TABLE temp3.
+    temp18-t_params = temp3.
+    /z2ui5/cl_ui5_user_exit=>init_context( temp18 ).
     cl_abap_unit_assert=>assert_equals( exp = `ZCL_MY_APP`
                                         act = /z2ui5/cl_ui5_user_exit=>gs_context-app_start ).
     cl_abap_unit_assert=>assert_equals( exp = `/sap/bc/z2ui5`
                                         act = /z2ui5/cl_ui5_user_exit=>gs_context-path ).
 
-    CLEAR temp17.
-    CLEAR temp3.
-    temp4-n = `app_start`.
-    temp4-v = `%2Fns%2Fzcl_my_app`.
-    INSERT temp4 INTO TABLE temp3.
-    temp17-t_params = temp3.
-    /z2ui5/cl_ui5_user_exit=>init_context( temp17 ).
+    CLEAR temp19.
+    CLEAR temp5.
+    temp6-n = `app_start`.
+    temp6-v = `%2Fns%2Fzcl_my_app`.
+    INSERT temp6 INTO TABLE temp5.
+    temp19-t_params = temp5.
+    /z2ui5/cl_ui5_user_exit=>init_context( temp19 ).
     cl_abap_unit_assert=>assert_equals( exp = `/NS/ZCL_MY_APP`
                                         act = /z2ui5/cl_ui5_user_exit=>gs_context-app_start ).
 
     " the launchpad spelling of a namespace - the handler's own
     " normalisation, so the two cannot drift apart again
-    CLEAR temp18.
-    CLEAR temp5.
-    temp6-n = `app_start`.
-    temp6-v = `-ns-zcl_my_app`.
-    INSERT temp6 INTO TABLE temp5.
-    temp18-t_params = temp5.
-    /z2ui5/cl_ui5_user_exit=>init_context( temp18 ).
+    CLEAR temp20.
+    CLEAR temp7.
+    temp8-n = `app_start`.
+    temp8-v = `-ns-zcl_my_app`.
+    INSERT temp8 INTO TABLE temp7.
+    temp20-t_params = temp7.
+    /z2ui5/cl_ui5_user_exit=>init_context( temp20 ).
     cl_abap_unit_assert=>assert_equals( exp = `/NS/ZCL_MY_APP`
                                         act = /z2ui5/cl_ui5_user_exit=>gs_context-app_start ).
 
     " a POST carries no app_start - the context says so instead of guessing
-    CLEAR temp19.
-    /z2ui5/cl_ui5_user_exit=>init_context( temp19 ).
+    CLEAR temp21.
+    /z2ui5/cl_ui5_user_exit=>init_context( temp21 ).
     cl_abap_unit_assert=>assert_initial( /z2ui5/cl_ui5_user_exit=>gs_context-app_start ).
 
   ENDMETHOD.
@@ -718,14 +797,14 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     " later get_instance( ) asks the repository the runtime does not have
     DATA ls_config TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
 
-    DATA temp20 TYPE REF TO /z2ui5/cl_ui5_user_exit.
+    DATA temp22 TYPE REF TO /z2ui5/cl_ui5_user_exit.
     DATA li_first TYPE REF TO /z2ui5/if_ui5_exit.
     DATA temp11 TYPE xsdboolean.
     DATA li_again TYPE REF TO /z2ui5/if_ui5_exit.
     DATA temp12 TYPE xsdboolean.
-    DATA temp21 TYPE REF TO /z2ui5/if_ui5_exit.
-    CREATE OBJECT temp20 TYPE /z2ui5/cl_ui5_user_exit.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp20 ).
+    DATA temp23 TYPE REF TO /z2ui5/if_ui5_exit.
+    CREATE OBJECT temp22 TYPE /z2ui5/cl_ui5_user_exit.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp22 ).
 
     cl_abap_unit_assert=>assert_equals( exp = abap_true
                                         act = /z2ui5/cl_ui5_user_exit=>gv_exit_class_known ).
@@ -745,8 +824,8 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `sap_horizon`
                                         act = ls_config-theme ).
 
-    CLEAR temp21.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp21 ).
+    CLEAR temp23.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp23 ).
 
   ENDMETHOD.
 
@@ -764,7 +843,7 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     DATA temp14 TYPE xsdboolean.
     DATA li_exit TYPE REF TO /z2ui5/if_ui5_exit.
     DATA temp15 TYPE xsdboolean.
-    DATA temp22 TYPE REF TO /z2ui5/if_ui5_exit.
+    DATA temp24 TYPE REF TO /z2ui5/if_ui5_exit.
     CREATE OBJECT lo_host TYPE ltcl_exit_host.
     /z2ui5/cl_ui5_user_exit=>set_instance( lo_host ).
 
@@ -791,8 +870,8 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = abap_true
                                         act = ls_post-check_csrf_active ).
 
-    CLEAR temp22.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp22 ).
+    CLEAR temp24.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp24 ).
 
   ENDMETHOD.
 
@@ -807,7 +886,7 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     DATA lo_sub TYPE REF TO ltcl_exit_subclass.
     DATA temp16 TYPE xsdboolean.
     DATA li_exit TYPE REF TO /z2ui5/if_ui5_exit.
-    DATA temp23 TYPE REF TO /z2ui5/if_ui5_exit.
+    DATA temp25 TYPE REF TO /z2ui5/if_ui5_exit.
     CREATE OBJECT lo_sub TYPE ltcl_exit_subclass.
     /z2ui5/cl_ui5_user_exit=>set_instance( lo_sub ).
 
@@ -825,8 +904,8 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 4
                                         act = ls_post-draft_exp_time_in_hours ).
 
-    CLEAR temp23.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp23 ).
+    CLEAR temp25.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp25 ).
 
   ENDMETHOD.
 
@@ -839,17 +918,17 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     DATA ls_config TYPE /z2ui5/if_ui5_exit=>ty_s_http_config.
     DATA ls_post   TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
 
-    DATA temp24 TYPE REF TO /z2ui5/if_ui5_exit.
+    DATA temp26 TYPE REF TO /z2ui5/if_ui5_exit.
     DATA lo_sub TYPE REF TO ltcl_exit_subclass.
     DATA temp17 TYPE xsdboolean.
     DATA li_exit TYPE REF TO /z2ui5/if_ui5_exit.
     DATA temp18 TYPE xsdboolean.
-    DATA temp25 TYPE REF TO /z2ui5/if_ui5_exit.
+    DATA temp27 TYPE REF TO /z2ui5/if_ui5_exit.
     DATA lo_host TYPE REF TO ltcl_exit_host.
     DATA temp19 TYPE xsdboolean.
-    DATA temp26 TYPE REF TO /z2ui5/if_ui5_exit.
-    CLEAR temp24.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp24 ).
+    DATA temp28 TYPE REF TO /z2ui5/if_ui5_exit.
+    CLEAR temp26.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp26 ).
     CREATE OBJECT lo_sub TYPE ltcl_exit_subclass.
     " what CREATE OBJECT gi_user_exit TYPE (iv_class_name) leaves behind
     /z2ui5/cl_ui5_user_exit=>gi_user_exit = lo_sub.
@@ -875,8 +954,8 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
 
     " a customer exit that is no subclass stays the exit the shipped body
     " calls
-    CLEAR temp25.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp25 ).
+    CLEAR temp27.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp27 ).
     CREATE OBJECT lo_host TYPE ltcl_exit_host.
     /z2ui5/cl_ui5_user_exit=>gi_user_exit = lo_host.
     /z2ui5/cl_ui5_user_exit=>exit_install( ).
@@ -884,8 +963,8 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp19 ).
     cl_abap_unit_assert=>assert_not_bound( /z2ui5/cl_ui5_user_exit=>gi_me ).
 
-    CLEAR temp26.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp26 ).
+    CLEAR temp28.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp28 ).
 
   ENDMETHOD.
 
@@ -893,13 +972,13 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
 
     " an unbound reference restores the lookup: nothing latched, nothing
     " bound, and the next get_instance( ) asks the repository again
-    DATA temp27 TYPE REF TO ltcl_exit_host.
-    DATA temp28 TYPE REF TO /z2ui5/if_ui5_exit.
+    DATA temp29 TYPE REF TO ltcl_exit_host.
+    DATA temp30 TYPE REF TO /z2ui5/if_ui5_exit.
     DATA lv_answered TYPE abap_bool.
-    CREATE OBJECT temp27 TYPE ltcl_exit_host.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp27 ).
-    CLEAR temp28.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp28 ).
+    CREATE OBJECT temp29 TYPE ltcl_exit_host.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp29 ).
+    CLEAR temp30.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp30 ).
 
     cl_abap_unit_assert=>assert_equals( exp = abap_false
                                         act = /z2ui5/cl_ui5_user_exit=>gv_exit_class_known ).
@@ -933,7 +1012,7 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     " branches this runtime takes is asked of the lookup itself first;
     " both are the contract, and one of them runs on every target
     DATA lv_answered TYPE abap_bool.
-    DATA temp29 TYPE string.
+    DATA temp31 TYPE string.
     DATA li_first LIKE /z2ui5/cl_ui5_user_exit=>gi_me.
     DATA temp20 TYPE xsdboolean.
     TRY.
@@ -955,11 +1034,11 @@ CLASS ltcl_test_user_exit IMPLEMENTATION.
     " is latched - never to a remembered empty answer
     " - and a lookup that raised says so instead of "no exit"
     IF lv_answered = abap_true.
-      temp29 = /z2ui5/cl_ui5_user_exit=>gv_exit_class.
+      temp31 = /z2ui5/cl_ui5_user_exit=>gv_exit_class.
     ELSE.
-      temp29 = `(lookup failed)`.
+      temp31 = `(lookup failed)`.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = temp29
+    cl_abap_unit_assert=>assert_equals( exp = temp31
                                         act = /z2ui5/cl_ui5_user_exit=>get_user_exit_class( ) ).
 
     " the next get_instance( ) asks again while nothing is latched - not
