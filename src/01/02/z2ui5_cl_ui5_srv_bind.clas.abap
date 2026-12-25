@@ -428,7 +428,14 @@ CLASS z2ui5_cl_ui5_srv_bind IMPLEMENTATION.
 
   METHOD main.
 
-    IF z2ui5_cl_ui5_util_context=>check_bound_a_not_initial( config-tab ).
+    " a cell bind names its table - and an EMPTY table is initial like the
+    " dummy an unsupplied tab arrives as: with a row index it is a cell bind
+    " all the same, answered with the documented error for a row that does
+    " not exist. Taken for a plain bind it bound val as an attribute of its
+    " own and said nothing. The type is asked only for that case
+    IF z2ui5_cl_ui5_util_context=>check_bound_a_not_initial( config-tab )
+        OR ( config-tab_index <> 0
+             AND z2ui5_cl_ui5_util_context=>rtti_check_table_standard( config-tab ) = abap_true ).
       result = main_cell( val    = val
                           config = config ).
     ELSE.

@@ -109,7 +109,8 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
 
     " The event array is ['NAME'] or ['NAME', { options }] - the name, and
     " behind it the flags of the wire as ONE object View1.eB reads by key:
-    " queueLast (check_queue_last) and noBusy (check_no_busy). Only a flag that is set travels,
+    " queueLast (check_queue_last), noBusy (check_no_busy) and debounceMs
+    " (debounce_ms). Only a flag that is set travels,
     " and a wire without one stays the bare ['NAME']. UI5 parses the object
     " with its own expression parser, as it does an object an app passes as
     " an argument (a map literal, in 1.71 as well).
@@ -332,8 +333,19 @@ CLASS z2ui5_cl_ui5_srv_event IMPLEMENTATION.
 
     " only a value that starts with `$` or `{`, or an .eB/.eBP/.eF event
     " expression, is a candidate - every other value is string data
+    " The three names as they are written: a pattern comparison (NP) does
+    " not tell `.eB(` from `.eb(` or `.EB(`, and a text argument that merely
+    " looks like one went into the handler unquoted
+    " The first character decides for nearly every argument - all three
+    " names start with a dot, so nothing else is searched for them
     IF val(1) <> `$` AND val(1) <> `{`
-        AND val NP `.eB(*` AND val NP `.eBP(*` AND val NP `.eF(*`.
+        AND ( val(1) <> `.`
+              OR ( find( val = val
+                         sub = `.eB(` ) <> 0
+                   AND find( val = val
+                             sub = `.eBP(` ) <> 0
+                   AND find( val = val
+                             sub = `.eF(` ) <> 0 ) ).
       RETURN.
     ENDIF.
 

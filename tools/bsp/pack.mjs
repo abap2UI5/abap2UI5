@@ -23,7 +23,12 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..", "..");
-const NPM = process.platform === "win32" ? "npm.cmd" : "npm";
+const WIN = process.platform === "win32";
+const NPM = WIN ? "npm.cmd" : "npm";
+// a .cmd is a batch file, and Node refuses to spawn one without a shell
+// (EINVAL since CVE-2024-27980); through the shell the arguments are joined
+// unquoted, so each is quoted - as node/setup/pack-npm.mjs does
+const viaShell = (cmd) => WIN && /\.cmd$/i.test(cmd);
 
 let outDir = join(root, "npm-package");
 let check = false;
@@ -39,7 +44,12 @@ for (let i = 0; i < args.length; i += 1) {
 }
 
 const run = (command, commandArgs, cwd) =>
-  execFileSync(command, commandArgs, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+  execFileSync(command, viaShell(command) ? commandArgs.map((a) => `"${a}"`) : commandArgs, {
+    cwd,
+    encoding: "utf8",
+    shell: viaShell(command),
+    stdio: ["ignore", "pipe", "inherit"],
+  });
 
 const version = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version;
 const manifest = JSON.parse(readFileSync(join(here, "package.json"), "utf8"));

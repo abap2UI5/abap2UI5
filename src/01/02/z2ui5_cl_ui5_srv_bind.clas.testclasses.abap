@@ -436,6 +436,8 @@ CLASS ltcl_02_cell DEFINITION FINAL INHERITING FROM ltcl_00_base
     METHODS cell_in_runtime_table   FOR TESTING RAISING cx_static_check.
     " an index past the last row
     METHODS index_out_of_range      FOR TESTING RAISING cx_static_check.
+    " a row index into an EMPTY table is the same error, not a plain bind
+    METHODS index_into_empty_table  FOR TESTING RAISING cx_static_check.
     " no tab_index at all (0, the default) and a negative one
     METHODS index_not_positive      FOR TESTING RAISING cx_static_check.
     " a value that is not a component of that row, however equal it looks
@@ -592,6 +594,19 @@ CLASS ltcl_02_cell IMPLEMENTATION.
     expect_bind_error( ir_val    = cell_name( 1 )
                        is_config = VALUE #( tab       = REF #( mo_app->mt_tab )
                                             tab_index = 3 )
+                       iv_text   = `BINDING_ERROR_TAB_CELL_LEVEL - Row index out of range` ).
+
+  ENDMETHOD.
+
+  METHOD index_into_empty_table.
+
+    " an empty table is initial, like the dummy an unsupplied tab arrives
+    " as - the call was taken for a plain bind of val and answered with a
+    " path of its own, with no word about the row that is not there
+    CLEAR mo_app->mt_tab.
+    expect_bind_error( ir_val    = REF #( mo_app->mv_other )
+                       is_config = VALUE #( tab       = REF #( mo_app->mt_tab )
+                                            tab_index = 1 )
                        iv_text   = `BINDING_ERROR_TAB_CELL_LEVEL - Row index out of range` ).
 
   ENDMETHOD.

@@ -125,8 +125,6 @@ const EXTERNAL = new Map([
   ["Z2UI5_CL_SEL_MULTISEL", "ships in abap2UI5-addons/range-filter"],
   ["Z2UI5_CL_SEL_SAMPLE_01", "ships in abap2UI5-addons/range-filter"],
   ["Z2UI5_CL_TCL_APP_01", "ships in abap2UI5-addons/table-content-loader"],
-  ["Z2UI5_T_06", "table of abap2UI5-addons/lock-manager, used in the downport repros"],
-  ["Z2UI5_T_13", "table of abap2UI5-addons/range-filter"],
   ["Z2UI5_CL_CC_DEMO_OUT", "sample custom control of the samples repository"],
   ["Z2UI5_CL_SMP_CONTEXT", "the samples repository's shared table/context helper"],
   ["Z2UI5_CL_SMP_APP_000", "the samples repository's overview app"],
@@ -156,7 +154,7 @@ const EXTERNAL_PATTERNS = [
   // 2026-11-25 (abap2UI5/frontend in between, now retired). The docs, the changelog and the backlog keep naming them - as the
   // thing that moved, or as the site an abaplint probe measured.
   {
-    re: /^Z2UI5_(CL_UTIL(_DB|_EXT|_HTTP|_LOG|_MSG|_RANGE|_XML)?|CX_UTIL_ERROR|T_91)$/,
+    re: /^Z2UI5_(CL_UTIL(_DB|_EXT|_HTTP|_LOG|_MSG|_RANGE|_XML)?|CX_UTIL_ERROR)$/,
     why: "the legacy utilities of abap2UI5/abap2UI5-ext (formerly src/99/01)",
   },
   // The rest of the frozen package: moved to the extension

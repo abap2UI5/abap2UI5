@@ -21,6 +21,9 @@ on:
   pull_request:
     paths:
       - 'src/**'
+      # the config scans node/srv as well ("paths": ["src", "node/srv"]): a
+      # view changed only in a test app there did not start the gate
+      - 'node/srv/**'
       - 'abap2ui5lint.jsonc'
       - '.github/workflows/render-gate.yaml'
       # The lock decides WHICH linter renders: the install step below reads the

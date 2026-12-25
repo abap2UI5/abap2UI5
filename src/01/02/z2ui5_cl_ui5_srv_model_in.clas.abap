@@ -147,25 +147,27 @@ CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
         z2ui5_cx_ui5_ajs_error.
 
     "! The data object the cells of one delta row go into: the row itself,
-    "! or - iv_ref_rows, a table of references - the row its reference
+    "! or - a table of references - the row its reference
     "! points to. Nothing for a row no cell can go into: an unbound
-    "! reference, a line that is no structure
+    "! reference, a line that is no structure. iv_line_kind is the type
+    "! kind of the table's line
     METHODS delta_row_target
       IMPORTING
         ir_row        TYPE REF TO data
-        iv_ref_rows   TYPE abap_bool
+        iv_line_kind  TYPE string
       RETURNING
         VALUE(result) TYPE REF TO data.
 
     "! A delta member that names no component of the row but a NAMESPACE
     "! of some (`CWM` for `/CWM/XCWMAT`, json_ns_text): every member of its
     "! object is applied to the component `/CWM/&lt;member&gt;` as a cell of
-    "! its own. ev_taken abap_false when the member is no such object - the
-    "! caller goes on as before
+    "! its own. ev_taken abap_false when none of its members names a
+    "! component - the caller goes on as before. Called for a member that is
+    "! an object, with its path (iv_path)
     METHODS delta_apply_ns
       IMPORTING
         io_delta      TYPE REF TO z2ui5_if_ui5_ajs
-        iv_row_path   TYPE string
+        iv_path       TYPE string
         iv_fld        TYPE string
         iv_table      TYPE string
         iv_row        TYPE i
@@ -724,8 +726,10 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " a table of REFERENCES to rows (STANDARD TABLE OF REF TO struc): ajson
     " writes the row each one points to, so that is what the client shows
     " and edits - the cells go into the target (delta_row_target)
-    DATA(lv_ref_rows) = xsdbool( z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <work_row> )
-                                 = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref ).
+    " The kind of the line, asked once: every row of the table has it, so
+    " delta_row_target asks again only for the row a reference points to
+    DATA(lv_line_kind) = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <work_row> ).
+    DATA(lv_ref_rows) = xsdbool( lv_line_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref ).
 
     DATA(lt_idx) = io_delta->members( iv_base ).
     LOOP AT lt_idx INTO DATA(lv_idx_str).
@@ -744,8 +748,8 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
       CLEAR lr_target.
       ASSIGN ct_tab[ lv_tabix ] TO <delta_row>.
       IF <delta_row> IS ASSIGNED.
-        lr_target = delta_row_target( ir_row      = REF #( <delta_row> )
-                                      iv_ref_rows = lv_ref_rows ).
+        lr_target = delta_row_target( ir_row       = REF #( <delta_row> )
+                                      iv_line_kind = lv_line_kind ).
       ENDIF.
       IF lr_target IS NOT BOUND.
         " an index past the table's end - the client edited a row the
@@ -809,18 +813,24 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
       " a relative binding `{CWM/XCWMAT}` edits. Asked first: a column
       " named `CWM` next to them is not in the model (it gave way to the
       " namespace object), so the object is never its value
-      delta_apply_ns( EXPORTING io_delta      = io_delta
-                                iv_row_path   = iv_row_path
-                                iv_fld        = lv_fld
-                                iv_table      = iv_table
-                                iv_row        = iv_row
-                                iv_row_parent = iv_row_parent
-                                ir_row        = ir_row
-                                ir_work_row   = ir_work_row
-                      IMPORTING ev_taken      = DATA(lv_ns_taken)
-                      CHANGING  ct_col_kind   = ct_col_kind ).
-      IF lv_ns_taken = abap_true.
-        CONTINUE.
+      " ... and asked only of a member that IS an object: nearly every
+      " cell is a scalar, and this loop runs once per changed cell of a
+      " mass edit - the path is built once for both roads
+      DATA(lv_cell_path) = |{ iv_row_path }/{ lv_fld }|.
+      IF io_delta->get_node_type( lv_cell_path ) = z2ui5_if_ui5_ajs_types=>node_type-object.
+        delta_apply_ns( EXPORTING io_delta      = io_delta
+                                  iv_path       = lv_cell_path
+                                  iv_fld        = lv_fld
+                                  iv_table      = iv_table
+                                  iv_row        = iv_row
+                                  iv_row_parent = iv_row_parent
+                                  ir_row        = ir_row
+                                  ir_work_row   = ir_work_row
+                        IMPORTING ev_taken      = DATA(lv_ns_taken)
+                        CHANGING  ct_col_kind   = ct_col_kind ).
+        IF lv_ns_taken = abap_true.
+          CONTINUE.
+        ENDIF.
       ENDIF.
       " a member that names no column is passed over: no edit of a bound
       " value writes one, so it is nothing the user typed
@@ -833,7 +843,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
         CONTINUE.
       ENDIF.
       delta_apply_field( EXPORTING io_delta    = io_delta
-                                   iv_path     = |{ iv_row_path }/{ lv_fld }|
+                                   iv_path     = lv_cell_path
                                    is_cell     = VALUE #( name       = iv_table
                                                           row        = iv_row
                                                           field      = lv_fld
@@ -862,7 +872,8 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     DATA lr_target TYPE REF TO data.
 
     result = ir_row.
-    IF iv_ref_rows = abap_true.
+    DATA(lv_kind) = iv_line_kind.
+    IF iv_line_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref.
       ASSIGN ir_row->* TO <row>.
       lr_target = <row>.
       IF lr_target IS NOT BOUND.
@@ -870,9 +881,9 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
         RETURN.
       ENDIF.
       result = lr_target.
+      ASSIGN result->* TO <target>.
+      lv_kind = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <target> ).
     ENDIF.
-    ASSIGN result->* TO <target>.
-    DATA(lv_kind) = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <target> ).
     IF lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
         AND lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
       CLEAR result.
@@ -888,16 +899,12 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     FIELD-SYMBOLS <before> TYPE any.
 
     ev_taken = abap_false.
-    DATA(lv_path) = |{ iv_row_path }/{ iv_fld }|.
-    IF io_delta->get_node_type( lv_path ) <> z2ui5_if_ui5_ajs_types=>node_type-object.
-      RETURN.
-    ENDIF.
     ASSIGN ir_row->* TO <row>.
     ASSIGN ir_work_row->* TO <work>.
 
     " the member is a namespace when at least one of its members names a
     " component `/<member>/<name>` - only then is the object taken here
-    DATA(lt_sub) = io_delta->members( lv_path ).
+    DATA(lt_sub) = io_delta->members( iv_path ).
     LOOP AT lt_sub INTO DATA(lv_sub).
       IF check_member_name( lv_sub ) = abap_false.
         CONTINUE.
@@ -914,7 +921,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
       ev_taken = abap_true.
       " the cell under the component's own name - in t_model_skipped too
       delta_apply_field( EXPORTING io_delta    = io_delta
-                                   iv_path     = |{ lv_path }/{ lv_sub }|
+                                   iv_path     = |{ iv_path }/{ lv_sub }|
                                    is_cell     = VALUE #( name       = iv_table
                                                           row        = iv_row
                                                           field      = lv_name
