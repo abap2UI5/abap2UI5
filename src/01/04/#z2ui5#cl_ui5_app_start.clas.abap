@@ -259,6 +259,7 @@ CLASS /z2ui5/cl_ui5_app_start IMPLEMENTATION.
   METHOD on_event.
 
     DATA li_app_config TYPE REF TO /z2ui5/if_app.
+            DATA lx_config TYPE REF TO cx_root.
 
     CASE client->get_event( ).
 
@@ -275,9 +276,15 @@ CLASS /z2ui5/cl_ui5_app_start IMPLEMENTATION.
                 CREATE OBJECT li_app_config TYPE (c_class_icf_config_old).
             ENDTRY.
             client->nav_app_call( li_app_config ).
-          CATCH cx_root.
+          CATCH cx_sy_create_object_error.
             client->message_box_display(
                 text = `The configuration app is not installed on this system`
+                type = `error` ).
+          CATCH cx_root INTO lx_config.
+            " installed, and its start failed: that failure's own text, and
+            " not the claim that the class is missing
+            client->message_box_display(
+                text = lx_config->get_text( )
                 type = `error` ).
         ENDTRY.
 

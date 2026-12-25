@@ -723,11 +723,11 @@ OR lv_flag = `TRUE` ).
     " in ONE backend place, next to its app-part half (see
     " z2ui5_cl_ui5_handler=>hash_get_shell_part, which mirrors
     " Router.splitHash) - never re-implement it here.
-    DATA ls_front LIKE mo_action->mo_handler->ms_request-s_front.
+    DATA lr_front LIKE REF TO mo_action->mo_handler->ms_request-s_front.
     DATA lv_state TYPE string.
     DATA lv_shell TYPE string.
     DATA temp163 TYPE string.
-    ls_front = mo_action->mo_handler->ms_request-s_front.
+    GET REFERENCE OF mo_action->mo_handler->ms_request-s_front INTO lr_front.
     " the KEEP route of this app and draft - 'app/<CLASS>/<DRAFT>', the
     " pattern Router.patternFor writes and Router.startRoute restores (a
     " namespaced class keeps its slashes: 'app//NS/CL_X/<DRAFT>'). Until
@@ -745,13 +745,13 @@ OR lv_flag = `TRUE` ).
     " the composed link would be FLP-URL#/state, which the launchpad cannot
     " route back into this app
     lv_shell = /z2ui5/cl_ui5_handler=>hash_get_shell_part(
-                         iv_hash             = ls_front-hash
+                         iv_hash             = lr_front->hash
                          check_bare_is_shell = abap_true ).
 
     IF lv_shell IS INITIAL.
-      temp163 = |{ ls_front-origin }{ ls_front-pathname }{ ls_front-search }#/{ lv_state }|.
+      temp163 = |{ lr_front->origin }{ lr_front->pathname }{ lr_front->search }#/{ lv_state }|.
     ELSE.
-      temp163 = |{ ls_front-origin }{ ls_front-pathname }{ ls_front-search }#{ lv_shell }&/{ lv_state }|.
+      temp163 = |{ lr_front->origin }{ lr_front->pathname }{ lr_front->search }#{ lv_shell }&/{ lv_state }|.
     ENDIF.
     result = temp163.
 
