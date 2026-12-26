@@ -21,7 +21,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { icfUrl, leftBehind, nameLimit, namespaceNodeDelivered, objectOf, outRefusal, parseJsonc, pinnedRef, prefixOf, renameFunctionInterface, renamedSource, runConfig, skipPattern, tooLongNames, width } from "../shared/rename.mjs";
-import { formatLike, nextSpec, pinActions, transpilerOf, withoutSecrets } from "../shared/update-deps.mjs";
+import { bumpManifests, formatLike, nextSpec, pinActions, transpilerOf, withoutSecrets } from "../shared/update-deps.mjs";
 
 test("JSONC: comments, trailing commas, // inside a string", () => {
   const text = '{\n  // a comment\n  "url": "https://github.com/x/y", /* block */\n  "a": [1, 2,],\n}\n';
@@ -321,4 +321,68 @@ test("update-deps: npm never sees a credential", () => {
     NPM_TOKEN: "x", NODE_AUTH_TOKEN: "x", ANTHROPIC_API_KEY: "x", MY_SECRET: "x", VSCE_PAT: "x",
   });
   assert.deepEqual(Object.keys(env).sort(), ["HOME", "PATH"]);
+});
+
+test("update-deps: one package.json, one entry per dependency", () => {
+  const pkg = {
+    name: "x",
+    engines: { node: ">=22" },
+    dependencies: { "@abap2ui5/embed-control": "0.3.0" },
+    devDependencies: { eslint: "^10.17.0", held: "1.0.0", "@types/node": "^22.1.0", "ui5-1.71-sap.m": "npm:@openui5/sap.m@1.71.81" },
+    updateDeps: { skip: { held: "why" } },
+  };
+  const manifest = { folder: "/w/folder", pkg };
+  const moved = bumpManifests([manifest], {
+    eslint: { wanted: "10.18.0", latest: "11.0.0", dependent: "folder" },
+    held: { wanted: "1.0.0", latest: "2.0.0", dependent: "folder" },
+    "@types/node": { wanted: "22.9.0", latest: "24.0.0", dependent: "folder" },
+    "ui5-1.71-sap.m:@openui5/sap.m@1.71.81": { wanted: "1.71.81", latest: "1.154.0" },
+    "@abap2ui5/embed-control": { wanted: "0.3.0", latest: "0.4.0", dependent: "folder" },
+  });
+  assert.deepEqual(moved.map((c) => [c.name, c.from, c.to]), [
+    ["eslint", "^10.17.0", "^11.0.0"],
+    ["@types/node", "^22.1.0", "^22.9.0"],
+    ["@abap2ui5/embed-control", "0.3.0", "0.4.0"],
+  ]);
+  assert.equal(pkg.devDependencies["ui5-1.71-sap.m"], "npm:@openui5/sap.m@1.71.81");
+  assert.equal(pkg.devDependencies.held, "1.0.0");
+});
+
+test("update-deps: a workspace - the array of npm outdated, and the ranges of the members", () => {
+  const root = { folder: "/w/repo", pkg: { name: "@x/root", engines: { node: ">=22" }, devDependencies: { "@ui5/cli": "^4.0.73" }, updateDeps: { skip: { held: "why" } } } };
+  const a = { folder: "/w/packages/a", pkg: { name: "@x/a", dependencies: { "@x/lib": "^0.3.0", held: "1.0.0" }, devDependencies: { "@ui5/cli": "~4.0.73", mock: "^2.4.19", "@types/node": "^22.1.0" } } };
+  const b = { folder: "/w/packages/b", pkg: { name: "@x/b", engines: { node: ">=24" }, devDependencies: { mock: "2.4.19", "@types/node": "^24.0.0", own: "1.0.0" }, updateDeps: { skip: { own: "why" } } } };
+  const lib = { folder: "/w/packages/lib", pkg: { name: "@x/lib", dependencies: { "@x/root": "0.1.0" }, peerDependencies: { mock: "^2.0.0" } } };
+  const internal = new Set(["@x/root", "@x/a", "@x/b", "@x/lib"]);
+  const moved = bumpManifests([root, a, b, lib], {
+    "@ui5/cli": [
+      { wanted: "4.1.0", latest: "4.1.0", dependent: "repo" },
+      { wanted: "4.0.73", latest: "4.1.0", dependent: "a" },
+    ],
+    mock: [
+      { wanted: "2.4.20", latest: "2.4.20", dependent: "a" },
+      { wanted: "2.4.19", latest: "2.4.20", dependent: "b" },
+    ],
+    // b is on its newest 24 already, so only a is listed - and a's 22 is
+    // nothing for b
+    "@types/node": { wanted: "22.9.0", latest: "26.0.0", dependent: "a" },
+    held: { wanted: "1.0.0", latest: "2.0.0", dependent: "a" },
+    own: { wanted: "1.0.0", latest: "2.0.0", dependent: "b" },
+    "@x/lib": { wanted: "0.3.1", latest: "0.4.0", dependent: "a" },
+    "@x/root": { wanted: "0.1.0", latest: "9.0.0", dependent: "lib" },
+    nothing: [],
+  }, internal);
+  assert.deepEqual(moved.map((c) => [c.manifest.pkg.name, c.name, c.to]), [
+    ["@x/root", "@ui5/cli", "^4.1.0"],
+    ["@x/a", "@ui5/cli", "~4.1.0"],
+    ["@x/a", "mock", "^2.4.20"],
+    ["@x/b", "mock", "2.4.20"],
+    ["@x/a", "@types/node", "^22.9.0"],
+  ]);
+  assert.equal(a.pkg.dependencies["@x/lib"], "^0.3.0");
+  assert.equal(lib.pkg.dependencies["@x/root"], "0.1.0");
+  assert.equal(b.pkg.devDependencies["@types/node"], "^24.0.0");
+  // two members in folders of one name: `wanted` could be either's
+  const twin = (folder) => ({ folder, pkg: { name: folder, engines: { node: ">=22" }, devDependencies: { "@types/node": "^22.1.0" } } });
+  assert.deepEqual(bumpManifests([root, twin("/w/a/x"), twin("/w/b/x")], { "@types/node": { wanted: "22.9.0", latest: "26.0.0", dependent: "x" } }), []);
 });
