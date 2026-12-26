@@ -2440,6 +2440,14 @@ CLASS ltcl_app_hop_popup IMPLEMENTATION.
 ENDCLASS.
 
 
+CLASS ltcl_app_hop_help DEFINITION FINAL.
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_app.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
 CLASS ltcl_app_hop_caller DEFINITION FINAL.
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -2460,6 +2468,25 @@ CLASS ltcl_app_hop_caller IMPLEMENTATION.
     ELSEIF client->check_on_event( `GO` ).
       mv_val = `changed`.
       client->nav_app_call( NEW ltcl_app_hop_popup( ) ).
+    ELSEIF client->check_on_event( `HELP` ).
+      client->nav_app_call( NEW ltcl_app_hop_help( ) ).
+    ENDIF.
+  ENDMETHOD.
+
+ENDCLASS.
+
+
+" a value help that writes its result straight into the app that called it
+CLASS ltcl_app_hop_help IMPLEMENTATION.
+
+  METHOD z2ui5_if_app~main.
+    IF client->check_on_init( ).
+      client->popup_display( `<Dialog/>` ).
+    ELSEIF client->check_on_event( `CLOSE` ).
+      client->popup_destroy( ).
+      DATA(lo_caller) = CAST ltcl_app_hop_caller( client->get_app_prev( ) ).
+      lo_caller->mv_val = `picked`.
+      client->nav_app_leave( lo_caller ).
     ENDIF.
   ENDMETHOD.
 
@@ -2604,6 +2631,7 @@ CLASS ltcl_04_nav DEFINITION FINAL INHERITING FROM ltcl_00_base
     " the hop request carried a delta and the caller changed a bound value
     " before nav_app_call: the way back pushes it, as without a delta
     METHODS hop_after_delta_pushes FOR TESTING RAISING cx_static_check.
+    METHODS help_writes_into_caller FOR TESTING RAISING cx_static_check.
     " nav_app_call( me ) is a new stack entry: one Back is back at the root
     METHODS hop_self_reaches_root FOR TESTING RAISING cx_static_check.
 
@@ -2748,6 +2776,22 @@ CLASS ltcl_04_nav IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true( xsdbool( lo_back->ms_response-s_front-app CS `HOP_CALLER` ) ).
     cl_abap_unit_assert=>assert_true( act = xsdbool( lo_back->ms_response-model CS `"changed"` )
                                       msg = |the way back did not push the hop-time change: { lo_back->ms_response-model }| ).
+
+  ENDMETHOD.
+
+  METHOD help_writes_into_caller.
+
+    " written before the caller's own main( ) runs, so nothing changed while
+    " it ran - and its view still stands behind the popup
+    DATA(lo_start) = started_with( NEW ltcl_app_hop_caller( ) ).
+    DATA(lo_help) = event_on( iv_id    = lo_start->ms_response-s_front-id
+                              iv_event = `HELP` ).
+    DATA(lo_back) = event_on( iv_id    = lo_help->ms_response-s_front-id
+                              iv_event = `CLOSE` ).
+
+    cl_abap_unit_assert=>assert_true( xsdbool( lo_back->ms_response-s_front-app CS `HOP_CALLER` ) ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lo_back->ms_response-model CS `"picked"` )
+                                      msg = |the way back did not push what the help wrote: { lo_back->ms_response-model }| ).
 
   ENDMETHOD.
 

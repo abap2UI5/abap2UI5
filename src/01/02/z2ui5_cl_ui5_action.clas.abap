@@ -390,6 +390,12 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " replaces the current app, a forward move)
     result->ms_actual-check_nav_back = abap_true.
 
+    " What the app being left wrote into this one (a value help handing its
+    " result over) happened before the snapshot main_process takes, so its
+    " comparison cannot see it - and the view may still stand behind a popup,
+    " displayed anew by nobody
+    result->mo_app->mv_model_client_stale = abap_true.
+
   ENDMETHOD.
 
   METHOD app_start_safe.
