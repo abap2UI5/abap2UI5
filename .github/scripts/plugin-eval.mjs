@@ -89,6 +89,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { invokedDirectly } from './lib/invoked-directly.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PLUGIN = path.join(ROOT, 'plugin');
@@ -656,7 +657,7 @@ async function main() {
   process.exit(opts.pass.includes('--threshold') ? (run.status ?? 0) : 0);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (invokedDirectly(import.meta.url)) {
   main().catch((e) => {
     console.error(`plugin-eval: ${e.message}`);
     process.exit(1);

@@ -33,6 +33,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { invokedDirectly } from './lib/invoked-directly.mjs';
 import { load as yamlLoad } from 'js-yaml';
 import { keptDirOf } from './plugin-eval.mjs';
 
@@ -225,7 +226,7 @@ function main() {
   console.log(`\n${text}`);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (invokedDirectly(import.meta.url)) {
   try {
     main();
   } catch (e) {

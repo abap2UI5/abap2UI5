@@ -29,7 +29,7 @@ built by `frontend_deploy` under a branch name `standard_<name>__<backend>`.
 
 ## Usage
 
-Run it from the **repository root** (so the default `src` path resolves):
+Run it from the **repository root** (so the default `src/03` path resolves):
 
 ```bash
 node tools/bsp_rename/rename-bsp.mjs ZMYUI5            # rename, asks for confirmation
@@ -41,7 +41,7 @@ node tools/bsp_rename/rename-bsp.mjs /abapgit/         # rename into a registere
 
 | Option | Meaning |
 | --- | --- |
-| `--dir <paths>` | Comma-separated roots to process (default `src`). |
+| `--dir <paths>` | Comma-separated roots to process (default `src/03`). |
 | `--backend <prefix>` | The handler calls `<prefix>cl_ui5_http_handler` — for a backend renamed with `build-rename`, see below. |
 | `--with-namespace` | Also give the BSP the UI5 identity of the `--backend` (required with it), see below. |
 | `--dry-run` | Show what would change, write nothing. |
