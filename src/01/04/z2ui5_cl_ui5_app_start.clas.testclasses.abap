@@ -10,6 +10,7 @@ CLASS ltcl_app_startup_test DEFINITION FINAL
     METHODS test_check_success_clears_text FOR TESTING RAISING cx_static_check.
     METHODS test_check_empty_name FOR TESTING RAISING cx_static_check.
     METHODS test_check_precheck_hidden FOR TESTING RAISING cx_static_check.
+    METHODS test_check_absolute_name FOR TESTING RAISING cx_static_check.
     METHODS test_error_text_hidden FOR TESTING RAISING cx_static_check.
     METHODS test_popup_user_exit_row FOR TESTING RAISING cx_static_check.
 
@@ -159,6 +160,26 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( act = lo_app->ms_home-link_enabled
                                         exp = abap_false
                                         msg = `a refused class leaves the app link dead` ).
+
+  ENDMETHOD.
+
+  METHOD test_check_absolute_name.
+
+    " the absolute name of a class that IS an app: the link of step 5 would
+    " be refused (z2ui5_cl_ui5_action=>app_create), so the check refuses it
+    DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
+    lo_handler = NEW #( `` ).
+    DATA(lo_app) = z2ui5_cl_ui5_app_start=>factory( ).
+    lo_app->client = NEW z2ui5_cl_ui5_client( lo_handler->mo_action ).
+
+    lo_app->ms_home-classname = `\CLASS=Z2UI5_CL_UI5_APP_HI_WORLD`.
+
+    lo_app->check_class( abap_false ).
+
+    cl_abap_unit_assert=>assert_equals( act = lo_app->ms_home-class_value_state
+                                        exp = `Warning` ).
+    cl_abap_unit_assert=>assert_equals( act = lo_app->ms_home-link_enabled
+                                        exp = abap_false ).
 
   ENDMETHOD.
 

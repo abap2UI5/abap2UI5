@@ -336,8 +336,12 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
         " raised into the CATCH below, that switch would replace it by a
         " plain sentence (error_text_for_user)
         DATA(lv_app_intf) = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_app_test ).
-        IF z2ui5_cl_ui5_util_context=>rtti_check_class_impl_intf( class = ms_home-classname
-                                                                  intf  = lv_app_intf ) = abap_false.
+        " An absolute type name (`\PROGRAM=...\CLASS=...`) describes a class
+        " too, and one no link can start: the URL start takes the characters
+        " of a class name only
+        IF z2ui5_cl_ui5_action=>app_start_safe( ms_home-classname ) <> ms_home-classname
+            OR z2ui5_cl_ui5_util_context=>rtti_check_class_impl_intf( class = ms_home-classname
+                                                                      intf  = lv_app_intf ) = abap_false.
           " a class that exists but cannot even be described - a syntax
           " error in it, a missing dependency - is no "does not exist": the
           " user is told why, under the same text rules as every other

@@ -11,6 +11,13 @@ Legend
 
 unreleased
 ----------
+* Start parameters: a value that was percent-encoded before the launchpad packed it into sap-startup-params (app_start=/NS/CL_X) loses both levels, so a namespaced app starts
+* Messages: an HTML text turned into plain text shows its quotes instead of &quot; and &#39;
+* Messages: a public constant of an exception class named TYPE or TEXT no longer replaces the severity and the text of the exception
+* Start page: Check refuses an absolute type name (\CLASS=...) that the link it offers could not start
+! Performance: a page answered by the frontend add-on asks it for its hash once instead of twice
+* tools/bsp_rename: called as documented, without --dir, it renames the BSP only - it renamed the files of every framework object under src/
+* @abap2ui5/bsp: pack starts its command from a folder with a blank in its name on Windows
 * HTMLFrame: a form posted to sapevent: no longer sends what a browser leaves out - a named fieldset, output or object (as `name=undefined`) and the fields of a disabled fieldset
 * UploadSetExt: an UploadSetItem that cannot hand over its file (no getFileObject in the UI5 release) is logged instead of the upload silently doing nothing
 * Model: a numeric text (NUMC) inside a structure or a table sent whole - what an Input bound to a member of a structure sends - is checked like a table cell: a letter, a sign or a digit too many is refused and traced instead of silently dropped

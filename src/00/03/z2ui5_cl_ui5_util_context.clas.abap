@@ -1782,6 +1782,14 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
                            sub  = `%26`
                            with = `&`
                            occ  = 0 ).
+      " the encoding of the wrapper itself, and last: a value inside it that
+      " was encoded already (`%252FNS%252FCL_X` for `/NS/CL_X`) is left as a
+      " query string carries it (`%2FNS%2FCL_X`), and a `%253D` is the
+      " value's own `%3D`, never a separator
+      lv_packed = replace( val  = lv_packed
+                           sub  = `%25`
+                           with = `%`
+                           occ  = 0 ).
       lv_search = lv_packed.
       IF lv_rest IS NOT INITIAL.
         lv_search = |{ lv_packed }&{ lv_rest }|.
@@ -3237,6 +3245,15 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
                       with = `>`
                       occ  = 0 ).
     result = replace( val  = result
+                      sub  = `&quot;`
+                      with = `"`
+                      occ  = 0 ).
+    result = replace( val  = result
+                      sub  = `&#39;`
+                      with = `'`
+                      occ  = 0 ).
+    " last: `&amp;quot;` is the text `&quot;`
+    result = replace( val  = result
                       sub  = `&amp;`
                       with = `&`
                       occ  = 0 ).
@@ -3834,8 +3851,11 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
     result = is_msg.
     DATA(lt_attri_o) = rtti_get_t_attri_by_oref( io_obj ).
+    " a constant is the class's, not this message's: one named TYPE or TEXT
+    " replaced the severity and the text the exception itself gives
     LOOP AT lt_attri_o REFERENCE INTO DATA(ls_attri_o) "#EC CI_SORTSEQ
-         WHERE visibility = cv_objectdescr_public.
+         WHERE visibility  = cv_objectdescr_public
+           AND is_constant = abap_false.
       " UNASSIGN + IS ASSIGNED, not sy-subrc - the loop-carried case (see
       " error_get_attributes). Here a stale 0 maps the PREVIOUS attribute's
       " value onto this one's name, i.e. a message id, number or placeholder
