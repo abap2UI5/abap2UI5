@@ -464,6 +464,24 @@ test.describe("sort preservation across a binding rebuild", () => {
     expect(col.state.sortOrder).toBe("Descending");
     expect(col.state.sortIndex).toBe(0);
   });
+
+  // sap.ui.table.Column lost `sorted` with UI5 2.x
+  test("restores the sort indicator of a column without setSorted", () => {
+    const env = load();
+    const ext = makeExt(env);
+    const col = makeColumn("AGE");
+    delete col.setSorted;
+    const table = makeTable(
+      makeBinding({ sorters: [{ sPath: "AGE", bDescending: true }] }),
+      [col],
+    );
+    env.setTable(table);
+    ext.readBackend();
+    table._binding = makeBinding({ sorters: [] });
+    ext.applyBackend();
+    expect(col.state.sortOrder).toBe("Descending");
+    expect(env.errors).toEqual([]);
+  });
 });
 
 test.describe("redundancy guard: binding unchanged since read", () => {

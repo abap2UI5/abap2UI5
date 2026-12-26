@@ -67,7 +67,7 @@ function domEvent(target, submitter) {
 
 function link(href) {
   const a = { getAttribute: (n) => (n === "href" ? href : null) };
-  return { closest: (sel) => (sel === "a[href]" ? a : null) };
+  return { closest: (sel) => (sel.split(", ").includes("a[href]") ? a : null) };
 }
 
 function form({ action, method = "post", elements = [] }) {
@@ -258,4 +258,31 @@ test("the frame's own load listener is added once, however often it renders", ()
   inst.onAfterRendering();
 
   expect(loads).toEqual(["load"]);
+});
+
+// a browser submits the selected options that are not disabled - none for
+// the "please choose" entry of a select, none for an empty selection
+test("a form's selects send the enabled selected options only", () => {
+  const { makeInstance } = load();
+  const inst = makeInstance();
+  const option = (value, selected, disabled = false) => ({ value, selected, disabled });
+  const select = (name, options, multiple = false) => ({
+    name,
+    multiple,
+    options,
+    type: multiple ? "select-multiple" : "select-one",
+    tagName: "SELECT",
+    value: options.find((o) => o.selected)?.value ?? "",
+  });
+  const elements = [
+    select("choose", [option("", true, true), option("1", false)]),
+    select("none", [option("1", false)]),
+    select("one", [option("1", false), option("2", true)]),
+    select("many", [option("1", true), option("2", true, true), option("3", true)], true),
+  ];
+
+  inst._onSubmit(domEvent(form({ action: "sapevent:save", elements })));
+  expect(inst.events).toEqual([
+    { action: "save", getdata: "", postdata: "one=2&many=1&many=3" },
+  ]);
 });

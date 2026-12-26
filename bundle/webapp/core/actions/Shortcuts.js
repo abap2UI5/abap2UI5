@@ -252,6 +252,9 @@ sap.ui.define(
       if (ctx.shortcuts.listener || typeof document === "undefined") return;
       const listener = (oEvent) => {
         try {
+          // a key that belongs to an input method - the Enter that takes a
+          // Japanese or Chinese candidate - is no command yet
+          if (oEvent.isComposing) return;
           if (!ownsKeystroke(ctx, oEvent.target)) return;
           // an arrow key inside a text field moves the caret or walks the
           // suggestions - the rule UI5's own ShortcutHelper keeps

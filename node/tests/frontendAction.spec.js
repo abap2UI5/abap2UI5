@@ -13,7 +13,7 @@ const { specContext, withSpecController, loadLib } = require("./loadLibModule");
 // global LAZILY by module id (ICON_POOL, THEMING), which the array form below
 // does not cover. `deps` replaces a dependency the composition would
 // otherwise load for real (the focus guard of core/ScrollFocus.js, say).
-function load({ sandbox, requires = {}, deps: extraDeps = {} } = {}) {
+function load({ sandbox, requires = {}, deps: extraDeps = {}, renderLater } = {}) {
   const calls = [];
   const errors = [];
   const rec =
@@ -83,7 +83,10 @@ function load({ sandbox, requires = {}, deps: extraDeps = {} } = {}) {
     readCaret: loadLib().Lib.readCaret,
     // the shipped parser: runCustom resolves a handler-queued `${/X}` with it
     bindingPathOf: loadLib().Lib.bindingPathOf,
-    whenRendered: (_control, _owner, fn) => fn(),
+    whenRendered: (control, _owner, fn) => {
+      if (renderLater) renderLater.push(fn);
+      else fn();
+    },
     // the shipped helper's shape: a one-shot onAfterRendering delegate on
     // the control, removed when it fired (SET_FOCUS's retry sits on it)
     onNextRendering: (control, fn) => {
@@ -4007,6 +4010,42 @@ test.describe("an unknown control id is reported, not swallowed", () => {
     FrontendAction.execute(null, ["SCROLL_INTO_VIEW", "known"]);
     expect(errors).toEqual([]);
   });
+});
+
+// A response that makes a control visible through its model and scrolls to
+// it meets no DOM yet: the scroll waits for the rendering, as SET_FOCUS does
+test.describe("a scroll to a control not rendered yet", () => {
+  for (const args of [
+    ["SCROLL_INTO_VIEW", "late", "instant"],
+    ["SCROLL_TO", "late", "300"],
+  ]) {
+    const setup = () => {
+      const renderLater = [];
+      const env = load({ renderLater });
+      const state = { oResponse: {} };
+      const scrolled = [];
+      env.controls.late = {
+        getDomRef: () => ({ scrollIntoView: (o) => scrolled.push(o) }),
+        getScrollDelegate: () => ({ scrollTo: (...a) => scrolled.push(a) }),
+      };
+      env.FrontendAction.execute({ ctx: { alive: true, state } }, args);
+      return { renderLater, state, scrolled };
+    };
+
+    test(`${args[0]} runs once it rendered`, () => {
+      const { renderLater, scrolled } = setup();
+      expect(scrolled).toEqual([]);
+      renderLater.forEach((fn) => fn());
+      expect(scrolled).toHaveLength(1);
+    });
+
+    test(`${args[0]} is dropped when a newer response came first`, () => {
+      const { renderLater, state, scrolled } = setup();
+      state.oResponse = {};
+      renderLater.forEach((fn) => fn());
+      expect(scrolled).toEqual([]);
+    });
+  }
 });
 
 test.describe("SET_FAVICON (browser tab icon)", () => {

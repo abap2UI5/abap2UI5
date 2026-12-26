@@ -25,7 +25,7 @@ const { loadLib, withSpecController } = require("./loadLibModule");
 // `pathname` is the page's path (a BSP path switches SYSTEM_LOGOUT to the
 // iframe terminate), `oLaunchpad` the launchpad record of the context,
 // `head` the <link> elements the page starts with.
-function load({ pathname = "/sap/z2ui5", oLaunchpad = null, head = [] } = {}) {
+function load({ pathname = "/sap/z2ui5", oLaunchpad = null, head = [], storageRefuses = false } = {}) {
   // The real Lib: its sandbox origin anchors the same-origin checks.
   const { Lib, state: libState, ctx } = loadLib({ state: { oLaunchpad } });
 
@@ -139,6 +139,7 @@ function load({ pathname = "/sap/z2ui5", oLaunchpad = null, head = [] } = {}) {
           }
           put(key, value) {
             this._ops.push(["put", key, value]);
+            return !storageRefuses;
           }
           remove(key) {
             this._ops.push(["remove", key]);
@@ -450,6 +451,15 @@ test.describe("STORE_DATA", () => {
     expect(errors().some((m) => m.includes("unknown type 'cookie'"))).toBe(
       true,
     );
+  });
+
+  test("a write the browser refuses is logged", () => {
+    const { handlers, errors } = load({ storageRefuses: true });
+    handlers.STORE_DATA(null, [
+      "STORE_DATA",
+      { TYPE: "local", PREFIX: "p", KEY: "k", VALUE: "v" },
+    ]);
+    expect(errors().some((m) => m.includes("refused key 'k'"))).toBe(true);
   });
 
   test("an empty value removes the key instead of storing it", () => {

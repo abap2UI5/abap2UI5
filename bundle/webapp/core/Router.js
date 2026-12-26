@@ -695,6 +695,11 @@ sap.ui.define(
           // Routing owns the hash; the cleanup below is not its
           return;
         }
+        // The app restored by a browser Back/Forward answered with routing
+        // off: nothing consumes the marks of that navigation then, and every
+        // later MAIN display was taken for a Back (actions/Slots)
+        state.navFromHash = false;
+        state.navDirection = "";
 
         if (sAsked && bOwner) {
           // Adopt the value first so the write's own echo dies in

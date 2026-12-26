@@ -230,6 +230,15 @@ test.describe("scope precedence", () => {
     expect(fired).toEqual([["SAVE_CONTROL"], ["SAVE_SLOT"], ["SAVE"]]);
   });
 
+  test("a key of an input method composition is no command", () => {
+    const { register, press, fired } = load();
+    register("Enter", "GO");
+    expect(press("Enter", { isComposing: true })).toBe(false);
+    expect(fired).toEqual([]);
+    press("Enter");
+    expect(fired).toEqual([["GO"]]);
+  });
+
   test("the innermost open slot wins over an outer one", () => {
     const views = { MAIN: {}, POPUP: {}, POPOVER: {} };
     const { register, press, fired } = load({ views });

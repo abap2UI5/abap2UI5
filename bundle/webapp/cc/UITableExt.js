@@ -371,7 +371,9 @@ sap.ui.define(
             ? byPath.get(sorter.sPath) || []
             : columns) {
             if (byPath || oCol.getSortProperty?.() === sorter.sPath) {
-              oCol.setSorted(true);
+              // UI5 2.x has no `sorted` any more: the indicator follows
+              // sortOrder alone there, and the call threw before it was set
+              if (oCol.setSorted) oCol.setSorted(true);
               oCol.setSortOrder(
                 sorter.bDescending ? "Descending" : "Ascending",
               );
