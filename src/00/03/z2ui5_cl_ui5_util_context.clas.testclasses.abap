@@ -832,7 +832,7 @@ CLASS ltcl_rtti IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>html_check( `<img src="x.png">` ) ).
     cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>html_check( `a<br` ) ).
     " a business text whose placeholder only starts like one is no markup
-    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>html_check( `Betrag <Brutto> fehlt` ) ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>html_check( `Amount <Gross> missing` ) ).
     cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>html_check( `8 <hrs> left` ) ).
     cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>html_check( `<image_id> missing` ) ).
     cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>html_check( `1 < 2` ) ).

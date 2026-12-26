@@ -3199,7 +3199,7 @@ CLASS z2ui5_cl_ui5_util_context IMPLEMENTATION.
 
     " a closing tag is the one shape a business text does not produce by
     " accident; the void elements are the ones that have none. Each name
-    " ends at a tag boundary: a bare CS `<br` took `Betrag <Brutto> fehlt`
+    " ends at a tag boundary: a bare CS `<br` took `Amount <Gross> missing`
     " (and `<hrs>`, `<image_id>`) for markup, and the box then cut the
     " placeholder out of the text. Case ignored, so `</DIV>` and `<BR/>`
     " count as well
