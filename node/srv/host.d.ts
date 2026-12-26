@@ -141,6 +141,7 @@ export interface AttributeEntry {
   visibility: "U" | "O" | "I";
   is_constant: "X" | " ";
   is_class: "X" | " ";
+  is_read_only: "X" | " ";
 }
 
 /**
@@ -161,6 +162,7 @@ export function attribute(type: () => any, options?: {
   visibility?: "public" | "protected" | "private";
   constant?: boolean;
   static?: boolean;
+  readOnly?: boolean;
 }): AttributeEntry;
 
 /** The JavaScript name of an interface method on an implementing class: `z2ui5_if_app$main`. */
