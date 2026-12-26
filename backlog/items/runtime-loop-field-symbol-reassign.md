@@ -12,6 +12,7 @@ evidence:
   - 'measured 2026-12-10 with @abaplint/runtime 2.14.41 and open-abap-core 73e0289: the example below runs without an error and the loop sees every row; `UNASSIGN <line>` inside the loop runs too'
   - 'abap-util/business-api#29 (2026-12-11): on a consumer system on S/4HANA, `UNASSIGN <row>` inside `LOOP AT ... ASSIGNING <row>` ended six unit tests in ITAB_ILLEGAL_REG, and `CLEAR dref` inside `LOOP AT ... REFERENCE INTO dref` one in MOVE_TO_LOOP_REF ("illegal assignment to dref in a LOOP ... REFERENCE INTO dref"). The transpiled unit run of the repository (500 tests) was green on both'
   - 'abaplint/transpiler#2354 (opened 2026-12-11): a LOOP ... ASSIGNING / REFERENCE INTO registers its target; ASSIGN, UNASSIGN and ASSIGNING of INSERT/APPEND/READ TABLE end in ITAB_ILLEGAL_REG, CLEAR/=/GET REFERENCE of the loop reference in MOVE_TO_LOOP_REF, not catchable; 12 tests, 10 failed before. Not covered: COLLECT/MODIFY ... ASSIGNING'
+  - 'measured 2026-12-26 with @abaplint/runtime 2.15.6: `UNASSIGN <line>` inside `LOOP AT ... ASSIGNING <line>` still runs without an error'
 ---
 
 # The field symbol of a LOOP can be reassigned inside it

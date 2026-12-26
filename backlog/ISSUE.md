@@ -9,13 +9,13 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | | backlog | open | done |
 |---|---|---|---|
 | abaplint: downport to 7.02 | 0 | 0 | 23 |
-| abaplint: rename | 0 | 2 | 13 |
+| abaplint: rename | 1 | 2 | 13 |
 | abaplint: syntax check / parser | 0 | 0 | 38 |
-| abaplint: rule ideas | 45 | 12 | 55 |
-| transpiler | 0 | 3 | 11 |
+| abaplint: rule ideas | 48 | 12 | 55 |
+| transpiler | 2 | 3 | 11 |
 | transpiler runtime | 0 | 3 | 21 |
 | open-abap (core library, shim) | 1 | 1 | 9 |
-| **total** | **46** | **21** | **170** |
+| **total** | **52** | **21** | **170** |
 
 ### abaplint: downport to 7.02 (0, 23 done)
 
@@ -43,8 +43,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] The 702 downport does not outline a built-in function used as CASE operand – abaplint/abaplint#4818 · found 2026-11-27, fixed 2026-11-27
 - [x] The 702 downport drops the not-found case: REF #( itab[ ... ] OPTIONAL ) and a bare line_index( ) – abaplint/abaplint#4820 · found 2026-11-25, fixed 2026-11-27
 
-### abaplint: rename (2, 13 done)
+### abaplint: rename (3, 13 done)
 
+- [ ] 🔴 rename: SUSH of a function module (TYPE RF) · found 2026-12-26
 - [ ] 🟠 rename: optionally rename references to objects of dependencies as well – abaplint/abaplint#5040 · found 2026-11-27
 - [ ] ⚪ rename: method parameters and macros (known upstream) – abaplint/abaplint#3134 · found 2026-11-26
 - [x] rename: the parameter types of a function module interface – abaplint/abaplint#5159 · found 2026-12-12, fixed 2026-12-16
@@ -102,26 +103,34 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] SELECT FROM @itab: an unknown column in ORDER BY is not reported – abaplint/abaplint#4791 · found 2026-11-25, fixed 2026-11-27
 - [x] check_syntax: RAISE EXCEPTION (and a RAISING clause) in a method or function module that declares classic EXCEPTIONS – abaplint/abaplint#4547 · found 2026-10-24, fixed 2026-11-20
 
-### abaplint: rule ideas (57, 55 done)
+### abaplint: rule ideas (60, 55 done)
 
 - [ ] 🔴 Check the actual parameters of a dynamic method call whose class and method are literals – abaplint/abaplint#5081 · found 2026-12-10
+- [ ] 🔴 A TABL field without DATATYPE ends the whole run with "Expected DATATYPE, while parsing TABL" · found 2026-12-26
+- [ ] 🔴 check_syntax: "Cannot apply TIMESTAMP to this type" for TYPE timestampl when the domain has no DECIMALS · found 2026-12-26
+- [ ] 🔴 Configuration diagnostics: unknown options, rules that do nothing at the configured version, excludes that match no file · found 2026-12-05
+- [ ] 🔴 db_operation_in_loop: a pseudo comment to accept one statement · found 2026-11-29
+- [ ] 🔴 LOOP and READ targets used wrongly: after the loop, reused by an inner loop, INTO <fs>, not typed as the line · found 2026-10-11
+- [ ] 🔴 modify_only_own_db_tables: judge a dynamic table name that is a literal or a constant by its value · found 2026-12-01
+- [ ] 🔴 prefix_is_current_class: omitMeInstanceCalls reports me->meth( ) where a parameter has the name of the method · found 2026-12-26
+- [ ] 🔴 redundant_conversion: three shapes the extended check reports and the rule does not · found 2026-11-24
+- [ ] 🔴 Report a constant offset/length on a string without a length guard · found 2026-10-11
+- [ ] 🔴 Report a WHERE operand of a key component that is typed differently from the component · found 2026-11-30
+- [ ] 🔴 Report literal rows with duplicate keys in VALUE for a unique-key table · found 2026-10-11
+- [ ] 🔴 Report SAP APIs and additions not available in the configured release · found 2026-10-11
+- [ ] 🔴 Unit-test assertions: pointless, imprecise or missing · found 2026-10-11
 - [ ] 🟠 global.exclude is matched against the absolute file name, global.files against the configuration folder – abaplint/abaplint#5256 · found 2026-11-30
 - [ ] 🟠 Report dynamic SQL clauses built from input without cl_abap_dyn_prg – abaplint/abaplint#167 · found 2026-10-11
 - [ ] 🟠 CLI: a baseline file - fail only on findings that are not in it · found 2026-12-05
 - [ ] 🟠 CLI: verify that every enabled rule can fire under the configuration (run its badExample) · found 2026-12-05
-- [ ] 🟠 Configuration diagnostics: unknown options, rules that do nothing at the configured version, excludes that match no file · found 2026-12-05
 - [ ] 🟠 Configuration: "extends" - take the rules from a shared file or URL and override locally · found 2026-12-05
 - [ ] 🟠 db_operation_in_loop: report configured expensive function modules called in a loop · found 2026-11-24
 - [ ] 🟠 Dependencies: a commit next to the branch, so a config can pin what it reads · found 2026-12-01
 - [ ] 🟠 Dependencies: an option to report the syntax errors of a dependency · found 2026-12-01
 - [ ] 🟠 Dependencies: report an object two dependencies define differently · found 2026-12-12
 - [ ] 🟠 no_dynamic_stuff assignOldVariantCloud: also a variable whose path is built in the same method (a string template) · found 2026-11-11
-- [ ] 🟠 redundant_conversion: three shapes the extended check reports and the rule does not · found 2026-11-24
-- [ ] 🟠 Report a constant offset/length on a string without a length guard · found 2026-10-11
 - [ ] 🟠 Report dereferencing a reference that can be initial · found 2026-10-11
-- [ ] 🟠 Report SAP APIs and additions not available in the configured release · found 2026-10-11
 - [ ] 🟠 Report SAP objects that are deprecated or missing in ABAP Cloud, with their successor · found 2026-11-11
-- [ ] 🟠 Unit-test assertions: pointless, imprecise or missing · found 2026-10-11
 - [ ] 🟠 unsecure_fae: the IS NOT INITIAL guard it asks for changes the result - say so, and report the guard that leaves the target stale · found 2026-11-24
 - [ ] ⚪ Comment style: * comments, indentation, TODO markers, a space after the quote – abaplint/abaplint#633 · found 2026-10-12
 - [ ] ⚪ Duplicate code: identical WHEN bodies, copied statement blocks – abaplint/abaplint#432 · found 2026-10-12
@@ -133,24 +142,19 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] ⚪ Use FINAL( ) for inline declarations that are never changed – abaplint/abaplint#2744 · found 2026-10-12
 - [ ] ⚪ Variable scope: shadowed names, a block-local declaration used after the block – abaplint/abaplint#603 · found 2026-10-12
 - [ ] ⚪ CLI: an opt-in threshold that makes warnings fail the run (--fail-on warning) · found 2026-12-05
-- [ ] ⚪ db_operation_in_loop: a pseudo comment to accept one statement · found 2026-11-29
 - [ ] ⚪ db_operation_in_loop: say when the loop is a nest over the same table (N x N) · found 2026-11-24
 - [ ] ⚪ forbidden_statement: an exclude per statement, not only per rule · found 2026-12-05
 - [ ] ⚪ forbidden_types: a mode that refuses every dictionary type except the ones named · found 2026-12-03
 - [ ] ⚪ generic_regex: do not report a regex pattern inside a comment or a text literal that is not a regex argument · found 2026-11-29
-- [ ] ⚪ LOOP and READ targets used wrongly: after the loop, reused by an inner loop, INTO <fs>, not typed as the line · found 2026-10-11
 - [ ] ⚪ MESSAGE usage: dialog messages in global classes, messages passed through the sy-msg fields · found 2026-10-11
 - [ ] ⚪ Modern statements: += instead of x = x + …, condense( ) instead of CONDENSE · found 2026-10-12
-- [ ] ⚪ modify_only_own_db_tables: judge a dynamic table name that is a literal or a constant by its value · found 2026-12-01
 - [ ] ⚪ Needless code: CLEAR right after DATA, me->, empty class sections, lang="en" in ABAP Doc · found 2026-10-12
 - [ ] ⚪ Report a component addressed under its alias and under intf~name in one procedure · found 2026-11-27
 - [ ] ⚪ Report a method that deletes from or clears the instance attribute it reads as its input · found 2026-11-24
 - [ ] ⚪ Report a public method that is only called inside its own class · found 2026-11-24
 - [ ] ⚪ Report a UTF-8 BOM at the start of a .abap file · found 2026-10-11
-- [ ] ⚪ Report a WHERE operand of a key component that is typed differently from the component · found 2026-11-30
 - [ ] ⚪ Report append-structure fields without ZZ/YY prefix · found 2026-10-12
 - [ ] ⚪ Report INNER JOIN on a text table · found 2026-10-12
-- [ ] ⚪ Report literal rows with duplicate keys in VALUE for a unique-key table · found 2026-10-11
 - [ ] ⚪ Report literals assigned to or passed as password/secret/token · found 2026-10-11
 - [ ] ⚪ Report messages and message-based exception texts that nothing in the repository uses · found 2026-10-12
 - [ ] ⚪ Report objects whose original language differs from the configured one · found 2026-10-12
@@ -217,8 +221,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] suspicious_loop: a WHILE whose counter is advanced through an inline-declared variable is reported as unchanged – abaplint/abaplint#4707 · found 2026-11-24, fixed 2026-11-24
 - [x] Replace READ TABLE with a table expression – abaplint/abaplint#3333 · found 2026-10-12, fixed 2026-11-21
 
-### transpiler (3, 11 done)
+### transpiler (5, 11 done)
 
+- [ ] 🔴 transpiler: CALL FUNCTION with parameters fails beside @abaplint/core 2.120.150 and newer · found 2026-12-26
+- [ ] 🔴 transpiler: DELETE dbtab FROM @wa deletes every row of the table · found 2026-12-26
 - [ ] 🟠 transpiler: a variable, parameter or field symbol named abap emits `let abap` and collides with the runtime global - SyntaxError or TDZ ReferenceError for the whole method – abaplint/transpiler#2023 · found 2026-10-22
 - [ ] ⚪ transpiler: the generated unit runner takes no filter, runs class_setup/setup outside its TRY and prints text only - three abap2UI5 tools patch or replace index.mjs by string surgery – abaplint/transpiler#2346 · found 2026-10-22
 - [ ] ⚪ transpiler: validation failures are thrown as one Error whose message is every issue joined by newline - a host that wants file, line and text per issue parses the string with a regex – abaplint/transpiler#2026 · found 2026-10-22
