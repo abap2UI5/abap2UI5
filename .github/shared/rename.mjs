@@ -221,9 +221,12 @@ export function renamedSource(output, root, source) {
 // service definitions and bindings, event bindings, APC applications, AMC
 // channels and MIME objects (@abaplint/cli 2.120.141) - abaplint checks the
 // length of their new names itself. WAPA: a BSP application
-// (@abaplint/cli 2.120.121). SUSO and AUTH are left out (KEEPS_NAME): an
-// authorization object or field has 10 characters, no prefix fits in front
-const TYPES = "CLAS|INTF|TABL|DTEL|DOMA|TTYP|PROG|MSAG|SICF|WAPA|FUGR|FUNC|IWPR|IWMO|IWSV|DDLS|BDEF|SRVD|SRVB|G4BA|SAPC|SAMC|SMIM";
+// (@abaplint/cli 2.120.121). HTTP, SCO2 and SIA6: an HTTP service of ABAP
+// Cloud, its inbound service and that one's IAM app (@abaplint/cli
+// 2.120.124), the references between them included. SUSO and AUTH are left
+// out (KEEPS_NAME): an authorization object or field has 10 characters, no
+// prefix fits in front
+const TYPES = "CLAS|INTF|TABL|DTEL|DOMA|TTYP|PROG|MSAG|SICF|WAPA|FUGR|FUNC|IWPR|IWMO|IWSV|DDLS|BDEF|SRVD|SRVB|G4BA|SAPC|SAMC|SMIM|HTTP|SCO2|SIA6";
 const KEEPS_NAME = ["SUSO", "AUTH"];
 
 // the longest name of each object type; a table's depends on its class (main).
