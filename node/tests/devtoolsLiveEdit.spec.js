@@ -35,7 +35,7 @@ function realTabs() {
 // The slot a tab edits belongs to one component context (core/Context.js):
 // apply/canApply/isBusy take it first, and the display action it drives
 // receives the same one.
-function loadLiveEdit({ views = {}, slotXml = {}, isBusy = false } = {}) {
+function loadLiveEdit({ views = {}, slotXml = {}, isBusy = false, onAction } = {}) {
   const ctx = specContext({ isBusy });
   const calls = [];
   const logged = [];
@@ -46,6 +46,7 @@ function loadLiveEdit({ views = {}, slotXml = {}, isBusy = false } = {}) {
     action(actionCtx, method, slotKey, xml, mOptions, seq) {
       calls.push({ ctx: actionCtx, method, slotKey, xml, mOptions, seq });
       if (failWith) throw failWith;
+      onAction?.();
       return Promise.resolve();
     },
   };
@@ -141,6 +142,25 @@ test.describe("apply", () => {
     // discarded by the superseded-request guard
     expect(h.calls[0].seq).toBe(undefined);
     expect(result).toContain("LOCAL preview");
+  });
+
+  test("re-displays a nested view with the options of its last display", async () => {
+    // without the parent id and the insert method the new build is
+    // discarded - after the old view was torn down
+    const h = loadLiveEdit({ views: { NEST: fakeView() } });
+    const options = { id: "container", methodInsert: "addContent" };
+    h.ctx.state.lastSlotDisplayOptions.NEST = options;
+    await h.LiveEdit.apply(h.ctx, "NEST1", "<mvc:View/>");
+    expect(h.calls[0].slotKey).toBe("NEST");
+    expect(h.calls[0].mOptions).toEqual(options);
+  });
+
+  test("says so when the slot is empty after the display", async () => {
+    const views = { POPOVER: fakeView() };
+    const h = loadLiveEdit({ views, onAction: () => delete views.POPOVER });
+    const result = await h.LiveEdit.apply(h.ctx, "POPOVER", "<Popover/>");
+    expect(result).toContain("could not be displayed again");
+    expect(result).not.toContain("Applied");
   });
 
   test("carries the model over for a standalone slot", async () => {

@@ -150,6 +150,9 @@
 //                     (actions/Slots), so a re-display of the slot outside
 //                     a roundtrip (devtools LiveEdit) keeps the OData
 //                     default model a switch-mode view was built with
+//   lastSlotDisplayOptions  the same for the other slots, per slot key: the
+//                     parent id and insert method of a nested view, the
+//                     anchor of a popover
 //   isBusy            roundtrip in flight (View1.eB / Server). Set for every
 //                     roundtrip, a check_no_busy wire included - that flag
 //                     hides the OVERLAY, it does not exempt the wire from
@@ -312,6 +315,7 @@ sap.ui.define([], () => {
       lastRequestBytes: null,
       lastRoundtripMs: null,
       lastMainDisplayOptions: null,
+      lastSlotDisplayOptions: Object.create(null),
 
       // Hash-based app routing (UI5 Router style, opt-in per app via
       // follow_up_action( cs_event-hash_routing )).

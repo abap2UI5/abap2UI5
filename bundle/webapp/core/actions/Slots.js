@@ -1141,6 +1141,9 @@ sap.ui.define(
         ctx.state.lastMainDisplayOptions = reusable;
         return displayMain(ctx, xml, options, seq);
       }
+      // the same for the others: a nested view without its parent id and
+      // insert method, a popover without its anchor, is discarded
+      ctx.state.lastSlotDisplayOptions[slotKey] = options;
       if (slotKey === "POPUP" || slotKey === "POPOVER") {
         return displayStandalone(ctx, slotKey, xml, options, seq);
       }

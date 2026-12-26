@@ -53,32 +53,33 @@ CLASS z2ui5_cl_ui5f_devtools IMPLEMENTATION.
              `.EVENT;if(!event||cache?.url!==url||!cache?.source)return url;const lineNumber=Inspect.findEventLine(cache.source,event);return lineNumber?``${url}#start=${lineNumber},1``:url}function openInAdt(ctx){` &&
              `const url=adtUrl(ctx);if(!url)return;window.open(url,"_blank","noopener,noreferrer")}function iframeHtml(ctx){const url=sourceUrl(ctx);if(!url)return"";const iframe=document.createElement("iframe");if` &&
              `rame.setAttribute("src",url);iframe.setAttribute("style","width:100%;height:85vh;border:none;");return iframe.outerHTML}async function fetchSource(ctx,{refresh=false}={}){const url=sourceUrl(ctx);if(!` &&
-             `url)return"";if(!refresh&&cache?.url===url)return cache.source;let source="";try{const response=await fetch(url,{headers:{Accept:"text/plain"},credentials:"same-origin"});if(response.ok)source=await r` &&
-             `esponse.text()}catch{}if(source)cache={url,source};return source}function cachedSource(ctx){const url=sourceUrl(ctx);return url&&cache?.url===url?cache.source:null}return{appName,sourceUrl,adtUrl,open` &&
-             `InAdt,iframeHtml,fetchSource,cachedSource,_setCache:value=>{cache=value}}});` && |\n| &&
+             `url)return"";if(!refresh&&cache?.url===url)return cache.source;let source="";try{const response=await fetch(url,{headers:{Accept:"text/plain"},credentials:"same-origin"});const type=response.headers?.` &&
+             `get?.("Content-Type")||"";if(response.ok&&!/text\/html/i.test(type)){source=await response.text()}}catch{}if(source)cache={url,source};return source}function cachedSource(ctx){const url=sourceUrl(ctx)` &&
+             `;return url&&cache?.url===url?cache.source:null}return{appName,sourceUrl,adtUrl,openInAdt,iframeHtml,fetchSource,cachedSource,_setCache:value=>{cache=value}}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/devtools/Bindings.js": function(){sap.ui.define(["z2ui5/core/Lib","z2ui5/core/ViewSlots","z2ui5/devtools/Format","z2ui5/devtools/SlotXml"],(Lib,ViewSlots,Format,SlotXml)=>{"use strict";co` &&
-             `nst{truncate,formatBytes,section,describeValue,isSecretName,maskSecrets}=Format;const BINDING_PATH=/(?:\{\s*|\$\{\s*|path\s*:\s*['"]|parts\s*:\s*\[\s*['"]|,\s*['"])\/([A-Za-z_][A-Za-z0-9_]*)/g;functio` &&
-             `n describeAttribute(name,value){const shown=isSecretName(name,value)&&(value===null||typeof value!=="object")?maskSecrets(value,{secret:true}):value;return describeValue(shown,{typed:true})}function f` &&
-             `ormatSlotBindings(ctx,slotKey){const view=ViewSlots.getView(ctx,slotKey);if(!view)return[];const model=ViewSlots.trackedModel(view);const data=model?.getData?.();if(!data)return[];const out=[section(` &&
-             ```Slot ${slotKey}``)];const dirty=model._z2ui5ChangedPaths||new Set;const dirtyAttrs=new Set(Array.from(dirty,p=>p.split("/")[1]).filter(Boolean));const keys=Object.keys(data).sort();if(!keys.length)o` &&
-             `ut.push("  (model is empty)");for(const key of keys){const path=``/${key}``;const isDirty=dirtyAttrs.has(key);out.push(``  ${isDirty?"*":" "} ${path.padEnd(30)}${describeAttribute(key,data[key])}``)}i` &&
-             `f(dirty.size){out.push("");out.push("  Edited paths queued for the next roundtrip:");for(const path of Array.from(dirty).sort())out.push(``    ${path}``)}out.push(...formatPendingDelta(dirty,data));ou` &&
-             `t.push(...formatBindingCheck(ctx,slotKey,data));out.push(...formatSizeRanking(data));return out}function scrapeBindingAttributes(xml){if(!xml)return[];const found=new Set;for(const match of xml.matchA` &&
-             `ll(BINDING_PATH))found.add(match[1]);return Array.from(found).sort()}function formatBindingCheck(ctx,slotKey,data){const bound=scrapeBindingAttributes(SlotXml.slotXml(ctx,slotKey));if(!bound.length)re` &&
-             `turn[];const missing=bound.filter(name=>!(name in data));const out=[];if(missing.length){out.push("");out.push("  BOUND IN THE VIEW BUT NOT IN THE MODEL:");for(const name of missing)out.push(``    /${` &&
-             `name}``);out.push("    -> a typo, a renamed ABAP attribute, or a missing"+" client->_bind( ).")}const boundSet=new Set(bound);const unused=Object.keys(data).filter(name=>!boundSet.has(name));if(unused` &&
-             `.length){out.push("");out.push(``  ${unused.length} model attribute(s) not bound in this view:``+`` ${unused.slice(0,12).join(", ")}``+``${unused.length>12?", ...":""}``)}return out}function attribute` &&
-             `Size(value){try{const json=JSON.stringify(value);return json===undefined?0:json.length}catch{return 0}}function formatSizeRanking(data){const sizes=Object.keys(data).map(name=>({name,size:attributeSiz` &&
-             `e(data[name])})).sort((a,b)=>b.size-a.size);const total=sizes.reduce((sum,entry)=>sum+entry.size,0);if(!total)return[];const out=["",``  Model size: ${formatBytes(total)} serialized``];for(const entry` &&
-             ` of sizes.slice(0,8)){if(!entry.size)continue;const share=Math.round(entry.size*100/total);const rows=Array.isArray(data[entry.name])?``, ${data[entry.name].length} row(s)``:"";out.push(``    ${``/${e` &&
-             `ntry.name}``.padEnd(30)}${formatBytes(entry.size).padStart(8)}``+``  ${String(share).padStart(3)}%${rows}``)}return out}function formatPendingDelta(dirty,data){if(!dirty.size)return[];const out=[""," ` &&
-             ` Delta the next roundtrip will send:"];try{const delta=maskSecrets(Lib.buildDeltaFromPaths(dirty,data));const json=JSON.stringify(delta,null,2);for(const line of truncate(json,1200).split("\n")){out.p` &&
-             `ush(``    ${line}``)}}catch(e){Lib.logError("DevTools Bindings: building the delta preview failed",e);out.push("    (could not be built)")}return out}function formatBindings(ctx,slotKey){const out=["a` &&
-             `bap2UI5 Developer Tools - Model bindings"];out.push("");out.push("  A '*' marks an attribute the user edited: those paths travel as"+" the delta of the next roundtrip.");out.push("  MAIN, NEST and NES` &&
-             `T2 share one model by UI5 propagation, so they"+" are listed once, under MAIN.");const slot=ViewSlots.slots.find(entry=>entry.key===slotKey&&entry.ownsModel);const lines=slot?formatSlotBindings(ctx,sl` &&
-             `ot.key):[];if(lines.length){out.push(...lines)}else{out.push("\n  (no slot carries a model yet)")}return out.join("\n")}return{formatBindings,_internals:{scrapeBindingAttributes}}});` && |\n| &&
+             `nst{truncate,formatBytes,section,describeValue,isSecretName,maskSecrets}=Format;const BINDING_PATH=/(?:\{\s*|\$\{\s*|path\s*:\s*['"]|parts\s*:\s*\[\s*['"]|,\s*['"])(http>)?\/([A-Za-z_][A-Za-z0-9_]*)/g` &&
+             `;function describeAttribute(name,value){const shown=isSecretName(name,value)&&(value===null||typeof value!=="object")?maskSecrets(value,{secret:true}):value;return describeValue(shown,{typed:true})}fu` &&
+             `nction formatSlotBindings(ctx,slotKey){const view=ViewSlots.getView(ctx,slotKey);if(!view)return[];const model=ViewSlots.trackedModel(view);const data=model?.getData?.();if(!data)return[];const out=[s` &&
+             `ection(``Slot ${slotKey}``)];const dirty=model._z2ui5ChangedPaths||new Set;const dirtyAttrs=new Set(Array.from(dirty,p=>p.split("/")[1]).filter(Boolean));const keys=Object.keys(data).sort();if(!keys.l` &&
+             `ength)out.push("  (model is empty)");for(const key of keys){const path=``/${key}``;const isDirty=dirtyAttrs.has(key);out.push(``  ${isDirty?"*":" "} ${path.padEnd(30)}${describeAttribute(key,data[key]` &&
+             `)}``)}if(dirty.size){out.push("");out.push("  Edited paths queued for the next roundtrip:");for(const path of Array.from(dirty).sort())out.push(``    ${path}``)}out.push(...formatPendingDelta(dirty,da` &&
+             `ta));out.push(...formatBindingCheck(ctx,slotKey,data,view.getModel()!==model));out.push(...formatSizeRanking(data));return out}function scrapeBindingAttributes(xml,named=false){if(!xml)return[];const ` &&
+             `found=new Set;for(const match of xml.matchAll(BINDING_PATH)){if(Boolean(match[1])===named)found.add(match[2])}return Array.from(found).sort()}function formatBindingCheck(ctx,slotKey,data,named){const ` &&
+             `bound=scrapeBindingAttributes(SlotXml.slotXml(ctx,slotKey),named);if(!bound.length)return[];const missing=bound.filter(name=>!(name in data));const out=[];if(missing.length){out.push("");out.push("  B` &&
+             `OUND IN THE VIEW BUT NOT IN THE MODEL:");for(const name of missing)out.push(``    /${name}``);out.push("    -> a typo, a renamed ABAP attribute, or a missing"+" client->_bind( ).")}const boundSet=new ` &&
+             `Set(bound);const unused=Object.keys(data).filter(name=>!boundSet.has(name));if(unused.length){out.push("");out.push(``  ${unused.length} model attribute(s) not bound in this view:``+`` ${unused.slice(` &&
+             `0,12).join(", ")}``+``${unused.length>12?", ...":""}``)}return out}function attributeSize(value){try{const json=JSON.stringify(value);return json===undefined?0:json.length}catch{return 0}}function for` &&
+             `matSizeRanking(data){const sizes=Object.keys(data).map(name=>({name,size:attributeSize(data[name])})).sort((a,b)=>b.size-a.size);const total=sizes.reduce((sum,entry)=>sum+entry.size,0);if(!total)retur` &&
+             `n[];const out=["",``  Model size: ${formatBytes(total)} serialized``];for(const entry of sizes.slice(0,8)){if(!entry.size)continue;const share=Math.round(entry.size*100/total);const rows=Array.isArray` &&
+             `(data[entry.name])?``, ${data[entry.name].length} row(s)``:"";out.push(``    ${``/${entry.name}``.padEnd(30)}${formatBytes(entry.size).padStart(8)}``+``  ${String(share).padStart(3)}%${rows}``)}return` &&
+             ` out}function formatPendingDelta(dirty,data){if(!dirty.size)return[];const out=["","  Delta the next roundtrip will send:"];try{const delta=maskSecrets(Lib.buildDeltaFromPaths(dirty,data));const json=` &&
+             `JSON.stringify(delta,null,2);for(const line of truncate(json,1200).split("\n")){out.push(``    ${line}``)}}catch(e){Lib.logError("DevTools Bindings: building the delta preview failed",e);out.push("   ` &&
+             ` (could not be built)")}return out}function formatBindings(ctx,slotKey){const out=["abap2UI5 Developer Tools - Model bindings"];out.push("");out.push("  A '*' marks an attribute the user edited: those` &&
+             ` paths travel as"+" the delta of the next roundtrip.");out.push("  MAIN, NEST and NEST2 share one model by UI5 propagation, so they"+" are listed once, under MAIN.");const slot=ViewSlots.slots.find(en` &&
+             `try=>entry.key===slotKey&&entry.ownsModel);const lines=slot?formatSlotBindings(ctx,slot.key):[];if(lines.length){out.push(...lines)}else{out.push("\n  (no slot carries a model yet)")}return out.join("` &&
+             `\n")}return{formatBindings,_internals:{scrapeBindingAttributes}}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/devtools/DeveloperTools.fragment.xml": '\x3ccore:FragmentDefinition    xmlns="sap.m"    xmlns:core="sap.ui.core"    xmlns:ce="sap.ui.codeeditor">    \x3c!-- The title is a plain model pro` &&
@@ -116,9 +117,9 @@ CLASS z2ui5_cl_ui5f_devtools IMPLEMENTATION.
              `       tooltip="The recorded journey as a local test class that replays it on z2ui5_cl_frontend_sim (abap2UI5/headless-frontend)"                    press=".onExportJourney"                    visible` &&
              `="{/isJourney}"                />                \x3cButton                    text="Clear Journey"                    tooltip="Drop every recorded journey"                    press=".onClearJourney" ` &&
              `                   visible="{/isJourney}"                />                \x3c!-- Problems: the actions of the fatal-error overlay,                     shown with the error rather than everywhere. --` &&
-             `>                \x3cButton                    text="Retry"                    tooltip="Re-run the request that failed"                    press=".onErrorRetry"                    visible="{/hasRetry}` &&
-             `"                />                \x3cButton                    text="Restart"                    tooltip="Restart the app"                    press=".onErrorRestart"                    visible="{/is`.
+             `>                \x3cButton                    text="Retry"                    tooltip="Re-run the request that failed"                    press=".onErrorRetry"                    visible="{/hasRetry}`.
     result = result &&
+             `"                />                \x3cButton                    text="Restart"                    tooltip="Restart the app"                    press=".onErrorRestart"                    visible="{/is` &&
              `ErrorView}"                />                \x3cButton                    text="Logout"                    press=".onErrorLogout"                    visible="{/isErrorView}"                />        ` &&
              `        \x3c!-- View & Data: closes the dialog, lets the user click any                     control in the app and reopens with its bindings and                     current values (devtools/Picker.js)` &&
              `. -->                \x3cButton                    text="Pick Control"                    type="Emphasized"                    tooltip="Closes these tools, then click any control in the app. Escape ca` &&
@@ -195,9 +196,9 @@ CLASS z2ui5_cl_ui5f_devtools IMPLEMENTATION.
              `),area.getValue())}),new Button({text:"Download",press:()=>Report.downloadText(fileName,area.getValue())})]})},onToggleOpenOnError(oEvent){const oSource=oEvent.getSource();Console.setAlertOnError(oSou` &&
              `rce.getPressed());const oModel=oSource.getModel();oModel.getData().openOnError=Console.isAlertOnError();oModel.refresh()},onPickControl(){const previousTab=this.oDialog?.getModel()?.getData()?.selecte` &&
              `dTab;this.reopenErrorOnClose=false;this.close();Picker.start(this.ctx,report=>{if(Lib.isDestroyed(this))return;this.show(report?"PICK":previousTab)})},async onApplyXml(oEvent){const oModel=oEvent.getS` &&
-             `ource().getModel();const data=oModel.getData();if(LiveEdit.isBusy(this.ctx)){this.showStatus(oModel,"A roundtrip is running - try again.");return}const tabKey=data.selectedTab;const before=this.backen` &&
-             `dXml(tabKey);const result=await LiveEdit.apply(this.ctx,tabKey,data.value);if(Lib.isDestroyed(this))return;if(!this._appliedXml)this._appliedXml={};this._appliedXml[tabKey]={original:before,applied:Ta`.
+             `ource().getModel();const data=oModel.getData();if(LiveEdit.isBusy(this.ctx)){this.showStatus(oModel,"A roundtrip is running - try again.");return}const tabKey=data.selectedTab;const before=this.backen`.
     result = result &&
+             `dXml(tabKey);const result=await LiveEdit.apply(this.ctx,tabKey,data.value);if(Lib.isDestroyed(this))return;if(!this._appliedXml)this._appliedXml={};this._appliedXml[tabKey]={original:before,applied:Ta` &&
              `bs.render(this.ctx,tabKey)};this.showStatus(oModel,result)},backendXml(tabKey){const current=Tabs.render(this.ctx,tabKey);const record=this._appliedXml?.[tabKey];if(!record)return current;if(record.ap` &&
              `plied!==current){delete this._appliedXml[tabKey];return current}return record.original},onResetXml(oEvent){const oModel=oEvent.getSource().getModel();const data=oModel.getData();const xml=this.backend` &&
              `Xml(data.selectedTab);data.value=xml;data.previousValue=xml;oModel.refresh();this.showStatus(oModel,"")},onShowHelp(){openTextDialog({title:"abap2UI5 - Developer Tools Help",text:Inspect.formatHelp(),` &&
@@ -225,7 +226,7 @@ CLASS z2ui5_cl_ui5f_devtools IMPLEMENTATION.
              `Run<0&&i<a.length&&j+k<b.length&&a[i]===b[j+k]){addedRun=k}if(removedRun<0&&j<b.length&&i+k<a.length&&b[j]===a[i+k]){removedRun=k}if(addedRun>=0||removedRun>=0)break}if(addedRun>=0&&(removedRun<0||add` &&
              `edRun<=removedRun)){for(let k=0;k<addedRun;k+=1){out.push({type:"+",line:b[j+k],number:j+k+1})}j+=addedRun}else if(removedRun>=0){for(let k=0;k<removedRun;k+=1){out.push({type:"-",line:a[i+k],number:i` &&
              `+k+1})}i+=removedRun}else{if(i<a.length){out.push({type:"-",line:a[i],number:i+1});i+=1}if(j<b.length){out.push({type:"+",line:b[j],number:j+1});j+=1}}}return out}return{collectDiff,diffLines,MAX_DIFF` &&
-             `_ENTRIES,_internals:{MAX_DIFF_DEPTH,MAX_DIFF_LINES,DIFF_LOOKAHEAD}}});` && |\n| &&
+             `_ENTRIES,MAX_DIFF_LINES,_internals:{MAX_DIFF_DEPTH,DIFF_LOOKAHEAD}}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/devtools/Format.js": function(){sap.ui.define([],()=>{"use strict";const INDENT_UNIT=3;function toJson(val){const safe=val===undefined?null:val;const ancestors=[];try{return JSON.stringif` &&
@@ -266,9 +267,9 @@ CLASS z2ui5_cl_ui5f_devtools IMPLEMENTATION.
              `and","                where to go next. The landing tab","  Problems      what went wrong","  Roundtrips    what went over the wire","  View & Data   what the screen is made of, and what fills it","  ` &&
              `System        what the app is running on, and its ABAP class","  Search        one term across EVERY other tab at once - answers","                'where does /CUSTOMER appear?' without opening each",` &&
              `"","Problems","--------","  Error         the last fatal error, with Retry / Restart / Logout","  Log           ONE timeline of everything logged: the framework's","                own error log (with` &&
-             ` stack traces), UI5's log (binding","                and control problems), uncaught errors, unhandled","                rejections, every console.* call, and the backend","                messages th` &&
-             `e user was shown - so the browser's own","                devtools do not have to be open","","Roundtrips","----------","  History       every roundtrip: backend vs. render time, payload","           `.
+             ` stack traces), UI5's log (binding","                and control problems), uncaught errors, unhandled","                rejections, every console.* call, and the backend","                messages th`.
     result = result &&
+             `e user was shown - so the browser's own","                devtools do not have to be open","","Roundtrips","----------","  History       every roundtrip: backend vs. render time, payload","           ` &&
              `     sizes, draft ids - and the ones that never rendered","  Request /     the raw JSON on the wire","  Response","  Actions       the response's VIEWS, NAV and ACTIONS, readable","  Model Diff    wha` &&
              `t the backend changed between two responses","  View Diff     what changed in the view XML between two rebuilds","  Journey       a click-through recorded as steps - what was typed","                a` &&
              `nd pressed, what each screen showed. 'Record","                Journey' starts and stops it, 'Export ABAP Unit'","                turns it into a local test class that replays the","                st` &&
@@ -291,49 +292,57 @@ CLASS z2ui5_cl_ui5f_devtools IMPLEMENTATION.
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/devtools/History.js": function(){sap.ui.define(["z2ui5/devtools/Diff","z2ui5/devtools/Format","z2ui5/devtools/Recorder"],(Diff,Format,Recorder)=>{"use strict";const{formatBytes,renderValu` &&
-             `e,isSecretName,maskSecrets,secretValues}=Format;const{collectDiff,diffLines,MAX_DIFF_ENTRIES}=Diff;const{getRecords,isRecordingPayloads,displayedXml,withoutPayloads,payloadBytes,MAX_RECORDS,PAYLOAD_BU` &&
-             `DGET_BYTES}=Recorder;const MAX_DIFF_VALUE_CHARS=120;function pad(value,width,right){const text=value===null||value===undefined?"-":String(value);if(text.length>=width)return text;const fill=" ".repeat` &&
-             `(width-text.length);return right?fill+text:text+fill}function formatMs(ms){return ms===null||ms===undefined?"-":``${ms} ms``}function shortId(id){if(!id)return"-";return id.length>8?``..${id.slice(-6)` &&
-             `}``:id}function navigationLines(list){const hops=[];let previous=null;for(const record of list){if(!record.app||record.app===previous)continue;hops.push({seq:record.seq,from:previous,to:record.app,eve` &&
-             `nt:record.event,draft:record.idReceived});previous=record.app}if(hops.length<2)return[];const out=["App navigation observed this session"];for(const hop of hops){out.push(``  #${String(hop.seq).padEnd` &&
-             `(4)}``+``${hop.from?``${hop.from} -> ``:"start "}${hop.to}``+``${hop.event?``   via ${hop.event}``:""}``+``   draft ${shortId(hop.draft)}``)}out.push("");return out}function summaryLines(list){const t` &&
-             `imed=list.filter(r=>r.backendMs!==null);if(!timed.length)return[];const out=["Summary"];const backend=timed.map(r=>r.backendMs);const avg=Math.round(backend.reduce((a,b)=>a+b,0)/backend.length);const ` &&
-             `slowest=timed.reduce((a,b)=>b.backendMs>a.backendMs?b:a);out.push(``  Backend: avg ${avg} ms over ${timed.length} roundtrip(s),``+`` slowest #${slowest.seq} ${slowest.event||"(start)"}``+`` at ${slowe` &&
-             `st.backendMs} ms``);const sized=list.filter(r=>r.respBytes!==null);if(sized.length){const biggest=sized.reduce((a,b)=>b.respBytes>a.respBytes?b:a);const total=sized.reduce((sum,r)=>sum+r.respBytes,0);` &&
-             `out.push(``  Response: ${formatBytes(total)} total,``+`` largest #${biggest.seq} ${biggest.event||"(start)"}``+`` at ${formatBytes(biggest.respBytes)}``)}const failed=list.filter(r=>!r.rendered).lengt` &&
-             `h;if(failed){out.push(``  ${failed} roundtrip(s) never reached the render phase.``)}return out}function formatHistory(ctx){const list=getRecords(ctx);const lines=[];lines.push(``Roundtrip history - ${` &&
-             `list.length} of max ${MAX_RECORDS} records``);const recording=isRecordingPayloads();lines.push(``Payload recording: ${recording?"ON":"OFF"}``+`` (retained ${formatBytes(payloadBytes(ctx))} of ``+``${f` &&
-             `ormatBytes(PAYLOAD_BUDGET_BYTES)} budget)``);if(!recording){lines.push(``Switch "Record Payloads" on to keep request/response bodies and``+`` enable the Model Diff and View Diff tabs.``)}lines.push(""` &&
-             `);if(!list.length){lines.push("(no roundtrip recorded yet)");return lines.join("\n")}lines.push(pad("#",5)+pad("TIME",14)+pad("EVENT",22)+pad("TOTAL",10,true)+pad("BACKEND",10,true)+pad("RENDER",10,tr` &&
-             `ue)+pad("REQ",10,true)+pad("RESP",10,true)+"  "+pad("DRAFT",10)+pad("ACT",8)+"PAYLOAD");lines.push("-".repeat(118));for(const record of list){const time=record.ts.slice(11,23);const actions=``${record` &&
-             `.viewCount}/${record.actionCount}``;let payload="-";if(record.request||record.response)payload="kept";else if(record.payloadEvicted)payload="evicted";lines.push(pad(record.previousLoad?``${record.seq}` &&
-             `*``:record.seq,5)+pad(time,14)+pad(record.rendered?record.event||"(start)":"(no render)",22)+pad(formatMs(record.totalMs),10,true)+pad(formatMs(record.backendMs),10,true)+pad(formatMs(record.renderMs)` &&
-             `,10,true)+pad(formatBytes(record.reqBytes),10,true)+pad(formatBytes(record.respBytes),10,true)+"  "+pad(shortId(record.idReceived),10)+pad(actions,8)+payload)}lines.push("");lines.push(...navigationLi` &&
-             `nes(list));lines.push(...summaryLines(list));lines.push("");lines.push("TOTAL = request start to rendered, BACKEND = network + ABAP,"+" RENDER = response end to rendered.");lines.push("ACT = slots cha` &&
-             `nged / actions queued. A '(no render)' row is a"+" roundtrip that never reached the render phase");lines.push("(error response, aborted request, or a parallel request whose"+" result was discarded as ` &&
-             `stale).");if(list.some(record=>record.previousLoad)){lines.push("A '*' after the number marks a roundtrip of the PREVIOUS page"+" load, carried across the reload.")}return lines.join("\n")}function la` &&
-             `stTwoViews(ctx,slotKey){const records=getRecords(ctx);const withView=[];for(let i=records.length-1;i>=0&&withView.length<2;i--){const xml=displayedXml(records[i].response,slotKey);if(xml)withView.unsh` &&
-             `ift({record:records[i],xml})}return withView.length<2?null:withView}function formatViewDiff(ctx){if(!isRecordingPayloads()){return"View diff needs payload recording.\n\n"+'Switch "Record Payloads" on ` &&
-             `in the Roundtrips action bar, then'+" trigger at least two roundtrips that rebuild the view - the diff\n"+"compares the view XML of the two most recently recorded rebuilds."}const pair=lastTwoViews(ct` &&
-             `x,"MAIN");if(!pair){return"Not enough recorded view rebuilds yet - the diff needs two.\n\n"+"Only a response that actually rebuilt the MAIN view counts; a\n"+"roundtrip that only pushed the model does` &&
-             ` not."}const[previous,current]=pair;const out=[``View XML diff: roundtrip #${previous.record.seq}``+`` (${previous.record.event||"(start)"}) ->``+`` #${current.record.seq} (${current.record.event||"(s` &&
-             `tart)"})``,""];const changes=diffLines(prettifyForDiff(previous.xml),prettifyForDiff(current.xml));if(!changes.length){out.push("(the two rebuilds produced identical view XML)");return out.join("\n")}` &&
-             `out.push(``${changes.length}${changes.length>=MAX_DIFF_ENTRIES?"+":""} changed line(s):``);out.push("");for(const change of changes){out.push(``  ${change.type} ${String(change.number).padStart(5)}  ` &&
-             ```+``${change.line.trim()}``)}if(changes.length>=MAX_DIFF_ENTRIES){out.push("");out.push(``(stopped after ${MAX_DIFF_ENTRIES} changes)``)}return out.join("\n")}function prettifyForDiff(xml){return xml` &&
-             `.replace(/></g,">\n<")}function lastTwoResponses(ctx){const withPayload=getRecords(ctx).filter(record=>record.response?.MODEL!==undefined);if(withPayload.length<2)return null;return withPayload.slice(` &&
-             `-2)}function formatModelDiff(ctx){if(!isRecordingPayloads()){return"Model diff needs payload recording.\n\n"+'Switch "Record Payloads" on in the Roundtrips action bar, then'+" trigger at least two rou` &&
-             `ndtrips - the diff compares the MODEL of\n"+"the two most recently recorded responses."}const pair=lastTwoResponses(ctx);if(!pair){return"Not enough recorded responses yet - the diff needs two.\n\n"+"` &&
-             `Trigger another roundtrip and reopen this tab."}const[previous,current]=pair;const out=collectDiff(previous.response?.MODEL,current.response?.MODEL);const header=[``Model diff: roundtrip #${previous.s` &&
-             `eq} (${previous.event||"(start)"})``+`` -> #${current.seq} (${current.event||"(start)"})``,""];if(!out.length){header.push("(the two responses carry an identical MODEL)");return header.join("\n")}head` &&
-             `er.push(``${out.length}${out.length>=MAX_DIFF_ENTRIES?"+":""}``+`` differing path(s):``);header.push("");for(const entry of out){const path=entry.path||"/";const show=value=>renderValue(maskSecrets(va` &&
-             `lue,{secret:isSecretName(path,value)}),MAX_DIFF_VALUE_CHARS);if(entry.type==="added"){header.push(``+ ${path}``);header.push(``    ${show(entry.after)}``)}else if(entry.type==="removed"){header.push(` &&
-             ```- ${path}``);header.push(``    ${show(entry.before)}``)}else{header.push(``~ ${path}``);header.push(``    before: ${show(entry.before)}``);header.push(``    after:  ${show(entry.after)}``)}}if(out.l` &&
-             `ength>=MAX_DIFF_ENTRIES){header.push("");header.push(``(stopped after ${MAX_DIFF_ENTRIES} differences)``)}return header.join("\n")}function maskRecord(record){const values=secretValues([record.request` &&
-             `,record.response]);return maskSecrets(record,{values})}function exportJson(ctx){const records=getRecords(ctx).map(maskRecord);const payload={exportedAt:(new Date).toISOString(),payloadsRecorded:isReco` &&
-             `rdingPayloads(),records};try{return JSON.stringify(payload,null,2)}catch{const metaOnly=records.map(withoutPayloads);return JSON.stringify({...payload,records:metaOnly},null,2)}}return{formatHistory,f` &&
-             `ormatModelDiff,formatViewDiff,exportJson}});` && |\n| &&
+             `e,isSecretName,maskSecrets,secretValues}=Format;const{collectDiff,diffLines,MAX_DIFF_ENTRIES,MAX_DIFF_LINES}=Diff;const{getRecords,isRecordingPayloads,displayedXml,withoutPayloads,payloadBytes,MAX_REC` &&
+             `ORDS,PAYLOAD_BUDGET_BYTES}=Recorder;const MAX_DIFF_VALUE_CHARS=120;function pad(value,width,right){const text=value===null||value===undefined?"-":String(value);if(text.length>=width)return text;const ` &&
+             `fill=" ".repeat(width-text.length);return right?fill+text:text+fill}function formatMs(ms){return ms===null||ms===undefined?"-":``${ms} ms``}function shortId(id){if(!id)return"-";return id.length>8?``.` &&
+             `.${id.slice(-6)}``:id}function navigationLines(list){const hops=[];let previous=null;for(const record of list){if(!record.app||record.app===previous)continue;hops.push({seq:record.seq,from:previous,to` &&
+             `:record.app,event:record.event,draft:record.idReceived});previous=record.app}if(hops.length<2)return[];const out=["App navigation observed this session"];for(const hop of hops){out.push(``  #${String(` &&
+             `hop.seq).padEnd(4)}``+``${hop.from?``${hop.from} -> ``:"start "}${hop.to}``+``${hop.event?``   via ${hop.event}``:""}``+``   draft ${shortId(hop.draft)}``)}out.push("");return out}function summaryLine` &&
+             `s(list){const timed=list.filter(r=>r.backendMs!==null);if(!timed.length)return[];const out=["Summary"];const backend=timed.map(r=>r.backendMs);const avg=Math.round(backend.reduce((a,b)=>a+b,0)/backend` &&
+             `.length);const slowest=timed.reduce((a,b)=>b.backendMs>a.backendMs?b:a);out.push(``  Backend: avg ${avg} ms over ${timed.length} roundtrip(s),``+`` slowest #${slowest.seq} ${slowest.event||"(start)"}` &&
+             ```+`` at ${slowest.backendMs} ms``);const sized=list.filter(r=>r.respBytes!==null);if(sized.length){const biggest=sized.reduce((a,b)=>b.respBytes>a.respBytes?b:a);const total=sized.reduce((sum,r)=>sum` &&
+             `+r.respBytes,0);out.push(``  Response: ${formatBytes(total)} total,``+`` largest #${biggest.seq} ${biggest.event||"(start)"}``+`` at ${formatBytes(biggest.respBytes)}``)}const failed=list.filter(r=>!r` &&
+             `.rendered).length;if(failed){out.push(``  ${failed} roundtrip(s) never reached the render phase.``)}return out}function formatHistory(ctx){const list=getRecords(ctx);const lines=[];lines.push(``Roundt` &&
+             `rip history - ${list.length} of max ${MAX_RECORDS} records``);const recording=isRecordingPayloads();lines.push(``Payload recording: ${recording?"ON":"OFF"}``+`` (retained ${formatBytes(payloadBytes(ct` &&
+             `x))} of ``+``${formatBytes(PAYLOAD_BUDGET_BYTES)} budget)``);if(!recording){lines.push(``Switch "Record Payloads" on to keep request/response bodies and``+`` enable the Model Diff and View Diff tabs.` &&
+             ```)}lines.push("");if(!list.length){lines.push("(no roundtrip recorded yet)");return lines.join("\n")}lines.push(pad("#",5)+pad("TIME",14)+pad("EVENT",22)+pad("TOTAL",10,true)+pad("BACKEND",10,true)+p` &&
+             `ad("RENDER",10,true)+pad("REQ",10,true)+pad("RESP",10,true)+"  "+pad("DRAFT",10)+pad("ACT",8)+"PAYLOAD");lines.push("-".repeat(118));for(const record of list){const time=record.ts.slice(11,23);const a` &&
+             `ctions=``${record.viewCount}/${record.actionCount}``;let payload="-";if(record.request||record.response)payload="kept";else if(record.payloadEvicted)payload="evicted";lines.push(pad(record.previousLoa` &&
+             `d?``${record.seq}*``:record.seq,5)+pad(time,14)+pad(record.rendered?record.event||"(start)":"(no render)",22)+pad(formatMs(record.totalMs),10,true)+pad(formatMs(record.backendMs),10,true)+pad(formatMs` &&
+             `(record.renderMs),10,true)+pad(formatBytes(record.reqBytes),10,true)+pad(formatBytes(record.respBytes),10,true)+"  "+pad(shortId(record.idReceived),10)+pad(actions,8)+payload)}lines.push("");lines.pus` &&
+             `h(...navigationLines(list));lines.push(...summaryLines(list));lines.push("");lines.push("TOTAL = request start to rendered, BACKEND = network + ABAP,"+" RENDER = response end to rendered.");lines.push` &&
+             `("ACT = slots changed / actions queued. A '(no render)' row is a"+" roundtrip that never reached the render phase");lines.push("(error response, aborted request, or a parallel request whose"+" result ` &&
+             `was discarded as stale).");if(list.some(record=>record.previousLoad)){lines.push("A '*' after the number marks a roundtrip of the PREVIOUS page"+" load, carried across the reload.")}return lines.join(` &&
+             `"\n")}function lastTwoViews(ctx,slotKey){const records=getRecords(ctx);const withView=[];for(let i=records.length-1;i>=0&&withView.length<2;i--){const xml=displayedXml(records[i].response,slotKey);if(` &&
+             `xml)withView.unshift({record:records[i],xml})}return withView.length<2?null:withView}function formatViewDiff(ctx){if(!isRecordingPayloads()){return"View diff needs payload recording.\n\n"+'Switch "Rec` &&
+             `ord Payloads" on in the Roundtrips action bar, then'+" trigger at least two roundtrips that rebuild the view - the diff\n"+"compares the view XML of the two most recently recorded rebuilds."}const pai` &&
+             `r=lastTwoViews(ctx,"MAIN");if(!pair){return"Not enough recorded view rebuilds yet - the diff needs two.\n\n"+"Only a response that actually rebuilt the MAIN view counts; a\n"+"roundtrip that only push` &&
+             `ed the model does not."}const[previous,current]=pair;const out=[``View XML diff: roundtrip #${previous.record.seq}``+`` (${previous.record.event||"(start)"}) ->``+`` #${current.record.seq} (${current.` &&
+             `record.event||"(start)"})``,""];const before=prettifyForDiff(previous.xml);const after=prettifyForDiff(current.xml);const changes=diffLines(before,after);if(isCutForDiff(before)||isCutForDiff(after)){` &&
+             `out.push(``(only the first ${MAX_DIFF_LINES} lines were compared)``);out.push("")}if(!changes.length){out.push("(the two rebuilds produced identical view XML)");return out.join("\n")}out.push(``${chan` &&
+             `ges.length}${changes.length>=MAX_DIFF_ENTRIES?"+":""} changed line(s):``);out.push("");for(const change of changes){out.push(``  ${change.type} ${String(change.number).padStart(5)}  ``+``${change.line` &&
+             `.trim()}``)}if(changes.length>=MAX_DIFF_ENTRIES){out.push("");out.push(``(stopped after ${MAX_DIFF_ENTRIES} changes)``)}return out.join("\n")}function prettifyForDiff(xml){return xml.replace(/></g,">\` &&
+             `n<")}function isCutForDiff(text){return text.split("\n").length>MAX_DIFF_LINES}function lastTwoResponses(ctx){const withPayload=getRecords(ctx).filter(record=>record.response?.MODEL!==undefined);if(wi` &&
+             `thPayload.length<2)return null;return withPayload.slice(-2)}function lastPatch(ctx){const last=getRecords(ctx).filter(record=>record.response?.MODEL!==undefined||record.response?.MODEL_PATCH!==undefin` &&
+             `ed).pop();return last?.response.MODEL_PATCH===undefined?null:last}function formatModelPatch(record){const{SET,CELLS}=record.response.MODEL_PATCH||{};const changes=Object.entries(SET||{}).map(([name,va` &&
+             `lue])=>[``/${name}``,value]);for(const[name,delta]of Object.entries(CELLS||{})){for(const[row,column,value]of delta?.SET||[]){changes.push([``/${name}/${row}/${column}``,value])}}const capped=changes.` &&
+             `length>MAX_DIFF_ENTRIES;const out=[``Model changes sent by roundtrip #${record.seq}``+`` (${record.event||"(start)"})``,"","The response carried only what changed (MODEL_PATCH):",""];for(const[path,va` &&
+             `lue]of changes.slice(0,MAX_DIFF_ENTRIES)){const shown=maskSecrets(value,{secret:isSecretName(path,value)});out.push(``~ ${path}``);out.push(``    after:  ${renderValue(shown,MAX_DIFF_VALUE_CHARS)}``)}` &&
+             `if(capped){out.push("");out.push(``(stopped after ${MAX_DIFF_ENTRIES} of ${changes.length} changes)``)}return out.join("\n")}function formatModelDiff(ctx){if(!isRecordingPayloads()){return"Model diff ` &&
+             `needs payload recording.\n\n"+'Switch "Record Payloads" on in the Roundtrips action bar, then'+" trigger at least two roundtrips - the diff compares the MODEL of\n"+"the two most recently recorded res` &&
+             `ponses."}const patched=lastPatch(ctx);if(patched)return formatModelPatch(patched);const pair=lastTwoResponses(ctx);if(!pair){return"Not enough recorded responses yet - the diff needs two.\n\n"+"Trigge` &&
+             `r another roundtrip and reopen this tab."}const[previous,current]=pair;const out=collectDiff(previous.response?.MODEL,current.response?.MODEL);const header=[``Model diff: roundtrip #${previous.seq} ($` &&
+             `{previous.event||"(start)"})``+`` -> #${current.seq} (${current.event||"(start)"})``,""];if(!out.length){header.push("(the two responses carry an identical MODEL)");return header.join("\n")}header.pus` &&
+             `h(``${out.length}${out.length>=MAX_DIFF_ENTRIES?"+":""}``+`` differing path(s):``);header.push("");for(const entry of out){const path=entry.path||"/";const show=value=>renderValue(maskSecrets(value,{s` &&
+             `ecret:isSecretName(path,value)}),MAX_DIFF_VALUE_CHARS);if(entry.type==="added"){header.push(``+ ${path}``);header.push(``    ${show(entry.after)}``)}else if(entry.type==="removed"){header.push(``- ${p` &&
+             `ath}``);header.push(``    ${show(entry.before)}``)}else{header.push(``~ ${path}``);header.push(``    before: ${show(entry.before)}``);header.push(``    after:  ${show(entry.after)}``)}}if(out.length>=` &&
+             `MAX_DIFF_ENTRIES){header.push("");header.push(``(stopped after ${MAX_DIFF_ENTRIES} differences)``)}return header.join("\n")}function maskRecord(record){const values=secretValues([record.request,record` &&
+             `.response]);return maskSecrets(record,{values})}function exportJson(ctx){const records=getRecords(ctx).map(maskRecord);const payload={exportedAt:(new Date).toISOString(),payloadsRecorded:isRecordingPa` &&
+             `yloads(),records};try{return JSON.stringify(payload,null,2)}catch{const metaOnly=records.map(withoutPayloads);return JSON.stringify({...payload,records:metaOnly},null,2)}}return{formatHistory,formatMo` &&
+             `delDiff,formatViewDiff,exportJson}});` && |\n| &&
              `` && |\n| &&
-             `},` && |\n| &&
+             `},` && |\n|.
+    result = result &&
              `      "z2ui5/devtools/Inspect.js": function(){sap.ui.define(["sap/ui/Device","z2ui5/core/Lib","z2ui5/core/Env","z2ui5/core/ScrollFocus","z2ui5/core/ViewSlots","z2ui5/devtools/Recorder","z2ui5/devtools` &&
              `/Format","z2ui5/devtools/SlotXml","z2ui5/devtools/Log","z2ui5/devtools/Bindings","z2ui5/devtools/Help"],(Device,Lib,Env,ScrollFocus,ViewSlots,Recorder,Format,SlotXml,Log,Bindings,Help)=>{"use strict";` &&
              `const MAX_ARG_CHARS=160;const MAX_SCRAPED_EVENTS=200;const BOOTSTRAP_ATTRS=[["Bootstrap theme","theme"],["Resource roots","resourceroots"],["On init","oninit"],["Compat version","compatversion"],["Asy` &&
@@ -341,8 +350,7 @@ CLASS z2ui5_cl_ui5f_devtools IMPLEMENTATION.
              `eforeEventFrontend","onErrorDetails"];const EVENT_CALL=new RegExp(Format.FRAMEWORK_CALL.source,"g");const WORD_CHAR=/[a-z0-9_]/;const isWordChar=ch=>ch!==undefined&&WORD_CHAR.test(ch);const LABEL_WIDT` &&
              `H=24;function line(label,value){const text=value===undefined||value===null||value===""?"-":value;return``  ${label.padEnd(LABEL_WIDTH)}${text}``}function yesNo(value){return value?"yes":"no"}const{tru` &&
              `ncate,section,renderValue}=Format;function bootstrapElement(){try{return document.getElementById("sap-ui-bootstrap")}catch{return null}}function bootstrapAttr(el,name){return el?.getAttribute?.(``data` &&
-             `-sap-ui-${name}``)||""}function resourceUrl(namespace){try{return sap.ui.require?.toUrl?sap.ui.require.toUrl(namespace):""}catch{return""}}function getContentDensity(){try{const classes=document.body?`.
-    result = result &&
+             `-sap-ui-${name}``)||""}function resourceUrl(namespace){try{return sap.ui.require?.toUrl?sap.ui.require.toUrl(namespace):""}catch{return""}}function getContentDensity(){try{const classes=document.body?` &&
              `.classList;if(classes?.contains("sapUiSizeCompact"))return"Compact";if(classes?.contains("sapUiSizeCozy"))return"Cozy"}catch{return""}return"(neither class set)"}function getDistribution(sUi5){const g` &&
              `av=sUi5?.GAV||"";if(!gav)return"";return gav.includes("com.sap.ui5")?"SAPUI5":"OpenUI5"}function modelAttributeCount(ctx,slotKey){const data=ViewSlots.trackedModel(ViewSlots.getView(ctx,slotKey))?.get` &&
              `Data?.();if(!data)return 0;return Object.keys(data).length}function formatSlots(ctx){const lines=[];for(const slot of ViewSlots.slots){const view=ViewSlots.getView(ctx,slot.key);const xml=ViewSlots.ge` &&
@@ -410,7 +418,8 @@ CLASS z2ui5_cl_ui5f_devtools IMPLEMENTATION.
              `neyOf(ctx)?.recording)}function appOf(ctx){return AbapSource.appName(ctx)}function idsOf(xml){const out=[];const pattern=/ id="([^"]*)"/g;let match=pattern.exec(xml||"");while(match!==null){const id=m` &&
              `atch[1].replace(/&amp;/g,"&");if(id&&!out.includes(id))out.push(id);match=pattern.exec(xml)}return out}function eventsOf(xml){const text=(xml||"").replace(/&apos;/g,"'").replace(/&quot;/g,'"').replace` &&
              `(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&");const out=[];const pattern=/\.eBP?\((?:[^[]*?)\['((?:\\.|[^'\\])*)'/g;let match=pattern.exec(text);while(match!==null){const name=match[1].repl` &&
-             `ace(/\\(.)/g,"$1");if(name&&!out.includes(name))out.push(name);match=pattern.exec(text)}return out}function destroyedSlots(response){const views=response?.S_FRONT?.VIEWS;if(!views||typeof views!=="obj` &&
+             `ace(/\\(.)/g,"$1");if(name&&!out.includes(name))out.push(name);match=pattern.exec(text)}return out}function destroyedSlots(response){const views=response?.S_FRONT?.VIEWS;if(!views||typeof views!=="obj`.
+    result = result &&
              `ect")return[];return Object.keys(views).filter(slot=>views[slot]?.DESTROY)}function displayedViews(response){const out=[];for(const slot of SLOT_ORDER.concat(["NEST","NEST2"])){const xml=Recorder.disp` &&
              `layedXml(response,slot);if(!xml)continue;out.push({slot,ids:idsOf(xml),events:eventsOf(xml)})}return out}function copyDelta(model){if(!model||typeof model!=="object")return null;let text;try{text=JSON` &&
              `.stringify(model)}catch{return{dropped:"the model delta could not be serialized"}}if(text===undefined)return null;if(text.length>MAX_DELTA_CHARS){return{dropped:``the model delta is ${text.length} cha` &&
@@ -418,8 +427,7 @@ CLASS z2ui5_cl_ui5f_devtools IMPLEMENTATION.
              `_ARG)?sFront.T_EVENT_ARG:[];return{event:sFront?.EVENT||"",args:args.map(arg=>typeof arg==="string"?arg:safeJson(arg)),delta:copyDelta(oBody?.MODEL),app:response?.S_FRONT?.APP||"",views:displayedViews` &&
              `(response),destroyed:destroyedSlots(response),messages:Recorder.extractMessages(response).map(m=>m.text),ts:(new Date).toISOString()}}function safeJson(value){try{return JSON.stringify(value)??""}catc` &&
              `h{return""}}function onAfterRendering(ctx){try{const rec=journeyOf(ctx);const journey=current(rec);if(!rec?.recording||!journey)return;if(ctx.state.oBody?.S_FRONT?.TIMER)return;if(journey.steps.length` &&
-             `>=MAX_STEPS){journey.overflow=true;return}const step=readStep(ctx.state.oBody,ctx.state.responseData);step.seq=journey.steps.length+1;journey.steps.push(step);if(!journey.app&&step.app)journey.app=ste`.
-    result = result &&
+             `>=MAX_STEPS){journey.overflow=true;return}const step=readStep(ctx.state.oBody,ctx.state.responseData);step.seq=journey.steps.length+1;journey.steps.push(step);if(!journey.app&&step.app)journey.app=ste` &&
              `p.app}catch(e){Lib.logError("DevTools Journey: onAfterRendering failed",e)}}function start(ctx){const rec=ensure(ctx);if(!rec||rec.recording)return;const journey={app:appOf(ctx),startedAt:(new Date).t` &&
              `oISOString(),steps:[],overflow:false};rec.journeys.push(journey);while(rec.journeys.length>MAX_JOURNEYS){rec.journeys.shift();rec.dropped+=1}rec.recording=true;if(ctx.state?.responseData){const step=r` &&
              `eadStep(ctx.state.oBody,ctx.state.responseData);step.event="";step.args=[];step.delta=null;step.seq=1;journey.steps.push(step)}rec.hook=()=>onAfterRendering(ctx);Lib.registerCallback(ctx,"onAfterRende` &&
@@ -488,17 +496,18 @@ CLASS z2ui5_cl_ui5f_devtools IMPLEMENTATION.
              `a=describeDelta(step.delta);if(delta)lines.push(``        typed:  ${delta}``);const screen=describeScreen(step);if(screen)lines.push(``        screen: ${screen}``)}if(journey.overflow){lines.push(``  ` &&
              `(stopped taking steps after ${MAX_STEPS})``)}lines.push("")});return lines.join("\n")}return{start,stop,clear,isRecording,getJourneys,stepCount,buildAbapUnit,exportFileName,formatJourney,_internals:{M` &&
              `AX_STEPS,MAX_JOURNEYS,MAX_ASSERT_IDS,MAX_DELTA_CHARS,readStep,idsOf,eventsOf,literal,textLiteral,editStatements,clickStatement}}});` && |\n| &&
-             `` && |\n| &&
+             `` && |\n|.
+    result = result &&
              `},` && |\n| &&
              `      "z2ui5/devtools/LiveEdit.js": function(){sap.ui.define(["z2ui5/core/actions/Slots","z2ui5/core/Lib","z2ui5/core/ViewSlots","z2ui5/devtools/Tabs"],(Slots,Lib,ViewSlots,Tabs)=>{"use strict";functi` &&
              `on slotOfTab(tabKey){const tab=Tabs.get(tabKey);return tab?.aspect==="XML"?tab.slot:undefined}function canApply(ctx,tabKey){const slotKey=slotOfTab(tabKey);if(!slotKey)return false;return Boolean(View` &&
              `Slots.getView(ctx,slotKey))}async function apply(ctx,tabKey,xml){const slotKey=slotOfTab(tabKey);if(!slotKey)return"This tab shows no view slot - nothing to apply.";if(!xml||!xml.trim())return"The edi` &&
              `tor is empty - nothing to apply.";const oldView=ViewSlots.getView(ctx,slotKey);if(!oldView)return``Slot ${slotKey} is not filled - nothing to apply.``;const oldModel=oldView.getModel?.();const modelDa` &&
-             `ta=oldModel?.getData?.();try{const options=slotKey==="MAIN"?ctx.state.lastMainDisplayOptions||{}:{};await Slots.action(ctx,"display",slotKey,xml,options,undefined)}catch(e){Lib.logError("DevTools Live` &&
-             `Edit: applying the edited XML failed",e);return``Could not build the view: ${e?.message||e}``}try{const newView=ViewSlots.getView(ctx,slotKey);const newModel=newView?.getModel?.();if(modelData&&newMod`.
-    result = result &&
-             `el?.setData&&slotKey!=="MAIN"){newModel.setData(modelData)}}catch(e){Lib.logError("DevTools LiveEdit: restoring the model failed",e)}return``Applied to slot ${slotKey}. This is a LOCAL preview - the b` &&
-             `ackend ``+``knows nothing about it, and the next roundtrip replaces it.``}function isBusy(ctx){return Boolean(ctx?.state?.isBusy)}return{apply,canApply,slotOfTab,isBusy}});` && |\n| &&
+             `ta=oldModel?.getData?.();try{const options=slotKey==="MAIN"?ctx.state.lastMainDisplayOptions:ctx.state.lastSlotDisplayOptions?.[slotKey];await Slots.action(ctx,"display",slotKey,xml,options||{},undefi` &&
+             `ned);if(!ViewSlots.getView(ctx,slotKey)){return``Slot ${slotKey} could not be displayed again and is empty now - ``+``see the Log tab. The next roundtrip that displays it brings it back.``}}catch(e){L` &&
+             `ib.logError("DevTools LiveEdit: applying the edited XML failed",e);return``Could not build the view: ${e?.message||e}``}try{const newView=ViewSlots.getView(ctx,slotKey);const newModel=newView?.getMode` &&
+             `l?.();if(modelData&&newModel?.setData&&slotKey!=="MAIN"){newModel.setData(modelData)}}catch(e){Lib.logError("DevTools LiveEdit: restoring the model failed",e)}return``Applied to slot ${slotKey}. This ` &&
+             `is a LOCAL preview - the backend ``+``knows nothing about it, and the next roundtrip replaces it.``}function isBusy(ctx){return Boolean(ctx?.state?.isBusy)}return{apply,canApply,slotOfTab,isBusy}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/devtools/Log.js": function(){sap.ui.define(["z2ui5/core/Lib","z2ui5/devtools/Console","z2ui5/devtools/Recorder"],(Lib,Console,Recorder)=>{"use strict";const LEVEL_LABEL={error:"ERROR",war` &&
@@ -557,7 +566,8 @@ CLASS z2ui5_cl_ui5f_devtools IMPLEMENTATION.
              `SECTION=1e5;const ABAP_SOURCE_ORDER=55;const ABAP_SOURCE_TITLE="ABAP SOURCE";const{isSecretName,maskSecrets,secretValues,MASK}=Format;function redactJson(text){const trimmed=text.trim();if(!/^[{[]/.te` &&
              `st(trimmed))return null;let value;try{value=JSON.parse(trimmed)}catch{return null}if(value===null||typeof value!=="object")return null;return Format.toJson(maskSecrets(value,{values:secretValues(value` &&
              `)}))}function redactForExport(text){const json=redactJson(String(text));if(json!==null)return json;return String(text).replace(/^(\s*sap-contextid\s+)(\S.*)$/gim,(_m,lead,value)=>value==="-"?lead+valu` &&
-             `e:lead+MASK).replace(/"([^"\\]{1,120})"(\s*:\s*)("(?:[^"\\]|\\.)*"|-?\d[\d.eE+-]*)/g,(match,key,colon,raw)=>isSecretName(key,raw.charAt(0)==='"'?raw.slice(1,-1):Number(raw))?``"${key}"${colon}"${MASK}` &&
+             `e:lead+MASK).replace(/"([^"\\]{1,120})"(\s*:\s*)("(?:[^"\\]|\\.)*"|-?\d[\d.eE+-]*)/g,(match,key,colon,raw)=>isSecretName(key,raw.charAt(0)==='"'?raw.slice(1,-1):Number(raw))?``"${key}"${colon}"${MASK}`.
+    result = result &&
              `"``:match)}function buildExport(ctx,abapSource){const sections=[];const push=(title,content)=>{if(!content)return;let body=String(content);if(body.length>MAX_SECTION){body=``${body.slice(0,MAX_SECTION` &&
              `)}\n\n... [truncated ``+``${body.length-MAX_SECTION} more characters - the developer ``+``tools show the full ${title} content]``}sections.push(``===== ${title} =====\n${body}``)};const entries=Tabs.e` &&
              `xportTabs(ctx).map(tab=>({order:tab.exportOrder,title:Tabs.exportTitle(tab),body:redactForExport(Tabs.render(ctx,tab.key))}));if(abapSource){entries.push({order:ABAP_SOURCE_ORDER,title:ABAP_SOURCE_TIT` &&
@@ -566,8 +576,7 @@ CLASS z2ui5_cl_ui5f_devtools IMPLEMENTATION.
              `Source)){const blocks=plain.split(/^===== (.+) =====$/m);const out=["## abap2UI5 - Developer Tools export",""];for(let i=1;i<blocks.length;i+=2){const title=blocks[i];const body=(blocks[i+1]||"").trim` &&
              `();if(!body)continue;const open=title==="ENVIRONMENT"?" open":"";const lang=title.includes("SOURCE")?"abap":"text";const fence=codeFence(body);out.push(``<details${open}>``);out.push(``<summary>${titl` &&
              `e}</summary>``);out.push("");out.push(``${fence}${lang}``);out.push(body);out.push(fence);out.push("");out.push("</details>");out.push("")}return out.join("\n")}function exportFileName(appName,extensi` &&
-             `on){const stamp=(new Date).toISOString().replace(/[:.]/g,"-");return``${appName||"abap2ui5"}_${stamp}.${extension}``}function downloadText(fileName,content,mimeType){try{const blob=new Blob([content],`.
-    result = result &&
+             `on){const stamp=(new Date).toISOString().replace(/[:.]/g,"-");return``${appName||"abap2ui5"}_${stamp}.${extension}``}function downloadText(fileName,content,mimeType){try{const blob=new Blob([content],` &&
              `{type:``${mimeType||"text/plain"};charset=utf-8``});const url=URL.createObjectURL(blob);const anchor=document.createElement("a");anchor.href=url;anchor.download=fileName;document.body.appendChild(anch` &&
              `or);anchor.click();setTimeout(()=>{URL.revokeObjectURL(url);anchor.remove()},4e4)}catch(e){Lib.logError("DevTools Report: download failed",e)}}const confirmState=new WeakMap;function confirmOnButton(o` &&
              `Button,label="Copied"){let state=confirmState.get(oButton);if(state){clearTimeout(state.timer)}else{state={original:oButton.getText(),timer:null};confirmState.set(oButton,state)}oButton.setText(label)` &&
@@ -631,13 +640,13 @@ CLASS z2ui5_cl_ui5f_devtools IMPLEMENTATION.
              `ction searchLabel(tab){const group=GROUPS.find(entry=>entry.key===tab.group);const slot=SLOTS.find(entry=>entry.key===tab.slot);const parts=[group?.label||tab.group];if(slot)parts.push(slot.label);par` &&
              `ts.push(tab.label);return parts.join(" > ")}function search(ctx,term){const needle=String(term||"").toLowerCase();if(!needle)return"(enter a search term)";const sections=[];let totalHits=0;for(const t` &&
              `ab of searchableTabs(ctx)){const text=render(ctx,tab.key);if(!text)continue;const lines=String(text).split("\n");const hits=[];for(let i=0;i<lines.length;i+=1){if(!lines[i].toLowerCase().includes(need` &&
-             `le))continue;hits.push(``    ${String(i+1).padStart(5)}: ${lines[i].trim()}``);if(hits.length>=MAX_HITS_PER_TAB)break}if(!hits.length)continue;totalHits+=hits.length;sections.push(``  [${searchLabel(t` &&
+             `le))continue;hits.push(``    ${String(i+1).padStart(5)}: ${lines[i].trim()}``);if(hits.length>=MAX_HITS_PER_TAB)break}if(!hits.length)continue;totalHits+=hits.length;sections.push(``  [${searchLabel(t`.
+    result = result &&
              `ab)}]  ${hits.length}``+``${hits.length>=MAX_HITS_PER_TAB?"+":""} hit(s)``);sections.push(...hits);sections.push("")}const head=[``Search for "${term}" across every tab``,"",totalHits?``${totalHits} h` &&
              `it(s) - the tab is named in brackets.``:"(no hit in any tab)",""];return head.concat(sections).join("\n")}return{GROUPS,SLOTS,ASPECTS,DEFAULT_GROUP,get,isKnown,isEnabled,groupOf,enabledTabs,firstTabOf` &&
              `,enabledSlots,aspectsOfSlot,tabFor,render,renderTemplated,search,searchableTabs,exportTabs,exportTitle,_internals:{TABS,getSlotXml,hasModelData,searchLabel}}});` && |\n| &&
              `` && |\n| &&
-             `},` && |\n|.
-    result = result &&
+             `},` && |\n| &&
              `});` && |\n|.
 
   ENDMETHOD.

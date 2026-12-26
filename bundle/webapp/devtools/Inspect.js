@@ -232,12 +232,12 @@ sap.ui.define(
       out.push(section("UI5"));
       /* ui5lint-disable no-globals --
        sap.ui.version is the only way to read the running UI5 version; there
-       is no injected/module equivalent (core/Lib.js reads it the same way). */
+       is no injected/module equivalent (core/Env.js reads it the same way). */
       out.push(line("Version", sap.ui.version));
       /* ui5lint-enable no-globals */
       out.push(line("Distribution", getDistribution(sUi5)));
       out.push(line("Build timestamp", sUi5?.BUILDTIMESTAMP));
-      // Theme and locale are read through the shared probes in core/Lib.js
+      // Theme and locale are read through the shared probes in core/Env.js
       // (the same ones Component.init's S_UI5 block uses), not through a
       // wrapper of their own.
       out.push(line("Theme", Env.getTheme()));
@@ -639,7 +639,7 @@ sap.ui.define(
       out.push(section("UI5"));
       /* ui5lint-disable no-globals --
        sap.ui.version is the only way to read the running UI5 version; there
-       is no injected/module equivalent (core/Lib.js reads it the same way). */
+       is no injected/module equivalent (core/Env.js reads it the same way). */
       out.push(line("Version", sap.ui.version));
       /* ui5lint-enable no-globals */
       out.push(line("Distribution", getDistribution(ctx.state.oConfig.S_UI5)));

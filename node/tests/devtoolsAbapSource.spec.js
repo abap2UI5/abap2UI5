@@ -246,6 +246,20 @@ test.describe("Fetching the source", () => {
     expect(await AbapSource.fetchSource(ctx)).toBe("");
   });
 
+  test("a logon page is not the source", async () => {
+    // an expired session is answered with 200 and the HTML form
+    const { AbapSource, ctx } = loadAbapSource({
+      responseData: { S_FRONT: { APP } },
+      fetchImpl: async () => ({
+        ok: true,
+        headers: { get: () => "text/html; charset=utf-8" },
+        text: async () => "<html>logon</html>",
+      }),
+    });
+    AbapSource._setCache(null);
+    expect(await AbapSource.fetchSource(ctx)).toBe("");
+  });
+
   test("never throws when the request itself fails", async () => {
     const { AbapSource, ctx } = loadAbapSource({
       responseData: { S_FRONT: { APP } },

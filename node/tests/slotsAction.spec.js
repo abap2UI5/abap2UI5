@@ -200,6 +200,15 @@ test("a MAIN display without options remembers an empty set of them", async () =
   expect(setViews.map((entry) => entry.key)).toEqual(["MAIN"]);
 });
 
+test("a POPOVER display remembers its options for a re-display", async () => {
+  const { Slots, state } = load();
+  const options = { openById: "anchor" };
+  await Slots.action("display", "POPOVER", "<Popover/>", options);
+
+  expect(state.lastSlotDisplayOptions.POPOVER).toEqual(options);
+  expect(state.lastMainDisplayOptions).toBe(null);
+});
+
 test("a POPOVER display without options reports the missing anchor", async () => {
   // the openBy control is read OFF the options - without them this used to
   // die on a TypeError instead of the handled "anchor not found"

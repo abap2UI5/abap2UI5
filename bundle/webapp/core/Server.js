@@ -163,8 +163,8 @@ sap.ui.define(
     // S_ACTION.T_SYSTEM (["VIEW_SLOTS","display","MAIN",...],
     // ["ROUTER","sync",{...}]), next to the app's list S_ACTION.T_CUSTOM.
     //
-    // Inspect live payloads via the developer tools (Ctrl+F12): "Previous
-    // Request" and "Response".
+    // Inspect live payloads via the developer tools (Ctrl+F12): "Request"
+    // and "Response".
     return {
       // The wire version this build speaks, compared against the PROTOCOL the
       // backend stamps on every response (z2ui5_if_ui5_types=>c_protocol).
@@ -315,7 +315,7 @@ sap.ui.define(
       roundtrip(ctx, oBody = {}) {
         const state = ctx.state;
 
-        // Keep the shared record in sync (developer tools "Previous Request",
+        // Keep the shared record in sync (developer tools "Request",
         // app hooks); the parameter stays the working object. Calls without
         // a body (initial roundtrip, route changes) start from scratch.
         state.oBody = oBody;

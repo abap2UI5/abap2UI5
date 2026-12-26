@@ -136,7 +136,8 @@ sap.ui.define([], () => {
     for (const line of lines.slice(start + 1)) {
       // the next section header ends the block
       if (line.trim().startsWith("---")) break;
-      const cleaned = cleanText(line);
+      // the dump is plain text: a `<LS_ROW>` in a message is a field symbol
+      const cleaned = line.replace(/\s+/g, " ").trim();
       if (cleaned) messages.push(cleaned);
     }
     return messages.join("\n");
@@ -634,10 +635,14 @@ sap.ui.define([], () => {
       const require = sap?.ui?.require;
       if (typeof require !== "function") return false;
       require(["sap/m/Dialog", "sap/m/Button", "sap/m/Text"], () => {
+        if (ctx?.alive === false) return;
         if (!showFriendlyDialog(ctx, title, details, options)) {
           showRawOverlay(ctx, title, details, options);
         }
-      }, () => showRawOverlay(ctx, title, details, options));
+      }, () => {
+        if (ctx?.alive === false) return;
+        showRawOverlay(ctx, title, details, options);
+      });
       return true;
     } catch {
       return false;

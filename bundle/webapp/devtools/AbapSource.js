@@ -136,7 +136,10 @@ sap.ui.define(["z2ui5/devtools/Inspect"], (Inspect) => {
         headers: { Accept: "text/plain" },
         credentials: "same-origin",
       });
-      if (response.ok) source = await response.text();
+      const type = response.headers?.get?.("Content-Type") || "";
+      if (response.ok && !/text\/html/i.test(type)) {
+        source = await response.text();
+      }
     } catch {
       // a failed fetch leaves the "" from above - nothing to reset
     }
