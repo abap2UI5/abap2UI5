@@ -1,7 +1,8 @@
 # Releasing
 
-Two tags, one push: **`X.Y.Z`** on `main` and **`X.Y.Z-702`** on the downported
-branch. Everything mechanical lives in
+Three tags, one push: **`X.Y.Z`** on `main`, **`X.Y.Z-702`** on the downported
+branch and **`X.Y.Z-cloud`** on the branch for ABAP Cloud. Everything mechanical
+lives in
 [`.github/workflows/release.yaml`](.github/workflows/release.yaml); its header
 comment is the reference. This file is the human checklist and the part no
 workflow can decide.
@@ -43,7 +44,7 @@ changelog.
 ## One-time setup — the release environment
 
 Every job that publishes runs in the GitHub environment **`release`**: the
-job `release` of `release.yaml` (the GitHub release, the `X.Y.Z-702` tag)
+job `release` of `release.yaml` (the GitHub release, the `X.Y.Z-702` and `X.Y.Z-cloud` tags)
 and the jobs `attach` and `bsp` of `backend-prebuilt.yaml` (the backend
 asset, `@abap2ui5/node-runtime`, `@abap2ui5/bsp`). The workflows only name
 it; what protects it is configured once, under **Settings → Environments →
@@ -152,7 +153,7 @@ moving that pin and `npm run app2abap`.
    section for this version yet - it gets one in step 5.
 
 4. **Watch the run.** It re-checks everything on the tagged commit, prints the
-   release notes before publishing them, then creates both releases.
+   release notes before publishing them, then creates the three releases.
 
 5. **Once the run is green, open the matching section on the docs changelog page** —
    `docs/resources/changelog.md` in [abap2UI5/docs](https://github.com/abap2UI5/docs)
@@ -198,6 +199,10 @@ tab: same gates, same notes, no tag and no release.
   for hash. The branch itself stays `auto_downport`'s; the release job never
   pushes it. A downport that fails or does not lint fails the step, and with
   it the `-702` release.
+- **The cloud content.** The same for the branch `cloud`, which `auto-cloud`
+  rebuilds: the head is tagged `X.Y.Z-cloud` when its `Source-Commit:` trailer
+  names the release commit, otherwise the job builds that tree itself. The
+  last step of the job: a failure there leaves the other two releases out.
 - **The rest of the ecosystem.** This workflow tags this repository and
   nothing else. The repositories `.github/ecosystem.json` marks `with-core`
   (the corpora, the template, the docs, the protocol, the extension, the
@@ -219,8 +224,8 @@ tab: same gates, same notes, no tag and no release.
   by hand with the tag: it rebuilds and re-attaches (`--clobber`). The asset
   name and its `backend-manifest.json` are what `abap2UI5/mcp-server`
   downloads instead of building the backend itself — renaming either is a
-  change over there first. The `-702` release gets no asset: it is the
-  downported sources, and the backend is built from the same commit anyway.
+  change over there first. The `-702` and `-cloud` releases get no
+  asset: they are the same sources built for another system, and the backend is built from the same commit anyway.
 - **The npm package arrives with it.** The same `backend-prebuilt.yaml` run
   packs `@abap2ui5/node-runtime@<version>`, installs it once before it is
   uploaded (`--check`), and publishes it by trusted publishing. A warning
@@ -251,7 +256,7 @@ tab: same gates, same notes, no tag and no release.
 Three releases carry the abap2UI5 name, and they go in this order:
 
 1. **The core** - this repository, the tag push above. `release.yaml` cuts
-   `X.Y.Z` and `X.Y.Z-702`, `backend-prebuilt.yaml` follows with the backend
+   `X.Y.Z`, `X.Y.Z-702` and `X.Y.Z-cloud`, `backend-prebuilt.yaml` follows with the backend
    asset and `@abap2ui5/node-runtime`, and the docs changelog section is
    opened (step 5). Everything below names this version, so it comes first.
 2. **The linter** - [abap2UI5/linter](https://github.com/abap2UI5/linter),

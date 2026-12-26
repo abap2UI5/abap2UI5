@@ -51,7 +51,11 @@ for (const name of fs.readdirSync(ITEMS).filter((n) => n.endsWith('.md')).sort()
   if (!api) { rows.push([id, 'no url that resolves to a GitHub issue or pull request']); continue; }
   try {
     const res = await fetch(api, {
-      headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'abap2UI5-backlog' },
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'abap2UI5-backlog',
+        ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),
+      },
       signal: AbortSignal.timeout(20000),
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -70,3 +74,8 @@ console.log(`backlog-filed: ${rows.length} filed item(s)`);
 for (const [id, what] of rows) console.log(`  ${id.padEnd(38)} ${what}`);
 const landed = rows.filter(([, w]) => w.startsWith('MERGED') || w.startsWith('CLOSED'));
 if (landed.length) console.log(`\n${landed.length} item(s) no longer describe open work.`);
+// a run that reached nothing (rate limit, no network) is no report
+if (rows.every(([, w]) => w.startsWith('not checked'))) {
+  console.error('backlog-filed: not one item could be checked');
+  process.exitCode = 1;
+}

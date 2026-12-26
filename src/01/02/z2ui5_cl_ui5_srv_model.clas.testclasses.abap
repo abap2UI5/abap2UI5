@@ -137,6 +137,8 @@ CLASS ltcl_app_conv DEFINITION FINAL
         qty   TYPE i,
         flag  TYPE abap_bool,
         text  TYPE string,
+        ts    TYPE timestamp,
+        tsl   TYPE timestampl,
       END OF ty_s_row.
     TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.
 
@@ -2246,6 +2248,9 @@ CLASS ltcl_04_model_in DEFINITION INHERITING FROM ltcl_00_base FINAL
     " a text longer than its character field is refused, not cut
     METHODS char_overflow_refused    FOR TESTING RAISING cx_static_check.
     METHODS numc_whole_refused       FOR TESTING RAISING cx_static_check.
+    " an instant with a fraction, and one that does not exist
+    METHODS instant_whole_value      FOR TESTING RAISING cx_static_check.
+    METHODS instant_refused          FOR TESTING RAISING cx_static_check.
     " a member name is a column name - no selector, no offset, no position
     METHODS member_name_selectors    FOR TESTING RAISING cx_static_check.
 
@@ -4057,6 +4062,12 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
                                                 iv_name      = `MT_ROW` ).
     cl_abap_unit_assert=>assert_equals( exp = `00000`
                                         act = CONV string( lo_app->mt_row[ 1 ]-numc ) ).
+    " blanks as well, as in a structure
+    lo_app->mt_row[ 1 ]-numc = '00042'.
+    model_in( lo_model )->delta_apply_to_table( io_val_front = delta( `{"__delta":{"0":{"NUMC":"  "}}}` )
+                                                iv_name      = `MT_ROW` ).
+    cl_abap_unit_assert=>assert_equals( exp = `00000`
+                                        act = CONV string( lo_app->mt_row[ 1 ]-numc ) ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
   ENDMETHOD.
@@ -4138,6 +4149,86 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `Q`
                                         act = CONV string( lo_app->mt_code[ 1 ]-code ) ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
+
+  ENDMETHOD.
+
+  METHOD instant_whole_value.
+
+    " what toISOString( ) writes into a member of a structure, which is sent
+    " whole: ajson refuses the fraction for a short TIMESTAMP, and with it
+    " went the edit of the field next to it
+    DATA(lo_app) = NEW ltcl_app_conv( ).
+    lo_app->ms_row-text = `old`.
+    DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
+    CREATE DATA lr_attri.
+    DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = lr_attri
+                                                 app   = lo_app ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->ms_row )
+               iv_name  = `/MS_ROW` ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->mt_row )
+               iv_name  = `/MT_ROW` ).
+    DATA lv_ts  TYPE timestamp VALUE '20240115123059'.
+    DATA lv_tsl TYPE timestampl VALUE '20240115123059.5'.
+
+    model_in( lo_model )->main_json_to_attri(
+        delta( `{"MS_ROW":{"TS":"2024-01-15T12:30:59.600Z","TSL":"2024-01-15T12:30:59.5Z","TEXT":"new"},` &&
+               `"MT_ROW":[{"TS":"2024-01-15T12:30:59.6Z","TEXT":"a"},{"TS":"2024-01-15T12:30:59Z","TEXT":"b"},{"TS":"0000-00-00T00:00:00Z","TEXT":"c"}]}` ) ).
+    cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
+    cl_abap_unit_assert=>assert_equals( exp = `new`
+                                        act = lo_app->ms_row-text ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_ts
+                                        act = lo_app->ms_row-ts ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_tsl
+                                        act = lo_app->ms_row-tsl ).
+    cl_abap_unit_assert=>assert_equals( exp = 3
+                                        act = lines( lo_app->mt_row ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_ts
+                                        act = lo_app->mt_row[ 1 ]-ts ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_ts
+                                        act = lo_app->mt_row[ 2 ]-ts ).
+    cl_abap_unit_assert=>assert_initial( lo_app->mt_row[ 3 ]-ts ).
+
+  ENDMETHOD.
+
+  METHOD instant_refused.
+
+    " a date or a time that does not exist: ajson converts it unchecked, on
+    " a system into an initial timestamp. The old value stands, in a
+    " structure and in a cell
+    DATA lv_ts TYPE timestamp VALUE '20240115120000'.
+    DATA(lo_app) = NEW ltcl_app_conv( ).
+    lo_app->ms_row = VALUE #( ts   = lv_ts
+                              text = `old` ).
+    lo_app->mt_row = VALUE #( ( ts = lv_ts ) ).
+    DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
+    CREATE DATA lr_attri.
+    DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = lr_attri
+                                                 app   = lo_app ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->ms_row )
+               iv_name  = `/MS_ROW` ).
+
+    DATA(lt_refused) = VALUE string_table( ( `2024-13-45T12:30:59Z` ) ( `2023-02-29T12:30:59.5Z` ) ( `2024-01-15T25:00:00Z` ) ).
+    LOOP AT lt_refused INTO DATA(lv_value).
+      CLEAR lo_model->mt_skipped.
+      model_in( lo_model )->main_json_to_attri( delta( |\{"MS_ROW":\{"TS":"{ lv_value }","TEXT":"new"\}\}| ) ).
+      model_in( lo_model )->delta_apply_to_table( io_val_front = delta( |\{"__delta":\{"0":\{"TS":"{ lv_value }"\}\}\}| )
+                                                  iv_name      = `MT_ROW` ).
+      cl_abap_unit_assert=>assert_equals( exp = lv_ts
+                                          act = lo_app->ms_row-ts
+                                          msg = lv_value ).
+      cl_abap_unit_assert=>assert_equals( exp = `old`
+                                          act = lo_app->ms_row-text
+                                          msg = lv_value ).
+      cl_abap_unit_assert=>assert_equals( exp = lv_ts
+                                          act = lo_app->mt_row[ 1 ]-ts
+                                          msg = lv_value ).
+      cl_abap_unit_assert=>assert_equals( exp = 2
+                                          act = lines( lo_model->mt_skipped )
+                                          msg = lv_value ).
+    ENDLOOP.
 
   ENDMETHOD.
 

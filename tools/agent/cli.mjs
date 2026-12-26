@@ -7,7 +7,7 @@ export function writeClasses(sources, dir) {
   const files = [];
   for (const [key, source] of Object.entries(sources)) {
     const base = path.join(dir, key + ".clas.");
-    files.push([base + "abap", source], [base + "xml", `<?xml version="1.0" encoding="utf-8"?>
+    files.push([base + "abap", source], [base + "xml", `\uFEFF<?xml version="1.0" encoding="utf-8"?>
 <abapGit version="v1.0.0" serializer="LCL_OBJECT_CLAS" serializer_version="v1.0.0">
  <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
   <asx:values>

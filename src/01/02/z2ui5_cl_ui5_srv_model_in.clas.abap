@@ -270,9 +270,30 @@ CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
     METHODS date_time_digits
       IMPORTING
         iv_value      TYPE string
-        iv_type_kind  TYPE string
+        iv_type_kind  TYPE csequence
       RETURNING
         VALUE(result) TYPE string.
+
+    "! Whether a text for a packed field is an instant a TIMESTAMP(L) can
+    "! hold (`2024-01-15T12:30:00Z`) - not a price, and not the initial
+    "! timestamp ajson writes as `0000-00-00T00:00:00Z`. A date or a time
+    "! that does not exist is refused: ajson converts it unchecked, which on
+    "! a system leaves the field initial without a word
+    METHODS check_instant
+      IMPORTING
+        iv_value      TYPE string
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! The packed half of json_to_abap_member: the instant of a member read
+    "! as in a cell
+    METHODS json_to_abap_instant
+      IMPORTING
+        io_json TYPE REF TO z2ui5_if_ui5_ajs
+        iv_path TYPE string
+        ir_comp TYPE REF TO data
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
 
     "! A numeric text (NUMC) takes digits only, and no more of them than it
     "! has places - the assignment does not check: on a system it drops
@@ -1044,6 +1065,12 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
         ENDIF.
 
       WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_num.
+        " blanks are how such a field ships when it is unfilled, in a cell
+        " as in a structure (json_to_abap_text)
+        IF lv_value CO ` `.
+          CLEAR <comp>.
+          RETURN.
+        ENDIF.
         <comp> = lv_value.
         delta_check_numc( iv_value = lv_value
                           iv_comp  = <comp> ).
@@ -1072,6 +1099,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
             CLEAR <comp>.
             RETURN.
           ENDIF.
+          check_instant( lv_value ).
           DATA(lv_ts) = io_delta->get_timestampl( iv_path ).
           IF lv_ts IS INITIAL.
             RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
@@ -1115,6 +1143,22 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
       EXPORTING
         val = |MODEL_VALUE_REFUSED - '{ iv_value }' has more characters than this field holds|.
+
+  ENDMETHOD.
+
+  METHOD check_instant.
+
+    IF strlen( iv_value ) < 19 OR iv_value+10(1) <> `T` OR iv_value(10) = `0000-00-00`.
+      RETURN.
+    ENDIF.
+    date_time_digits( iv_value     = substring( val = iv_value
+                                                len = 10 )
+                      iv_type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_date ).
+    date_time_digits( iv_value     = substring( val = iv_value
+                                                off = 11
+                                                len = 8 )
+                      iv_type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_time ).
+    result = abap_true.
 
   ENDMETHOD.
 
@@ -1635,6 +1679,9 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     "    refused (delta_check_numc), as it is in a cell: an Input bound to
     "    a member of a structure sends the structure whole, so this is the
     "    road a form field takes
+    "  - an INSTANT for a timestamp is read the way a cell is: to_abap( )
+    "    refuses a fraction a short TIMESTAMP cannot carry, which is the
+    "    form toISOString( ) writes, and the whole value with it
     "  - a STRUCTURE or a TABLE is walked into
     CASE iv_type_kind.
 
@@ -1662,6 +1709,11 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
           io_json->set_string( iv_path = iv_path
                                iv_val  = |{ lv_digits(2) }:{ lv_digits+2(2) }:{ lv_digits+4(2) }| ).
         ENDIF.
+
+      WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_packed.
+        json_to_abap_instant( io_json = io_json
+                              iv_path = iv_path
+                              ir_comp = ir_comp ).
 
       WHEN c_type_kind_char
           OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_num.
@@ -1694,6 +1746,34 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD json_to_abap_instant.
+
+    IF io_json->get_node_type( iv_path ) <> z2ui5_if_ui5_ajs_types=>node_type-string.
+      RETURN.
+    ENDIF.
+    DATA(lv_instant) = io_json->get_string( iv_path ).
+    IF check_instant( lv_instant ) = abap_false OR lv_instant NS `.`.
+      RETURN.
+    ENDIF.
+    DATA(lv_ts) = io_json->get_timestampl( iv_path ).
+    IF lv_ts IS INITIAL.
+      " not readable - to_abap( )'s to refuse
+      RETURN.
+    ENDIF.
+    " a field with decimals (TIMESTAMPL) holds the fraction, a short
+    " TIMESTAMP gets the whole second. ajson reads a fraction in UTC only,
+    " so what stands behind it is a Z or nothing. Assigned here first, into
+    " the target to_abap( ) is about to fill anyway
+    FIELD-SYMBOLS <comp> TYPE any.
+    ASSIGN ir_comp->* TO <comp>.
+    <comp> = lv_ts.
+    IF <comp> <> lv_ts.
+      io_json->set_string( iv_path = iv_path
+                           iv_val  = |{ lv_instant(19) }Z| ).
+    ENDIF.
+
+  ENDMETHOD.
+
   METHOD json_to_abap_text.
 
     " a text or a number is what a cell of these kinds takes
@@ -1723,7 +1803,9 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " What the field already holds is no edit and is not judged (a field
     " that came from the database with something else than digits in it
     " would otherwise refuse every edit of its siblings), and neither is a
-    " text of blanks, which is how such a field ships when it is unfilled
+    " text of blanks, which is how such a field ships when it is unfilled.
+    " In a structure, that is: the rows of a table are read into one scratch
+    " line, not into the row they replace, so there every text is judged
     DATA lv_held TYPE string.
     lv_held = <comp>.
     IF lv_text = lv_held OR lv_text CO ` `.

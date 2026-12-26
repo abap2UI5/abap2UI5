@@ -62,7 +62,8 @@ CLASS z2ui5_cl_ui5_app_cont DEFINITION PUBLIC.
     " the change is never pushed. The next roundtrip this app answers
     " (coming back from the called app) pushes the model even when its own
     " main( ) changed nothing; main_end clears it with every display or
-    " push. No digest of the client model is kept here: the pre-main( )
+    " push. Set as well for an app that is returned to (factory_stack_leave):
+    " the app being left may have written into it. No digest of the client model is kept here: the pre-main( )
     " snapshot is a copy of the bound values
     " (z2ui5_cl_ui5_srv_mdl_out=>main_snapshot), cheap enough to take on every
     " roundtrip, so nothing about the client model has to survive a draft

@@ -299,17 +299,19 @@ jobs:
     # nothing behind but the list reporter's lines. `retries: 2` and
     # `trace: 'on-first-retry'` mean the evidence is already on disk by the
     # time the leg goes red; this is what makes it downloadable. Only on
-    # failure: a green run's report is noise nobody opens.
+    # failure: a green run's report is noise nobody opens. In the repository
+    # root, not under node/: Playwright resolves its output folders against
+    # the nearest package.json, not against the config file.
     - name: Upload the Playwright report and traces
       if: failure()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: playwright-${{ matrix.project }}
         path: |
-          node/playwright-report/
-          node/test-results/
+          playwright-report/
+          test-results/
         retention-days: 7
-        if-no-files-found: ignore
+        if-no-files-found: warn
 
   test_browser:
     # The required check. The matrix legs above are what actually runs; this

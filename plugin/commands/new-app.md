@@ -13,8 +13,9 @@ If that is empty, ask what the app should do and stop.
 The abap2UI5 MCP server ships with this plugin (`plugin:abap2ui5:abap2ui5`;
 a copy added with `claude mcp add abap2ui5` exposes the same tools as
 `mcp__abap2ui5__*`). When both are there, call the plugin's
-`mcp__plugin_abap2ui5_abap2ui5__*` ones - this command pre-approves those,
-the other copy asks for permission per tool. If its tools are available,
+`mcp__plugin_abap2ui5_abap2ui5__*` ones - this command pre-approves the ones
+that read, check and draw, the other copy asks for permission per tool. The
+ones that deploy and run the app (step 5) ask either way. If its tools are available,
 use them where named below. If not, every step has a fallback - say once
 which path you are on.
 
