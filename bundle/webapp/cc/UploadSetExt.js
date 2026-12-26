@@ -122,7 +122,17 @@ sap.ui.define(
       // anyway it went into fileData as a data URL and into the roundtrip
       // body, whatever its size.
       onItemAdded(oEvent) {
-        const file = oEvent.getParameter("item")?.getFileObject?.();
+        const item = oEvent.getParameter("item");
+        // an UploadSetItem without getFileObject (an older UI5 release)
+        // hands over nothing to read - said, as the missing afterItemRemoved
+        // is, instead of a file the user picked and nothing ever happening
+        if (item && typeof item.getFileObject !== "function") {
+          Lib.logError(
+            "UploadSetExt: this UI5 release's UploadSetItem has no getFileObject, the added file is not read",
+          );
+          return;
+        }
+        const file = item?.getFileObject();
         if (!file) return;
         const max = this._target?.getMaxFileSize?.() || 0;
         if (!CcLib.withinFileSize([file], max).length) return;

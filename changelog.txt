@@ -11,6 +11,8 @@ Legend
 
 unreleased
 ----------
+* HTMLFrame: a form posted to sapevent: no longer sends what a browser leaves out - a named fieldset, output or object (as `name=undefined`) and the fields of a disabled fieldset
+* UploadSetExt: an UploadSetItem that cannot hand over its file (no getFileObject in the UI5 release) is logged instead of the upload silently doing nothing
 * Model: a numeric text (NUMC) inside a structure or a table sent whole - what an Input bound to a member of a structure sends - is checked like a table cell: a letter, a sign or a digit too many is refused and traced instead of silently dropped
 * Model: a table sent whole into a SORTED table puts the client's model back in key order with the response, so the next cell edit lands in the row it was made in
 * Start page: a configuration app that is installed and fails to start shows its own error, not "not installed"

@@ -183,6 +183,20 @@ test("a throwing attach is logged, never thrown", () => {
   expect(errors.some((m) => m.includes("uploadSetId 'upSet'"))).toBe(true);
 });
 
+test("an item that cannot hand over its file is reported, not silently skipped", () => {
+  const { makeInstance, readers, errors } = load();
+  const inst = makeInstance();
+
+  inst.onItemAdded(itemEvent({}));
+  expect(readers).toHaveLength(0);
+  expect(errors.some((m) => m.includes("has no getFileObject"))).toBe(true);
+
+  // an event without an item, or an item without a file, is nothing to report
+  const before = errors.length;
+  inst.onItemAdded(itemEvent({ getFileObject: () => undefined }));
+  expect(errors).toHaveLength(before);
+});
+
 test("an added file lands in the bindable properties and fires change", () => {
   const { makeInstance, readers } = load();
   const inst = makeInstance();

@@ -78,6 +78,24 @@ function form({ action, method = "post", elements = [] }) {
   };
 }
 
+// form.elements lists more than a browser submits: a named fieldset, an
+// output, an object - and the controls of a disabled fieldset, whose own
+// `disabled` is false.
+test("a form's postdata leaves out what a browser never submits", () => {
+  const { makeInstance } = load();
+  const inst = makeInstance();
+  const elements = [
+    { name: "grp", tagName: "FIELDSET", type: "fieldset" },
+    { name: "a", value: "1", type: "text", tagName: "INPUT", matches: () => false },
+    { name: "total", value: "42", type: "output", tagName: "OUTPUT" },
+    { name: "obj", tagName: "OBJECT", type: "" },
+    { name: "locked", value: "x", type: "text", tagName: "INPUT", disabled: false, matches: (s) => s === ":disabled" },
+  ];
+
+  inst._onSubmit(domEvent(form({ action: "sapevent:save", elements })));
+  expect(inst.events).toEqual([{ action: "save", getdata: "", postdata: "a=1" }]);
+});
+
 test("sapevent: addresses split into action and getdata; others are none", () => {
   const { HTMLFrame } = load();
   expect(HTMLFrame._parseSapevent("sapevent:go_repo?key=4711&x=1")).toEqual({
