@@ -20,7 +20,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { objectOf, outRefusal, parseJsonc, pinnedRef, prefixOf, renameFunctionInterface, renamedSource, runConfig, skipPattern, tooLongNames, width } from "../shared/rename.mjs";
+import { icfUrl, leftBehind, nameLimit, namespaceNodeDelivered, objectOf, outRefusal, parseJsonc, pinnedRef, prefixOf, renameFunctionInterface, renamedSource, runConfig, skipPattern, tooLongNames, width } from "../shared/rename.mjs";
 import { formatLike, nextSpec, pinActions, transpilerOf, withoutSecrets } from "../shared/update-deps.mjs";
 
 test("JSONC: comments, trailing commas, // inside a string", () => {
@@ -174,6 +174,65 @@ test("rename: an ICF node's name, padded or exactly 15 characters long", () => {
   assert.equal(objectOf("src/zxxxxxxxx_agent8dc23e1f0a9b4c7d2e6f1a0b6.sicf.xml").name, "zxxxxxxxx_agent");
   assert.equal(objectOf("src/zcl_x_app.clas.xml").name, "zcl_x_app");
   assert.equal(objectOf("src/#abc#cl_x.clas.xml").name, "/abc/cl_x");
+});
+
+test("rename: a BSP goes to abaplint, with the URLs in its pages, and has 15 characters", () => {
+  const config = runConfig({ source: "src", prefix: "zmy_", renameOwn: "^z((?:cl|if)_.*)$", output: "out" });
+  // the catch-all and the repository's own names both hand a BSP over
+  assert.ok(config.rename.patterns[1].type.split("|").includes("WAPA"));
+  assert.ok(config.rename.patterns[2].type.split("|").includes("WAPA"));
+  assert.equal(config.rename.urls, true);
+  // never the types whose names take no prefix
+  assert.ok(!/SUSO|AUTH/.test(config.rename.patterns[1].type));
+  assert.equal(objectOf("src/02/z2ui5_xl.wapa.xml").type, "WAPA");
+  // a page is no object, and a mapping file has no name of its own
+  assert.equal(objectOf("src/02/z2ui5_xl.wapa.ui5repositorypathmapping.xml"), undefined);
+  assert.equal(nameLimit("WAPA"), 15);
+  assert.equal(nameLimit("SICF"), 15);
+  assert.equal(nameLimit("CLAS"), 30);
+  assert.equal(nameLimit("TABL"), 30);
+  assert.equal(nameLimit("TABL", true), 16);
+  assert.equal(nameLimit("DDLS"), undefined);
+});
+
+test("rename: the ICF node of the namespace is left out only where abap2UI5 delivers it", () => {
+  const main = ["/sap/bc/z2ui5/", "/sap/bc/ui5_ui5/sap/z2ui5/", "/sap/bc/bsp/sap/z2ui5/"];
+  // the 702 branch: no BSP, so nobody else brings its two nodes
+  const v702 = ["/sap/bc/z2ui5/"];
+  for (const core of [main, v702, []]) assert.equal(namespaceNodeDelivered("/sap/bc/ca2ui5/", "ca2ui5", core), true);
+  for (const url of ["/sap/bc/ui5_ui5/ca2ui5/", "/sap/bc/bsp/ca2ui5/"]) {
+    assert.equal(namespaceNodeDelivered(url, "ca2ui5", main), true, url);
+    assert.equal(namespaceNodeDelivered(url, "ca2ui5", v702), false, url);
+  }
+  assert.equal(icfUrl("<ICF>\n   <URL>/sap/bc/bsp/ca2ui5/xl/</URL>\n"), "/sap/bc/bsp/ca2ui5/xl/");
+  assert.equal(icfUrl("<ICF/>"), "");
+});
+
+test("rename: an object that keeps its old name is named with its files, whatever its type", () => {
+  const isOwn = (name) => /^z2ui5_/i.test(name);
+  assert.deepEqual(leftBehind([
+    "01/zmy_cl_a.clas.abap",
+    "01/zmy_cl_a.clas.xml",
+    "01/#ca2ui5#cl_a.clas.xml",
+    "01/package.devc.xml",
+    "zcl_app.clas.xml",
+  ], isOwn), []);
+  // the half-renamed BSP: its ICF nodes renamed, the application not
+  assert.deepEqual(leftBehind([
+    "02/zmy_xl         54ba1f6b61c3402a86862b6a8.sicf.xml",
+    "02/z2ui5_xl.wapa.xml",
+    "02/z2ui5_xl.wapa.host.js",
+    "02/z2ui5_xl.wapa.ui5repositorypathmapping.xml",
+  ], isOwn), [{
+    type: "WAPA", name: "Z2UI5_XL", keeps: false,
+    files: ["02/z2ui5_xl.wapa.xml", "02/z2ui5_xl.wapa.host.js", "02/z2ui5_xl.wapa.ui5repositorypathmapping.xml"],
+  }]);
+  // padded names, and a type no renamer knows
+  assert.deepEqual(
+    leftBehind(["02/z2ui5_fm_x                    rf.sush.xml", "z2ui5_xl       caa9d8145d3a95cc523424e3b.sicf.xml"], isOwn).map((o) => `${o.type} ${o.name}`),
+    ["SUSH Z2UI5_FM_X", "SICF Z2UI5_XL"]);
+  // an authorization object keeps its name on purpose
+  assert.deepEqual(leftBehind(["z2ui5_conf.suso.xml", "z2ui5_ctyp.auth.xml"], isOwn).map((o) => o.keeps), [true, true]);
 });
 
 test("rename: a dependency is cloned at the commit .github/deps.json pins, on the branch the config names", () => {
