@@ -27,7 +27,9 @@
 //      one inline script runs by the hash z2ui5_cl_ui5_http_handler adds
 //      (_csp_add_script_hash), and a keyword that let every other inline
 //      script run - an injected <script>, an onerror= attribute, a
-//      javascript: URL - would make that hash decoration
+//      javascript: URL - would make that hash decoration. Nor
+//      'unsafe-eval' (docs/security.md); both also for script-src-elem and
+//      script-src-attr
 //
 // If the anchors stop matching, the gate has to learn the new spelling rather
 // than pass silently on a grep that matches nothing.
@@ -189,9 +191,16 @@ let sawScriptSrc = false;
 for (const directive of directives) {
   const [name, ...sources] = directive.split(/\s+/);
   if (name === "script-src") sawScriptSrc = true;
-  if (name === "script-src" && sources.includes("'unsafe-inline'")) {
+  // the keywords are case-insensitive, and script-src-elem / -attr override
+  // script-src for the inline scripts
+  const keywords = sources.map((s) => s.toLowerCase());
+  const isScript = /^script-src(-elem|-attr)?$/i.test(name);
+  if (isScript && keywords.includes("'unsafe-eval'")) {
+    problems.push(`${name} carries 'unsafe-eval' - docs/security.md says the default policy has none`);
+  }
+  if (isScript && keywords.includes("'unsafe-inline'")) {
     problems.push(
-      "script-src carries 'unsafe-inline'\n"
+      `${name} carries 'unsafe-inline'\n`
       + "    the page's one inline script is allowed by its hash (added by\n"
       + "    z2ui5_cl_ui5_http_get=>_csp_add_script_hash) - the keyword would let\n"
       + "    every OTHER inline script run too, which is what an HTML injection needs.\n"

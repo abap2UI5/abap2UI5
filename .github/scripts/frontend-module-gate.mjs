@@ -37,7 +37,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SCAN = path.join(ROOT, 'bundle', 'webapp');
+const SCAN = [path.join(ROOT, 'bundle', 'webapp'), path.join(ROOT, 'app_source', 'webapp')];
 const FLOOR = '1.71';
 
 /* Every UI5 module this repository names in a `sap.ui.define` array. All of
@@ -54,6 +54,7 @@ const FLOOR = '1.71';
  * see `Component.js` and `sap/ui/core/Theming` (@since 1.118). */
 const ALLOWED = new Set([
   'sap/base/strings/formatMessage', // @since 1.58 - model/clipboard.js
+  'sap/base/Log',                   // @since 1.58 - app_source/webapp/Component.js
   'sap/m/App',
   'sap/m/Button',
   'sap/m/ComboBox',
@@ -94,7 +95,6 @@ const ALLOWED = new Set([
 ]);
 
 function jsFiles(dir, out = []) {
-  if (!fs.existsSync(dir)) return out;
   for (const name of fs.readdirSync(dir).sort()) {
     const full = path.join(dir, name);
     if (fs.statSync(full).isDirectory()) jsFiles(full, out);
@@ -119,7 +119,7 @@ function jsFiles(dir, out = []) {
  *
  * So the ids here are checked against a REVIEWED list too, exactly like the
  * array - a new one costs a line and a look, which is all this gate ever does. */
-const DEFINE = /sap\.ui\.define\s*\(\s*\[([^\]]*)\]/g;
+const DEFINE = /sap\.ui\.define\s*\(\s*(?:["'][^"']*["']\s*,\s*)?\[([^\]]*)\]/g;
 const REQUIRE = /sap\.ui\.require\s*\(\s*["']([^"']+)["']\s*\)/g;
 
 /* `sap.ui.require` has a SECOND form - the asynchronous one, taking an array
@@ -166,6 +166,7 @@ const ALLOWED_REQUIRE = new Set([
   // until REQUIRE_ARRAY above existed. All five were already in the shipped
   // frontend; they are listed here because they were reviewed, not because
   // they are new.
+  'sap/m/MessagePage',             // @since 1.28 - app_source/webapp/Component.js
   'sap/m/MessageToast',            // @since 1.9.2
   'sap/m/TextArea',                // @since 1.9.0
   'sap/ui/codeeditor/CodeEditor',  // @since 1.46 - the developer tools' editor
@@ -180,9 +181,12 @@ let files = 0;
 let declared = 0;
 const seen = new Set();
 
-for (const file of jsFiles(SCAN)) {
+for (const file of SCAN.flatMap((dir) => jsFiles(dir))) {
   const rel = path.relative(ROOT, file).split(path.sep).join('/');
-  const text = fs.readFileSync(file, 'utf8');
+  // without the comments: one between `(` and `[` hid the whole array
+  const text = fs.readFileSync(file, 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/^\s*\/\/.*$/gm, '');
   let hit = false;
   for (const m of text.matchAll(DEFINE)) {
     for (const dep of m[1].matchAll(/["']([^"']+)["']/g)) {

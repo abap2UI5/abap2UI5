@@ -149,6 +149,15 @@ CLASS z2ui5_cl_ui5_http_get DEFINITION PUBLIC CREATE PROTECTED.
       RETURNING
         VALUE(result) TYPE string.
 
+    " the tag of a file of the community controls whose name and digest are
+    " known already - initial without a digest
+    CLASS-METHODS _cci_etag_for
+      IMPORTING
+        iv_name       TYPE string
+        iv_hash       TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+
     " a file of the community controls - see the method
     CLASS-METHODS _http_get_cci
       IMPORTING
@@ -1005,16 +1014,22 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
 
   METHOD _cci_etag.
 
+    DATA(lv_name) = _cci_name( it_params ).
+    result = _cci_etag_for( iv_name = lv_name
+                            iv_hash = _cci_call( iv_method = `HASH`
+                                                 iv_name   = lv_name ) ).
+
+  ENDMETHOD.
+
+  METHOD _cci_etag_for.
+
     " the addon's digest of what the name answers, in the key like the
     " digests of the bundles of this repository (_bundle_etag) - with the
     " name, so two files never share a tag
-    DATA(lv_name) = _cci_name( it_params ).
-    DATA(lv_hash) = _cci_call( iv_method = `HASH`
-                               iv_name   = lv_name ).
-    IF lv_hash IS INITIAL.
+    IF iv_hash IS INITIAL.
       RETURN.
     ENDIF.
-    result = _get_etag( |{ c_bundle_param }={ c_bundle_cci }:{ lv_name }:{ lv_hash }| ).
+    result = _get_etag( |{ c_bundle_param }={ c_bundle_cci }:{ iv_name }:{ iv_hash }| ).
 
   ENDMETHOD.
 
@@ -1036,7 +1051,10 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
     " constants, the text only by joining it. No user or app data, the same
     " for everybody. What the addon does not know is a 404.
     DATA(lv_name) = _cci_name( it_params ).
-    DATA(lv_etag) = _cci_etag( it_params ).
+    DATA(lv_hash) = _cci_call( iv_method = `HASH`
+                               iv_name   = lv_name ).
+    DATA(lv_etag) = _cci_etag_for( iv_name = lv_name
+                                   iv_hash = lv_hash ).
 
     IF lv_etag IS NOT INITIAL.
       result = _http_not_modified( lv_etag ).
@@ -1045,8 +1063,8 @@ CLASS z2ui5_cl_ui5_http_get IMPLEMENTATION.
       ENDIF.
     ENDIF.
 
-    IF _cci_call( iv_method = `HASH`
-                  iv_name   = lv_name ) IS NOT INITIAL.
+    " the digest and not the tag: a known name can be without a tag
+    IF lv_hash IS NOT INITIAL.
       result-body = _cci_call( iv_method = `GET`
                                iv_name   = lv_name ).
     ENDIF.

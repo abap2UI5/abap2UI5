@@ -1,5 +1,5 @@
-// Gate: every file under src/ survives a round trip through a real SAP system
-// via abapGit - it imports, it activates, and re-serializing it produces the
+// Gate: every file under src/ - and under cloud/src/, which the branch `cloud`
+// delivers - survives a round trip through a real SAP system via abapGit - it imports, it activates, and re-serializing it produces the
 // byte-identical file. Anything else shows up as an activation error or as a
 // pull diff on a tree that CI called green.
 //
@@ -87,7 +87,7 @@ const add = (file, rule, message) => findings.push({ file, rule, message });
 // to that run. The BSP's descriptor, z2ui5.wapa.xml, IS serializer XML and
 // stays in.
 const BSP_PAGE = /\.wapa\.(?!xml$)/;
-const files = walk(ROOT, "src").filter(f => !BSP_PAGE.test(f)).sort();
+const files = [...walk(ROOT, "src"), ...walk(ROOT, "cloud/src")].filter(f => !BSP_PAGE.test(f)).sort();
 const dirs = [...new Set(files.map(f => f.slice(0, f.lastIndexOf("/"))))];
 
 // The repository's master language, as abapGit records it. Every serialized

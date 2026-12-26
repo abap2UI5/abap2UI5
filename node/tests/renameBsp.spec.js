@@ -102,3 +102,13 @@ test("the MIME folder of a namespace, also one that holds the old name", async (
     expect(transformSmim("/sap/bc/bsp/sap/z2ui5", N)).toBe(`/sap/bc/bsp/${ns.toLowerCase()}/ui5`);
   }
 });
+
+test("only the BSP's own files are renamed, not a class with the same prefix", async () => {
+  const { deriveNames, renamedBasename } = await load();
+  const N = deriveNames("ZMYUI5");
+  expect(renamedBasename("z2ui5.wapa.xml", N)).toBe("zmyui5.wapa.xml");
+  expect(renamedBasename("z2ui5.wapa.index.html", N)).toBe("zmyui5.wapa.index.html");
+  for (const name of ["z2ui5_cl_ui5_ajs.clas.abap", "z2ui5_if_app.intf.abap"]) {
+    expect(renamedBasename(name, N)).toBe(name);
+  }
+});

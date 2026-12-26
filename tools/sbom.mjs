@@ -39,6 +39,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { invokedDirectly } from "../.github/scripts/lib/invoked-directly.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -171,7 +172,7 @@ export function sbom() {
   };
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+if (invokedDirectly(import.meta.url)) {
   const text = `${JSON.stringify(sbom(), null, 2)}\n`;
   const out = process.argv[2];
   if (out) {

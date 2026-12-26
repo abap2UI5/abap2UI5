@@ -43,8 +43,11 @@ for (let i = 0; i < args.length; i += 1) {
   }
 }
 
+// Through a shell the command is part of a line too: a path with a blank in it
+// (a temp folder under such a user name) is quoted. A bare `npm.cmd` is not -
+// quoted, a batch file found on the PATH loses its own folder (%~dp0).
 const run = (command, commandArgs, cwd) =>
-  execFileSync(command, viaShell(command) ? commandArgs.map((a) => `"${a}"`) : commandArgs, {
+  execFileSync(viaShell(command) && command.includes(" ") ? `"${command}"` : command, viaShell(command) ? commandArgs.map((a) => `"${a}"`) : commandArgs, {
     cwd,
     encoding: "utf8",
     shell: viaShell(command),

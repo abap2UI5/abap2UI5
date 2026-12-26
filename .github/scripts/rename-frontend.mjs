@@ -29,8 +29,8 @@
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
-import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import { invokedDirectly } from "./lib/invoked-directly.mjs";
 
 const require = createRequire(import.meta.url);
 const { generateFrontend } = require("../../tools/app2abap/trans2abap.js");
@@ -93,6 +93,6 @@ async function main() {
 }
 
 // CLI only: rename-service.mjs imports originalLeftIn( )
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+if (invokedDirectly(import.meta.url)) {
   main().catch((e) => fail(e.message));
 }

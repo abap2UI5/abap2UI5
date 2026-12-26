@@ -43,7 +43,7 @@ const git = (...args) => execFileSync("git", args, { encoding: "utf8", cwd: ROOT
  * prints a `fatal:` line for. Consume the source path with the entry it belongs
  * to instead - it is the pre-rename name, not a state of its own. */
 const treeState = () => {
-  const fields = git("status", "--porcelain", "-z").split("\0").filter(Boolean);
+  const fields = git("status", "--porcelain", "--untracked-files=all", "-z").split("\0").filter(Boolean);
   const out = new Map();
   for (let i = 0; i < fields.length; i++) {
     const status = fields[i].slice(0, 2);
@@ -65,6 +65,7 @@ const contentOf = (paths) => {
   // makes the batched call fail; those are hashed one by one below.
   try {
     const hashes = execFileSync("git", ["hash-object", "--stdin-paths"], {
+      cwd: ROOT,
       encoding: "utf8",
       input: list.join("\n") + "\n",
     }).trim().split("\n");
@@ -75,7 +76,7 @@ const contentOf = (paths) => {
   }
   for (const path of list) {
     try {
-      out.set(path, execFileSync("git", ["hash-object", "--", path], { encoding: "utf8" }).trim());
+      out.set(path, execFileSync("git", ["hash-object", "--", path], { cwd: ROOT, encoding: "utf8" }).trim());
     } catch {
       out.set(path, "gone");
     }

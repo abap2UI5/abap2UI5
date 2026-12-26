@@ -74,6 +74,9 @@ const MODULES = [
   },
 ];
 
+// The modules under model/ that export nothing a view calls, with the reason.
+const NOT_CURATED = new Map([["models.js", "creates the device model, exports no formatter"]]);
+
 // UI5 ValueState members. A formatter that returns one of these classified
 // the data, which is what the backend is for.
 const VALUE_STATES = ["None", "Success", "Warning", "Error", "Information"];
@@ -148,6 +151,10 @@ function stringLiterals(src) {
 }
 
 const problems = [];
+for (const name of fs.readdirSync(MODEL)) {
+  if (name.endsWith(".js") && !MODULES.some((m) => m.file === name) && !NOT_CURATED.has(name))
+    problems.push(`${name}: a module under model/ this gate does not know - add it to MODULES with a justified manifest, or to NOT_CURATED with the reason`);
+}
 
 for (const { file, manifest: MANIFEST } of MODULES) {
   const src = fs.readFileSync(path.join(MODEL, file), "utf8");
@@ -161,10 +168,12 @@ for (const { file, manifest: MANIFEST } of MODULES) {
   // the manifest never named and the gate stayed green
   const returned = src.slice(src.lastIndexOf("\n  return {"));
   const exported = new Set(
-    [...returned.matchAll(/^\s{4}(?:async\s+)?(\w+)\s*(?:[(:,]|$)/gm)].map(
+    [...returned.matchAll(/^\s{4}(?:async\s+)?["']?(\w+)["']?\s*(?:[(:,]|$)/gm)].map(
       (m) => m[1],
     ),
   );
+
+  if (/^\s{4}\.\.\./m.test(returned)) at("the returned object spreads another one - name every export");
 
   for (const name of exported) {
     if (!(name in MANIFEST)) {
@@ -191,7 +200,7 @@ for (const { file, manifest: MANIFEST } of MODULES) {
 
   // --- criterion 3: no domain vocabulary in a string literal ----------------
   for (const { value, line } of stringLiterals(src)) {
-    if (VALUE_STATES.includes(value)) {
+    if (VALUE_STATES.includes(value) || [...value.matchAll(/["']([^"']*)["']/g)].some((m) => VALUE_STATES.includes(m[1]))) {
       at(
         `line ${line}: the literal "${value}" is a UI5 ValueState. Deriving a state from data is ` +
           `classification, which belongs in ABAP - bind state="{MY_STATE}" from a model field instead ` +

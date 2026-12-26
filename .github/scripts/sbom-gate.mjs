@@ -4,14 +4,14 @@
 //
 // The SBOM lists three parts of abap2UI5 and UI5, and nothing else. That is true
 // only while no library is copied into what reaches a system: src/ (what
-// abapGit imports) and bundle/webapp/ (embedded into src/01/03). A vendored file
-// is the one change that would make the list silently incomplete, so this
+// abapGit imports), bundle/webapp/ (embedded into src/01/03) and
+// app_source/webapp/ (the page app). A vendored file is the one change that would make the list silently incomplete, so this
 // gate looks for the two traces a vendored file leaves:
 //
 //   1. a licence header of somebody else - a copyright line with a year or a
 //      (c), an @license tag, an SPDX identifier, "licensed under the"
 //   2. a minified file - a line of JavaScript, XML, CSS or JSON in
-//      bundle/webapp/ longer than any hand-written line there (MAX_LINE)
+//      either webapp/ longer than any hand-written line there (MAX_LINE)
 //
 // and holds the generator to its own claims: the document is CycloneDX 1.5,
 // names the version package.json names, carries a hash for each part, says
@@ -39,14 +39,14 @@ const ALLOWED = new Set([]);
 
 const problems = [];
 
-for (const file of [...filesUnder("src"), ...filesUnder("bundle/webapp")]) {
+for (const file of [...filesUnder("src"), ...filesUnder("bundle/webapp"), ...filesUnder("app_source/webapp")]) {
   if (ALLOWED.has(file)) continue;
   const text = fs.readFileSync(path.join(ROOT, file), "utf8");
   const lines = text.split("\n");
   lines.forEach((line, i) => {
     if (LICENCE.test(line)) problems.push(`${file}:${i + 1}: a licence header - a third-party file? ${line.trim().slice(0, 100)}`);
   });
-  if (file.startsWith("bundle/webapp/") && MINIFIABLE.test(file)) {
+  if (/^(bundle|app_source)\/webapp\//.test(file) && MINIFIABLE.test(file)) {
     const long = lines.findIndex((line) => line.length > MAX_LINE);
     if (long !== -1) problems.push(`${file}:${long + 1}: a line of ${lines[long].length} characters - a minified, vendored file?`);
   }
@@ -73,4 +73,4 @@ if (problems.length) {
   console.error(`sbom-gate: ${problems.length} problem(s)\n${problems.map((p) => `  ${p}`).join("\n")}`);
   process.exit(1);
 }
-console.log(`sbom-gate: ok - no third-party file in src/ or bundle/webapp/; the SBOM of ${pkg.version} lists ${doc.components.length} components`);
+console.log(`sbom-gate: ok - no third-party file in src/, bundle/webapp/ or app_source/webapp/; the SBOM of ${pkg.version} lists ${doc.components.length} components`);
