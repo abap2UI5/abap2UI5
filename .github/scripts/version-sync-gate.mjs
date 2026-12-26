@@ -2,8 +2,7 @@
 //
 // There are two, and only one of them ships. `z2ui5_if_app=>version` is what
 // .abapgit.xml declares as VERSION_CONSTANT, so it is the number abapGit shows
-// in a system and the number frontend_deploy stamps into the delivered
-// frontend. package.json's is what the toolchain and the npm side read.
+// in a system and the number the delivered frontend carries. package.json's is what the toolchain and the npm side read.
 //
 // Nothing kept them in step. They are edited by hand, in different files, at
 // different moments of a release - and a mismatch is invisible until someone
@@ -38,7 +37,7 @@ if (match[1] !== pkg) {
   console.log(`  ${INTERFACE}   ${match[1]}`);
   console.log("");
   console.log("The ABAP constant is the one that ships: abapGit reads it as VERSION_CONSTANT");
-  console.log("and frontend_deploy stamps it into the delivered frontend. Set both.");
+  console.log("and the delivered frontend carries it. Set both.");
   process.exit(1);
 }
 

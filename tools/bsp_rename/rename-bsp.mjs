@@ -68,7 +68,7 @@
 //   node rename-bsp.mjs [NEW_NAME] [options]
 //
 // Options:
-//   --dir <paths>        comma-separated roots to process (default: "src")
+//   --dir <paths>        comma-separated roots to process (default: "src/03")
 //   --backend <prefix>   the handler calls <prefix>cl_ui5_http_handler, the backend
 //                        renamed to that prefix (zmyui5_, /ca2ui5/ or #ca2ui5#)
 //   --with-namespace     also give the BSP the UI5 identity of the --backend (see above)
@@ -85,11 +85,11 @@
 
 import { readFile, writeFile, rename, readdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { fileURLToPath } from "node:url";
-import { join, basename, dirname, resolve } from "node:path";
+import { join, basename, dirname } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { createRequire } from "node:module";
 import { stdin, stdout, argv, exit } from "node:process";
+import { invokedDirectly } from "../../.github/scripts/lib/invoked-directly.mjs";
 
 // The UI5 identity of a renamed installation - one rule for the BSP (here)
 // and the frontend the backend serves (tools/app2abap/trans2abap.js).
@@ -140,7 +140,7 @@ const BSP_LINE_WIDTH = 255;
 // Argument parsing
 // ---------------------------------------------------------------------------
 function parseArgs(args) {
-  const opts = { dirs: ["src"], withNamespace: false, dryRun: false, yes: false, name: null, backend: null, help: false };
+  const opts = { dirs: ["src/03"], withNamespace: false, dryRun: false, yes: false, name: null, backend: null, help: false };
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === "-h" || a === "--help") opts.help = true;
@@ -167,7 +167,7 @@ NEW_NAME is a plain name (ZMYUI5) or a name in a registered SAP namespace:
 (#abapgit#ui5, the abapGit file-name spelling, is accepted as well)
 
 Options:
-  --dir <paths>        comma-separated roots to process (default: "src")
+  --dir <paths>        comma-separated roots to process (default: "src/03")
   --backend <prefix>   the handler calls <prefix>cl_ui5_http_handler - for a backend
                        renamed with abap2UI5's build-rename workflow to the same
                        prefix (zmyui5_, /ca2ui5/; #ca2ui5# is accepted as well)
@@ -462,7 +462,7 @@ function rawTransformFor(name, N, ui5Ns, backend) {
 // ---------------------------------------------------------------------------
 // `content` is the (already transformed) file content - needed for SICF
 // files, whose file-name hash is derived from the renamed <URL>.
-function renamedBasename(name, N, content) {
+export function renamedBasename(name, N, content) {
   if (name.endsWith(".sicf.xml")) {
     const url = /<URL>([^<]+)<\/URL>/.exec(content ?? "")?.[1];
     const stem = name.slice(0, -".sicf.xml".length);
@@ -473,7 +473,8 @@ function renamedBasename(name, N, content) {
   if (lower.startsWith(OLD_HANDLER_LO)) {
     return toFileName(N.handlerLo) + name.slice(OLD_HANDLER_LO.length);
   }
-  if (lower.startsWith(OLD_LO)) {
+  // the BSP itself (z2ui5.wapa.*) - a class (z2ui5_*) keeps its name
+  if (lower.startsWith(`${OLD_LO}.`)) {
     return toFileName(N.lo) + name.slice(OLD_LO.length);
   }
   return name; // GUID-named SMIM, package.devc.xml, ... keep
@@ -656,6 +657,6 @@ async function main() {
  * 2026-11-27; it had read them off the raw --name argument and found no file
  * for a namespaced one). Importing the module must not start a rename, hence
  * the guard. */
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+if (invokedDirectly(import.meta.url)) {
   main().catch((err) => { console.error(err); exit(1); });
 }

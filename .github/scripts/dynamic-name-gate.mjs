@@ -43,10 +43,6 @@ const EXTERNAL = new Map([
     "Z2UI5_CL_APP_ICF_CONFIG",
     "the name of Z2UI5_CL_CONFIG_APP up to 2026-11 - the fallback for an older config-management install",
   ],
-  [
-    "Z2UI5_CL_CC_DEMO_OUT",
-    "sample custom control of the samples repository - referenced from frozen src/99",
-  ],
   // the start page's sample tiles - each guarded by rtti_check_class_exists
   // and spelled in lower case, which is why the gate reads both cases
   ["Z2UI5_CL_SMP_APP_000", "ships in abap2UI5/samples - guarded by rtti_check_class_exists"],
@@ -61,8 +57,10 @@ const EXTERNAL = new Map([
 // packages also carry single-quoted ones. Both cases: rtti_check_class_exists
 // upper-cases its argument, and the start page spells its sample tiles in
 // lower case - an upper-case-only scan let a lower-case typo there through
-// with the #2564 shape and a green gate
-const LITERAL = /[`'](Z2UI5_(?:CL|CX|IF)_[A-Z0-9_]+)[`']/gi;
+// with the #2564 shape and a green gate. The absolute type name
+// (`\CLASS=...`), a member behind the name (`X=>M`, `X~M`) and a string
+// template are the same lookup (rename-literal-gate reads them too)
+const LITERAL = /[`'|](?:\\{1,2}(?:CLASS|INTERFACE|TYPE)=)?(Z2UI5_(?:CL|CX|IF)_[A-Z0-9_]+)(?:(?:~|=>|->|-)[^`'|\s]*)?[`'|]/gi;
 
 const files = walk(ROOT, "src").filter(f => f.endsWith(".abap"));
 
@@ -83,18 +81,26 @@ for (const file of files) {
 const scanned = files.filter(f => !f.startsWith("src/99/"));
 
 const findings = [];
+const used = new Set();
 for (const file of scanned) {
   const lines = readFileSync(join(ROOT, file), "utf8").split("\n");
   lines.forEach((line, index) => {
     if (line.trimStart().startsWith("*") || line.trimStart().startsWith('"')) return;
     for (const [, raw] of line.matchAll(LITERAL)) {
       const name = raw.toUpperCase();
+      if (EXTERNAL.has(name)) used.add(name);
       if (shipped.has(name) || EXTERNAL.has(name)) continue;
       findings.push({ file, line: index + 1, name });
     }
   });
 }
 
+// an entry no literal names any more would let the next typo of that name pass
+const stale = [...EXTERNAL.keys()].filter((name) => !used.has(name));
+if (stale.length > 0) {
+  console.log(`EXTERNAL names no literal in src/ carries any more - remove: ${stale.join(", ")}`);
+  process.exit(1);
+}
 if (findings.length > 0) {
   console.log("Dynamic name literal(s) naming an object this repository does not ship:");
   console.log("");

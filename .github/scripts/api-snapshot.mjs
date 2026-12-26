@@ -277,7 +277,10 @@ function isAdditiveOptionalParams(oldSig, newSig) {
 //
 // Same language, one parameter per step: each must end at ` optional` or a
 // default, and the next must begin where it stops.
-const APPENDED_PARAM = /^ [a-z_0-9]+ type .+?(?: optional| default \S+)(?= [a-z_0-9]+ type |$)/;
+// The type may not run into the next parameter: ` a type i b type i optional`
+// is a MANDATORY `a`, not one parameter that ends in optional. A default is a
+// literal with its blanks, or one word.
+const APPENDED_PARAM = /^ !?[a-z_0-9]+ type (?:(?! !?[a-z_0-9]+ type ).)+?(?: optional| default (?:`[^`]*`|\S+))(?= !?[a-z_0-9]+ type |$)/;
 function appendedParamsAllOptional(appended) {
   let rest = appended;
   if (!rest) return false;

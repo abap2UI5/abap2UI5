@@ -35,9 +35,14 @@
  * origin/main...HEAD and are overridden by BASE_SHA / HEAD_SHA.
  */
 import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+// the pathspecs below are relative to where git runs: from a subfolder they
+// matched nothing, and nothing changed is what this gate calls intact
+const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 
 const git = (...args) =>
-  execFileSync("git", args, { encoding: "utf8" })
+  execFileSync("git", args, { cwd: ROOT, encoding: "utf8" })
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
@@ -138,7 +143,7 @@ if (base) {
     base = "";
   } else {
     try {
-      execFileSync("git", ["cat-file", "-e", `${base}^{commit}`], { stdio: "ignore" });
+      execFileSync("git", ["cat-file", "-e", `${base}^{commit}`], { cwd: ROOT, stdio: "ignore" });
     } catch {
       base = "";
     }
@@ -147,7 +152,7 @@ if (base) {
 }
 if (!base) {
   try {
-    execFileSync("git", ["fetch", "origin", "main", "--quiet"]);
+    execFileSync("git", ["fetch", "origin", "main", "--quiet"], { cwd: ROOT });
   } catch {
     /* offline: fall through and use whatever origin/main is on disk */
   }

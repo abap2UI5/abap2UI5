@@ -24,6 +24,7 @@ import { readFileSync } from "fs";
 import { join } from "path";
 import { fileURLToPath } from "url";
 import { walk } from "./lib/walk.mjs";
+import { stripNoise } from "./lib/abap-statements.mjs";
 
 // cwd-independent on purpose: run from anywhere, this gate used to answer
 // "0 methods, all assert" from a foreign cwd - success over zero files
@@ -47,7 +48,7 @@ const ASSERTS = /cl_abap_unit_assert|cl_aunit_assert|\bassert\b|\bRAISE\s+(EXCEP
  * both are read. */
 function testMethodNames(source) {
   const names = new Set();
-  for (const m of source.matchAll(/^\s*(?:CLASS-)?METHODS[\s:]+([\w~]+)[^.]*?\bFOR\s+TESTING\b/gim)) {
+  for (const m of source.matchAll(/^\s*(?:CLASS-)?METHODS[\s:]+([\w~]+)[^.,]*?\bFOR\s+TESTING\b/gim)) {
     names.add(m[1].toLowerCase());
   }
   // the chained form: METHODS: a FOR TESTING, b FOR TESTING.
@@ -95,9 +96,10 @@ for (const file of walk(ROOT, "src").filter((f) => f.endsWith(".testclasses.abap
     for (const body of all) {
       checked++;
       // strip comments first: an assertion named in a comment is not one
+      // (nor is one named in a literal)
       const code = body
         .split("\n")
-        .map((line) => (line.trimStart().startsWith("*") ? "" : line.replace(/(^|\s)".*$/, "$1")))
+        .map((line) => (line.trimStart().startsWith("*") ? "" : stripNoise(line)))
         .join("\n");
       if (!ASSERTS.test(code)) findings.push(`${file} :: ${name}`);
     }

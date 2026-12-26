@@ -29,9 +29,10 @@ const transpile = JSON.parse(
 // fetch-deps.mjs is a script, not data — read the PINS entries out of its
 // source. The `name:` lines inside the PINS array literal are the contract.
 const fetchDeps = readFileSync(join(ROOT, "node/setup/fetch-deps.mjs"), "utf8");
-const pinsBlock = /const PINS = \[([\s\S]*?)\];/.exec(fetchDeps)?.[1] ?? "";
+// A line commented out pins nothing, nor does an entry without a commit.
+const pinsBlock = /const PINS = \[([\s\S]*?)\];/.exec(fetchDeps)?.[1].replace(/^\s*\/\/.*$/gm, "") ?? "";
 const pinned = new Set(
-  [...pinsBlock.matchAll(/name:\s*"([^"]+)"/g)].map((m) => m[1]),
+  [...pinsBlock.matchAll(/name:\s*"([^"]+)"[^}]*?\bsha:\s*"[0-9a-f]{40}"/g)].map((m) => m[1]),
 );
 
 if (pinned.size === 0) {

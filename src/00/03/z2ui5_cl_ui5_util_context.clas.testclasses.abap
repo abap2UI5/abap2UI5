@@ -5,6 +5,7 @@ CLASS ltcl_test DEFINITION FINAL
     METHODS test_url_param_case       FOR TESTING RAISING cx_static_check.
     METHODS test_url_param_no_phantom FOR TESTING RAISING cx_static_check.
     METHODS test_url_param_startup    FOR TESTING RAISING cx_static_check.
+    METHODS test_url_param_startup_enc FOR TESTING RAISING cx_static_check.
     METHODS test_url_param_encoded    FOR TESTING RAISING cx_static_check.
     METHODS test_c_trim_mixed          FOR TESTING RAISING cx_static_check.
     METHODS test_copy_ref_object       FOR TESTING RAISING cx_static_check.
@@ -272,6 +273,22 @@ CLASS ltcl_test IMPLEMENTATION.
         act = z2ui5_cl_ui5_util_context=>url_param_get(
                   val = `app_start`
                   url = `/sap/bc/z2ui5?app_start=zcl_x&b=2` ) ).
+
+  ENDMETHOD.
+
+  METHOD test_url_param_startup_enc.
+
+    " a value that was percent-encoded before the launchpad packed it comes
+    " out as a query string carries it - one level is the wrapper's
+    DATA(lt_params) = z2ui5_cl_ui5_util_context=>url_param_get_tab(
+                          `?sap-startup-params=app_start%3D%252FNS%252FCL_X%26a%3Dx%2526y%253Dz` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( lt_params ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `%2FNS%2FCL_X`
+                                        act = lt_params[ n = `app_start` ]-v ).
+    cl_abap_unit_assert=>assert_equals( exp = `x%26y%3Dz`
+                                        act = lt_params[ n = `a` ]-v ).
 
   ENDMETHOD.
 
@@ -792,6 +809,14 @@ CLASS ltcl_rtti IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals(
         exp = `a < b > c`
         act = z2ui5_cl_ui5_util_context=>html_get_plain( `a < b > c` ) ).
+    " the two entities c_escape_html writes for the quotes, and `&amp;` last:
+    " an escaped entity is text
+    cl_abap_unit_assert=>assert_equals(
+        exp = `"a" isn't`
+        act = z2ui5_cl_ui5_util_context=>html_get_plain( `<p>&quot;a&quot; isn&#39;t</p>` ) ).
+    cl_abap_unit_assert=>assert_equals(
+        exp = `&quot;`
+        act = z2ui5_cl_ui5_util_context=>html_get_plain( `<p>&amp;quot;</p>` ) ).
 
   ENDMETHOD.
 
@@ -807,7 +832,7 @@ CLASS ltcl_rtti IMPLEMENTATION.
     cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>html_check( `<img src="x.png">` ) ).
     cl_abap_unit_assert=>assert_true( z2ui5_cl_ui5_util_context=>html_check( `a<br` ) ).
     " a business text whose placeholder only starts like one is no markup
-    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>html_check( `Betrag <Brutto> fehlt` ) ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>html_check( `Amount <Gross> missing` ) ).
     cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>html_check( `8 <hrs> left` ) ).
     cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>html_check( `<image_id> missing` ) ).
     cl_abap_unit_assert=>assert_false( z2ui5_cl_ui5_util_context=>html_check( `1 < 2` ) ).
@@ -1019,6 +1044,21 @@ CLASS ltcl_msg_cx DEFINITION FINAL INHERITING FROM cx_static_check.
   PRIVATE SECTION.
 ENDCLASS.
 
+CLASS ltcl_msg_cx_const DEFINITION FINAL INHERITING FROM cx_static_check.
+  PUBLIC SECTION.
+    CONSTANTS type TYPE string VALUE `BAPI`.
+    CONSTANTS text TYPE string VALUE `a constant`.
+    METHODS if_message~get_text REDEFINITION.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+CLASS ltcl_msg_cx_const IMPLEMENTATION.
+  METHOD if_message~get_text.
+    result = `the text of get_text`.
+  ENDMETHOD.
+ENDCLASS.
+
 CLASS ltcl_msg_cx IMPLEMENTATION.
   METHOD if_message~get_text.
     result = `the text of get_text`.
@@ -1033,6 +1073,8 @@ CLASS ltcl_msg DEFINITION FINAL
     METHODS test_msg_type_mapping FOR TESTING RAISING cx_static_check.
     " an exception's empty public attribute does not take its text away
     METHODS test_msg_cx_empty_attri   FOR TESTING RAISING cx_static_check.
+    " and a constant of its class is no part of the message
+    METHODS test_msg_cx_constant      FOR TESTING RAISING cx_static_check.
     " what msg_get_internal does with a STRUCTURE the caller handed in
     METHODS test_msg_initial_struct   FOR TESTING RAISING cx_static_check.
     METHODS test_msg_item_component   FOR TESTING RAISING cx_static_check.
@@ -1043,6 +1085,23 @@ ENDCLASS.
 
 
 CLASS ltcl_msg IMPLEMENTATION.
+
+  METHOD test_msg_cx_constant.
+
+    DATA(lt_msg) = z2ui5_cl_ui5_util_context=>msg_get_t( NEW ltcl_msg_cx_const( ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lt_msg ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `E`
+                                        act = lt_msg[ 1 ]-type ).
+    cl_abap_unit_assert=>assert_equals( exp = `the text of get_text`
+                                        act = lt_msg[ 1 ]-text ).
+    cl_abap_unit_assert=>assert_differs( exp = ltcl_msg_cx_const=>type
+                                         act = lt_msg[ 1 ]-type ).
+    cl_abap_unit_assert=>assert_differs( exp = ltcl_msg_cx_const=>text
+                                         act = lt_msg[ 1 ]-text ).
+
+  ENDMETHOD.
 
   METHOD test_msg_cx_empty_attri.
 
