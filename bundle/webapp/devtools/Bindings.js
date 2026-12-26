@@ -37,7 +37,7 @@ sap.ui.define(
     // src="/sap/public/..." and href="/some/page" as bindings of /sap and
     // /some and reported them as missing from the model
     const BINDING_PATH =
-      /(?:\{\s*|\$\{\s*|path\s*:\s*['"]|parts\s*:\s*\[\s*['"]|,\s*['"])\/([A-Za-z_][A-Za-z0-9_]*)/g;
+      /(?:\{\s*|\$\{\s*|path\s*:\s*['"]|parts\s*:\s*\[\s*['"]|,\s*['"])(http>)?\/([A-Za-z_][A-Za-z0-9_]*)/g;
 
     // The typed description of a model attribute: "string  Miller AG",
     // "table, 12 row(s)" - see Format.describeValue. A scalar under a
@@ -90,7 +90,9 @@ sap.ui.define(
         for (const path of Array.from(dirty).sort()) out.push(`    ${path}`);
       }
       out.push(...formatPendingDelta(dirty, data));
-      out.push(...formatBindingCheck(ctx, slotKey, data));
+      out.push(
+        ...formatBindingCheck(ctx, slotKey, data, view.getModel() !== model),
+      );
       out.push(...formatSizeRanking(data));
       return out;
     }
@@ -104,12 +106,14 @@ sap.ui.define(
     // Returns the top-level ATTRIBUTE of each path ("/TAB/0/COL" -> "TAB"),
     // because that is what client->_bind( ) creates and what the model has
     // as a key.
-    function scrapeBindingAttributes(xml) {
+    function scrapeBindingAttributes(xml, named = false) {
       if (!xml) return [];
       const found = new Set();
       // a "/" only where a BINDING starts an absolute path: {/A}, ${/A} in
       // an expression, path:'/A', parts:['/A','/B'] - see BINDING_PATH
-      for (const match of xml.matchAll(BINDING_PATH)) found.add(match[1]);
+      for (const match of xml.matchAll(BINDING_PATH)) {
+        if (Boolean(match[1]) === named) found.add(match[2]);
+      }
       return Array.from(found).sort();
     }
 
@@ -117,8 +121,11 @@ sap.ui.define(
     // the view binds, against the attributes the model actually carries. A
     // renamed ABAP attribute, a typo, or a forgotten client->_bind( ) all
     // land here, and nothing else in the tools makes them visible.
-    function formatBindingCheck(ctx, slotKey, data) {
-      const bound = scrapeBindingAttributes(SlotXml.slotXml(ctx, slotKey));
+    function formatBindingCheck(ctx, slotKey, data, named) {
+      const bound = scrapeBindingAttributes(
+        SlotXml.slotXml(ctx, slotKey),
+        named,
+      );
       if (!bound.length) return [];
       const missing = bound.filter((name) => !(name in data));
       const out = [];

@@ -73,8 +73,23 @@ sap.ui.define(
         // an empty {} stripped them and broke the preview of exactly those
         // apps.
         const options =
-          slotKey === "MAIN" ? ctx.state.lastMainDisplayOptions || {} : {};
-        await Slots.action(ctx, "display", slotKey, xml, options, undefined);
+          slotKey === "MAIN"
+            ? ctx.state.lastMainDisplayOptions
+            : ctx.state.lastSlotDisplayOptions?.[slotKey];
+        await Slots.action(
+          ctx,
+          "display",
+          slotKey,
+          xml,
+          options || {},
+          undefined,
+        );
+        if (!ViewSlots.getView(ctx, slotKey)) {
+          return (
+            `Slot ${slotKey} could not be displayed again and is empty now - ` +
+            `see the Log tab. The next roundtrip that displays it brings it back.`
+          );
+        }
       } catch (e) {
         Lib.logError("DevTools LiveEdit: applying the edited XML failed", e);
         return `Could not build the view: ${e?.message || e}`;

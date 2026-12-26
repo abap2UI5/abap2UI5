@@ -944,12 +944,16 @@ test("text that only BEGINS with an ISO date stays text", () => {
     rows: [
       { D: "2024-01-15T12:30:00.123Z" },
       { D: "2024-01-15T12:30:00+02:00" },
+      // the fraction of a timestampl has up to seven digits
+      { D: "2024-01-15T12:30:00.123456Z" },
+      { D: "2024-01-15T12:30:00.1234567Z" },
     ],
     columns: null,
     numberFormats: null,
     header: false,
   });
-  expect(t.formats).toEqual([["yyyy-mm-dd hh:mm:ss"], ["yyyy-mm-dd hh:mm:ss"]]);
+  expect(t.formats).toEqual(Array(4).fill(["yyyy-mm-dd hh:mm:ss"]));
+  for (const [value] of t.values) expect(typeof value).toBe("number");
 });
 
 test("an impossible ISO date and the ABAP initial date stay text", () => {

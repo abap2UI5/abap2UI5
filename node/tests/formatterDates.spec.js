@@ -97,6 +97,13 @@ test.describe("DateAbapDateTimeToDateObject (ABAP date + time HHMMSS)", () => {
 
   // a default parameter covers undefined only - a bound time field that is
   // null or empty in the model reached t.slice and threw inside the binding
+  test("a time that is none is null, not an Invalid Date", () => {
+    // a truthy Invalid Date takes a calendar view down
+    for (const t of ["12:30", "abc"]) {
+      expect(Formatter.DateAbapDateTimeToDateObject("20260702", t)).toBe(null);
+    }
+  });
+
   test("a null or empty time is midnight, not a throw", () => {
     for (const t of [null, ""]) {
       const d = Formatter.DateAbapDateTimeToDateObject("20260702", t);

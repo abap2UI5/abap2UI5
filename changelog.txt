@@ -11,6 +11,13 @@ Legend
 
 unreleased
 ----------
+* ExcelBridge: a timestamp with five or more fraction digits (timestampl) is written as a date like the others, not as text
+* Error dialog: a message keeps what stands in angle brackets (`Field symbol <LS_ROW> is not assigned`), and none opens after the app's component is gone
+* Formatter: DateAbapDateTimeToDateObject answers null for a time that is none, not an Invalid Date
+* Developer tools: Apply on a nested view or a popover displays it again instead of leaving the slot empty and reporting success
+* Developer tools: the history kept over a reload holds the roundtrip that failed right before it
+* Developer tools: Model Diff shows what a MODEL_PATCH response changed, View Diff says when it compared only the first 4000 lines, and Bindings checks the framework's model in an app with switch_default_model
+* Developer tools: a logon page is no longer shown and exported as the ABAP source
 * Start parameters: a value that was percent-encoded before the launchpad packed it into sap-startup-params (app_start=/NS/CL_X) loses both levels, so a namespaced app starts
 * Messages: an HTML text turned into plain text shows its quotes instead of &quot; and &#39;
 * Messages: a public constant of an exception class named TYPE or TEXT no longer replaces the severity and the text of the exception

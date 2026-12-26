@@ -126,7 +126,7 @@ sap.ui.define([], () => {
       case PROCESSING_INSTRUCTION_NODE:
         return `${pad}<?${node.target} ${node.data}?>`;
       // A document type declaration is dropped (a UI5 view never has one).
-      // It is not written back on purpose: this module rides in the preload
+      // It is not written back on purpose: this module rides in the devtools
       // bundle, and test_main_get_bundle proves that bundle is not the HTML
       // page by the absence of that very markup.
       default:

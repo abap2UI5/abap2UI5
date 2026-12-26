@@ -82,6 +82,28 @@ test.describe("Bindings diagnostics", () => {
     expect(missingBlock).not.toContain("/CUSTOMER\n");
   });
 
+  test("checks the http> paths when the default model is the app's own", () => {
+    // switch_default_model: {/Set} is the OData model's, {http>/A} ours
+    const view = fakeView({
+      xml:
+        `<Table items="{/ProductSet}"/>` +
+        `<Input value="{http>/CUSTOMER}"/>` +
+        `<Text text="{http>/CUSTOMR}"/>`,
+      data: { CUSTOMER: "x" },
+    });
+    const ours = view.getModel();
+    const { Bindings, ctx } = loadBindings({
+      views: {
+        MAIN: { ...view, getModel: (name) => (name === "http" ? ours : {}) },
+      },
+    });
+    const out = Bindings.formatBindings(ctx, "MAIN");
+    const missing = out.slice(out.indexOf("BOUND IN THE VIEW"));
+    expect(missing).toContain("/CUSTOMR");
+    expect(missing).not.toContain("/CUSTOMER\n");
+    expect(out).not.toContain("ProductSet");
+  });
+
   test("collects the path forms the view builder produces", () => {
     const { Bindings } = loadBindings();
     const { scrapeBindingAttributes } = Bindings._internals;

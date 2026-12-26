@@ -545,6 +545,32 @@ test.describe("model diff", () => {
     expect(diff).toContain("after:  z");
   });
 
+  test("a MODEL_PATCH response is shown as what it changed", () => {
+    const h = loadRecorder();
+    h.Recorder.install(h.ctx);
+    recordTwo(h, { NAME: "a" }, { NAME: "b" });
+    h.state.oBody = fakeRequest({ event: "THIRD" });
+    h.state.responseData = {
+      ...fakeResponse(),
+      MODEL_PATCH: {
+        BASE_ID: "draft-new",
+        SET: { TITLE: "patched", PASSWORD: "hunter2" },
+        CELLS: { TAB: { LENGTH: 2, SET: [[1, "COL", "z"]] } },
+      },
+    };
+    h.fireAfterRendering();
+    const diff = h.History.formatModelDiff(h.ctx);
+    expect(diff).toContain("THIRD");
+    expect(diff).toContain("~ /TITLE");
+    expect(diff).toContain("after:  patched");
+    expect(diff).toContain("~ /TAB/1/COL");
+    expect(diff).toContain("after:  z");
+    // not the older pair, and no secret
+    expect(diff).not.toContain("/NAME");
+    expect(diff).toContain("~ /PASSWORD");
+    expect(diff).not.toContain("hunter2");
+  });
+
   test("a response without a MODEL changed nothing - it is not compared", () => {
     const h = loadRecorder();
     h.Recorder.install(h.ctx);
@@ -767,6 +793,21 @@ test.describe("surviving a page reload", () => {
     expect(lines[first_half + 2]).toContain("A '*' after the number");
   });
 
+  test("the roundtrip that never rendered travels too", () => {
+    // it fails, the user presses F5: that one is what the history is for
+    const storage = {};
+    const first = loadRecorder({ storage });
+    first.Recorder.install(first.ctx);
+    first.addEntry({ start: 10, end: 20, bytes: 64 });
+    first.pagehide();
+
+    const second = loadRecorder({ storage });
+    second.Recorder.install(second.ctx);
+    const list = second.Recorder.getRecords(second.ctx);
+    expect(list.length).toBe(1);
+    expect(list[0].previousLoad).toBe(true);
+  });
+
   test("payloads never travel - only the metadata does", () => {
     const storage = {};
     const first = loadRecorder({ storage });
@@ -892,6 +933,14 @@ test.describe("view diff", () => {
     const diff = h.History.formatViewDiff(h.ctx);
     expect(diff).toContain("Button text='old'");
     expect(diff).toContain("Button text='new'");
+  });
+
+  test("says so when only the start of the views was compared", () => {
+    const h = loadRecorder();
+    h.Recorder.install(h.ctx);
+    const rows = "<A/>".repeat(4100);
+    recordViews(h, `<View>${rows}<B/></View>`, `<View>${rows}<C/></View>`);
+    expect(h.History.formatViewDiff(h.ctx)).toContain("only the first 4000 lines");
   });
 
   test("says so when the two rebuilds are identical", () => {

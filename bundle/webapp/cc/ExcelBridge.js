@@ -205,7 +205,7 @@ sap.ui.define(
       }
       const text = String(value);
       const date = isoToSerial(text);
-      if (date && text.length <= 25) {
+      if (date) {
         const own = date.hasTime ? "yyyy-mm-dd hh:mm:ss" : "yyyy-mm-dd";
         return { value: date.serial, format: format || own };
       }

@@ -1,7 +1,7 @@
 // The two diff algorithms of the developer tools - a model tree diff and
 // a line diff - as pure functions over plain data.
 //
-// Split out of devtools/Recorder.js, which renders their results as the
+// Split out of devtools/Recorder.js; devtools/History.js renders their results as the
 // Model Diff and View Diff tabs. Nothing here touches the DOM, UI5 or the
 // recorded history: both walks take their two inputs and return a list of
 // changes, capped so a pathological pair (a rebuilt 10,000-row table, a
@@ -150,7 +150,8 @@ sap.ui.define([], () => {
     collectDiff,
     diffLines,
     MAX_DIFF_ENTRIES,
+    MAX_DIFF_LINES,
     // exposed for the unit specs
-    _internals: { MAX_DIFF_DEPTH, MAX_DIFF_LINES, DIFF_LOOKAHEAD },
+    _internals: { MAX_DIFF_DEPTH, DIFF_LOOKAHEAD },
   };
 });

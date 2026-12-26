@@ -588,6 +588,33 @@ test.describe("ErrorView friendly dialog", () => {
     expect(created.dialogs[1].open_called).toBe(true);
   });
 
+  test("a message of the framework dump keeps what stands in angle brackets", () => {
+    const { ErrorView, created } = load();
+    ErrorView.show(
+      [
+        "abap2UI5 1.142.0 - unhandled exception in a POST request",
+        "",
+        "--- error ---",
+        "Field symbol <LS_ROW> is not assigned",
+        "IF a < b AND c > d failed",
+      ].join("\n"),
+    );
+    const messages = created.dialogs[0].settings.content.filter((c) =>
+      c.classes.includes("z2ui5ErrorMessage"),
+    );
+    expect(messages.map((c) => c.settings.text)).toEqual([
+      "Field symbol <LS_ROW> is not assigned",
+      "IF a < b AND c > d failed",
+    ]);
+  });
+
+  test("opens no dialog when the component is gone before its modules are loaded", () => {
+    const { ErrorView, created, ctx } = load({ ui5: "async" });
+    ctx.alive = false;
+    ErrorView.show("late dump", "T");
+    expect(created.dialogs).toHaveLength(0);
+  });
+
   test("loads the dialog modules asynchronously and still shows the popup", () => {
     // ui5:"async" -> the synchronous require returns undefined (Dialog not
     // loaded yet, e.g. a popover fragment that fails to render on the first

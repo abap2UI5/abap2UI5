@@ -25,7 +25,7 @@ sap.ui.define(
       maskSecrets,
       secretValues,
     } = Format;
-    const { collectDiff, diffLines, MAX_DIFF_ENTRIES } = Diff;
+    const { collectDiff, diffLines, MAX_DIFF_ENTRIES, MAX_DIFF_LINES } = Diff;
     const {
       getRecords,
       isRecordingPayloads,
@@ -280,10 +280,13 @@ sap.ui.define(
           ` #${current.record.seq} (${current.record.event || "(start)"})`,
         "",
       ];
-      const changes = diffLines(
-        prettifyForDiff(previous.xml),
-        prettifyForDiff(current.xml),
-      );
+      const before = prettifyForDiff(previous.xml);
+      const after = prettifyForDiff(current.xml);
+      const changes = diffLines(before, after);
+      if (isCutForDiff(before) || isCutForDiff(after)) {
+        out.push(`(only the first ${MAX_DIFF_LINES} lines were compared)`);
+        out.push("");
+      }
       if (!changes.length) {
         out.push("(the two rebuilds produced identical view XML)");
         return out.join("\n");
@@ -313,21 +316,75 @@ sap.ui.define(
       return xml.replace(/></g, ">\n<");
     }
 
+    // Whether diffLines leaves the end of this text out.
+    function isCutForDiff(text) {
+      return text.split("\n").length > MAX_DIFF_LINES;
+    }
+
     // ------------------------------------------------------------------
     // Model diff between the two most recent recorded responses.
     // ------------------------------------------------------------------
 
     // The two most recent records whose response carries a MODEL. A
-    // response without one changed nothing bound (the backend leaves the
-    // key off then), so it is no state to compare: counted in, the diff
-    // reported the whole previous model as removed after a roundtrip that
-    // changed nothing.
+    // response without one changed nothing bound, or says what it changed in
+    // a MODEL_PATCH (lastPatch), so it is no state to compare: counted in,
+    // the diff reported the whole previous model as removed after a
+    // roundtrip that changed nothing.
     function lastTwoResponses(ctx) {
       const withPayload = getRecords(ctx).filter(
         (record) => record.response?.MODEL !== undefined,
       );
       if (withPayload.length < 2) return null;
       return withPayload.slice(-2);
+    }
+
+    // The most recent model change, if it came as a MODEL_PATCH: the
+    // response then says itself what changed, and an older pair of whole
+    // models would be shown as if it were the current one.
+    function lastPatch(ctx) {
+      const last = getRecords(ctx)
+        .filter(
+          (record) =>
+            record.response?.MODEL !== undefined ||
+            record.response?.MODEL_PATCH !== undefined,
+        )
+        .pop();
+      return last?.response.MODEL_PATCH === undefined ? null : last;
+    }
+
+    // The attributes and table cells of one MODEL_PATCH. Only the value
+    // after it: the response does not carry the one before.
+    function formatModelPatch(record) {
+      const { SET, CELLS } = record.response.MODEL_PATCH || {};
+      const changes = Object.entries(SET || {}).map(([name, value]) => [
+        `/${name}`,
+        value,
+      ]);
+      for (const [name, delta] of Object.entries(CELLS || {})) {
+        for (const [row, column, value] of delta?.SET || []) {
+          changes.push([`/${name}/${row}/${column}`, value]);
+        }
+      }
+      const capped = changes.length > MAX_DIFF_ENTRIES;
+      const out = [
+        `Model changes sent by roundtrip #${record.seq}` +
+          ` (${record.event || "(start)"})`,
+        "",
+        "The response carried only what changed (MODEL_PATCH):",
+        "",
+      ];
+      for (const [path, value] of changes.slice(0, MAX_DIFF_ENTRIES)) {
+        const shown = maskSecrets(value, { secret: isSecretName(path, value) });
+        out.push(`~ ${path}`);
+        out.push(`    after:  ${renderValue(shown, MAX_DIFF_VALUE_CHARS)}`);
+      }
+      if (capped) {
+        out.push("");
+        out.push(
+          `(stopped after ${MAX_DIFF_ENTRIES} of ${changes.length} changes)`,
+        );
+      }
+      return out.join("\n");
     }
 
     function formatModelDiff(ctx) {
@@ -339,6 +396,8 @@ sap.ui.define(
           "the two most recently recorded responses."
         );
       }
+      const patched = lastPatch(ctx);
+      if (patched) return formatModelPatch(patched);
       const pair = lastTwoResponses(ctx);
       if (!pair) {
         return (

@@ -181,7 +181,7 @@ sap.ui.define(["sap/ui/core/IconPool"], (IconPool) => {
         Number(time.slice(2, 4)),
         Number(time.slice(4, 6)),
       );
-      return date;
+      return Number.isNaN(date.getTime()) ? null : date;
     },
 
     // --- glyph resolution ---

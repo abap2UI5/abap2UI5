@@ -31,9 +31,10 @@
 // JSONModel.setData(), so the live model data IS response.MODEL and the
 // binding mutates it in place. That only lasts until the NEXT
 // roundtrip calls setData() with the new response's MODEL - from that
-// moment the old object is unbound and frozen. So every record except the
-// newest is stable, and the newest one is the current state the existing
-// tabs show anyway. Retention is the only cost; there is no copying.
+// moment the old object is unbound and frozen. A MODEL_PATCH response does
+// not call it with a new object: it writes into the live one (Slots), so
+// the last recorded MODEL also shows what the patches after it changed.
+// Retention is the only cost; there is no copying.
 //
 // PER COMPONENT CONTEXT (core/Context.js): a roundtrip belongs to the
 // component that made it, so the history is one per context and every
@@ -544,6 +545,15 @@ sap.ui.define(["z2ui5/core/Lib", "z2ui5/devtools/Persist"], (Lib, Persist) => {
     // for that user (devtools/DevTools.js) - so it is not kept either.
     rec.onPageHide = () => {
       if (ctx.state?.errorDetailsHidden === true) return;
+      // a roundtrip that never rendered becomes a record only later (see
+      // sweepEntries) - and the one that failed right before the reload is
+      // what the carry-over is for
+      try {
+        sweepEntries(ctx, rec);
+        for (const entry of rec.unpaired.splice(0)) pushUnrendered(rec, entry);
+      } catch (e) {
+        Lib.logError("DevTools Recorder: flushing on pagehide failed", e);
+      }
       persist(rec);
     };
     window.addEventListener("pagehide", rec.onPageHide);
