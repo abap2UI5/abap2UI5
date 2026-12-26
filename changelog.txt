@@ -25,6 +25,7 @@ unreleased
 * Start page: a configuration app that is installed and fails to start shows its own error, not "not installed"
 * Node host: a request body the parser refuses (over bodyLimit, an unreadable encoding) is answered in plain text instead of express's HTML error page with a stack trace
 * Node host: `npm run express:live` takes HOST=* like `npm run express`; registerClass( ) takes a namespaced class name (/NS/CL_X); abap2ui5-transpile and abap2ui5-own-apps can be imported by a script started without its file extension
+* Node host: attribute( ) takes readOnly and writes is_read_only, as transpiled classes do since transpiler 2.15
 * @abap2ui5/bsp: check and bsp2app read page files checked out with CRLF line ends
 * UITableExt: restoring the column filters after a view rebuild keeps the application filters of the table's binding
 * UITableExt: a roundtrip before a rebuilt table has rendered (a tab not opened, a closed popup) no longer drops the filter and sort that were still to be restored

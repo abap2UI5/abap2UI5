@@ -2,13 +2,14 @@
 target: abaplint
 title: 'modify_only_own_db_tables: judge a dynamic table name that is a literal or a constant by its value'
 summary: 'DELETE FROM (`T000`) passes with reportDynamic off, DELETE FROM (`ZTAB`) fails with it on - the name is known statically in both, the rule looks only at "dynamic or not"'
-priority: low
+priority: high
 state: open
 checked_upstream: 2026-12-14
 first_seen: 2026-12-01
 evidence:
   - 'a downstream app repository switched the rule on (2026-12-01): four findings, one of them a dynamic MODIFY (iv_tabname) in a generic save method whose six callers each pass the literal name of a table of the repository. The rule cannot tell it from a foreign write; to keep the rule on, the whole file went into `exclude`, which also hides the next foreign write in that class'
   - 'probed 2026-12-01 against abaplint 2.120.125, every rule on from `abaplint --default`, ownTables `^[yz]`, a control finding firing (DELETE FROM t000): with reportDynamic true DELETE FROM (`ZPROBE_TAB`) and DELETE FROM (gc_own) with gc_own VALUE `ZPROBE_TAB` are reported; with reportDynamic false DELETE FROM (`T000`) and DELETE FROM (gc_foreign) with gc_foreign VALUE `T000` are not'
+  - 'probed 2026-12-26 on 2.120.154 with every rule on, a control finding firing: `DELETE FROM (`T000`)` with reportDynamic false and ownTables `^[yz]` - no finding'
 ---
 
 # modify_only_own_db_tables: judge a dynamic table name that is a literal or a constant by its value
