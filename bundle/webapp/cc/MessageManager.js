@@ -99,7 +99,11 @@ sap.ui.define(
               ViewSlots.containingSlotKey(ctx, this) ?? "MAIN",
             )
           : undefined;
-        this._processor = view?.getModel?.() ?? null;
+        // The model the app's fields are bound to is the framework's JSON
+        // model. With an OData client as the default model it is the named
+        // "http" one: a message on the client reached no field
+        this._processor =
+          ViewSlots.trackedModel(view) ?? view?.getModel?.() ?? null;
         this._ready = true;
         // reconcile whatever arrived before the control was ready
         this.reconcile();

@@ -75,6 +75,7 @@ function load({ context = true } = {}) {
       slotLookups.push([c, key]);
       return view;
     },
+    trackedModel: (v) => v?.__tracked,
     containingSlotKey: (c) => (c === ctx ? "MAIN" : undefined),
   };
   function Message(o) {
@@ -95,7 +96,7 @@ function load({ context = true } = {}) {
     },
   });
 
-  return { Ext, callbacks, messaging, PROCESSOR, ctx, slotLookups, errors };
+  return { Ext, callbacks, messaging, PROCESSOR, view, ctx, slotLookups, errors };
 }
 
 // Instantiate with a tiny property store + a change counter.
@@ -132,6 +133,17 @@ test.describe("MessageManager companion control", () => {
     expect(env.slotLookups).toEqual([[env.ctx, "MAIN"]]);
     expect(ext._processor).toBe(env.PROCESSOR);
     expect(env.errors).toEqual([]);
+  });
+
+  // with an OData client as the default model the app's fields are bound to
+  // the framework's JSON model, kept as the named "http" one
+  test("the processor is the framework's model where an OData client is the default", () => {
+    const env = load();
+    env.view.__tracked = { id: "http" };
+    const ext = makeExt(env);
+    ext.init();
+    ext.setup();
+    expect(ext._processor).toBe(env.view.__tracked);
   });
 
   // In no component there is no slot view to take the processor from: the

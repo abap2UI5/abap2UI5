@@ -11,6 +11,14 @@ Legend
 
 unreleased
 ----------
+* SCROLL_TO, SCROLL_INTO_VIEW: a scroll to a control the same response makes visible waits for its rendering, as SET_FOCUS does, instead of getting lost
+* MessageManager: messages reach their fields in an app with switch_default_model
+* HTMLFrame: a posted form leaves out disabled options and empty selections, as a browser does; a sapevent: link of an image map raises its event
+* STORE_DATA: a value the browser storage refuses (full or blocked) is logged
+* UITableExt: the sort indicator is restored on UI5 2.x
+* Keyboard shortcuts: the Enter that accepts a candidate of an input method (Japanese, Chinese) fires no shortcut
+* SET_ODATA_MODEL: a client whose class was still loading is not attached to a page displayed meanwhile
+* Routing: a browser Back to an app that turns routing off no longer makes every later page slide in backwards
 * Navigation: a value an app writes into its caller before nav_app_leave( ) reaches the browser when the caller does not display anything itself (a value help closing its popup)
 * Model: a TIMESTAMP inside a structure or a table sent whole takes a value with a fraction (what toISOString( ) writes) instead of refusing the whole value; a date or a time that does not exist is refused and traced, in a cell too
 * Model: a numeric text (NUMC) cell of blanks is the initial value, as in a structure

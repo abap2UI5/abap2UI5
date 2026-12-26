@@ -85,9 +85,13 @@ sap.ui.define(
           continue;
         }
         if ((type === "checkbox" || type === "radio") && !el.checked) continue;
-        if (el.tagName === "SELECT" && el.multiple) {
+        // every selected option - none for an empty selection, and never a
+        // disabled one: the "please choose" entry of a select is no value
+        if (el.tagName === "SELECT") {
           for (const opt of Array.from(el.options)) {
-            if (opt.selected) params.append(el.name, opt.value);
+            if (opt.selected && !opt.disabled && !opt.matches?.(":disabled")) {
+              params.append(el.name, opt.value);
+            }
           }
           continue;
         }
@@ -153,7 +157,7 @@ sap.ui.define(
       },
 
       _onClick(e) {
-        const link = e.target?.closest?.("a[href]");
+        const link = e.target?.closest?.("a[href], area[href]");
         if (!link) return;
         const parsed = parseSapevent(link.getAttribute("href"));
         if (!parsed) return;

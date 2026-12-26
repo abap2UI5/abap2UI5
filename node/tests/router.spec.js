@@ -582,6 +582,18 @@ test("a render caused by browser Back/Forward writes no hash at all", () => {
   expect(state.navFromHash).toBe(false);
 });
 
+test("a restored app that turns routing off leaves no marks of the navigation", () => {
+  const { Router, state } = loadRouter({
+    state: { navFromHash: true, navDirection: "back" },
+  });
+  state.oResponse = { APP: CALLER };
+
+  Router.sync({ setNavRouting: "DEFAULT", id: "D2" });
+
+  expect(state.navFromHash).toBe(false);
+  expect(state.navDirection).toBe("");
+});
+
 test("the routing mode arrives with every response and switches modes live", () => {
   const { Router, state, writes } = loadRouter({
     state: { navRouting: false, navMode: null },

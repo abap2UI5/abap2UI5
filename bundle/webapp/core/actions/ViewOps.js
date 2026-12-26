@@ -74,6 +74,9 @@ sap.ui.define(
     // finds the model in place.
     async function evSetODataModel(oController, args) {
       let oModel;
+      // the view the action was sent for - the class loads on first use, and
+      // a newer response may have put up another MAIN by then
+      const oTarget = ViewSlots.getView(oController?.ctx, "MAIN");
       try {
         const ODataModel = await Lib.requireODataModel();
         // The component may have gone while the class loaded: its state is
@@ -81,6 +84,7 @@ sap.ui.define(
         // inventory has no teardown left to destroy it - with its $metadata
         // request, caches and queues. So none is built at all.
         if (!oController?.ctx?.alive) return;
+        if (ViewSlots.getView(oController.ctx, "MAIN") !== oTarget) return;
         oModel = new ODataModel({
           serviceUrl: args[1],
           annotationURI: args[3] || "",
@@ -449,6 +453,56 @@ sap.ui.define(
       );
     }
 
+    // Scroll once the control is in the DOM - at once for a rendered one. A
+    // response that makes a control visible through its model AND scrolls to
+    // it met no DOM yet: UI5 renders the change in a later task, and the
+    // scroll was lost without a word, where SET_FOCUS on the same control
+    // waits. The wait ends with the response that asked: a control that
+    // renders after a newer one (a tab opened minutes later) must not move
+    // the page under the user.
+    function whenScrollable(oController, oElement, fn) {
+      const oResponse = oController?.ctx?.state?.oResponse;
+      Lib.whenRendered(
+        oElement,
+        oController,
+        () => {
+          if (oController?.ctx?.state?.oResponse === oResponse) fn();
+        },
+        "scroll",
+      );
+    }
+
+    // SCROLL_TO on a rendered control
+    function scrollControl(oElement, x, y, behavior) {
+      const smooth = behavior === "smooth";
+      let handled = false;
+      try {
+        const delegate = oElement.getScrollDelegate?.();
+        if (delegate?.scrollTo) {
+          // ScrollEnablement / iScroll delegate: scrollTo(x, y, time)
+          delegate.scrollTo(x, y, smooth ? SMOOTH_SCROLL_MS : 0);
+          handled = true;
+        }
+      } catch {
+        // fall through
+      }
+
+      if (!handled) {
+        const dom =
+          document.getElementById(`${oElement.getId()}-inner`) ||
+          oElement.getDomRef();
+        if (dom?.scrollTo) {
+          dom.scrollTo({ top: y, left: x, behavior });
+        } else if (dom) {
+          dom.scrollTop = y;
+          dom.scrollLeft = x;
+        } else if (oElement.scrollTo) {
+          // sap.m.Page.scrollTo(y, time) - vertical only
+          oElement.scrollTo(y, smooth ? SMOOTH_SCROLL_MS : 0);
+        }
+      }
+    }
+
     function evScrollTo(oController, args) {
       // args[1] = control id
       // args[2] = scrollTop  (Y, vertical, px)
@@ -468,34 +522,9 @@ sap.ui.define(
         const y = Number(args[2]) || 0;
         const x = Number(args[3]) || 0;
         const behavior = args[4] || "auto";
-        const smooth = behavior === "smooth";
-
-        let handled = false;
-        try {
-          const delegate = oElement.getScrollDelegate?.();
-          if (delegate?.scrollTo) {
-            // ScrollEnablement / iScroll delegate: scrollTo(x, y, time)
-            delegate.scrollTo(x, y, smooth ? SMOOTH_SCROLL_MS : 0);
-            handled = true;
-          }
-        } catch {
-          // fall through
-        }
-
-        if (!handled) {
-          const dom =
-            document.getElementById(`${oElement.getId()}-inner`) ||
-            oElement.getDomRef();
-          if (dom?.scrollTo) {
-            dom.scrollTo({ top: y, left: x, behavior });
-          } else if (dom) {
-            dom.scrollTop = y;
-            dom.scrollLeft = x;
-          } else if (oElement.scrollTo) {
-            // sap.m.Page.scrollTo(y, time) - vertical only
-            oElement.scrollTo(y, smooth ? SMOOTH_SCROLL_MS : 0);
-          }
-        }
+        whenScrollable(oController, oElement, () =>
+          scrollControl(oElement, x, y, behavior),
+        );
       } catch (e) {
         Lib.logError(`SCROLL_TO: failed for '${args[1]}'`, e);
       }
@@ -515,12 +544,12 @@ sap.ui.define(
           args[1],
         );
         if (!oElement) return;
-        const dom = oElement.getDomRef();
-        if (!dom || !dom.scrollIntoView) return;
-        dom.scrollIntoView({
-          behavior: args[2] || "smooth",
-          block: args[3] || "start",
-          inline: args[4] || "nearest",
+        whenScrollable(oController, oElement, () => {
+          oElement.getDomRef()?.scrollIntoView?.({
+            behavior: args[2] || "smooth",
+            block: args[3] || "start",
+            inline: args[4] || "nearest",
+          });
         });
       } catch (e) {
         Lib.logError(`SCROLL_INTO_VIEW: failed for '${args[1]}'`, e);

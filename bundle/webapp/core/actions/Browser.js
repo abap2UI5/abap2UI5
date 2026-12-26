@@ -179,10 +179,16 @@ sap.ui.define(
           "writing to",
         );
         const oStorage = new Storage(storageType, PREFIX);
-        if (VALUE === "" || VALUE == null) {
-          oStorage.remove(KEY);
-        } else {
-          oStorage.put(KEY, VALUE);
+        // UI5's Storage throws nothing: a full quota, or a browser that
+        // blocks the site data, only shows in the `false` it returns
+        const bDone =
+          VALUE === "" || VALUE == null
+            ? oStorage.remove(KEY)
+            : oStorage.put(KEY, VALUE);
+        if (bDone === false) {
+          Lib.logError(
+            `STORE_DATA: the browser storage refused key '${KEY}' - quota exceeded or storage blocked`,
+          );
         }
       } catch (e) {
         Lib.logError(

@@ -1676,6 +1676,14 @@ test.describe("framework-created OData clients die with the MAIN view", () => {
     expect(clients).toHaveLength(0);
     expect(state.odataClients.size).toBe(0);
   });
+
+  test("a MAIN view replaced while the client class loaded gets no client", async () => {
+    const { ViewOps, ctx, clients, openSlots } = loadODataOwnership();
+    const pending = setOData(ViewOps, ctx, "/svc/late/", "orders");
+    openSlots.MAIN = { getModel: () => undefined, setModel: () => {} };
+    await pending;
+    expect(clients).toHaveLength(0);
+  });
 });
 
 test.describe("eB busy guard with check_queue_last (queued last event)", () => {
