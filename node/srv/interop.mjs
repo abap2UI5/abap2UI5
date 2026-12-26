@@ -19,7 +19,7 @@
  *        from attribute( ). RTTI names it `name` too. Refuses to replace a class of the framework (or
  *        any other) unless `replace` - an app named like a framework class
  *        would change what every request runs.
- *   attribute(type, { visibility, constant, static })
+ *   attribute(type, { visibility, constant, static, readOnly })
  *        an ATTRIBUTES entry: `type` makes the attribute's initial box.
  *   methodName(interfaceName, method)
  *        the JavaScript name of an interface method: z2ui5_if_app$main.
@@ -76,12 +76,12 @@ export function registerClass(cls, { name, interfaces = [], attributes = {}, rep
 
 /**
  * @param {() => any} type
- * @param {{ visibility?: "public" | "protected" | "private", constant?: boolean, static?: boolean }} [options]
+ * @param {{ visibility?: "public" | "protected" | "private", constant?: boolean, static?: boolean, readOnly?: boolean }} [options]
  */
-export function attribute(type, { visibility = "public", constant = false, static: isStatic = false } = {}) {
+export function attribute(type, { visibility = "public", constant = false, static: isStatic = false, readOnly = false } = {}) {
   if (typeof type !== "function") throw new Error("abap2ui5: attribute( ) takes a function that makes the attribute's box");
   if (!VISIBILITY[visibility]) throw new Error(`abap2ui5: attribute( ): visibility is public, protected or private - not ${visibility}`);
-  return { type, visibility: VISIBILITY[visibility], is_constant: flag(constant), is_class: flag(isStatic) };
+  return { type, visibility: VISIBILITY[visibility], is_constant: flag(constant), is_class: flag(isStatic), is_read_only: flag(readOnly) };
 }
 
 /** @param {string} interfaceName @param {string} method */

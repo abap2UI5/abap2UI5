@@ -2,13 +2,14 @@
 target: abaplint
 title: 'Report literal rows with duplicate keys in VALUE for a unique-key table'
 summary: 'VALUE tt_hashed( ( a = ''A'' ) ( a = ''A'' ) ) dumps with CX_SY_ITAB_DUPLICATE_KEY'
-priority: low
+priority: high
 state: open
 first_seen: 2026-10-11
 checked_upstream: 2026-12-14
 upstream: abaplint/abaplint
 evidence:
   - 'the 2026-10-11 harvest (other linters, 18 ABAP repositories'' fix history, the abaplint tracker): checked against abaplint 2.120.74 - most examples probed with every rule on, the rest against the rule sources; no rule covers the shape'
+  - 'probed 2026-12-26 on 2.120.154 with every rule on, a control finding firing: `VALUE #( ( name = `A` ) ( name = `A` ) )` for a table with the unique key name - no finding'
 ---
 
 # Report literal rows with duplicate keys in VALUE for a unique-key table

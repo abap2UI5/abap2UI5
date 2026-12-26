@@ -943,9 +943,10 @@
     // framework works (RTTI, the model service, the exit lookup): 130 findings
     // on 2.120.149
     "no_dynamic_stuff": false,
-    // its quick fix breaks two shapes that occur here, and tests name their
-    // temporaries on purpose - backlog/items/abaplint-single-use-expression-
-    // temp-quickfix.md; 195 findings on 2.120.149
+    // tests name their temporaries on purpose, and in node/srv its quick fix
+    // merges view builder chains against the house layout. The two shapes it
+    // broke are fixed since 2.120.150 (abaplint/abaplint#5210); 22 findings
+    // outside the test classes on 2.120.154, a matter of style each
     "single_use_expression_temp": false
   }
 }

@@ -23,12 +23,23 @@
  * /sap/bc/z2ui5/rfc/), which abaplint adds. That node is abap2UI5's: its
  * renamed variant delivers it (/sap/bc/z2ui5/ in standard-#z2ui5#), so the
  * addon's copy - the same object - is left out; in the addon's package the
- * pull would take it over, and an uninstall delete it.
+ * pull would take it over, and an uninstall delete it. The nodes of a BSP
+ * (/sap/bc/ui5_ui5/z2ui5/, /sap/bc/bsp/z2ui5/) come with abap2UI5's own BSP
+ * only: against a source without it (its 702 branch) the addon keeps them.
+ *
+ * A BSP application (WAPA) is renamed with its page files, its MIME folder
+ * and the URLs of its renamed ICF nodes inside the pages. The rest of a page
+ * is text to abaplint: a class name or the URL of the abap2UI5 service a
+ * page names stays - derive both in the page, or keep the BSP in renameSkip.
  *
  * After the rename it checks what abaplint does not:
  *   - the length of every renamed object (CLAS/INTF/PROG/DTEL/DOMA/TTYP 30,
- *     a transparent table 16, a message class 20, an ICF node 15, a function
- *     group 26, a function module 30, a Gateway project 30)
+ *     a transparent table 16, a message class 20, an ICF node and a BSP 15,
+ *     a function group 26, a function module 30, a Gateway project 30)
+ *   - every object is renamed: one that keeps its old name - a type this
+ *     script does not hand to abaplint - fails the run with its files, unless
+ *     renameSkip names it. Authorization objects and fields (SUSO, AUTH) keep
+ *     theirs on purpose, their 10 characters take no prefix; they are listed
  *   - the interface of a function module: abaplint renames a table or data
  *     element where ABAP code names it, not where the module's interface in
  *     the .fugr.xml (and the comment block abapGit writes into its source)
@@ -209,9 +220,41 @@ export function renamedSource(output, root, source) {
 // SRVB, G4BA, SAPC, SAMC and SMIM: CDS entities, behavior definitions,
 // service definitions and bindings, event bindings, APC applications, AMC
 // channels and MIME objects (@abaplint/cli 2.120.141) - abaplint checks the
-// length of their new names itself. SUSO and AUTH are left out: an
+// length of their new names itself. WAPA: a BSP application
+// (@abaplint/cli 2.120.121). SUSO and AUTH are left out (KEEPS_NAME): an
 // authorization object or field has 10 characters, no prefix fits in front
-const TYPES = "CLAS|INTF|TABL|DTEL|DOMA|TTYP|PROG|MSAG|SICF|FUGR|FUNC|IWPR|IWMO|IWSV|DDLS|BDEF|SRVD|SRVB|G4BA|SAPC|SAMC|SMIM";
+const TYPES = "CLAS|INTF|TABL|DTEL|DOMA|TTYP|PROG|MSAG|SICF|WAPA|FUGR|FUNC|IWPR|IWMO|IWSV|DDLS|BDEF|SRVD|SRVB|G4BA|SAPC|SAMC|SMIM";
+const KEEPS_NAME = ["SUSO", "AUTH"];
+
+// the longest name of each object type; a table's depends on its class (main).
+// A BSP has the 15 characters of the ICF node it is served by, namespace
+// included - the limit tools/bsp_rename of abap2UI5 takes as well
+const LIMIT = { CLAS: 30, INTF: 30, PROG: 30, DTEL: 30, DOMA: 30, TTYP: 30, MSAG: 20, SICF: 15, WAPA: 15, FUGR: 26, IWPR: 30, IWMO: 32, IWSV: 35 };
+
+export function nameLimit(type, transparent = false) {
+  if (type === "TABL") return transparent ? 16 : 30;
+  return LIMIT[type];
+}
+
+// the objects whose files still carry an original name after the rename, from
+// the file names: every file of an object counts (a page of a BSP, the source
+// of a class), whatever its type - an object type missing in TYPES used to
+// stay behind while the run reported 0 issues. "keeps" marks the types that
+// have to keep it
+export function leftBehind(files, isOwn) {
+  const found = new Map();
+  for (const file of files) {
+    const m = basename(file).match(/^([^.]+)\.([a-z0-9]{4})\./i);
+    if (!m) continue;
+    const type = m[2].toUpperCase();
+    const name = m[1].replace(/#/g, "/").split(" ")[0];
+    if (type === "DEVC" || !isOwn(name)) continue;
+    const key = `${type} ${name.toUpperCase()}`;
+    if (!found.has(key)) found.set(key, { type, name: name.toUpperCase(), files: [], keeps: KEEPS_NAME.includes(type) });
+    found.get(key).files.push(file);
+  }
+  return [...found.values()];
+}
 
 // the global.exclude pattern of one renameSkip path (below the root; a folder
 // ends with "/"). abaplint tests it against the ABSOLUTE file name, so a
@@ -244,6 +287,20 @@ export function objectOf(file) {
   const name = m[2] === "sicf" && raw.length === 40 ? raw.slice(0, 15).trimEnd() : raw.split(" ")[0];
   return { name, type: m[2].toUpperCase(), file };
 }
+
+// whether abap2UI5's renamed variant delivers the ICF node of the namespace
+// at this URL: /sap/bc/<node>/ always; one below another folder - the
+// /sap/bc/ui5_ui5/<node>/ and /sap/bc/bsp/<node>/ of a BSP - when a node of
+// abap2UI5's sources (their URLs, before the rename) moves there with it, as
+// /sap/bc/ui5_ui5/sap/z2ui5/ does. The 702 branch has no BSP and so neither
+export function namespaceNodeDelivered(url, node, coreUrls) {
+  const parent = url.toLowerCase().replace(/\/$/, "").slice(0, -node.length);
+  if (parent === "/sap/bc/") return true;
+  return coreUrls.some((u) => u.toLowerCase().replace(/[^/]+\/?$/, "") === `${parent}sap/`);
+}
+
+// the URL in an abapGit .sicf.xml
+export const icfUrl = (xml) => /<URL>([^<]*)<\/URL>/.exec(xml)?.[1] ?? "";
 
 // the names abaplint left in the interface of the function modules of a
 // group: the parameter types in its .fugr.xml (<TYP>, <DBFIELD>, ...) and
@@ -329,6 +386,8 @@ export function runConfig({ source, deps = [], skipped = [], others = [], prefix
     rename: {
       output,
       ...(literals ? { literals: true } : {}),
+      // a page of a BSP follows the ICF nodes this run renames
+      urls: true,
       patterns: [
         { ...GATEWAY, newName: `${prefix}$1` },
         { type: TYPES, oldName: "^z2ui5_(.*)$", newName: `${prefix}$1` },
@@ -463,8 +522,8 @@ function main() {
   // its src/03 (the ICF handler on IF_HTTP_EXTENSION, the BSP Z2UI5, the SICF
   // node) is not in the API dependency an addon lints with, so in global.files
   // it fails the run (IF_HTTP_EXTENSION unknown) - and no addon references it,
-  // abaplint cannot rename its BSP and SICF node (the core does that with
-  // tools/bsp_rename), and the renamed clone is thrown away anyway
+  // the core renames its BSP and SICF node with tools/bsp_rename, and the
+  // renamed clone is thrown away anyway
   const CORE = "https://github.com/abap2ui5/abap2ui5";
   const srcGlob = (key, files) => {
     if (key === CORE) return "/src/0[0-2]/**/*.*";
@@ -633,25 +692,31 @@ function main() {
   if (!prefix.endsWith("_")) {
     const node = prefix.slice(1, -1);
     const ownNodes = new Set(walk(SRC).map(objectOf).filter((o) => o?.type === "SICF").map((o) => o.name.toLowerCase()));
+    const core = join(DEPS, basename(CORE), "src");
+    const coreUrls = existsSync(core)
+      ? walk(core).filter((f) => f.endsWith(".sicf.xml")).map((f) => icfUrl(readFileSync(f, "utf8")))
+      : [];
     for (const f of walk(srcOut)) {
       const o = objectOf(f);
       if (o?.type !== "SICF" || o.name.toLowerCase() !== node || ownNodes.has(node)) continue;
+      if (!namespaceNodeDelivered(icfUrl(readFileSync(f, "utf8")), node, coreUrls)) continue;
       rmSync(f);
       console.log(`rename: left out ${relative(srcOut, f)} - the ICF node /${node}/ of the namespace, abap2UI5's renamed variant delivers it`);
     }
   }
 
   const problems = [];
-  const LIMIT = { CLAS: 30, INTF: 30, PROG: 30, DTEL: 30, DOMA: 30, TTYP: 30, MSAG: 20, SICF: 15, FUGR: 26, IWPR: 30, IWMO: 32, IWSV: 35 };
   for (const f of walk(srcOut)) {
     const o = objectOf(f);
     if (!o || !TYPES.split("|").includes(o.type)) continue;
-    let limit = LIMIT[o.type];
-    if (o.type === "TABL") limit = /<TABCLASS>TRANSP<\/TABCLASS>/.test(readFileSync(f, "utf8")) ? 16 : 30;
+    const limit = nameLimit(o.type, o.type === "TABL" && /<TABCLASS>TRANSP<\/TABCLASS>/.test(readFileSync(f, "utf8")));
     if (o.name.length > limit) {
       problems.push(`${relative(srcOut, f)}: ${o.type} ${o.name} has ${o.name.length} characters, at most ${limit}`);
     }
-    if (isOwn(o.name)) problems.push(`${relative(srcOut, f)}: ${o.type} ${o.name} was not renamed`);
+  }
+  const unrenamed = leftBehind(walk(srcOut).map((f) => relative(srcOut, f)), isOwn);
+  for (const o of unrenamed.filter((x) => !x.keeps)) {
+    problems.push(`${o.type} ${o.name} was not renamed: ${o.files.join(", ")} - an object the rename has to leave out belongs in package.json config.renameSkip, with the reason`);
   }
 
   // literals naming a renamed object by its original name - the pieces of a
@@ -737,6 +802,7 @@ function main() {
   // what this rename does not cover, on every run - so nobody takes it for a
   // complete one
   for (const [path, why] of Object.entries(SKIP)) console.log(`rename: not renamed ${path} - ${why}`);
+  for (const o of unrenamed.filter((x) => x.keeps)) console.log(`rename: ${o.type} ${o.name} keeps its name - 10 characters at most, no prefix fits`);
   if (cfg.renameLiteralsRewrite !== undefined) console.log(`rename: literals rewritten by abaplint - ${cfg.renameLiteralsRewrite}`);
   for (const b of blocked) console.log(`rename: kept ${b}`);
   const gaps = Object.keys(SKIP).length + blocked.length > 0 ? ` - ${Object.keys(SKIP).length} path(s) not renamed, ${blocked.length} literal(s) kept, listed above` : "";

@@ -19,6 +19,7 @@ evidence:
   - 'abaplint/abaplint#5210 (opened 2026-12-20): a data reference is no longer inlined as a receiver; v = m( ). y = v. is no longer reported when y is generic or of another known type than v (same-typed targets, references, built-in functions and unknown/void types still are). 6 new tests, all 6 failed on main ab40847b6; full core suite and lint green'
   - 'abaplint/abaplint#5210 merged 2026-12-21; not yet in a release (2.120.149 is the latest)'
   - 'abaplint/abaplint#5210 released in 2.120.150 (2026-12-21)'
+  - 'measured 2026-12-26 on 2.120.154 with .testclasses.abap excluded: 22 findings, 15 in src and 7 in node/srv, neither of the two shapes among them; abap2UI5 leaves the rule off as a matter of style'
 ---
 
 # `single_use_expression_temp`: two temporaries it must leave alone

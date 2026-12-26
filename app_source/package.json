@@ -16,7 +16,7 @@
     "@abap2ui5/embed-control": "^0.4.0"
   },
   "devDependencies": {
-    "@ui5/cli": "^4.0.71",
+    "@ui5/cli": "^4.1.0",
     "ui5-middleware-simpleproxy": "^3.9.0"
   }
 }

@@ -12,11 +12,15 @@
  * to its latest version, keeping the style of its range (^, ~ or exact);
  * then `npm install` and `npm update` refresh the lockfile. A package.json is
  * written only when a version in it moved, with its own indentation and line
- * endings. Left alone:
+ * endings. In an npm workspace the package.json of every member moves with
+ * the root's: the lockfile is the root's, and `npm outdated` lists what all
+ * of them depend on. Left alone:
  *   - a range that is not one version (`1.x`, `^1 || ^2`, `>=1.2`, a tag)
  *   - npm aliases (`"ui5-1.71-sap.m": "npm:@openui5/sap.m@1.71.81"`) - a pin
  *   - @types/node outside the major of engines.node
  *   - what package.json names in "updateDeps": { "skip": { "<name>": "<why>" } }
+ *     - the root's list holds for every member, a member's own for itself
+ *   - the range of a package of the workspace itself, the root included
  * A dependency whose package.json names the transpiler it was built with
  * (`abap2ui5.transpiler`, as @abap2ui5/node-runtime records it, or a
  * top-level `transpiler`) pins @abaplint/transpiler-cli to it. A script
@@ -46,7 +50,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 // ------------------------------------------------------------------ helpers
@@ -79,6 +83,61 @@ export function nextSpec(spec, latest) {
   // same version core: only a pre-release moving to its release (or on)
   if (m[5] && !l[4]) return m[1] + latest;
   return m[5] && l[4] && l[4] !== m[5] ? m[1] + latest : undefined;
+}
+
+// one entry of `npm outdated --json`: an object, or - where several packages
+// of a workspace depend on it - an array with one object per dependent
+export const outdatedEntries = (info) => (Array.isArray(info) ? info : [info]).filter(Boolean);
+
+const SECTIONS = ["dependencies", "devDependencies", "optionalDependencies"];
+
+// the versions `npm outdated --json` moves in the package.json files of one
+// lockfile - the folder's own first, then the members of its workspace.
+// A manifest is { folder, pkg }; edits each `pkg`, and answers what it moved: { manifest, name,
+// from, to }. `internal` names the packages of the workspace, whose ranges
+// are never touched
+export function bumpManifests(manifests, outdated, internal = new Set()) {
+  const [root] = manifests;
+  const major = (pkg) => Number((pkg.engines?.node ?? "").match(/\d+/)?.[0] ?? NaN);
+  const moved = [];
+  for (const [name, info] of Object.entries(outdated)) {
+    if (name.includes(":") || internal.has(name)) continue;
+    const entries = outdatedEntries(info);
+    if (entries.length === 0) continue;
+    for (const manifest of manifests) {
+      const { pkg } = manifest;
+      if (root.pkg.updateDeps?.skip?.[name] || pkg.updateDeps?.skip?.[name]) continue;
+      // `latest` is the same in every entry; `wanted` is the newest version
+      // of the dependent's own range, so another package's says nothing here.
+      // `dependent` is the name of the dependent's folder, not its package
+      // name - two members in folders of the same name cannot be told apart
+      const folder = basename(manifest.folder);
+      const wanted = (
+        manifests.length === 1
+          ? entries[0]
+          : manifests.filter((m) => basename(m.folder) === folder).length === 1 &&
+            entries.find((e) => e.dependent === folder)
+      )?.wanted;
+      const engineMajor = major(pkg) || major(root.pkg);
+      for (const section of SECTIONS) {
+        const spec = pkg[section]?.[name];
+        if (typeof spec !== "string") continue;
+        let latest = entries[0].latest;
+        if (
+          name === "@types/node" &&
+          engineMajor &&
+          Number(String(latest).split(".")[0]) !== engineMajor
+        )
+          latest = wanted;
+        const next = nextSpec(spec, latest);
+        if (next !== undefined && next !== spec) {
+          pkg[section][name] = next;
+          moved.push({ manifest, name, from: spec, to: next });
+        }
+      }
+    }
+  }
+  return moved;
 }
 
 // a JSON document written the way the original was: its indentation, its
@@ -162,16 +221,17 @@ function main() {
   for (const dir of packageDirs(ROOT, 2)) {
     const rel = relative(ROOT, dir) || ".";
     const npm = npmCmd(dir);
-    const file = join(dir, "package.json");
-    const raw = readFileSync(file, "utf8");
-    const pkg = JSON.parse(raw);
+    const manifest = (folder) => {
+      const file = join(folder, "package.json");
+      const raw = readFileSync(file, "utf8");
+      return { folder, file, raw, pkg: JSON.parse(raw) };
+    };
+    const own = manifest(dir);
+    const { pkg } = own;
     // written only when a version moved: a package.json laid out by hand
     // (an array on one line) stays as it is
-    const save = () => writeFileSync(file, formatLike(raw, pkg));
+    const save = (m) => writeFileSync(m.file, formatLike(m.raw, m.pkg));
     const skip = pkg.updateDeps?.skip ?? {};
-    const engineMajor = Number(
-      (pkg.engines?.node ?? "").match(/\d+/)?.[0] ?? NaN,
-    );
     // `npm outdated` compares the INSTALLED tree with the registry: without
     // node_modules it lists nothing but what is missing, so on a fresh
     // checkout - every run of bump-deps - no spec ever moved and only the
@@ -184,57 +244,54 @@ function main() {
     const outdated = JSON.parse(
       run(npm, dir, ["outdated", "--json"]).stdout || "{}",
     );
-    const changes = [];
-    for (const [name, info] of Object.entries(outdated)) {
-      if (name.includes(":") || skip[name]) continue;
-      for (const section of [
-        "dependencies",
-        "devDependencies",
-        "optionalDependencies",
-      ]) {
-        const spec = pkg[section]?.[name];
-        if (typeof spec !== "string") continue;
-        let latest = info.latest;
-        if (
-          name === "@types/node" &&
-          engineMajor &&
-          Number(String(latest).split(".")[0]) !== engineMajor
-        )
-          latest = info.wanted;
-        const next = nextSpec(spec, latest);
-        if (next !== undefined && next !== spec) {
-          pkg[section][name] = next;
-          changes.push(`\`${name}\` ${spec} → ${next}`);
-        }
+    // the members of a workspace, as npm resolves the patterns; one with a
+    // lockfile of its own is a folder of its own above
+    const manifests = [own];
+    const internal = new Set();
+    if (pkg.workspaces) {
+      const query = run(npm, dir, ["query", ".workspace"]);
+      if (query.status !== 0) throw new Error(`${rel}: npm query .workspace failed\n${query.stderr}`);
+      internal.add(pkg.name);
+      for (const { name, location } of JSON.parse(query.stdout)) {
+        internal.add(name);
+        const folder = join(dir, location);
+        if (!existsSync(join(folder, "package-lock.json"))) manifests.push(manifest(folder));
       }
     }
-    if (changes.length) save();
+    const where = (m) => (m === own ? "" : ` (${relative(dir, m.folder)})`);
+    const moved = bumpManifests(manifests, outdated, internal);
+    const changes = moved.map((c) => `\`${c.name}\` ${c.from} → ${c.to}${where(c.manifest)}`);
+    new Set(moved.map((c) => c.manifest)).forEach(save);
     if (run(npm, dir, ["install", "--no-audit", "--no-fund"]).status !== 0)
       throw new Error(`${rel}: npm install failed`);
 
     // the transpiler a runtime package was built with
-    const tdeps = ["dependencies", "devDependencies"].find(
-      (s) => pkg[s]?.["@abaplint/transpiler-cli"],
-    );
-    if (tdeps) {
+    for (const m of manifests) {
+      const tdeps = ["dependencies", "devDependencies"].find(
+        (s) => m.pkg[s]?.["@abaplint/transpiler-cli"],
+      );
+      if (!tdeps) continue;
       for (const name of Object.keys({
-        ...pkg.dependencies,
-        ...pkg.devDependencies,
+        ...m.pkg.dependencies,
+        ...m.pkg.devDependencies,
       })) {
-        const p = join(dir, "node_modules", name, "package.json");
-        const want = existsSync(p)
+        // a member's own copy, or the one hoisted to the root
+        const p = [m.folder, dir]
+          .map((d) => join(d, "node_modules", name, "package.json"))
+          .find((f) => existsSync(f));
+        const want = p
           ? transpilerOf(JSON.parse(readFileSync(p, "utf8")))
           : undefined;
         if (
           typeof want === "string" &&
           /^\d/.test(want) &&
-          pkg[tdeps]["@abaplint/transpiler-cli"].replace(/^[\^~]/, "") !== want
+          m.pkg[tdeps]["@abaplint/transpiler-cli"].replace(/^[\^~]/, "") !== want
         ) {
           changes.push(
-            `\`@abaplint/transpiler-cli\` → ${want} (the version \`${name}\` names)`,
+            `\`@abaplint/transpiler-cli\` → ${want} (the version \`${name}\` names)${where(m)}`,
           );
-          pkg[tdeps]["@abaplint/transpiler-cli"] = want;
-          save();
+          m.pkg[tdeps]["@abaplint/transpiler-cli"] = want;
+          save(m);
           if (run(npm, dir, ["install", "--no-audit", "--no-fund"]).status !== 0)
             throw new Error(`${rel}: npm install failed`);
         }

@@ -15,9 +15,9 @@
     "@eslint/js": "^10.0.1",
     "@ui5/linter": "^1.23.10",
     "eslint": "^10.14.0",
-    "globals": "^17.14.0",
-    "prettier": "^3.9.10",
-    "typescript": "^7.0.2"
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2"
   },
   "scripts": {
     "format": "prettier --write 'webapp/**/*.js' 'tail/**/*.js' '../app_source/webapp/**/*.js' --cache --cache-strategy content",

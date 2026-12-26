@@ -2,7 +2,7 @@
 target: abaplint
 title: 'Configuration diagnostics: unknown options, rules that do nothing at the configured version, excludes that match no file'
 summary: 'a misspelled or misplaced rule option is ignored silently, cloud_types is on in 29 non-Cloud configurations of the abap2UI5 ecosystem where it checks nothing, and an exclude naming a file that was renamed long ago stays forever - one report over the configuration would name all three'
-priority: medium
+priority: high
 state: open
 first_seen: 2026-12-05
 checked_upstream: 2026-12-22
@@ -15,6 +15,7 @@ evidence:
   - 'abaplint/abaplint#5266 (opened 2026-12-22): step 1 only - the CLI names an option the rule does not have on stderr, with the rule that has it; issue list, exit code and stdout unchanged. The configurations of the first evidence line no longer have such options on main (read 2026-12-22). Left: a rule inactive at the configured version, an exclude that matches no file, unknown rule keys'
   - 'abaplint/abaplint#5266 merged and released in 2.120.152 (2026-12-22); unknown rule keys, a rule inactive at the configured version and an exclude that matches no file are open'
   - 'abaplint/abaplint#5277 merged and released in 2.120.153 (2026-12-23): the CLI names a rule in the configuration that does not exist. Open: a rule inactive at the configured version, an exclude that matches no file'
+  - 'measured 2026-12-26 on 2.120.154, abap2UI5 abaplint.jsonc with every rule exclude emptied: the exclude of align_parameters for the two start page classes and the one of in_statement_indentation for z2ui5_cl_ui5_app_hi_world suppress nothing (point 4 of the proposal)'
 ---
 
 # Configuration diagnostics

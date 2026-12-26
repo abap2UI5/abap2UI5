@@ -2,7 +2,7 @@
 target: abaplint
 title: 'Report a WHERE operand of a key component that is typed differently from the component'
 summary: 'DELETE mt_prop WHERE n = n with n TYPE clike and the sorted key component n TYPE string - SLIN "To optimize the loop, the value on the right side should be typed in the same way as the component on the left"; abaplint reports nothing'
-priority: low
+priority: high
 state: open
 first_seen: 2026-11-30
 checked_upstream: 2026-12-14
@@ -10,6 +10,7 @@ upstream: abaplint/abaplint
 evidence:
   - 'abap-util/technical-api#147: a user''s pull (2026-11-30) warned on zabaputil_cl_util_xml->prop_set ("N = N", n IMPORTING TYPE clike, mt_prop SORTED ... WITH NON-UNIQUE KEY n, n TYPE string) and on zabaputil_cl_util_context->lock_call_function (DELETE lt_extra WHERE name = `_WAIT`, name TYPE abap_parmname): "To optimize the loop, the value on the right side ... should be typed in the same way as the component on the left"'
   - 'probed 2026-11-30 against abaplint 2.120.127, every rule on from `abaplint --default`, a control finding firing: DELETE gt_prop WHERE table_line = iv_val with gt_prop SORTED OF string, iv_val TYPE clike - no finding'
+  - 'probed 2026-12-26 on 2.120.154 with every rule on, a control finding firing: `DELETE mt_str WHERE table_line = iv_val` with a table of string and iv_val TYPE clike - no finding'
 ---
 
 # Report a WHERE operand of a key component that is typed differently
