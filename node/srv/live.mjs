@@ -50,9 +50,11 @@ async function liveBundle(req, res) {
     return true;
   }
   if (req.method !== "GET" || !url.searchParams.has("z2ui5-bundle")) return false;
+  const kind = url.searchParams.get("z2ui5-bundle");
+  // the community controls come from the backend, not from bundle/
+  if (kind === "cci") return false;
   try {
     const { bundleText, devtoolsText, ccText } = await buildTexts({ strip: false });
-    const kind = url.searchParams.get("z2ui5-bundle");
     const body = kind === "devtools"
       ? devtoolsText
       : kind === "cc"

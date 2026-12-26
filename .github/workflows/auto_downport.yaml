@@ -37,7 +37,9 @@ permissions:
 
 jobs:
   auto_downport:
-    if: github.repository == 'abap2UI5/abap2UI5'
+    # main only: a dispatch from another branch would publish that branch's
+    # tree as `702`, which systems install from
+    if: github.repository == 'abap2UI5/abap2UI5' && github.ref == 'refs/heads/main'
     permissions:
       contents: write
     runs-on: ubuntu-latest

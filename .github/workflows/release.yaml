@@ -1,6 +1,7 @@
 name: release
-# Cuts a release from one tag: the GitHub release for `X.Y.Z`, and the
-# `X.Y.Z-702` tag on the downported branch.
+# Cuts a release from one tag: the GitHub release for `X.Y.Z`, the
+# `X.Y.Z-702` tag on the downported branch and the `X.Y.Z-cloud` tag on the
+# branch for ABAP Cloud - the three the README's quickstart names.
 #
 # Why this exists: releases were cut entirely by hand, and the cost of that was
 # visible in the ecosystem rather than in this repository.
@@ -72,12 +73,12 @@ jobs:
     - name: Checkout Repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
-        # the 702 tag is placed on the derived branch, which has to be fetched
+        # two tags are placed on derived branches, which have to be fetched
         fetch-depth: 0
         # No write token in .git/config: npm ci and npm run verify below run
         # every install script of the dependency tree, and a token there is
-        # readable by all of them. The one push of this job (the 702 tag)
-        # hands the token to git for that command alone.
+        # readable by all of them. The two pushes of this job (the 702 and
+        # the cloud tag) hand the token to git for that command alone.
         persist-credentials: false
 
     - uses: ./.github/actions/setup
@@ -229,5 +230,54 @@ jobs:
         gh release create "$VERSION-702" \
           --title "$VERSION-702" \
           --notes "The 7.02-downported build of [$VERSION](../../releases/tag/$VERSION), generated from \`main\` by \`auto_downport\`. Same content, downported sources; install this one on NW 7.02-7.4x." \
+          --verify-tag \
+          --latest=false
+
+    # The same promise for ABAP Cloud (BTP ABAP environment, S/4HANA Public
+    # Cloud), and the same rule as the step above: the head of `cloud` is
+    # tagged when its Source-Commit trailer names the release commit;
+    # otherwise the tree is built here, exactly as auto-cloud does (a worktree
+    # at the release commit, tools/build-cloud.mjs, its three lints, the same
+    # commit with the same trailer). The branch itself is never pushed from
+    # here. Last on purpose: whatever fails here, the other two are out.
+    - name: Tag the ABAP Cloud branch
+      if: github.event_name == 'push' && github.ref_type == 'tag'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        VERSION: ${{ steps.notes.outputs.version }}
+      run: |
+        git fetch origin cloud:cloud
+        echo "cloud head: $(git log -1 --format='%h %s' cloud)"
+        TARGET=cloud
+        if ! git log -1 --format=%B cloud | grep -q "Source-Commit: $GITHUB_SHA"; then
+          echo "::notice::The cloud head names $(git log -1 --format=%B cloud | sed -n 's/^Source-Commit: //p' | cut -c1-12), not the release commit - building $GITHUB_SHA here, as auto-cloud does."
+          WT="$RUNNER_TEMP/cloud-tree"
+          git worktree add --detach "$WT" "$GITHUB_SHA"
+          (
+            # npm and the build run without the token (see the checkout)
+            unset GH_TOKEN
+            cd "$WT"
+            npm ci --no-audit --no-fund
+            npm run deps
+            node tools/build-cloud.mjs
+            npm run check:cloud
+            npm run check:service
+            (cd tools/out/cloud && npx abaplint)
+            git config user.name 'github-actions[bot]'
+            git config user.email 'github-actions[bot]@users.noreply.github.com'
+            rm -rf src app
+            cp -r tools/out/cloud/. .
+            git add .
+            git commit -m "Cloud branch" -m "Source-Commit: $GITHUB_SHA"
+          )
+          TARGET="$(git -C "$WT" rev-parse HEAD)"
+          echo "cloud build of the release commit: $(git log -1 --format='%h %s' "$TARGET")"
+        fi
+        git tag "$VERSION-cloud" "$TARGET"
+        git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
+          push "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$VERSION-cloud"
+        gh release create "$VERSION-cloud" \
+          --title "$VERSION-cloud" \
+          --notes "The ABAP Cloud build of [$VERSION](../../releases/tag/$VERSION), generated from \`main\` by \`auto-cloud\`. Same content, with the service classes for ABAP Cloud; install this one in a BTP ABAP environment or S/4HANA Public Cloud." \
           --verify-tag \
           --latest=false

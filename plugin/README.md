@@ -167,7 +167,7 @@ command is edited here and `npm run plugin` carries it over;
 file.
 
 Whether a change here helps is measured, not guessed: [`evals/`](evals/README.md)
-is a suite of eleven requests - build this app, fix that one, how do I bind
+is a suite of requests - build this app, fix that one, how do I bind
 a field - that `npm run eval:plugin` runs with and without the plugin and
 scores, with the abap2UI5 linter over every class a run wrote. A run is a
 model session on the account of whoever starts it, so it is a decision, not

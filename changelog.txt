@@ -11,6 +11,12 @@ Legend
 
 unreleased
 ----------
+* Navigation: a value an app writes into its caller before nav_app_leave( ) reaches the browser when the caller does not display anything itself (a value help closing its popup)
+* Model: a TIMESTAMP inside a structure or a table sent whole takes a value with a fraction (what toISOString( ) writes) instead of refusing the whole value; a date or a time that does not exist is refused and traced, in a cell too
+* Model: a numeric text (NUMC) cell of blanks is the initial value, as in a structure
+* Releases: the release job cuts the X.Y.Z-cloud tag as well
+* Node host: serve( ) with an empty or null host binds loopback only, like one without a host; a POST without a Content-Type is read; `npm run express:live` leaves the community controls to the backend
+* Agent tools: the .clas.xml of a generated app starts with the byte order mark abapGit writes
 * ExcelBridge: a timestamp with five or more fraction digits (timestampl) is written as a date like the others, not as text
 * Error dialog: a message keeps what stands in angle brackets (`Field symbol <LS_ROW> is not assigned`), and none opens after the app's component is gone
 * Formatter: DateAbapDateTimeToDateObject answers null for a time that is none, not an Invalid Date

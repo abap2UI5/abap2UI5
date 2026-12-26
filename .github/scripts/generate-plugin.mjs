@@ -277,8 +277,9 @@ const COPILOT_DEVIATIONS = {
       'The abap2UI5 MCP server ships with this plugin (`plugin:abap2ui5:abap2ui5`;\n'
       + 'a copy added with `claude mcp add abap2ui5` exposes the same tools as\n'
       + '`mcp__abap2ui5__*`). When both are there, call the plugin\'s\n'
-      + '`mcp__plugin_abap2ui5_abap2ui5__*` ones - this command pre-approves those,\n'
-      + 'the other copy asks for permission per tool. If its tools are available,',
+      + '`mcp__plugin_abap2ui5_abap2ui5__*` ones - this command pre-approves the ones\n'
+      + 'that read, check and draw, the other copy asks for permission per tool. The\n'
+      + 'ones that deploy and run the app (step 5) ask either way. If its tools are available,',
       'The abap2UI5 MCP server ships with this plugin as the server `abap2ui5`\n'
       + '(its tools are named `abap2ui5/<tool>` below). If its tools are available,',
     ],
