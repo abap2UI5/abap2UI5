@@ -198,7 +198,7 @@ CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
         comp  TYPE REF TO data,
         value TYPE REF TO data,
       END OF ty_s_keep.
-    TYPES ty_t_keep TYPE STANDARD TABLE OF ty_s_keep WITH EMPTY KEY.
+    TYPES ty_t_keep TYPE STANDARD TABLE OF ty_s_keep WITH DEFAULT KEY.
 
     "! The members of a whole value made into what to_abap( ) reads, before
     "! it reads them - see json_to_abap_member. iv_path is a node of io_json
@@ -502,7 +502,11 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
 
   METHOD main_json_to_attri.
 
-    LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri)
+    DATA temp1 LIKE LINE OF mt_attri->*.
+    DATA lr_attri LIKE REF TO temp1.
+      DATA lv_node TYPE string.
+          DATA lx_refused TYPE REF TO cx_root.
+    LOOP AT mt_attri->* REFERENCE INTO lr_attri
          WHERE bind = abap_true.                        "#EC CI_SORTSEQ
 
       " _bind( json = abap_true ) is outbound only: the attribute holds
@@ -521,7 +525,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
       " the whole node tree per call (a CP compare on every node), so it
       " runs for exactly those. The same reasoning as the /value unwrap in
       " z2ui5_cl_ui5_handler=>request_parse_body
-      DATA(lv_node) = iv_prefix && lr_attri->name_client.
+      lv_node = iv_prefix && lr_attri->name_client.
       IF model->exists( lv_node ) = abap_false.
         CONTINUE.
       ENDIF.
@@ -543,7 +547,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
                                   iv_name      = lr_attri->name ).
             CONTINUE.
           ENDIF.
-          DATA(lx_refused) = whole_value_apply( io_model = model
+          lx_refused = whole_value_apply( io_model = model
                                                 iv_path  = lv_node
                                                 ir_attri = lr_attri ).
           IF lx_refused IS BOUND.
@@ -577,7 +581,12 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
 
     " a __delta on what is no table at all (a malformed request, a cell
     " of another kind) - traced like a row no table can take
-    ASSIGN ir_tab->* TO FIELD-SYMBOL(<any>).
+    FIELD-SYMBOLS <any> TYPE data.
+    DATA lv_skipped_before TYPE i.
+    FIELD-SYMBOLS <check> TYPE data.
+      DATA temp2 TYPE REF TO cl_abap_tabledescr.
+      DATA lo_tab LIKE temp2.
+    ASSIGN ir_tab->* TO <any>.
     IF <any> IS NOT ASSIGNED
         OR z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <any> )
            <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
@@ -600,7 +609,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " what the trace held before this delta: on a duplicate key below the
     " whole delta is traced again, and a cell delta_apply_nodes already
     " refused (a PRICE `abc` next to the duplicate KEY) stood in it twice
-    DATA(lv_skipped_before) = lines( mo_model->mt_skipped ).
+    lv_skipped_before = lines( mo_model->mt_skipped ).
 
     delta_apply_nodes( EXPORTING io_delta      = io_delta
                                  iv_base       = iv_base
@@ -638,11 +647,12 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     "   model goes out with this response, in the new order. Without it the
     "   next edit of "row 1" landed in whatever row is first now
     CREATE DATA lr_check LIKE <std>.
-    ASSIGN lr_check->* TO FIELD-SYMBOL(<check>).
+    ASSIGN lr_check->* TO <check>.
     <check> = <new>.
     IF <check> <> <std>.
       " Unique sort keys fix the order regardless of insertion direction.
-      DATA(lo_tab) = CAST cl_abap_tabledescr( z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( ir_tab ) ).
+      temp2 ?= z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( ir_tab ).
+      lo_tab = temp2.
       IF lo_tab->has_unique_key = abap_false.
         CREATE DATA lr_back LIKE <keyed>.
         ASSIGN lr_back->* TO <back>.
@@ -665,6 +675,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
 
     FIELD-SYMBOLS <new>  TYPE ANY TABLE.
     FIELD-SYMBOLS <line> TYPE any.
+    DATA lv_index TYPE i.
     ASSIGN ir_new->* TO <new>.
 
     IF iv_backward = abap_false.
@@ -678,9 +689,9 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DATA(lv_index) = lines( it_std ).
+    lv_index = lines( it_std ).
     WHILE lv_index > 0.
-      ASSIGN it_std[ lv_index ] TO <line>.
+      READ TABLE it_std INDEX lv_index ASSIGNING <line>.
       INSERT <line> INTO TABLE <new>.
       IF sy-subrc <> 0.
         RETURN.
@@ -692,9 +703,12 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD delta_apply_to_table.
+        DATA lr_ref_d TYPE REF TO data.
+    DATA lv_delta TYPE string.
+    FIELD-SYMBOLS <delta_tab> TYPE STANDARD TABLE.
 
     TRY.
-        DATA(lr_ref_d) = mo_model->attri_get_val_ref( iv_name ).
+        lr_ref_d = mo_model->attri_get_val_ref( iv_name ).
       CATCH cx_root.
         RETURN.
     ENDTRY.
@@ -715,7 +729,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " of the tree it is called on (a CP compare per node), and the rows are
     " reachable by path just as well - members( ) and the typed get_* calls
     " are keyed reads on the sorted node table
-    DATA(lv_delta) = |{ iv_path }/__delta|.
+    lv_delta = |{ iv_path }/__delta|.
 
     IF z2ui5_cl_ui5_util_context=>rtti_check_table_standard( lr_ref_d ) = abap_false.
       delta_apply_keyed( io_delta = io_val_front
@@ -725,7 +739,6 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    FIELD-SYMBOLS <delta_tab> TYPE STANDARD TABLE.
     " IS ASSIGNED, not sy-subrc, like every other ASSIGN of this class: a
     " successful one does not reset sy-subrc on every release (#1937), and
     " a stale 0 here would hand an UNASSIGNED symbol to delta_apply_nodes -
@@ -758,6 +771,16 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     DATA lo_prev_type TYPE REF TO object.
     DATA lr_target   TYPE REF TO data.
     DATA lt_col_kind TYPE ty_t_col_kind.
+    DATA lv_line_kind TYPE string.
+    DATA lv_ref_rows TYPE abap_bool.
+    DATA temp1 TYPE xsdboolean.
+    DATA lt_idx TYPE string_table.
+    DATA lv_idx_str LIKE LINE OF lt_idx.
+      DATA lv_tabix TYPE i.
+      FIELD-SYMBOLS <delta_row> TYPE any.
+      DATA lv_row_path TYPE string.
+        DATA temp3 TYPE REF TO data.
+      DATA temp4 TYPE REF TO data.
 
     " ONE work row per table for the old values delta_apply_field keeps
     " aside - a select-all toggle over a thousand rows would otherwise
@@ -769,27 +792,28 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " and edits - the cells go into the target (delta_row_target)
     " The kind of the line, asked once: every row of the table has it, so
     " delta_row_target asks again only for the row a reference points to
-    DATA(lv_line_kind) = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <work_row> ).
-    DATA(lv_ref_rows) = xsdbool( lv_line_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref ).
+    lv_line_kind = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <work_row> ).
+    temp1 = boolc( lv_line_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref ).
+    lv_ref_rows = temp1.
 
-    DATA(lt_idx) = io_delta->members( iv_base ).
-    LOOP AT lt_idx INTO DATA(lv_idx_str).
-      DATA(lv_tabix) = delta_row_index( lv_idx_str ).
+    lt_idx = io_delta->members( iv_base ).
+    LOOP AT lt_idx INTO lv_idx_str.
+      lv_tabix = delta_row_index( lv_idx_str ).
       IF lv_tabix = 0.
         CONTINUE.
       ENDIF.
-      FIELD-SYMBOLS <delta_row> TYPE any.
       " no slice( ) per row: slicing walks and copies the WHOLE delta tree
       " for every changed row (O(rows^2) on a mass edit such as a
       " select-all toggle). members( ) and the typed get_* calls below are
       " keyed reads on the sorted node table, so the row is addressed by
       " its full path instead
-      DATA(lv_row_path) = |{ iv_base }/{ lv_idx_str }|.
+      lv_row_path = |{ iv_base }/{ lv_idx_str }|.
       UNASSIGN <delta_row>.
       CLEAR lr_target.
-      ASSIGN ct_tab[ lv_tabix ] TO <delta_row>.
+      READ TABLE ct_tab INDEX lv_tabix ASSIGNING <delta_row>.
       IF <delta_row> IS ASSIGNED.
-        lr_target = delta_row_target( ir_row       = REF #( <delta_row> )
+GET REFERENCE OF <delta_row> INTO temp3.
+lr_target = delta_row_target( ir_row       = temp3
                                       iv_line_kind = lv_line_kind ).
       ENDIF.
       IF lr_target IS NOT BOUND.
@@ -821,12 +845,13 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
           lo_prev_type = lo_row_type.
         ENDIF.
       ENDIF.
-      delta_apply_row( EXPORTING io_delta      = io_delta
+GET REFERENCE OF <delta_row> INTO temp4.
+delta_apply_row( EXPORTING io_delta      = io_delta
                                  iv_row_path   = lv_row_path
                                  iv_table      = iv_table
                                  iv_row        = lv_tabix
                                  iv_row_parent = iv_row_parent
-                                 ir_row        = REF #( <delta_row> )
+                                 ir_row        = temp4
                                  ir_work_row   = lr_work_row
                        CHANGING  ct_col_kind   = lt_col_kind ).
     ENDLOOP.
@@ -838,12 +863,19 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     FIELD-SYMBOLS <row>    TYPE any.
     FIELD-SYMBOLS <work>   TYPE any.
     FIELD-SYMBOLS <before> TYPE any.
+    DATA lt_fld TYPE string_table.
+    DATA lv_fld LIKE LINE OF lt_fld.
+      FIELD-SYMBOLS <comp> TYPE any.
+      DATA lv_cell_path TYPE string.
+        DATA lv_ns_taken TYPE abap_bool.
+      DATA temp5 TYPE REF TO data.
+DATA temp1 TYPE REF TO data.
+DATA temp2 TYPE z2ui5_if_client=>ty_s_model_skip.
     ASSIGN ir_row->* TO <row>.
     ASSIGN ir_work_row->* TO <work>.
 
-    DATA(lt_fld) = io_delta->members( iv_row_path ).
-    LOOP AT lt_fld INTO DATA(lv_fld).
-      FIELD-SYMBOLS <comp> TYPE any.
+    lt_fld = io_delta->members( iv_row_path ).
+    LOOP AT lt_fld INTO lv_fld.
       " a component is addressed by NAME, and by nothing else a text can
       " carry (check_member_name) - skipped like an unknown name
       IF check_member_name( lv_fld ) = abap_false.
@@ -857,7 +889,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
       " ... and asked only of a member that IS an object: nearly every
       " cell is a scalar, and this loop runs once per changed cell of a
       " mass edit - the path is built once for both roads
-      DATA(lv_cell_path) = |{ iv_row_path }/{ lv_fld }|.
+      lv_cell_path = |{ iv_row_path }/{ lv_fld }|.
       IF io_delta->get_node_type( lv_cell_path ) = z2ui5_if_ui5_ajs_types=>node_type-object.
         delta_apply_ns( EXPORTING io_delta      = io_delta
                                   iv_path       = lv_cell_path
@@ -867,7 +899,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
                                   iv_row_parent = iv_row_parent
                                   ir_row        = ir_row
                                   ir_work_row   = ir_work_row
-                        IMPORTING ev_taken      = DATA(lv_ns_taken)
+                        IMPORTING ev_taken      = lv_ns_taken
                         CHANGING  ct_col_kind   = ct_col_kind ).
         IF lv_ns_taken = abap_true.
           CONTINUE.
@@ -883,14 +915,18 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
       IF sy-subrc <> 0.
         CONTINUE.
       ENDIF.
-      delta_apply_field( EXPORTING io_delta    = io_delta
+GET REFERENCE OF <before> INTO temp5.
+GET REFERENCE OF <comp> INTO temp1.
+CLEAR temp2.
+temp2-name = iv_table.
+temp2-row = iv_row.
+temp2-field = lv_fld.
+temp2-row_parent = iv_row_parent.
+delta_apply_field( EXPORTING io_delta    = io_delta
                                    iv_path     = lv_cell_path
-                                   is_cell     = VALUE #( name       = iv_table
-                                                          row        = iv_row
-                                                          field      = lv_fld
-                                                          row_parent = iv_row_parent )
-                                   ir_comp     = REF #( <comp> )
-                                   ir_before   = REF #( <before> )
+                                   is_cell     = temp2
+                                   ir_comp     = temp1
+                                   ir_before   = temp5
                          CHANGING  ct_col_kind = ct_col_kind ).
     ENDLOOP.
 
@@ -900,9 +936,11 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
 
     " digits only: a position. The rest: the selectors and the offset a
     " dynamic component name may carry - no column has one in its name
-    result = xsdbool( iv_name IS NOT INITIAL
-                      AND iv_name CN `0123456789`
-                      AND iv_name NA `-+(>` ).
+    DATA temp2 TYPE xsdboolean.
+    temp2 = boolc( iv_name IS NOT INITIAL
+AND iv_name CN `0123456789`
+AND iv_name NA `-+(>` ).
+    result = temp2.
 
   ENDMETHOD.
 
@@ -911,9 +949,10 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     FIELD-SYMBOLS <row>    TYPE any.
     FIELD-SYMBOLS <target> TYPE any.
     DATA lr_target TYPE REF TO data.
+    DATA lv_kind LIKE iv_line_kind.
 
     result = ir_row.
-    DATA(lv_kind) = iv_line_kind.
+    lv_kind = iv_line_kind.
     IF iv_line_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref.
       ASSIGN ir_row->* TO <row>.
       lr_target = <row>.
@@ -938,6 +977,12 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     FIELD-SYMBOLS <work>   TYPE any.
     FIELD-SYMBOLS <comp>   TYPE any.
     FIELD-SYMBOLS <before> TYPE any.
+    DATA lt_sub TYPE string_table.
+    DATA lv_sub LIKE LINE OF lt_sub.
+      DATA lv_name TYPE string.
+      DATA temp6 TYPE REF TO data.
+DATA temp2 TYPE REF TO data.
+DATA temp3 TYPE z2ui5_if_client=>ty_s_model_skip.
 
     ev_taken = abap_false.
     ASSIGN ir_row->* TO <row>.
@@ -945,12 +990,12 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
 
     " the member is a namespace when at least one of its members names a
     " component `/<member>/<name>` - only then is the object taken here
-    DATA(lt_sub) = io_delta->members( iv_path ).
-    LOOP AT lt_sub INTO DATA(lv_sub).
+    lt_sub = io_delta->members( iv_path ).
+    LOOP AT lt_sub INTO lv_sub.
       IF check_member_name( lv_sub ) = abap_false.
         CONTINUE.
       ENDIF.
-      DATA(lv_name) = |/{ iv_fld }/{ lv_sub }|.
+      lv_name = |/{ iv_fld }/{ lv_sub }|.
       ASSIGN COMPONENT lv_name OF STRUCTURE <row> TO <comp>.
       IF sy-subrc <> 0.
         CONTINUE.
@@ -961,14 +1006,18 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
       ENDIF.
       ev_taken = abap_true.
       " the cell under the component's own name - in t_model_skipped too
-      delta_apply_field( EXPORTING io_delta    = io_delta
+GET REFERENCE OF <before> INTO temp6.
+GET REFERENCE OF <comp> INTO temp2.
+CLEAR temp3.
+temp3-name = iv_table.
+temp3-row = iv_row.
+temp3-field = lv_name.
+temp3-row_parent = iv_row_parent.
+delta_apply_field( EXPORTING io_delta    = io_delta
                                    iv_path     = |{ iv_path }/{ lv_sub }|
-                                   is_cell     = VALUE #( name       = iv_table
-                                                          row        = iv_row
-                                                          field      = lv_name
-                                                          row_parent = iv_row_parent )
-                                   ir_comp     = REF #( <comp> )
-                                   ir_before   = REF #( <before> )
+                                   is_cell     = temp3
+                                   ir_comp     = temp2
+                                   ir_before   = temp6
                          CHANGING  ct_col_kind = ct_col_kind ).
     ENDLOOP.
 
@@ -976,9 +1025,12 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
 
   METHOD delta_skip_nodes.
 
-    DATA(lt_idx) = io_delta->members( iv_base ).
-    LOOP AT lt_idx INTO DATA(lv_idx_str).
-      DATA(lv_tabix) = delta_row_index( lv_idx_str ).
+    DATA lt_idx TYPE string_table.
+    DATA lv_idx_str LIKE LINE OF lt_idx.
+      DATA lv_tabix TYPE i.
+    lt_idx = io_delta->members( iv_base ).
+    LOOP AT lt_idx INTO lv_idx_str.
+      lv_tabix = delta_row_index( lv_idx_str ).
       IF lv_tabix = 0.
         CONTINUE.
       ENDIF.
@@ -993,14 +1045,19 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
 
   METHOD delta_skip_row.
 
-    DATA(lt_fld) = io_delta->members( iv_row_path ).
-    LOOP AT lt_fld INTO DATA(lv_fld).
+    DATA lt_fld TYPE string_table.
+    DATA lv_fld LIKE LINE OF lt_fld.
+      DATA temp7 TYPE z2ui5_if_client=>ty_s_model_skip.
+    lt_fld = io_delta->members( iv_row_path ).
+    LOOP AT lt_fld INTO lv_fld.
+      CLEAR temp7.
+      temp7-name = iv_table.
+      temp7-row = iv_row.
+      temp7-field = lv_fld.
+      temp7-row_parent = iv_row_parent.
       delta_trace_skipped( io_delta = io_delta
                            iv_path  = |{ iv_row_path }/{ lv_fld }|
-                           is_cell  = VALUE #( name       = iv_table
-                                               row        = iv_row
-                                               field      = lv_fld
-                                               row_parent = iv_row_parent ) ).
+                           is_cell  = temp7 ).
     ENDLOOP.
 
   ENDMETHOD.
@@ -1014,12 +1071,14 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " Surrounding blanks are not a spelling, ` 1 ` names row index 1 like
     " every other ABAP numeric text (delta_malformed_survives pins it)
     DATA lv_key TYPE string.
+        DATA temp8 TYPE i.
     lv_key = condense( iv_key ).
     IF lv_key IS INITIAL OR lv_key CN `0123456789`.
       RETURN.
     ENDIF.
     TRY.
-        result = CONV i( iv_key ) + 1.
+        temp8 = iv_key.
+        result = temp8 + 1.
       CATCH cx_root.
         " more digits than an integer holds
         result = 0.
@@ -1033,12 +1092,14 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
   METHOD delta_apply_scalar.
 
     FIELD-SYMBOLS <comp> TYPE any.
+    DATA lv_value TYPE string.
+          DATA lv_ts TYPE timestampl.
     ASSIGN ir_comp->* TO <comp>.
 
     " numbers intentionally go through get_string: the raw JSON text
     " converts losslessly into any numeric target type, while get_number
     " would round through a binary float first
-    DATA(lv_value) = io_delta->get_string( iv_path ).
+    lv_value = io_delta->get_string( iv_path ).
 
     " Outbound, ajson writes a d as `2024-01-15`, a t as `12:30:00` and a
     " timestamp as `2024-01-15T12:30:00Z` (its own format_date/_time/
@@ -1100,7 +1161,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
             RETURN.
           ENDIF.
           check_instant( lv_value ).
-          DATA(lv_ts) = io_delta->get_timestampl( iv_path ).
+          lv_ts = io_delta->get_timestampl( iv_path ).
           IF lv_ts IS INITIAL.
             RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
               EXPORTING
@@ -1130,12 +1191,14 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " assignment cut it. Trailing blanks are no characters of a
     " fixed-length text, so losing them is no loss
     DATA lv_held TYPE string.
+    DATA lv_len TYPE i.
+    DATA lv_rest TYPE string.
     lv_held = iv_comp.
-    DATA(lv_len) = strlen( lv_held ).
+    lv_len = strlen( lv_held ).
     IF strlen( iv_value ) <= lv_len.
       RETURN.
     ENDIF.
-    DATA(lv_rest) = substring( val = iv_value
+    lv_rest = substring( val = iv_value
                                off = lv_len ).
     IF lv_rest CO ` `.
       RETURN.
@@ -1200,16 +1263,25 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD check_calendar_date.
+    DATA temp9 TYPE i.
+    DATA lv_year LIKE temp9.
+    DATA temp10 TYPE i.
+    DATA lv_month LIKE temp10.
+    DATA temp11 TYPE i.
+    DATA lv_day LIKE temp11.
+    DATA lv_last TYPE i.
 
     " DATS initial is a valid wire value. Check the eight digits before
     " assignment: assigning to D does not validate the calendar on SAP.
     IF iv_digits = `00000000`.
       RETURN.
     ENDIF.
-    DATA(lv_year) = CONV i( iv_digits(4) ).
-    DATA(lv_month) = CONV i( iv_digits+4(2) ).
-    DATA(lv_day) = CONV i( iv_digits+6(2) ).
-    DATA lv_last TYPE i.
+    temp9 = iv_digits(4).
+    lv_year = temp9.
+    temp10 = iv_digits+4(2).
+    lv_month = temp10.
+    temp11 = iv_digits+6(2).
+    lv_day = temp11.
     CASE lv_month.
       WHEN 2.
         lv_last = 28.
@@ -1262,6 +1334,10 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     FIELD-SYMBOLS <comp>   TYPE any.
     FIELD-SYMBOLS <before> TYPE any.
     DATA lr_col_kind TYPE REF TO ty_s_col_kind.
+    DATA lv_node_type TYPE z2ui5_if_ui5_ajs_types=>ty_node_type.
+            DATA lv_bool TYPE abap_bool.
+            DATA lv_sub_delta TYPE string.
+              FIELD-SYMBOLS <sub_tab> TYPE STANDARD TABLE.
     ASSIGN ir_comp->* TO <comp>.
 
     " the column's kind first, asked once per COLUMN (a property of the
@@ -1278,7 +1354,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
                               ir_comp     = ir_comp
                     IMPORTING er_col_kind = lr_col_kind
                     CHANGING  ct_col_kind = ct_col_kind ).
-    DATA(lv_node_type) = io_delta->get_node_type( iv_path ).
+    lv_node_type = io_delta->get_node_type( iv_path ).
     IF delta_check_refused( iv_type_kind = lr_col_kind->type_kind
                             iv_node_type = lv_node_type ) = abap_true.
       delta_trace_skipped( io_delta = io_delta
@@ -1309,15 +1385,14 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
             " via a local: assigning the RETURNING value directly into a
             " numeric <comp> converts at ENDMETHOD (uncatchable CONVT_NO_NUMBER
             " dump) instead of raising CX_SY_CONVERSION_NO_NUMBER into CATCH
-            DATA(lv_bool) = io_delta->get_boolean( iv_path ).
+            lv_bool = io_delta->get_boolean( iv_path ).
             <comp> = lv_bool.
 
           WHEN z2ui5_if_ui5_ajs_types=>node_type-object.
             " either a nested table delta (marked by __delta) or a
             " structure component shipped as a whole value
-            DATA(lv_sub_delta) = |{ iv_path }/__delta|.
+            lv_sub_delta = |{ iv_path }/__delta|.
             IF io_delta->exists( lv_sub_delta ) = abap_true.
-              FIELD-SYMBOLS <sub_tab> TYPE STANDARD TABLE.
               " the table kind first, the ASSIGN second - see
               " delta_apply_to_table; decided per column in delta_col_kind.
               " A REF TO data column never gets here: its kind is the
@@ -1392,6 +1467,8 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
   METHOD delta_col_kind.
 
     FIELD-SYMBOLS <comp> TYPE any.
+    DATA temp12 TYPE ty_s_col_kind.
+    DATA ls_col_kind LIKE temp12.
 
     READ TABLE ct_col_kind REFERENCE INTO er_col_kind
          WITH TABLE KEY field = is_cell-field.
@@ -1400,9 +1477,10 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     ENDIF.
 
     ASSIGN ir_comp->* TO <comp>.
-    DATA(ls_col_kind) = VALUE ty_s_col_kind(
-        field     = is_cell-field
-        type_kind = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <comp> ) ).
+    CLEAR temp12.
+    temp12-field = is_cell-field.
+    temp12-type_kind = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <comp> ).
+    ls_col_kind = temp12.
     " the table kind only where there is a table: rtti_check_table_standard on
     " a REF TO data sees the reference itself and answers no - which is
     " what keeps a delta from being followed through such a column
@@ -1414,6 +1492,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD delta_check_refused.
+    DATA temp3 TYPE xsdboolean.
 
     " a reference column never takes a value from the wire; a table or a
     " structure takes an object or an array - a nested delta, a whole
@@ -1429,8 +1508,9 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
        AND iv_type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
       RETURN.
     ENDIF.
-    result = xsdbool( iv_node_type <> z2ui5_if_ui5_ajs_types=>node_type-object
-                      AND iv_node_type <> z2ui5_if_ui5_ajs_types=>node_type-array ).
+    temp3 = boolc( iv_node_type <> z2ui5_if_ui5_ajs_types=>node_type-object
+AND iv_node_type <> z2ui5_if_ui5_ajs_types=>node_type-array ).
+    result = temp3.
 
   ENDMETHOD.
 
@@ -1441,7 +1521,8 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " is not a valid price`). Guarded: this also RUNS INSIDE A CATCH, and a
     " node get_string cannot read (a structured value) must degrade to an
     " empty value, never replace the trace with a dump
-    DATA(ls_skip) = is_cell.
+    DATA ls_skip LIKE is_cell.
+    ls_skip = is_cell.
     TRY.
         ls_skip-value = io_delta->get_string( iv_path ).
       CATCH cx_root ##NO_HANDLER.
@@ -1453,6 +1534,8 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
   METHOD scalar_apply.
 
     FIELD-SYMBOLS <val> TYPE any.
+    DATA lv_type_kind TYPE string.
+        DATA lv_bool TYPE abap_bool.
     ASSIGN ir_ref->* TO <val>.
 
     " a table, a structure or a reference takes no scalar - decided BEFORE
@@ -1460,7 +1543,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " would dump (the guard delta_apply_field carries). to_abap( ) refused
     " the shape with an exception, and the refusal stays one: the caller
     " restores the old value and traces the attribute
-    DATA(lv_type_kind) = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> ).
+    lv_type_kind = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> ).
     IF delta_check_refused( iv_type_kind = lv_type_kind
                             iv_node_type = iv_node_type ) = abap_true.
       RAISE EXCEPTION TYPE z2ui5_cx_ui5_util_error
@@ -1475,7 +1558,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
       WHEN z2ui5_if_ui5_ajs_types=>node_type-boolean.
         " via a local: assigning the RETURNING value directly into a numeric
         " target converts at ENDMETHOD (uncatchable CONVT_NO_NUMBER dump)
-        DATA(lv_bool) = io_model->get_boolean( iv_path ).
+        lv_bool = io_model->get_boolean( iv_path ).
         <val> = lv_bool.
       WHEN OTHERS.
         delta_apply_scalar( io_delta     = io_model
@@ -1495,7 +1578,12 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " read (scalar_apply). A slice for every carried attribute would make
     " a request carrying a mass delta next to one edited input pay a walk
     " over the whole delta for that input
-    DATA(lv_node_type) = io_model->get_node_type( iv_path ).
+    DATA lv_node_type TYPE z2ui5_if_ui5_ajs_types=>ty_node_type.
+        DATA lr_ref TYPE REF TO data.
+    FIELD-SYMBOLS <val> TYPE data.
+    DATA lr_before TYPE REF TO data.
+    FIELD-SYMBOLS <before> TYPE any.
+    lv_node_type = io_model->get_node_type( iv_path ).
     IF lv_node_type = z2ui5_if_ui5_ajs_types=>node_type-object
         OR lv_node_type = z2ui5_if_ui5_ajs_types=>node_type-array.
       lo_val_front = io_model->slice( iv_path ).
@@ -1507,20 +1595,18 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " an attribute that cannot be reached is passed over quietly: a draft
     " outlives the class it was taken from
     TRY.
-        DATA(lr_ref) = mo_model->attri_get_val_ref( ir_attri->name ).
+        lr_ref = mo_model->attri_get_val_ref( ir_attri->name ).
       CATCH cx_root.
         RETURN.
     ENDTRY.
-    ASSIGN lr_ref->* TO FIELD-SYMBOL(<val>).
+    ASSIGN lr_ref->* TO <val>.
 
     " to_abap clears the target before it fills it, and on a system a
     " conversion that fails clears it before it raises - so a refused value
     " would leave the attribute initial, while the trace promises the OLD
     " value stays. Kept aside; only attributes the request carries get
     " this far
-    DATA lr_before TYPE REF TO data.
     CREATE DATA lr_before LIKE <val>.
-    FIELD-SYMBOLS <before> TYPE any.
     ASSIGN lr_before->* TO <before>.
     <before> = <val>.
 
@@ -1559,6 +1645,8 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     FIELD-SYMBOLS <kept> TYPE any.
     DATA lt_keep     TYPE ty_t_keep.
     DATA lt_col_kind TYPE ty_t_col_kind.
+    DATA temp13 LIKE LINE OF lt_keep.
+    DATA lr_keep LIKE REF TO temp13.
     ASSIGN ir_ref->* TO <val>.
     json_to_abap_keep( EXPORTING ir_ref  = ir_ref
                        CHANGING  ct_keep = lt_keep ).
@@ -1570,7 +1658,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     io_json->to_abap( EXPORTING iv_corresponding = abap_true
                       IMPORTING ev_container     = <val> ).
     " the references to_abap( ) cleared with the rest of the target
-    LOOP AT lt_keep REFERENCE INTO DATA(lr_keep).
+    LOOP AT lt_keep REFERENCE INTO lr_keep.
       ASSIGN lr_keep->comp->* TO <comp>.
       ASSIGN lr_keep->value->* TO <kept>.
       <comp> = <kept>.
@@ -1595,6 +1683,15 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     DATA lr_line     TYPE REF TO data.
     DATA lt_col_kind TYPE ty_t_col_kind.
     DATA lv_name     TYPE string.
+        DATA lt_item TYPE string_table.
+        DATA lv_item LIKE LINE OF lt_item.
+        DATA lv_kind TYPE string.
+        DATA lt_member TYPE string_table.
+        DATA lv_member LIKE LINE OF lt_member.
+          DATA temp14 TYPE REF TO data.
+DATA temp3 TYPE z2ui5_if_client=>ty_s_model_skip.
+DATA lr_col_kind TYPE REF TO z2ui5_cl_ui5_srv_model_in=>ty_s_col_kind.
+          DATA temp15 TYPE REF TO data.
     ASSIGN ir_ref->* TO <val>.
 
     CASE io_json->get_node_type( iv_path ).
@@ -1608,8 +1705,8 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
         " for a reference to be put back into: iv_keep ends here
         ASSIGN ir_ref->* TO <tab>.
         CREATE DATA lr_line LIKE LINE OF <tab>.
-        DATA(lt_item) = io_json->members( iv_path ).
-        LOOP AT lt_item INTO DATA(lv_item).
+        lt_item = io_json->members( iv_path ).
+        LOOP AT lt_item INTO lv_item.
           json_to_abap_prepare( EXPORTING io_json     = io_json
                                           iv_path     = |{ iv_path }/{ lv_item }|
                                           ir_ref      = lr_line
@@ -1618,13 +1715,13 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
         ENDLOOP.
 
       WHEN z2ui5_if_ui5_ajs_types=>node_type-object.
-        DATA(lv_kind) = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> ).
+        lv_kind = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> ).
         IF lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
             AND lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
           RETURN.
         ENDIF.
-        DATA(lt_member) = io_json->members( iv_path ).
-        LOOP AT lt_member INTO DATA(lv_member).
+        lt_member = io_json->members( iv_path ).
+        LOOP AT lt_member INTO lv_member.
           " matched the way to_abap( ) matches it - by the upper-case name
           lv_name = to_upper( lv_member ).
           " ...and what to_abap( ) finds no component for it leaves alone
@@ -1635,13 +1732,17 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
           IF sy-subrc <> 0.
             CONTINUE.
           ENDIF.
-          delta_col_kind( EXPORTING is_cell     = VALUE #( field = lv_name )
-                                    ir_comp     = REF #( <comp> )
-                          IMPORTING er_col_kind = DATA(lr_col_kind)
+GET REFERENCE OF <comp> INTO temp14.
+CLEAR temp3.
+temp3-field = lv_name.
+delta_col_kind( EXPORTING is_cell     = temp3
+                                    ir_comp     = temp14
+                          IMPORTING er_col_kind = lr_col_kind
                           CHANGING  ct_col_kind = ct_col_kind ).
-          json_to_abap_member( io_json      = io_json
+GET REFERENCE OF <comp> INTO temp15.
+json_to_abap_member( io_json      = io_json
                                iv_path      = |{ iv_path }/{ lv_member }|
-                               ir_comp      = REF #( <comp> )
+                               ir_comp      = temp15
                                iv_type_kind = lr_col_kind->type_kind
                                iv_keep      = iv_keep ).
         ENDLOOP.
@@ -1651,6 +1752,8 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD json_to_abap_member.
+        DATA lv_digits TYPE string.
+        DATA lt_col_kind TYPE ty_t_col_kind.
 
     " What to_abap( ) cannot take as it comes, made into what it can:
     "  - a REFERENCE component takes no value from the wire, exactly like a
@@ -1696,7 +1799,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
         IF io_json->get_node_type( iv_path ) <> z2ui5_if_ui5_ajs_types=>node_type-string.
           RETURN.
         ENDIF.
-        DATA(lv_digits) = date_time_digits( iv_value     = io_json->get_string( iv_path )
+        lv_digits = date_time_digits( iv_value     = io_json->get_string( iv_path )
                                             iv_type_kind = iv_type_kind ).
         IF lv_digits IS INITIAL.
           " to_abap( ) cleared the target first - a member that is not
@@ -1725,7 +1828,6 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
       WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
           OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2
           OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
-        DATA lt_col_kind TYPE ty_t_col_kind.
         json_to_abap_prepare( EXPORTING io_json     = io_json
                                         iv_path     = iv_path
                                         ir_ref      = ir_comp
@@ -1738,24 +1840,32 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
 
   METHOD check_table_sorted.
 
-    DATA(lo_type) = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( ir_ref ).
+    DATA lo_type TYPE REF TO cl_abap_typedescr.
+    DATA temp16 TYPE REF TO cl_abap_tabledescr.
+    DATA temp4 TYPE xsdboolean.
+    lo_type = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( ir_ref ).
     IF lo_type->kind <> cl_abap_typedescr=>kind_table.
       RETURN.
     ENDIF.
-    result = xsdbool( CAST cl_abap_tabledescr( lo_type )->table_kind = cl_abap_tabledescr=>tablekind_sorted ).
+    temp16 ?= lo_type.
+    temp4 = boolc( temp16->table_kind = cl_abap_tabledescr=>tablekind_sorted ).
+    result = temp4.
 
   ENDMETHOD.
 
   METHOD json_to_abap_instant.
+    DATA lv_instant TYPE string.
+    DATA lv_ts TYPE timestampl.
+    FIELD-SYMBOLS <comp> TYPE any.
 
     IF io_json->get_node_type( iv_path ) <> z2ui5_if_ui5_ajs_types=>node_type-string.
       RETURN.
     ENDIF.
-    DATA(lv_instant) = io_json->get_string( iv_path ).
+    lv_instant = io_json->get_string( iv_path ).
     IF check_instant( lv_instant ) = abap_false OR lv_instant NS `.`.
       RETURN.
     ENDIF.
-    DATA(lv_ts) = io_json->get_timestampl( iv_path ).
+    lv_ts = io_json->get_timestampl( iv_path ).
     IF lv_ts IS INITIAL.
       " not readable - to_abap( )'s to refuse
       RETURN.
@@ -1764,7 +1874,6 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " TIMESTAMP gets the whole second. ajson reads a fraction in UTC only,
     " so what stands behind it is a Z or nothing. Assigned here first, into
     " the target to_abap( ) is about to fill anyway
-    FIELD-SYMBOLS <comp> TYPE any.
     ASSIGN ir_comp->* TO <comp>.
     <comp> = lv_ts.
     IF <comp> <> lv_ts.
@@ -1778,14 +1887,17 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
 
     " a text or a number is what a cell of these kinds takes
     " (delta_apply_scalar); anything else is to_abap( )'s to judge
-    DATA(lv_node_type) = io_json->get_node_type( iv_path ).
+    DATA lv_node_type TYPE z2ui5_if_ui5_ajs_types=>ty_node_type.
+    FIELD-SYMBOLS <comp> TYPE any.
+    DATA lv_text TYPE string.
+    DATA lv_held TYPE string.
+    lv_node_type = io_json->get_node_type( iv_path ).
     IF lv_node_type <> z2ui5_if_ui5_ajs_types=>node_type-string
         AND lv_node_type <> z2ui5_if_ui5_ajs_types=>node_type-number.
       RETURN.
     ENDIF.
-    FIELD-SYMBOLS <comp> TYPE any.
     ASSIGN ir_comp->* TO <comp>.
-    DATA(lv_text) = io_json->get_string( iv_path ).
+    lv_text = io_json->get_string( iv_path ).
 
     IF iv_type_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_num.
       " to_abap( ) assigns the text as it comes, and the field keeps the
@@ -1806,7 +1918,6 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " text of blanks, which is how such a field ships when it is unfilled.
     " In a structure, that is: the rows of a table are read into one scratch
     " line, not into the row they replace, so there every text is judged
-    DATA lv_held TYPE string.
     lv_held = <comp>.
     IF lv_text = lv_held OR lv_text CO ` `.
       RETURN.
@@ -1823,15 +1934,22 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     FIELD-SYMBOLS <comp>  TYPE any.
     FIELD-SYMBOLS <value> TYPE any.
     DATA lr_value TYPE REF TO data.
+    DATA lv_kind TYPE string.
+    DATA lt_comp TYPE abap_component_tab.
+    DATA temp17 LIKE LINE OF lt_comp.
+    DATA lr_attri LIKE REF TO temp17.
+          DATA temp18 TYPE REF TO data.
+DATA temp4 TYPE z2ui5_cl_ui5_srv_model_in=>ty_s_keep.
+          DATA temp19 TYPE REF TO data.
     ASSIGN ir_ref->* TO <val>.
 
-    DATA(lv_kind) = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> ).
+    lv_kind = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> ).
     IF lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
         AND lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
       RETURN.
     ENDIF.
-    DATA(lt_comp) = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_any( <val> ).
-    LOOP AT lt_comp REFERENCE INTO DATA(lr_attri).
+    lt_comp = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_any( <val> ).
+    LOOP AT lt_comp REFERENCE INTO lr_attri.
       ASSIGN COMPONENT lr_attri->name OF STRUCTURE <val> TO <comp>.
       IF sy-subrc <> 0.
         CONTINUE.
@@ -1842,11 +1960,15 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
           CREATE DATA lr_value LIKE <comp>.
           ASSIGN lr_value->* TO <value>.
           <value> = <comp>.
-          INSERT VALUE #( comp  = REF #( <comp> )
-                          value = lr_value ) INTO TABLE ct_keep.
+GET REFERENCE OF <comp> INTO temp18.
+CLEAR temp4.
+temp4-comp = temp18.
+temp4-value = lr_value.
+INSERT temp4 INTO TABLE ct_keep.
         WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
             OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
-          json_to_abap_keep( EXPORTING ir_ref  = REF #( <comp> )
+GET REFERENCE OF <comp> INTO temp19.
+json_to_abap_keep( EXPORTING ir_ref  = temp19
                              CHANGING  ct_keep = ct_keep ).
       ENDCASE.
     ENDLOOP.
@@ -1857,9 +1979,12 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
 
     FIELD-SYMBOLS <val> TYPE any.
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
+    DATA lv_kind TYPE string.
+    FIELD-SYMBOLS <row> TYPE ANY.
+      DATA temp20 TYPE REF TO data.
     ASSIGN ir_ref->* TO <val>.
 
-    DATA(lv_kind) = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> ).
+    lv_kind = z2ui5_cl_ui5_util_context=>rtti_get_type_kind( <val> ).
     IF lv_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
         OR lv_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2.
       json_ns_to_abap_struc( io_json = io_json
@@ -1882,11 +2007,12 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
       RETURN.
     ENDIF.
     ASSIGN ir_ref->* TO <tab>.
-    LOOP AT <tab> ASSIGNING FIELD-SYMBOL(<row>).
+    LOOP AT <tab> ASSIGNING <row>.
       " ajson numbers the items of an array from 1
-      json_ns_to_abap( io_json = io_json
+GET REFERENCE OF <row> INTO temp20.
+json_ns_to_abap( io_json = io_json
                        iv_path = |{ iv_path }/{ sy-tabix }|
-                       ir_ref  = REF #( <row> ) ).
+                       ir_ref  = temp20 ).
     ENDLOOP.
 
   ENDMETHOD.
@@ -1897,19 +2023,22 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     FIELD-SYMBOLS <rows> TYPE STANDARD TABLE.
     DATA lr_line TYPE REF TO data.
     DATA lr_rows TYPE REF TO data.
+    FIELD-SYMBOLS <line> TYPE data.
+    DATA li_array LIKE io_json.
+    FIELD-SYMBOLS <row> TYPE ANY.
 
     IF io_json->get_node_type( iv_path ) <> z2ui5_if_ui5_ajs_types=>node_type-array.
       RETURN.
     ENDIF.
     ASSIGN ir_ref->* TO <tab>.
     CREATE DATA lr_line LIKE LINE OF <tab>.
-    ASSIGN lr_line->* TO FIELD-SYMBOL(<line>).
+    ASSIGN lr_line->* TO <line>.
     CREATE DATA lr_rows LIKE STANDARD TABLE OF <line>.
     ASSIGN lr_rows->* TO <rows>.
 
     " The outer json_to_abap already prepared the values. Convert the
     " array in input order once: slice per row scans the entire JSON tree.
-    DATA(li_array) = io_json.
+    li_array = io_json.
     IF iv_path IS NOT INITIAL.
       li_array = io_json->slice( iv_path ).
     ENDIF.
@@ -1920,7 +2049,7 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
                      ir_ref  = lr_rows ).
 
     CLEAR <tab>.
-    LOOP AT <rows> ASSIGNING FIELD-SYMBOL(<row>).
+    LOOP AT <rows> ASSIGNING <row>.
       INSERT <row> INTO TABLE <tab>.
     ENDLOOP.
 
@@ -1930,28 +2059,41 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
 
     FIELD-SYMBOLS <val>  TYPE any.
     FIELD-SYMBOLS <comp> TYPE any.
+    DATA lt_comp TYPE abap_component_tab.
+    DATA temp21 LIKE LINE OF lt_comp.
+    DATA lr_comp LIKE REF TO temp21.
+      DATA lv_ns TYPE string.
+      DATA lv_field TYPE string.
+        DATA lv_sub TYPE string.
+        DATA temp22 TYPE REF TO data.
+          DATA temp23 TYPE REF TO data.
+      DATA lv_node_type TYPE z2ui5_if_ui5_ajs_types=>ty_node_type.
+        DATA temp24 TYPE REF TO data.
+        DATA temp25 TYPE REF TO data.
     ASSIGN ir_ref->* TO <val>.
 
-    DATA(lt_comp) = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_any( <val> ).
-    LOOP AT lt_comp REFERENCE INTO DATA(lr_comp).
+    lt_comp = z2ui5_cl_ui5_util_context=>rtti_get_t_attri_by_any( <val> ).
+    LOOP AT lt_comp REFERENCE INTO lr_comp.
       ASSIGN COMPONENT lr_comp->name OF STRUCTURE <val> TO <comp>.
       IF sy-subrc <> 0.
         CONTINUE.
       ENDIF.
       z2ui5_cl_ui5_srv_model=>ns_split( EXPORTING iv_name = lr_comp->name
-                IMPORTING ev_ns                           = DATA(lv_ns)
-                          ev_field                        = DATA(lv_field) ).
+                IMPORTING ev_ns                           = lv_ns
+                          ev_field                        = lv_field ).
       IF lv_ns IS INITIAL.
         " a plain component: only a structure or a table can hold a
         " namespaced one further down
-        DATA(lv_sub) = |{ iv_path }/{ lr_comp->name }|.
-        IF lr_comp->type->kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_kind_elem
+        lv_sub = |{ iv_path }/{ lr_comp->name }|.
+GET REFERENCE OF <comp> INTO temp22.
+IF lr_comp->type->kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_kind_elem
             AND lr_comp->type->kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_kind_ref
             AND io_json->exists( lv_sub ) = abap_true
-            AND z2ui5_cl_ui5_util_context=>rtti_check_namespaced( REF #( <comp> ) ) = abap_true.
-          json_ns_to_abap( io_json = io_json
+            AND z2ui5_cl_ui5_util_context=>rtti_check_namespaced( temp22 ) = abap_true.
+GET REFERENCE OF <comp> INTO temp23.
+json_ns_to_abap( io_json = io_json
                            iv_path = lv_sub
-                           ir_ref  = REF #( <comp> ) ).
+                           ir_ref  = temp23 ).
         ENDIF.
         CONTINUE.
       ENDIF.
@@ -1963,18 +2105,20 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
         CONTINUE.
       ENDIF.
       lv_sub = |{ iv_path }/{ lv_ns }/{ lv_field }|.
-      DATA(lv_node_type) = io_json->get_node_type( lv_sub ).
+      lv_node_type = io_json->get_node_type( lv_sub ).
       " a member that is not there stays initial, as to_abap leaves a
       " component the object does not carry
       IF lv_node_type = z2ui5_if_ui5_ajs_types=>node_type-object
           OR lv_node_type = z2ui5_if_ui5_ajs_types=>node_type-array.
-        json_to_abap( io_json = io_json->slice( lv_sub )
-                      ir_ref  = REF #( <comp> ) ).
+GET REFERENCE OF <comp> INTO temp24.
+json_to_abap( io_json = io_json->slice( lv_sub )
+                      ir_ref  = temp24 ).
       ELSEIF lv_node_type IS NOT INITIAL.
-        scalar_apply( io_model     = io_json
+GET REFERENCE OF <comp> INTO temp25.
+scalar_apply( io_model     = io_json
                       iv_path      = lv_sub
                       iv_node_type = lv_node_type
-                      ir_ref       = REF #( <comp> ) ).
+                      ir_ref       = temp25 ).
       ENDIF.
     ENDLOOP.
 
@@ -1994,7 +2138,11 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
     " delta_apply_field). The refused value is quoted when the node carries
     " one - a scalar does; an object, an array and the table node of a
     " delta path do not, so the entry names the attribute alone there
-    DATA(ls_skip) = VALUE z2ui5_if_client=>ty_s_model_skip( name = iv_name ).
+    DATA temp26 TYPE z2ui5_if_client=>ty_s_model_skip.
+    DATA ls_skip LIKE temp26.
+    CLEAR temp26.
+    temp26-name = iv_name.
+    ls_skip = temp26.
     TRY.
         ls_skip-value = io_model->get_string( iv_path ).
       CATCH cx_root ##NO_HANDLER.

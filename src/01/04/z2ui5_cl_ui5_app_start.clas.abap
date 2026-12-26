@@ -218,7 +218,7 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
 
   METHOD factory.
 
-    result = NEW #( ).
+    CREATE OBJECT result.
 
   ENDMETHOD.
 
@@ -226,13 +226,13 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
 
     me->client = client.
 
-    IF client->check_on_init( ).
+    IF client->check_on_init( ) IS NOT INITIAL.
       on_init( ).
       render_start( ).
       set_focus_input( ).
       RETURN.
 
-    ELSEIF client->check_on_navigated( ).
+    ELSEIF client->check_on_navigated( ) IS NOT INITIAL.
       " coming back from the config app this app called: the browser still
       " shows THAT app's view, and the navigated roundtrip carries no event -
       " on_event( ) would fall through its CASE and render nothing. No
@@ -247,11 +247,11 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD on_init.
+    DATA lo_hi_world TYPE REF TO z2ui5_cl_ui5_app_hi_world.
 
     reset_button_state( ).
     " the name of the reference's type - no instance of the app is created
     " to read it from (check_class names a class the same way)
-    DATA lo_hi_world TYPE REF TO z2ui5_cl_ui5_app_hi_world.
     ms_home-classname = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( lo_hi_world ).
 
   ENDMETHOD.
@@ -259,6 +259,7 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
   METHOD on_event.
 
     DATA li_app_config TYPE REF TO z2ui5_if_app.
+            DATA lx_config TYPE REF TO cx_root.
 
     CASE client->get_event( ).
 
@@ -279,7 +280,7 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
             client->message_box_display(
                 text = `The configuration app is not installed on this system`
                 type = `error` ).
-          CATCH cx_root INTO DATA(lx_config).
+          CATCH cx_root INTO lx_config.
             " installed, and its start failed: that failure's own text, and
             " not the claim that the class is missing
             client->message_box_display(
@@ -314,6 +315,9 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
   METHOD check_class.
 
     DATA li_app_test TYPE REF TO z2ui5_if_app.
+        DATA lv_app_intf TYPE string.
+          DATA lx_load TYPE REF TO cx_root.
+        DATA lx TYPE REF TO cx_root.
 
     ms_home-classname = z2ui5_cl_ui5_util_context=>c_trim_upper( ms_home-classname ).
     " an empty input is no class that "does not exist" - the sentence below
@@ -335,7 +339,7 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
         " typed, so it is shown even where the exit hides error details -
         " raised into the CATCH below, that switch would replace it by a
         " plain sentence (error_text_for_user)
-        DATA(lv_app_intf) = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_app_test ).
+        lv_app_intf = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_app_test ).
         " An absolute type name (`\PROGRAM=...\CLASS=...`) describes a class
         " too, and one no link can start: the URL start takes the characters
         " of a class name only
@@ -347,7 +351,7 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
           " user is told why, under the same text rules as every other
           " failure here, so an exit that hides error details gets the
           " plain sentence
-          DATA(lx_load) = z2ui5_cl_ui5_util_context=>rtti_get_class_load_error( ms_home-classname ).
+          lx_load = z2ui5_cl_ui5_util_context=>rtti_get_class_load_error( ms_home-classname ).
           IF lx_load IS BOUND.
             check_failed( |Class { ms_home-classname } could not be loaded: | &&
                           error_text_for_user( ix           = lx_load
@@ -371,7 +375,7 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
         ms_home-link_enabled      = abap_true.
         ms_home-url               = get_app_url( ms_home-classname ).
 
-      CATCH cx_root INTO DATA(lx).
+      CATCH cx_root INTO lx.
         check_failed( error_text_for_user( ix           = lx
                                            hide_details = hide_details ) ).
     ENDTRY.
@@ -448,19 +452,26 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
     " selection, and both ends of the selection are the length of what stands
     " in the field - a caret behind the last character, nothing selected, so
     " the proposal can be typed over or completed
-    DATA(lv_end) = |{ strlen( ms_home-classname ) }|.
+    DATA lv_end TYPE string.
+    DATA temp1 TYPE string_table.
+    lv_end = |{ strlen( ms_home-classname ) }|.
+    CLEAR temp1.
+    INSERT c_id_input INTO TABLE temp1.
+    INSERT lv_end INTO TABLE temp1.
+    INSERT lv_end INTO TABLE temp1.
     client->follow_up_action( val   = client->cs_event-set_focus
-                              t_arg = VALUE #( ( c_id_input )
-                                               ( lv_end )
-                                               ( lv_end ) ) ).
+                              t_arg = temp1 ).
 
   ENDMETHOD.
 
   METHOD render_start.
 
-    DATA(view) = z2ui5_cl_ui5_view_builder=>factory( ).
+    DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA page TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA form TYPE REF TO z2ui5_cl_ui5_view_builder.
+    view = z2ui5_cl_ui5_view_builder=>factory( ).
 
-    DATA(page) = view->ele( n = `View` ns = `mvc`
+    page = view->ele( n = `View` ns = `mvc`
         )->a( n = `xmlns`         v = `sap.m`
         )->a( n = `xmlns:mvc`     v = `sap.ui.core.mvc`
         )->a( n = `xmlns:form`    v = `sap.ui.layout.form`
@@ -475,7 +486,7 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
     " header, which is what render_header_toolbar( ) does - see there
     render_header_toolbar( page ).
 
-    DATA(form) = create_layout_form( page ).
+    form = create_layout_form( page ).
     render_quickstart( form ).
     render_whats_next( form ).
     render_docs_link( form ).
@@ -494,7 +505,9 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
     " the margin that sets it off from the window edge. The stock Page title
     " sits flush against it, which reads as if the heading belonged to the
     " browser rather than to the page.
-    DATA(bar) = page->ele( `customHeader`
+    DATA bar TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA toolbar TYPE REF TO z2ui5_cl_ui5_view_builder.
+    bar = page->ele( `customHeader`
         )->ele( `Bar` ).
 
     bar->ele( `contentLeft`
@@ -515,7 +528,7 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
     " 1.71 that silently swallowed the documentation and repository icons,
     " while newer releases showed all of them.
     " No ToolbarSpacer either: contentRight is right-aligned on its own.
-    DATA(toolbar) = bar->ele( `contentRight` ).
+    toolbar = bar->ele( `contentRight` ).
 
     " what this system is: the information popup. Sliders rather than a
     " monitor - what opens there is the backend side of the installation,
@@ -731,10 +744,11 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
 
     DATA lv_class TYPE string.
     DATA lv_href  TYPE string.
+    DATA row TYPE REF TO z2ui5_cl_ui5_view_builder.
 
-    IF z2ui5_cl_ui5_util_context=>rtti_check_class_exists( class ).
+    IF z2ui5_cl_ui5_util_context=>rtti_check_class_exists( class ) IS NOT INITIAL.
       lv_class = class.
-    ELSEIF class_old IS NOT INITIAL AND z2ui5_cl_ui5_util_context=>rtti_check_class_exists( class_old ).
+    ELSEIF class_old IS NOT INITIAL AND z2ui5_cl_ui5_util_context=>rtti_check_class_exists( class_old ) IS NOT INITIAL.
       lv_class = class_old.
     ENDIF.
 
@@ -747,7 +761,7 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
       lv_href = href.
     ENDIF.
 
-    DATA(row) = render_icon_row( form    = form
+    row = render_icon_row( form    = form
                                  label   = label
                                  icon    = icon
                                  text    = name
@@ -787,9 +801,14 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
     " the bottom: two COUNT( * ), the own rows and the whole table, which
     " together say whether cleanup( ) is keeping up. In a popup they run when
     " the popup is opened, which is exactly when somebody asks
-    DATA(popup) = z2ui5_cl_ui5_view_builder=>factory( ).
+    DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA dialog TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA content TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA form TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA lo_draft TYPE REF TO z2ui5_if_ui5_draft_store.
+    popup = z2ui5_cl_ui5_view_builder=>factory( ).
 
-    DATA(dialog) = popup->ele( n = `FragmentDefinition` ns = `core`
+    dialog = popup->ele( n = `FragmentDefinition` ns = `core`
         )->a( n = `xmlns`       v = `sap.m`
         )->a( n = `xmlns:core`  v = `sap.ui.core`
         )->a( n = `xmlns:form`  v = `sap.ui.layout.form`
@@ -798,7 +817,7 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
             )->a( n = `title`       v = `abap2UI5 - System Information`
             )->a( n = `afterClose`  v = client->_event( c_event_close ) ).
 
-    DATA(content) = dialog->ele( `content` ).
+    content = dialog->ele( `content` ).
 
     " the popup answers what the backend is, and nothing else - the UI5
     " version, the theme, the device and the requests are the frontend's
@@ -812,7 +831,7 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
         )->a( n = `showIcon`  v = `true`
         )->a( n = `class`     v = `sapUiSmallMarginBeginEnd sapUiTinyMarginTop` ).
 
-    DATA(form) = create_layout_form( content ).
+    form = create_layout_form( content ).
 
     form->tag( `Label`
         )->a( n = `text`  v = `Launchpad active` ).
@@ -832,7 +851,7 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
     render_text( form  = form
                  label = `abap2UI5 Version`
                  text  = z2ui5_if_app=>version ).
-    DATA(lo_draft) = z2ui5_cl_ui5_srv_draft=>get_instance( ).
+    lo_draft = z2ui5_cl_ui5_srv_draft=>get_instance( ).
     render_text( form  = form
                  label = `Draft Entries (own/total)`
                  text  = |{ lo_draft->count_entries( ) } / { lo_draft->count_entries_total( ) }| ).
@@ -918,7 +937,8 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
 
   METHOD get_app_url.
 
-    DATA(ls_config) = client->get( )-s_config.
+    DATA ls_config TYPE z2ui5_if_client=>ty_s_get-s_config.
+    ls_config = client->get( )-s_config.
     result = z2ui5_cl_ui5_handler=>app_get_url( classname = classname
                                                 origin    = ls_config-origin
                                                 pathname  = ls_config-pathname

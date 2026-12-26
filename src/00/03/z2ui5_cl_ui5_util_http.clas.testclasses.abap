@@ -43,9 +43,17 @@ CLASS ltcl_fake_request IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD get_header_field.
+        FIELD-SYMBOLS <temp1> LIKE LINE OF mt_header.
+        DATA temp2 LIKE sy-tabix.
 
     TRY.
-        value = mt_header[ n = name ]-v.
+        temp2 = sy-tabix.
+        READ TABLE mt_header WITH KEY n = name ASSIGNING <temp1>.
+        sy-tabix = temp2.
+        IF sy-subrc <> 0.
+          ASSERT 1 = 0.
+        ENDIF.
+        value = <temp1>-v.
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.
 
@@ -94,16 +102,27 @@ CLASS ltcl_fake_response IMPLEMENTATION.
 
   METHOD set_header_field.
 
-    INSERT VALUE #( n = name
-                    v = value ) INTO TABLE mt_header.
+    DATA temp3 TYPE z2ui5_cl_ui5_util_context=>ty_s_name_value.
+    CLEAR temp3.
+    temp3-n = name.
+    temp3-v = value.
+    INSERT temp3 INTO TABLE mt_header.
 
   ENDMETHOD.
 
   METHOD get_cookie.
+        FIELD-SYMBOLS <temp4> LIKE LINE OF mt_cookie.
+        DATA temp5 LIKE sy-tabix.
 
     CLEAR value.
     TRY.
-        value = mt_cookie[ n = name ]-v.
+        temp5 = sy-tabix.
+        READ TABLE mt_cookie WITH KEY n = name ASSIGNING <temp4>.
+        sy-tabix = temp5.
+        IF sy-subrc <> 0.
+          ASSERT 1 = 0.
+        ENDIF.
+        value = <temp4>-v.
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.
 
@@ -138,8 +157,8 @@ CLASS ltcl_fake_server IMPLEMENTATION.
 
   METHOD constructor.
 
-    request  = NEW #( ).
-    response = NEW #( ).
+    CREATE OBJECT request.
+    CREATE OBJECT response.
 
   ENDMETHOD.
 
@@ -189,7 +208,11 @@ CLASS ltcl_transport IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD set_header_field.
-    INSERT VALUE #( n = name v = value ) INTO TABLE mt_headers.
+    DATA temp6 TYPE z2ui5_cl_ui5_util_context=>ty_s_name_value.
+    CLEAR temp6.
+    temp6-n = name.
+    temp6-v = value.
+    INSERT temp6 INTO TABLE mt_headers.
   ENDMETHOD.
 
   METHOD send.
@@ -243,58 +266,93 @@ CLASS ltcl_test IMPLEMENTATION.
 
   METHOD setup.
 
-    mo_server = NEW #( ).
+    CREATE OBJECT mo_server.
     mo_cut = z2ui5_cl_ui5_util_http=>factory( mo_server ).
 
   ENDMETHOD.
 
   METHOD send_with_timeout.
 
-    DATA(lo_client) = NEW ltcl_transport( ).
-    lo_client->request = NEW #( ).
+    DATA lo_client TYPE REF TO ltcl_transport.
+    DATA temp7 TYPE z2ui5_cl_ui5_util_http=>ty_s_client_req.
+    DATA temp1 TYPE z2ui5_cl_ui5_util_context=>ty_t_name_value.
+    DATA temp2 LIKE LINE OF temp1.
+    FIELD-SYMBOLS <temp8> LIKE LINE OF lo_client->request->mt_headers.
+    DATA temp9 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp10> LIKE LINE OF lo_client->request->mt_headers.
+    DATA temp11 LIKE sy-tabix.
+    CREATE OBJECT lo_client TYPE ltcl_transport.
+    CREATE OBJECT lo_client->request.
+    CLEAR temp7.
+    temp7-method = `post`.
+    temp7-body = `{"ok":true}`.
+    temp7-timeout = 17.
+    CLEAR temp1.
+    temp2-n = `Accept`.
+    temp2-v = `application/json`.
+    INSERT temp2 INTO TABLE temp1.
+    temp7-t_header = temp1.
     z2ui5_cl_ui5_util_http=>client_send_std(
         io_client   = lo_client
         request_uri = `/items?q=a%20b`
-        is_req      = VALUE #( method   = `post`
-                               body     = `{"ok":true}`
-                               timeout  = 17
-                               t_header = VALUE #( ( n = `Accept` v = `application/json` ) ) ) ).
+        is_req      = temp7 ).
     cl_abap_unit_assert=>assert_equals( exp = `POST`
                                         act = lo_client->request->mv_method ).
     cl_abap_unit_assert=>assert_equals( exp = `{"ok":true}`
                                         act = lo_client->request->mv_body ).
+    temp9 = sy-tabix.
+    READ TABLE lo_client->request->mt_headers WITH KEY n = `~request_uri` ASSIGNING <temp8>.
+    sy-tabix = temp9.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `/items?q=a%20b`
-                                        act = lo_client->request->mt_headers[ n = `~request_uri` ]-v ).
+                                        act = <temp8>-v ).
+    temp11 = sy-tabix.
+    READ TABLE lo_client->request->mt_headers WITH KEY n = `Accept` ASSIGNING <temp10>.
+    sy-tabix = temp11.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `application/json`
-                                        act = lo_client->request->mt_headers[ n = `Accept` ]-v ).
+                                        act = <temp10>-v ).
     cl_abap_unit_assert=>assert_equals( exp = 17
                                         act = lo_client->mv_timeout ).
-    cl_abap_unit_assert=>assert_true( lo_client->mv_received ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_client->mv_received ).
 
   ENDMETHOD.
 
   METHOD send_default_timeout.
 
-    DATA(lo_client) = NEW ltcl_transport( ).
-    lo_client->request = NEW #( ).
+    DATA lo_client TYPE REF TO ltcl_transport.
+    DATA temp12 TYPE z2ui5_cl_ui5_util_http=>ty_s_client_req.
+    CREATE OBJECT lo_client TYPE ltcl_transport.
+    CREATE OBJECT lo_client->request.
+    CLEAR temp12.
+    temp12-method = `get`.
     z2ui5_cl_ui5_util_http=>client_send_std( io_client   = lo_client
                                              request_uri = ``
-                                             is_req      = VALUE #( method = `get` ) ).
+                                             is_req      = temp12 ).
     cl_abap_unit_assert=>assert_equals( exp = -1
                                         act = lo_client->mv_timeout ).
     cl_abap_unit_assert=>assert_initial( lo_client->request->mt_headers ).
-    cl_abap_unit_assert=>assert_true( lo_client->mv_received ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_client->mv_received ).
 
   ENDMETHOD.
 
   METHOD send_missing_request.
+        DATA temp13 TYPE z2ui5_cl_ui5_util_http=>ty_s_client_req.
+        DATA temp3 TYPE REF TO ltcl_fake_bare_server.
+        DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
 
     TRY.
-        z2ui5_cl_ui5_util_http=>client_send_std( io_client   = NEW ltcl_fake_bare_server( )
+        CLEAR temp13.
+        CREATE OBJECT temp3 TYPE ltcl_fake_bare_server.
+        z2ui5_cl_ui5_util_http=>client_send_std( io_client   = temp3
                                                  request_uri = ``
-                                                 is_req      = VALUE #( ) ).
+                                                 is_req      = temp13 ).
         cl_abap_unit_assert=>fail( `missing REQUEST must raise` ).
-      CATCH z2ui5_cx_ui5_util_error INTO DATA(lx).
+      CATCH z2ui5_cx_ui5_util_error INTO lx.
         cl_abap_unit_assert=>assert_char_cp( exp = `*HTTP_CLIENT_REQUEST_NOT_FOUND*`
                                              act = lx->get_text( ) ).
     ENDTRY.
@@ -303,10 +361,11 @@ CLASS ltcl_test IMPLEMENTATION.
 
   METHOD response_and_session.
 
-    DATA(lo_first) = mo_server->response.
+    DATA lo_first LIKE mo_server->response.
+    lo_first = mo_server->response.
     mo_cut->set_header_field( n = `X-Mode`
                               v = `active` ).
-    mo_server->response = NEW #( ).
+    CREATE OBJECT mo_server->response.
     mo_cut->set_cdata( `done` ).
     cl_abap_unit_assert=>assert_equals( exp = `done`
                                         act = lo_first->mv_cdata ).
@@ -327,8 +386,13 @@ CLASS ltcl_test IMPLEMENTATION.
 
   METHOD test_factory_cloud.
 
-    DATA(lo_cut) = z2ui5_cl_ui5_util_http=>factory_cloud( req = NEW ltcl_fake_request( )
-                                                      res     = NEW ltcl_fake_response( ) ).
+    DATA lo_cut TYPE REF TO z2ui5_cl_ui5_util_http.
+    DATA temp4 TYPE REF TO ltcl_fake_request.
+    DATA temp1 TYPE REF TO ltcl_fake_response.
+    CREATE OBJECT temp4 TYPE ltcl_fake_request.
+    CREATE OBJECT temp1 TYPE ltcl_fake_response.
+    lo_cut = z2ui5_cl_ui5_util_http=>factory_cloud( req = temp4
+                                                      res     = temp1 ).
 
     cl_abap_unit_assert=>assert_bound( lo_cut->mo_request_cloud ).
     cl_abap_unit_assert=>assert_bound( lo_cut->mo_response_cloud ).
@@ -347,8 +411,11 @@ CLASS ltcl_test IMPLEMENTATION.
 
   METHOD test_get_header_field.
 
-    INSERT VALUE #( n = `~path`
-                    v = `/sap/bc/z2ui5` ) INTO TABLE mo_server->request->mt_header.
+    DATA temp14 TYPE z2ui5_cl_ui5_util_context=>ty_s_name_value.
+    CLEAR temp14.
+    temp14-n = `~path`.
+    temp14-v = `/sap/bc/z2ui5`.
+    INSERT temp14 INTO TABLE mo_server->request->mt_header.
 
     cl_abap_unit_assert=>assert_equals( exp = `/sap/bc/z2ui5`
                                         act = mo_cut->get_header_field( `~path` ) ).
@@ -365,20 +432,31 @@ CLASS ltcl_test IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD test_set_header_field.
+    FIELD-SYMBOLS <temp15> LIKE LINE OF mo_server->response->mt_header.
+    DATA temp16 LIKE sy-tabix.
 
     mo_cut->set_header_field( n = `content-type`
                               v = `application/json` ).
 
+    temp16 = sy-tabix.
+    READ TABLE mo_server->response->mt_header WITH KEY n = `content-type` ASSIGNING <temp15>.
+    sy-tabix = temp16.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     cl_abap_unit_assert=>assert_equals(
         exp = `application/json`
-        act = mo_server->response->mt_header[ n = `content-type` ]-v ).
+        act = <temp15>-v ).
 
   ENDMETHOD.
 
   METHOD test_get_response_cookie.
 
-    INSERT VALUE #( n = `sap-sessionid`
-                    v = `ABC123` ) INTO TABLE mo_server->response->mt_cookie.
+    DATA temp17 TYPE z2ui5_cl_ui5_util_context=>ty_s_name_value.
+    CLEAR temp17.
+    temp17-n = `sap-sessionid`.
+    temp17-v = `ABC123`.
+    INSERT temp17 INTO TABLE mo_server->response->mt_cookie.
 
     cl_abap_unit_assert=>assert_equals( exp = `ABC123`
                                         act = mo_cut->get_response_cookie( `sap-sessionid` ) ).
@@ -413,7 +491,7 @@ CLASS ltcl_test IMPLEMENTATION.
     " the resolved request object is cached per instance - a wrapper
     " always serves exactly one request, so swapping the server's
     " request object afterwards has no effect on it
-    mo_server->request = NEW #( ).
+    CREATE OBJECT mo_server->request.
     mo_server->request->mv_cdata = `second`.
 
     cl_abap_unit_assert=>assert_equals( exp = `first`
@@ -425,8 +503,11 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " cut at the FIRST `?` and left encoded - a later `?` is part of a value,
     " and sap-startup-params keeps its %26 / %3D exactly as they came
-    INSERT VALUE #( n = `~request_uri`
-                    v = `/sap/bc/z2ui5?app_start=z&title=why?&sap-startup-params=a%3D1%26b%3D2` )
+    DATA temp18 TYPE z2ui5_cl_ui5_util_context=>ty_s_name_value.
+    CLEAR temp18.
+    temp18-n = `~request_uri`.
+    temp18-v = `/sap/bc/z2ui5?app_start=z&title=why?&sap-startup-params=a%3D1%26b%3D2`.
+    INSERT temp18
            INTO TABLE mo_server->request->mt_header.
 
     cl_abap_unit_assert=>assert_equals( exp = `app_start=z&title=why?&sap-startup-params=a%3D1%26b%3D2`
@@ -436,8 +517,11 @@ CLASS ltcl_test IMPLEMENTATION.
 
   METHOD test_get_query_none.
 
-    INSERT VALUE #( n = `~request_uri`
-                    v = `/sap/bc/z2ui5` ) INTO TABLE mo_server->request->mt_header.
+    DATA temp19 TYPE z2ui5_cl_ui5_util_context=>ty_s_name_value.
+    CLEAR temp19.
+    temp19-n = `~request_uri`.
+    temp19-v = `/sap/bc/z2ui5`.
+    INSERT temp19 INTO TABLE mo_server->request->mt_header.
 
     cl_abap_unit_assert=>assert_initial( mo_cut->get_query( ) ).
 
@@ -446,7 +530,8 @@ CLASS ltcl_test IMPLEMENTATION.
   METHOD test_target_no_query.
 
     " no query: the url as given, no request_uri to override
-    DATA(ls_target) = z2ui5_cl_ui5_util_http=>client_target( destination = ``
+    DATA ls_target TYPE z2ui5_cl_ui5_util_http=>ty_s_client_target.
+    ls_target = z2ui5_cl_ui5_util_http=>client_target( destination = ``
                                                            url           = `https://host/path`
                                                            query         = `` ).
 
@@ -461,7 +546,8 @@ CLASS ltcl_test IMPLEMENTATION.
     " through an RFC destination the url is the destination's: the query
     " travels as the ~request_uri header, with the leading ? the caller may
     " or may not have written
-    DATA(ls_target) = z2ui5_cl_ui5_util_http=>client_target( destination = `MY_DEST`
+    DATA ls_target TYPE z2ui5_cl_ui5_util_http=>ty_s_client_target.
+    ls_target = z2ui5_cl_ui5_util_http=>client_target( destination = `MY_DEST`
                                                            url           = ``
                                                            query         = `?a=1&b=2` ).
 
@@ -481,7 +567,8 @@ CLASS ltcl_test IMPLEMENTATION.
   METHOD test_target_url_query.
 
     " by url the query is appended to the url itself
-    DATA(ls_target) = z2ui5_cl_ui5_util_http=>client_target( destination = ``
+    DATA ls_target TYPE z2ui5_cl_ui5_util_http=>ty_s_client_target.
+    ls_target = z2ui5_cl_ui5_util_http=>client_target( destination = ``
                                                            url           = `https://host/path`
                                                            query         = `?a=1` ).
 
@@ -494,7 +581,8 @@ CLASS ltcl_test IMPLEMENTATION.
   METHOD test_target_url_has_query.
 
     " a url that already carries a query takes the next one with &
-    DATA(ls_target) = z2ui5_cl_ui5_util_http=>client_target( destination = ``
+    DATA ls_target TYPE z2ui5_cl_ui5_util_http=>ty_s_client_target.
+    ls_target = z2ui5_cl_ui5_util_http=>client_target( destination = ``
                                                            url           = `https://host/path?x=0`
                                                            query         = `a=1` ).
 
@@ -506,7 +594,8 @@ CLASS ltcl_test IMPLEMENTATION.
   METHOD test_target_none_is_url.
 
     " the destination NONE means "by url", like no destination at all
-    DATA(ls_target) = z2ui5_cl_ui5_util_http=>client_target( destination = `NONE`
+    DATA ls_target TYPE z2ui5_cl_ui5_util_http=>ty_s_client_target.
+    ls_target = z2ui5_cl_ui5_util_http=>client_target( destination = `NONE`
                                                            url           = `https://host/path`
                                                            query         = `a=1` ).
 
@@ -517,6 +606,8 @@ CLASS ltcl_test IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD test_client_create_url.
+    DATA lo_client TYPE REF TO object.
+    FIELD-SYMBOLS <popup> TYPE any.
 
     " client_create is the Standard half (client_request decides between the
     " two): ABAP Cloud has no CL_HTTP_CLIENT, so there the method can only
@@ -527,14 +618,13 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " by url: a client comes back without the call going anywhere - the
     " dynamic CL_HTTP_CLIENT=>create_by_url only builds the object
-    DATA(lo_client) = z2ui5_cl_ui5_util_http=>client_create( url = `https://localhost/never-called` ).
+    lo_client = z2ui5_cl_ui5_util_http=>client_create( url = `https://localhost/never-called` ).
 
     cl_abap_unit_assert=>assert_bound( lo_client ).
 
     " and without a logon popup (0 = IF_HTTP_CLIENT=>CO_DISABLED): a 401 of
     " the remote has to come back as a 401, not as a communication error of
     " a work process that has no dialog to show the popup in
-    FIELD-SYMBOLS <popup> TYPE any.
     ASSIGN lo_client->(`PROPERTYTYPE_LOGON_POPUP`) TO <popup>.
     IF <popup> IS NOT ASSIGNED.
       ASSIGN lo_client->(`IF_HTTP_CLIENT~PROPERTYTYPE_LOGON_POPUP`) TO <popup>.
@@ -550,12 +640,16 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " a server object without a REQUEST attribute is refused with the
     " wrapper's own error, not with a dynamic ASSIGN surprise later
-    DATA(lo_cut) = z2ui5_cl_ui5_util_http=>factory( NEW ltcl_fake_bare_server( ) ).
+    DATA lo_cut TYPE REF TO z2ui5_cl_ui5_util_http.
+    DATA temp5 TYPE REF TO ltcl_fake_bare_server.
+        DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
+    CREATE OBJECT temp5 TYPE ltcl_fake_bare_server.
+    lo_cut = z2ui5_cl_ui5_util_http=>factory( temp5 ).
 
     TRY.
         lo_cut->get_cdata( ).
         cl_abap_unit_assert=>fail( `a server without REQUEST must raise` ).
-      CATCH z2ui5_cx_ui5_util_error INTO DATA(lx).
+      CATCH z2ui5_cx_ui5_util_error INTO lx.
         cl_abap_unit_assert=>assert_char_cp( exp = `*HTTP_SERVER_REQUEST_NOT_FOUND*`
                                              act = lx->get_text( ) ).
     ENDTRY.
@@ -564,12 +658,16 @@ CLASS ltcl_test IMPLEMENTATION.
 
   METHOD test_response_missing.
 
-    DATA(lo_cut) = z2ui5_cl_ui5_util_http=>factory( NEW ltcl_fake_bare_server( ) ).
+    DATA lo_cut TYPE REF TO z2ui5_cl_ui5_util_http.
+    DATA temp6 TYPE REF TO ltcl_fake_bare_server.
+        DATA lx TYPE REF TO z2ui5_cx_ui5_util_error.
+    CREATE OBJECT temp6 TYPE ltcl_fake_bare_server.
+    lo_cut = z2ui5_cl_ui5_util_http=>factory( temp6 ).
 
     TRY.
         lo_cut->set_cdata( `x` ).
         cl_abap_unit_assert=>fail( `a server without RESPONSE must raise` ).
-      CATCH z2ui5_cx_ui5_util_error INTO DATA(lx).
+      CATCH z2ui5_cx_ui5_util_error INTO lx.
         cl_abap_unit_assert=>assert_char_cp( exp = `*HTTP_SERVER_RESPONSE_NOT_FOUND*`
                                              act = lx->get_text( ) ).
     ENDTRY.
@@ -580,13 +678,28 @@ CLASS ltcl_test IMPLEMENTATION.
 
     " a header name or value carrying CR/LF would split the header - both
     " characters are dropped before the stack sees them
-    DATA(lv_cr) = CONV string( z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf(1) ).
-    DATA(lv_lf) = CONV string( z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf+1(1) ).
+    DATA temp20 TYPE string.
+    DATA lv_cr LIKE temp20.
+    DATA temp21 TYPE string.
+    DATA lv_lf LIKE temp21.
+    DATA ls_header TYPE z2ui5_cl_ui5_util_context=>ty_s_name_value.
+    FIELD-SYMBOLS <temp7> LIKE LINE OF mo_server->response->mt_header.
+    DATA temp8 LIKE sy-tabix.
+    temp20 = z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf(1).
+    lv_cr = temp20.
+    temp21 = z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf+1(1).
+    lv_lf = temp21.
 
     mo_cut->set_header_field( n = |x-{ lv_cr }test|
                               v = |one{ lv_lf }two| ).
 
-    DATA(ls_header) = mo_server->response->mt_header[ 1 ].
+    temp8 = sy-tabix.
+    READ TABLE mo_server->response->mt_header INDEX 1 ASSIGNING <temp7>.
+    sy-tabix = temp8.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    ls_header = <temp7>.
     cl_abap_unit_assert=>assert_equals( exp = `x-test`
                                         act = ls_header-n ).
     cl_abap_unit_assert=>assert_equals( exp = `onetwo`

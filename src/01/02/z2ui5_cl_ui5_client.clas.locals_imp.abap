@@ -28,12 +28,15 @@ ENDCLASS.
 CLASS lcl_node_value IMPLEMENTATION.
 
   METHOD check_initial.
+        DATA temp1 TYPE xsdboolean.
+          DATA temp2 TYPE xsdboolean.
 
     CASE is_node-type.
       WHEN z2ui5_if_ui5_ajs_types=>node_type-number.
         result = z2ui5_cl_ui5_util_json_fl=>check_number_initial( is_node-value ).
       WHEN z2ui5_if_ui5_ajs_types=>node_type-boolean.
-        result = xsdbool( is_node-value = `false` ).
+        temp1 = boolc( is_node-value = `false` ).
+        result = temp1.
       WHEN OTHERS.
         " an initial timestamp / timestampl is no empty text but ajson's
         " zero instant (format_timestamp) - kept, it reached a
@@ -46,8 +49,9 @@ CLASS lcl_node_value IMPLEMENTATION.
         IF is_node-value IS INITIAL.
           result = abap_true.
         ELSEIF strlen( is_node-value ) >= 20 AND is_node-value(11) = `0000-00-00T`.
-          result = xsdbool( find( val   = is_node-value
-                                  regex = `^0000-00-00T00:00:00(\.0+)?Z$` ) = 0 ) ##REGEX_POSIX.
+          temp2 = boolc( find( val = is_node-value
+regex = `^0000-00-00T00:00:00(\.0+)?Z$` ) = 0 ).
+          result = temp2 ##REGEX_POSIX.
         ENDIF.
     ENDCASE.
 
@@ -89,6 +93,8 @@ ENDCLASS.
 CLASS lcl_empty_filter_keep_rows IMPLEMENTATION.
 
   METHOD z2ui5_if_ui5_ajs_filter~keep_node.
+      DATA temp3 TYPE xsdboolean.
+      DATA temp4 TYPE xsdboolean.
 
     " ajson numbers array children 1-based in is_node-index and leaves 0 on
     " every object member (lcl_abap_to_json / lcl_filter_runner=>walk), so
@@ -101,11 +107,13 @@ CLASS lcl_empty_filter_keep_rows IMPLEMENTATION.
 
     " everything below mirrors ajson's own lcl_empty_filter
     IF iv_visit = z2ui5_if_ui5_ajs_filter=>visit_type-value.
-      rv_keep = xsdbool( lcl_node_value=>check_initial( is_node ) = abap_false ).
+      temp3 = boolc( lcl_node_value=>check_initial( is_node ) = abap_false ).
+      rv_keep = temp3.
     ELSE.
       " children = 0 on open for initially empty nodes and on close for
       " fully filtered ones
-      rv_keep = xsdbool( is_node-children > 0 ).
+      temp4 = boolc( is_node-children > 0 ).
+      rv_keep = temp4.
     ENDIF.
 
   ENDMETHOD.
@@ -139,7 +147,8 @@ CLASS lcl_initial_paths_filter DEFINITION FINAL.
 
   PROTECTED SECTION.
   PRIVATE SECTION.
-    DATA mt_names TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+    TYPES temp9_65587aa3fe TYPE HASHED TABLE OF string WITH UNIQUE KEY table_line.
+DATA mt_names TYPE temp9_65587aa3fe.
 
 ENDCLASS.
 
@@ -148,16 +157,27 @@ CLASS lcl_initial_paths_filter IMPLEMENTATION.
 
   METHOD constructor.
 
-    LOOP AT it_paths INTO DATA(lv_path).
-      DATA(lv_name) = to_upper( lv_path ).
+    DATA lv_path LIKE LINE OF it_paths.
+      DATA lv_name TYPE string.
+        TYPES temp10 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
+DATA lt_parts TYPE temp10.
+        DATA temp148 TYPE string.
+        DATA temp149 TYPE string.
+    LOOP AT it_paths INTO lv_path.
+      lv_name = to_upper( lv_path ).
       " a caller may write the field with or without a leading slash - and
       " with a trailing one (`/ROWS/MAX/`), which would make the last
       " segment empty and drop the path without a word: the empty segments
       " go, the last one left is the name
       IF lv_name CS `/`.
-        SPLIT lv_name AT `/` INTO TABLE DATA(lt_parts).
+        SPLIT lv_name AT `/` INTO TABLE lt_parts.
         DELETE lt_parts WHERE table_line IS INITIAL.
-        lv_name = VALUE #( lt_parts[ lines( lt_parts ) ] OPTIONAL ).
+        CLEAR temp148.
+        READ TABLE lt_parts INTO temp149 INDEX lines( lt_parts ).
+        IF sy-subrc = 0.
+          temp148 = temp149.
+        ENDIF.
+        lv_name = temp148.
       ENDIF.
       IF lv_name IS NOT INITIAL.
         INSERT lv_name INTO TABLE mt_names.
@@ -168,6 +188,9 @@ CLASS lcl_initial_paths_filter IMPLEMENTATION.
 
 
   METHOD z2ui5_if_ui5_ajs_filter~keep_node.
+    DATA temp150 TYPE string.
+    DATA temp15 LIKE sy-subrc.
+    DATA temp5 TYPE xsdboolean.
 
     rv_keep = abap_true.
 
@@ -177,11 +200,15 @@ CLASS lcl_initial_paths_filter IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    IF NOT line_exists( mt_names[ table_line = to_upper( is_node-name ) ] ). "#EC CI_SORTSEQ
+    temp150 = to_upper( is_node-name ).
+    READ TABLE mt_names WITH KEY table_line = temp150 TRANSPORTING NO FIELDS.
+    temp15 = sy-subrc.
+    IF NOT temp15 = 0. "#EC CI_SORTSEQ
       RETURN.
     ENDIF.
 
-    rv_keep = xsdbool( lcl_node_value=>check_initial( is_node ) = abap_false ).
+    temp5 = boolc( lcl_node_value=>check_initial( is_node ) = abap_false ).
+    rv_keep = temp5.
 
   ENDMETHOD.
 
