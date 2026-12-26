@@ -71,6 +71,12 @@ try {
 } finally {
   unset.close();
 }
+// no host at all, spelled the way a config or an environment variable does it
+for (const [name, host] of [["empty", ""], ["none", null]]) {
+  const server = await serve({ port: 0, host });
+  out.bind[name] = server.address().address;
+  server.close();
+}
 const every = await serve({ port: 0, host: "*" });
 try {
   const port = every.address().port;
@@ -80,6 +86,26 @@ try {
   out.bind.everyStar = await status(port, { host: `*:${port}` });
 } finally {
   every.close();
+}
+
+// a POST is read whatever its Content-Type says, and without one
+const posted = await serve({ port: 0 });
+try {
+  const port = posted.address().port;
+  const body = JSON.stringify({ S_FRONT: { ORIGIN: "http://localhost", PATHNAME: "/", SEARCH: "?app_start=z2ui5_cl_ui5_app_hi_world" } });
+  const app = (headers) =>
+    new Promise((resolve, reject) => {
+      const req = http.request({ host: "127.0.0.1", port, path: "/", method: "POST", headers: { host: `localhost:${port}`, ...headers } }, (res) => {
+        let text = "";
+        res.on("data", (chunk) => (text += chunk));
+        res.on("end", () => resolve(/"APP":"(\w+)"/.exec(text)?.[1] ?? text.slice(0, 200)));
+      });
+      req.on("error", reject);
+      req.end(body);
+    });
+  out.post = { json: await app({ "content-type": "application/json" }), untyped: await app({}) };
+} finally {
+  posted.close();
 }
 
 process.stdout.write(JSON.stringify(out));

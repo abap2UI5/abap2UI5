@@ -50,7 +50,10 @@ test("scaffold emits matching class metadata, rejects collisions before writing 
   const output = run(...args);
   assert.equal(output.status, 0, output.stderr);
   assert.equal(JSON.parse(output.stdout).files.length, 4);
-  assert.match(fs.readFileSync(path.join(dir, "zcl_order_detail.clas.xml"), "utf8"), /<CLSNAME>ZCL_ORDER_DETAIL<\/CLSNAME>/);
+  const sidecar = fs.readFileSync(path.join(dir, "zcl_order_detail.clas.xml"), "utf8");
+  assert.match(sidecar, /<CLSNAME>ZCL_ORDER_DETAIL<\/CLSNAME>/);
+  // the byte order mark abapGit writes, and abaplint's xml_bom asks for
+  assert.ok(sidecar.startsWith("\uFEFF<?xml "));
   assert.equal(run(...args).status, 1);
   assert.equal(run("context", "--features", "form", "--budget", "1").status, 1);
 });

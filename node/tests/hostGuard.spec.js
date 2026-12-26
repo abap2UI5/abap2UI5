@@ -157,9 +157,17 @@ test.describe("serve() in front of the framework", () => {
     const { bind } = framework();
     // the package's default: the guard keeps pages out, the bind the network
     expect(bind.unset).toBe("127.0.0.1");
+    expect(bind.empty).toBe("127.0.0.1");
+    expect(bind.none).toBe("127.0.0.1");
     // node's own default socket - :: where there is IPv6, else 0.0.0.0
     expect(["::", "0.0.0.0"]).toContain(bind.every);
     expect(bind.everyLoopback).toBe(200);
     expect(bind.everyStar).toBe(403);
+  });
+
+  test("a POST without a Content-Type is read like one with it", () => {
+    const { post } = framework();
+    expect(post.json).toBe("Z2UI5_CL_UI5_APP_HI_WORLD");
+    expect(post.untyped).toBe(post.json);
   });
 });

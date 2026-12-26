@@ -51,6 +51,9 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           npm-ci: "true"
+          # without them abaplint clones the head of each dependency instead
+          # of linting against the pinned commit
+          deps: "true"
 
       - name: run transformation
         run: npm run auto_abaplint

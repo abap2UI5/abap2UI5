@@ -311,14 +311,16 @@ jobs:
         run: |
           echo "::warning::autofix pushed ${{ steps.commit.outputs.commit_hash }}. A GITHUB_TOKEN commit does not trigger workflows - close and reopen the pull request, or push once more, to run the checks against it."
 
-      # 🚀 committed something, 👍 there was nothing to fix. The commit itself
-      # is the report when there is one, so neither case is worth a comment.
+      # 🚀 committed something, 👍 there was nothing to fix, 😕 a fixer failed
+      # or the comment named none that exists (`/fix chian`) - which used to
+      # get the 👍 as well. The commit itself is the report when there is one,
+      # and the run's log for the rest, so no case is worth a comment.
       - name: Report back
         if: ${{ !cancelled() && github.event_name == 'issue_comment' && steps.pr.outputs.cross != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           COMMENT_ID: ${{ github.event.comment.id }}
-          REACTION: ${{ steps.commit.outputs.changes_detected == 'true' && 'rocket' || '+1' }}
+          REACTION: ${{ (job.status != 'success' || steps.plan.outputs.summary == 'nothing') && 'confused' || steps.commit.outputs.changes_detected == 'true' && 'rocket' || '+1' }}
         run: |
           gh api -X POST --silent \
             "repos/$GITHUB_REPOSITORY/issues/comments/$COMMENT_ID/reactions" \

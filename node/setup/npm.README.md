@@ -71,9 +71,10 @@ untouched.
 and response - what open-abap's `express-icf-shim` translates into an ABAP
 `if_http_server`: `req.method`, `req.url`, `req.path`, `req.headers`,
 `req.body` as a `Buffer` (an empty one when the request has none), and
-`res.append(name, value)`, `res.status(code).send(buffer)`. Any server that
-provides those five members works; express with `express.raw({ type: "*/*" })`
-in front provides them out of the box.
+`res.append(name, value)`, `res.status(code).send(buffer)` - `status()`
+returning `res` itself, as express does. Any server that
+provides those five members works; express with
+`express.raw({ type: () => true })` in front provides them out of the box.
 
 ## Your own apps
 
@@ -302,7 +303,7 @@ import { compress, createHandler } from "@abap2ui5/node-runtime";
 
 const handle = createHandler();
 const app = express();
-app.use("/sap/bc/z2ui5", compress(), express.raw({ type: "*/*", limit: "10mb" }),
+app.use("/sap/bc/z2ui5", compress(), express.raw({ type: () => true, limit: "10mb" }),
   (req, res, next) => { handle(req, res).catch(next); });
 ```
 
@@ -404,11 +405,11 @@ transpiler produced, so a change to it fails here and not in your host:
 import { registerClass, attribute, methodName, parameters, objectRef, box } from "@abap2ui5/node-runtime";
 
 class MyStore {
-  async [methodName("z2ui5_if_ui5_draft_store", "read")](INPUT) { /* ... */ }
+  async [methodName("z2ui5_if_ui5_draft_store", "read_draft")](INPUT) { /* ... */ }
 }
 registerClass(MyStore, { name: "ZCL_MY_STORE", interfaces: ["Z2UI5_IF_UI5_DRAFT_STORE"] });
 const ref = objectRef(new MyStore(), "Z2UI5_IF_UI5_DRAFT_STORE");
-const result = parameters("Z2UI5_IF_UI5_DRAFT_STORE", "READ").find((p) => p.kind === "returning").type();
+const result = parameters("Z2UI5_IF_UI5_DRAFT_STORE", "READ_DRAFT").find((p) => p.kind === "returning").type();
 ```
 
 `registerClass()` refuses a name the runtime has already - a framework class

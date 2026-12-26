@@ -500,7 +500,9 @@ export async function createApp({ bodyLimit = "10mb", compression = true, ...opt
   app.disable("x-powered-by");
   app.set("etag", false);
   if (compression) app.use(compress(compression === true ? {} : compression));
-  app.use(express.raw({ type: "*/*", limit: bodyLimit }));
+  // every body: "*/*" matches no request without a Content-Type, and the
+  // framework then answered a POST as if it had no body
+  app.use(express.raw({ type: () => true, limit: bodyLimit }));
   const handle = createHandler(options);
   app.use((req, res, next) => {
     handle(req, res).catch(next);
@@ -548,13 +550,16 @@ export async function createApp({ bodyLimit = "10mb", compression = true, ...opt
  * @returns {Promise<import("node:http").Server>}
  */
 export async function serve({ port = 3000, host = "127.0.0.1", allowedHosts, ...options } = {}) {
+  // null and "" are unset too (`host: process.env.HOST ?? ""`) - for node's
+  // listen( ) they are every interface
+  const bind = host || "127.0.0.1";
   const app = await createApp(options);
-  const guard = hostGuard({ host, allowedHosts });
+  const guard = hostGuard({ host: bind, allowedHosts });
   await initialize(initOptions(options));
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => guard(req, res, () => app(req, res)));
     server.once("error", reject);
-    server.listen(port, host === "*" ? undefined : host, () => {
+    server.listen(port, bind === "*" ? undefined : bind, () => {
       server.off("error", reject);
       resolve(server);
     });

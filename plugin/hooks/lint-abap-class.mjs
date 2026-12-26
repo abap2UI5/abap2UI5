@@ -63,7 +63,7 @@
  * the lint switch does not silence it.
  *
  * Node 22, no dependencies. Tested by .github/scripts/plugin-hook.test.mjs
- * (npm run test:plugin).
+ * (npm run check:plugin-hook).
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
