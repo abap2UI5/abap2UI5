@@ -38,6 +38,7 @@
  *   node .github/scripts/npm-audit-gate.mjs        (npm run check:audit)
  */
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
@@ -139,6 +140,10 @@ const rank = (s) => ORDER.indexOf(s);
 let checked = 0;
 for (const tree of TREES) {
   const label = tree === "" ? "package-lock.json" : `${tree}/package-lock.json`;
+  if (!existsSync(join(ROOT, tree, "package-lock.json"))) {
+    problems.push(`${label}: not found - TREES names a tree without a lockfile, nothing audits it`);
+    continue;
+  }
   const { json, note } = audit(tree);
   if (note) { notes.push(`${label}: not checked (${note})`); continue; }
   checked++;

@@ -51,7 +51,7 @@ const WANTED = /^z2ui5_(cl|cx|if)_ui5f?_/;
 
 // abapGit derives the object name from the file name, so the file name IS
 // the object name - which is why this reads the tree rather than any XML.
-const OBJECTS = walk(ROOT, "src")
+const OBJECTS = [...walk(ROOT, "src"), ...walk(ROOT, "cloud/src")]
   .filter(rel => OBJECT.test(baseName(rel)))
   .map(rel => ({ dir: dirName(rel), name: baseName(rel).replace(OBJECT, "") }));
 
@@ -79,11 +79,13 @@ for (const rel of [...walk(ROOT, "src"), ...walk(ROOT, "cloud/src")]) {
   if (!/\.clas\.abap$/.test(rel)) continue;
   if (VENDORED.some((v) => rel.startsWith(`${v}/`))) continue;
   const text = readFileSync(join(ROOT, rel), "utf8");
-  const head = /^CLASS \w+ DEFINITION\b[\s\S]*?\./m.exec(text);
-  if (!head) continue;
+  const head = /^\s*CLASS\s+\w+\s+DEFINITION\b[\s\S]*?\./im.exec(text);
+  if (!head) { closed.push(`${rel}: no CLASS ... DEFINITION statement found`); continue; }
   if (/\bFINAL\b/i.test(head[0].replace(/"[^\n]*/g, ""))) closed.push(`${rel}: FINAL`);
   const end = text.indexOf("\nENDCLASS.", head.index);
-  const priv = text.slice(text.indexOf("PRIVATE SECTION.", head.index) + "PRIVATE SECTION.".length, end);
+  const at = text.indexOf("PRIVATE SECTION.", head.index);
+  if (at === -1 || at > end) { closed.push(`${rel}: no PRIVATE SECTION - the house style keeps all three`); continue; }
+  const priv = text.slice(at + "PRIVATE SECTION.".length, end);
   const members = priv.split("\n").filter((l) => l.trim() && !/^\s*["*]/.test(l));
   if (members.length > 0) closed.push(`${rel}: PRIVATE SECTION not empty (${members[0].trim()})`);
 }

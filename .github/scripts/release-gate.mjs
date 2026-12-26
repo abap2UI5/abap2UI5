@@ -4,8 +4,7 @@
 // three files at three different moments:
 //
 //   package.json                        what the toolchain reads
-//   src/02/z2ui5_if_app.intf.abap       what abapGit shows in a system, and
-//                                       what frontend_deploy stamps
+//   src/02/z2ui5_if_app.intf.abap       what abapGit shows in a system
 //   changelog.txt                       what a reader gets told changed
 //
 // `check:version` already holds the first two together. Nothing held the third

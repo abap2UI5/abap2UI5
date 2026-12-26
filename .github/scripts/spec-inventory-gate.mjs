@@ -76,11 +76,16 @@ function modules(dir, prefix = "") {
 }
 
 const allModules = modules(WEBAPP);
-const uncovered = allModules.filter((m) => !text.includes(m) && !NO_SPEC.has(m));
+/* The whole path, not a part of one: a new `Lib.js` is not covered by the
+ * line of `core/Lib.js`. */
+const inInventory = (m) => new RegExp(
+  `(?<![\\w/.-])(?:bundle/webapp/)?${m.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\w)`,
+).test(text);
+const uncovered = allModules.filter((m) => !inInventory(m) && !NO_SPEC.has(m));
 /* A NO_SPEC entry for a module that is now in the inventory is stale in the
  * other direction: the list is meant to shrink, and an entry nobody removes
  * after writing the spec is what makes it stop shrinking. */
-const excused = [...NO_SPEC.keys()].filter((m) => text.includes(m) || !allModules.includes(m)).sort();
+const excused = [...NO_SPEC.keys()].filter((m) => inInventory(m) || !allModules.includes(m)).sort();
 
 if (missing.length === 0 && stale.length === 0 && uncovered.length === 0 && excused.length === 0) {
   console.log(
