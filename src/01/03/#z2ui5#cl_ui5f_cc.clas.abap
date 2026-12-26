@@ -217,19 +217,19 @@ CLASS /z2ui5/cl_ui5f_cc IMPLEMENTATION.
              `h).toLowerCase()!==SCHEME)return null;const rest=value.slice(SCHEME.length);const q=rest.indexOf("?");return q<0?{action:rest,getdata:""}:{action:rest.slice(0,q),getdata:rest.slice(q+1)}}function form` &&
              `Data(form,submitter){const params=new URLSearchParams;for(const el of Array.from(form.elements||[])){if(!el.name)continue;if(["FIELDSET","OUTPUT","OBJECT"].includes(el.tagName))continue;if(el.disabled` &&
              `||el.matches?.(":disabled"))continue;const type=String(el.type||"").toLowerCase();if(["submit","button","image","reset","file"].includes(type)){continue}if((type==="checkbox"||type==="radio")&&!el.che` &&
-             `cked)continue;if(el.tagName==="SELECT"&&el.multiple){for(const opt of Array.from(el.options)){if(opt.selected)params.append(el.name,opt.value)}continue}params.append(el.name,el.value)}if(submitter&&su` &&
-             `bmitter.name){params.append(submitter.name,submitter.value||"")}return params.toString()}const HTMLFrame=Control.extend("nsz2ui5.cc.HTMLFrame",{metadata:{properties:{content:{type:"string",defaultValu` &&
-             `e:""},width:{type:"sap.ui.core.CSSSize",defaultValue:"100%"},height:{type:"sap.ui.core.CSSSize",defaultValue:"30rem"},title:{type:"string",defaultValue:""}},events:{sapevent:{parameters:{action:{type:` &&
-             `"string"},getdata:{type:"string"},postdata:{type:"string"}}}}},onAfterRendering(){const frame=this.getDomRef();if(!frame)return;if(!wired.has(frame)){wired.add(frame);frame.addEventListener("load",()=` &&
-             `>this._wire(frame))}this._wire(frame)},_wire(frame){if(Lib.isDestroyed(this))return;let doc;try{doc=frame.contentDocument}catch(e){Lib.logError("HTMLFrame: the document of the frame is out of reach",e` &&
-             `);return}if(!doc||wired.has(doc))return;wired.add(doc);doc.addEventListener("click",e=>this._onClick(e),true);doc.addEventListener("submit",e=>this._onSubmit(e),true)},_onClick(e){const link=e.target?` &&
-             `.closest?.("a[href]");if(!link)return;const parsed=parseSapevent(link.getAttribute("href"));if(!parsed)return;e.preventDefault();this.fireSapevent({...parsed,postdata:""})},_onSubmit(e){const form=e.t` &&
-             `arget;e.preventDefault();if(!form||form.tagName!=="FORM")return;const submitter=e.submitter;const action=submitter?.getAttribute?.("formaction")||form.getAttribute("action");const method=submitter?.ge` &&
-             `tAttribute?.("formmethod")||form.getAttribute("method");const parsed=parseSapevent(action);if(!parsed){Lib.logError(``HTMLFrame ${this.getId()}: a form to ${action} is not sent - only sapevent: action` &&
-             `s are``);return}const data=formData(form,submitter);const get=String(method||"").toLowerCase()==="get";this.fireSapevent({action:parsed.action,getdata:get?[parsed.getdata,data].filter(Boolean).join("&` &&
-             `"):parsed.getdata,postdata:get?"":data})},renderer:{apiVersion:2,render(oRm,oControl){oRm.openStart("iframe",oControl);oRm.attr("sandbox",SANDBOX);oRm.attr("srcdoc",oControl.getContent());oRm.attr("ti` &&
-             `tle",oControl.getTitle());oRm.style("width",oControl.getWidth());oRm.style("height",oControl.getHeight());oRm.style("border","0");oRm.style("display","block");oRm.openEnd();oRm.close("iframe")}}});HTM` &&
-             `LFrame._parseSapevent=parseSapevent;HTMLFrame._formData=formData;return Env.ownClass(HTMLFrame)});` && |\n| &&
+             `cked)continue;if(el.tagName==="SELECT"){for(const opt of Array.from(el.options)){if(opt.selected&&!opt.disabled&&!opt.matches?.(":disabled")){params.append(el.name,opt.value)}}continue}params.append(e` &&
+             `l.name,el.value)}if(submitter&&submitter.name){params.append(submitter.name,submitter.value||"")}return params.toString()}const HTMLFrame=Control.extend("nsz2ui5.cc.HTMLFrame",{metadata:{properties:{c` &&
+             `ontent:{type:"string",defaultValue:""},width:{type:"sap.ui.core.CSSSize",defaultValue:"100%"},height:{type:"sap.ui.core.CSSSize",defaultValue:"30rem"},title:{type:"string",defaultValue:""}},events:{sa` &&
+             `pevent:{parameters:{action:{type:"string"},getdata:{type:"string"},postdata:{type:"string"}}}}},onAfterRendering(){const frame=this.getDomRef();if(!frame)return;if(!wired.has(frame)){wired.add(frame);` &&
+             `frame.addEventListener("load",()=>this._wire(frame))}this._wire(frame)},_wire(frame){if(Lib.isDestroyed(this))return;let doc;try{doc=frame.contentDocument}catch(e){Lib.logError("HTMLFrame: the documen` &&
+             `t of the frame is out of reach",e);return}if(!doc||wired.has(doc))return;wired.add(doc);doc.addEventListener("click",e=>this._onClick(e),true);doc.addEventListener("submit",e=>this._onSubmit(e),true)}` &&
+             `,_onClick(e){const link=e.target?.closest?.("a[href], area[href]");if(!link)return;const parsed=parseSapevent(link.getAttribute("href"));if(!parsed)return;e.preventDefault();this.fireSapevent({...pars` &&
+             `ed,postdata:""})},_onSubmit(e){const form=e.target;e.preventDefault();if(!form||form.tagName!=="FORM")return;const submitter=e.submitter;const action=submitter?.getAttribute?.("formaction")||form.getA` &&
+             `ttribute("action");const method=submitter?.getAttribute?.("formmethod")||form.getAttribute("method");const parsed=parseSapevent(action);if(!parsed){Lib.logError(``HTMLFrame ${this.getId()}: a form to ` &&
+             `${action} is not sent - only sapevent: actions are``);return}const data=formData(form,submitter);const get=String(method||"").toLowerCase()==="get";this.fireSapevent({action:parsed.action,getdata:get?` &&
+             `[parsed.getdata,data].filter(Boolean).join("&"):parsed.getdata,postdata:get?"":data})},renderer:{apiVersion:2,render(oRm,oControl){oRm.openStart("iframe",oControl);oRm.attr("sandbox",SANDBOX);oRm.attr` &&
+             `("srcdoc",oControl.getContent());oRm.attr("title",oControl.getTitle());oRm.style("width",oControl.getWidth());oRm.style("height",oControl.getHeight());oRm.style("border","0");oRm.style("display","bloc` &&
+             `k");oRm.openEnd();oRm.close("iframe")}}});HTMLFrame._parseSapevent=parseSapevent;HTMLFrame._formData=formData;return Env.ownClass(HTMLFrame)});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "nsz2ui5/cc/InputExt.js": function(){sap.ui.define(["sap/m/Input","sap/m/InputRenderer","nsz2ui5/core/Lib","nsz2ui5/core/Env"],(Input,InputRenderer,Lib,Env)=>{"use strict";const HTML_MODES=new S` &&
@@ -247,12 +247,12 @@ CLASS /z2ui5/cl_ui5f_cc IMPLEMENTATION.
              `tDefault:true,parameters:{}}}},init(){this._added=new Map;this._ready=false;this._unhook=CcLib.hookCallback(this,"onAfterRendering","setup")},exit(){this._unhook();if(this._added.size&&this._messaging` &&
              `){this._messaging.removeMessages([...this._added.values()])}this._added.clear()},renderer:Lib.EMPTY_RENDERER,setup(){const messaging=Env.getMessaging();if(!CcLib.claimOnce(this,messaging))return;this.` &&
              `_messaging=messaging;const ctx=Context.of(this);if(!ctx){Lib.logError("MessageManager.setup: no component context, messages carry no processor")}const view=ctx?ViewSlots.getView(ctx,ViewSlots.containi` &&
-             `ngSlotKey(ctx,this)??"MAIN"):undefined;this._processor=view?.getModel?.()??null;this._ready=true;this.reconcile()},setItems(aItems){this.setProperty("items",aItems,true);if(this._ready)this.reconcile(` &&
-             `);return this},reconcile(){const rows=this.getProperty("items")||[];const wanted=new Map;for(const row of rows)wanted.set(keyOf(row),row);const removed=[];const added=[];const removedKeys=[];const add` &&
-             `edKeys=[];for(const[key,oMessage]of this._added){if(!wanted.has(key)){removed.push(oMessage);removedKeys.push(key)}}for(const[key,r]of wanted){if(this._added.has(key))continue;const oMessage=new Messa` &&
-             `ge({message:r.MESSAGE??"",description:r.DESCRIPTION??"",type:r.TYPE||"Error",target:r.TARGET??"",additionalText:r.ADDITIONALTEXT??"",code:r.CODE??"",processor:this._processor});added.push(oMessage);ad` &&
-             `dedKeys.push(key)}if(removed.length){this._messaging.removeMessages(removed);for(const key of removedKeys)this._added.delete(key)}if(added.length){this._messaging.addMessages(added);addedKeys.forEach(` &&
-             `(key,i)=>this._added.set(key,added[i]))}if(removed.length||added.length)this.fireChange()}});return Env.ownClass(MessageManager)});` && |\n| &&
+             `ngSlotKey(ctx,this)??"MAIN"):undefined;this._processor=ViewSlots.trackedModel(view)??view?.getModel?.()??null;this._ready=true;this.reconcile()},setItems(aItems){this.setProperty("items",aItems,true);` &&
+             `if(this._ready)this.reconcile();return this},reconcile(){const rows=this.getProperty("items")||[];const wanted=new Map;for(const row of rows)wanted.set(keyOf(row),row);const removed=[];const added=[];` &&
+             `const removedKeys=[];const addedKeys=[];for(const[key,oMessage]of this._added){if(!wanted.has(key)){removed.push(oMessage);removedKeys.push(key)}}for(const[key,r]of wanted){if(this._added.has(key))con` &&
+             `tinue;const oMessage=new Message({message:r.MESSAGE??"",description:r.DESCRIPTION??"",type:r.TYPE||"Error",target:r.TARGET??"",additionalText:r.ADDITIONALTEXT??"",code:r.CODE??"",processor:this._proce` &&
+             `ssor});added.push(oMessage);addedKeys.push(key)}if(removed.length){this._messaging.removeMessages(removed);for(const key of removedKeys)this._added.delete(key)}if(added.length){this._messaging.addMess` &&
+             `ages(added);addedKeys.forEach((key,i)=>this._added.set(key,added[i]))}if(removed.length||added.length)this.fireChange()}});return Env.ownClass(MessageManager)});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "nsz2ui5/cc/MultiInputExt.js": function(){sap.ui.define(["sap/ui/core/Control","sap/m/Token","nsz2ui5/core/Lib","nsz2ui5/core/ViewSlots","nsz2ui5/core/Env","nsz2ui5/cc/lib"],(Control,Token,Lib,V` &&
@@ -361,8 +361,8 @@ CLASS /z2ui5/cl_ui5f_cc IMPLEMENTATION.
              `,readSort(oTable){try{const binding=oTable?.getBinding();this._sortBinding=binding;this.aSorters=binding?binding.aSorters:undefined}catch(e){Lib.logError(``UITableExt.readSort failed${this._forTable()` &&
              `}``,e)}},_applySorters(oTable,aSorters){if(!aSorters)return;const binding=oTable.getBinding();if(!binding)return;if(binding===this._sortBinding)return;binding.sort(aSorters);this._sortBinding=binding;` &&
              `const columns=oTable.getColumns();const byPath=columnIndex(columns,aSorters.length,col=>col.getSortProperty?.());for(const[index,sorter]of aSorters.entries()){for(const oCol of byPath?byPath.get(sorte` &&
-             `r.sPath)||[]:columns){if(byPath||oCol.getSortProperty?.()===sorter.sPath){oCol.setSorted(true);oCol.setSortOrder(sorter.bDescending?"Descending":"Ascending");if(oCol.setSortIndex)oCol.setSortIndex(ind` &&
-             `ex)}}}},renderer:Lib.EMPTY_RENDERER});return Env.ownClass(UITableExt)});` && |\n| &&
+             `r.sPath)||[]:columns){if(byPath||oCol.getSortProperty?.()===sorter.sPath){if(oCol.setSorted)oCol.setSorted(true);oCol.setSortOrder(sorter.bDescending?"Descending":"Ascending");if(oCol.setSortIndex)oCo` &&
+             `l.setSortIndex(index)}}}},renderer:Lib.EMPTY_RENDERER});return Env.ownClass(UITableExt)});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "nsz2ui5/cc/UploadSetExt.js": function(){sap.ui.define(["sap/ui/core/Control","nsz2ui5/core/Lib","nsz2ui5/core/ViewSlots","nsz2ui5/core/Env","nsz2ui5/cc/lib"],(Control,Lib,ViewSlots,Env,CcLib)=>` &&

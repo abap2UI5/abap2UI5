@@ -469,11 +469,11 @@ CLASS /z2ui5/cl_ui5f_bundle IMPLEMENTATION.
              `ID=mOptions.id;try{applyMode(ctx,mOptions);applyHashEvent(ctx,mOptions);const state=ctx.state;const sAsked=mOptions.setPushState||mOptions.setHashReplace;const bPush=Boolean(mOptions.setPushState);con` &&
              `st bOwner=!state.navRouting&&Boolean(state.hashEvent);if(sAsked&&!bOwner){Lib.logError(``Router: hash_set / hash_replace need the app to own the hash - '${sAsked}' is not written. Register a listener ` &&
              `first (cs_event-hash_attach_changed); ${state.navRouting?"under hash_routing the hash is the router's":"none is registered"}``)}if(state.navRouting){const app=state.oResponse?.APP;if(app)updateAppRout` &&
-             `e(ctx,mOptions,ID,app);return}if(sAsked&&bOwner){state.appHash=appHashNormalized(sAsked);writeHash(ctx,sAsked,bPush);return}if(state.hashEvent)return;write(ctx,"",true)}catch(e){Lib.logError("Router.s` &&
-             `ync: history update failed",e)}}function init(ctx,fnNavigate){ctx.router.navigate=fnNavigate;ctx.router.startRoute=ctx.state.ownsPage?()=>startRoute(window.location.hash):null;if(!ctx.state.ownsPage)r` &&
-             `eturn;const listener=oEvent=>onHashChanged(ctx,oEvent.getParameter("newHash"));ctx.router.hashListener=listener;hashChanger().attachEvent("hashChanged",listener);hashChanger().init()}function exit(ctx` &&
-             `){const listener=ctx.router.hashListener;if(listener){hashChanger().detachEvent("hashChanged",listener);ctx.router.hashListener=null}ctx.router.navigate=null;ctx.router.startRoute=null}return{init,exi` &&
-             `t,splitHash,patternFor,parse,startRoute,navTo,navBack,onHashChanged,dispatchPendingAppHash,sync}});` && |\n| &&
+             `e(ctx,mOptions,ID,app);return}state.navFromHash=false;state.navDirection="";if(sAsked&&bOwner){state.appHash=appHashNormalized(sAsked);writeHash(ctx,sAsked,bPush);return}if(state.hashEvent)return;writ` &&
+             `e(ctx,"",true)}catch(e){Lib.logError("Router.sync: history update failed",e)}}function init(ctx,fnNavigate){ctx.router.navigate=fnNavigate;ctx.router.startRoute=ctx.state.ownsPage?()=>startRoute(windo` &&
+             `w.location.hash):null;if(!ctx.state.ownsPage)return;const listener=oEvent=>onHashChanged(ctx,oEvent.getParameter("newHash"));ctx.router.hashListener=listener;hashChanger().attachEvent("hashChanged",li` &&
+             `stener);hashChanger().init()}function exit(ctx){const listener=ctx.router.hashListener;if(listener){hashChanger().detachEvent("hashChanged",listener);ctx.router.hashListener=null}ctx.router.navigate=n` &&
+             `ull;ctx.router.startRoute=null}return{init,exit,splitHash,patternFor,parse,startRoute,navTo,navBack,onHashChanged,dispatchPendingAppHash,sync}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "nsz2ui5/core/ScrollFocus.js": function(){sap.ui.define(["sap/ui/core/Element","nsz2ui5/core/Lib","nsz2ui5/core/Env","nsz2ui5/core/ViewSlots","nsz2ui5/core/Context"],(Element,Lib,Env,ViewSlots,C` &&
@@ -641,34 +641,34 @@ CLASS /z2ui5/cl_ui5f_bundle IMPLEMENTATION.
              `roller?.ctx,oController);const value=oModel?.getProperty(path);if(value==null){Lib.logError(``${action}: nothing bound at the model path '${path}'``)}return value}function evStoreData(oController,args`.
     result = result &&
              `){const payload=boundPayload(oController,args[1],"STORE_DATA");if(payload==null){if(args[1]==null){Lib.logError("STORE_DATA: no payload - pass the storage structure or its model path")}return}const{TY` &&
-             `PE,PREFIX,VALUE,KEY}=payload;try{const storageType=Lib.resolveStorageType(Storage,TYPE,"STORE_DATA","writing to");const oStorage=new Storage(storageType,PREFIX);if(VALUE===""||VALUE==null){oStorage.re` &&
-             `move(KEY)}else{oStorage.put(KEY,VALUE)}}catch(e){Lib.logError(``STORE_DATA: storage operation failed for key '${KEY}'``,e)}}function evHashBack(oController,args){Router.navBack(oController?.ctx,args?a` &&
-             `rgs[1]:undefined)}function evLocationReload(oController,args){if(Lib.isValidRedirectURL(args[1])){window.location.href=args[1]}else{MessageBox.error("Invalid redirect URL. Only relative URLs to the sa` &&
-             `me domain are allowed.")}}function evSystemLogout(oController,args){const explicitUrl=args[1];const logoutUrl=explicitUrl||"/sap/public/bc/icf/logoff";try{const container=oController?.ctx?.state.oLaun` &&
-             `chpad?.Container;if(container?.logout&&!explicitUrl){container.logout();return}}catch(e){Lib.logError("SYSTEM_LOGOUT: ushell logout failed",e)}logoutViaBspTerminate(logoutUrl)}function logoutViaBspTer` &&
-             `minate(logoutUrl){const path=window.location.pathname;if(!path.startsWith("/sap/bc/bsp/")){redirectToLogout(logoutUrl);return}const bspKill=``${path}?sap-sessioncmd=logoff``;let done=false;let frame;c` &&
-             `onst finish=()=>{if(done)return;done=true;if(frame){try{frame.remove()}catch{}frame=null}redirectToLogout(logoutUrl)};try{frame=document.createElement("iframe");frame.style.display="none";frame.src=bs` &&
-             `pKill;frame.addEventListener("load",finish);document.body.appendChild(frame)}catch(e){Lib.logError("SYSTEM_LOGOUT: BSP terminate iframe failed",e);finish();return}setTimeout(finish,1500)}function redi` &&
-             `rectToLogout(logoutUrl){if(Lib.isValidRedirectURL(logoutUrl)){window.location.href=logoutUrl}else{MessageBox.error("Invalid logout URL. Only relative URLs to the same domain are allowed.")}}function e` &&
-             `vOpenNewTab(oController,args){if(!Lib.isValidRedirectURL(args[1])){MessageBox.error("Invalid URL. Only relative URLs to the same domain are allowed.");return}window.open(args[1],"_blank","noopener,nor` &&
-             `eferrer")}function evUrlHelper(oController,args){const params=typeof args[2]==="string"?boundPayload(oController,args[2],"URLHELPER"):args[2]??{};if(params==null)return;const MESSAGE_TEXT={BODY:true,T` &&
-             `EXT:true};const hasCrLf=([key,v])=>!MESSAGE_TEXT[key]&&typeof v==="string"&&/[\r\n]/.test(v);if(Object.entries(params).some(hasCrLf)){Lib.logError("URLHELPER: blocked CR/LF in parameters");return}cons` &&
-             `t encodeMessage=text=>encodeURIComponent(String(text).split(/\r\n|\r|\n/).join("\r\n"));const actions={REDIRECT:()=>{if(!Lib.isSafeRedirectProtocol(params.URL)){MessageBox.error("Invalid redirect URL.` &&
-             ` Only http/https protocols are allowed.");return}if(params.NEW_WINDOW){window.open(params.URL,"_blank","noopener,noreferrer");return}_URLHelper.redirect(params.URL,false)},TRIGGER_EMAIL:()=>_URLHelper` &&
-             `.redirect(_URLHelper.normalizeEmail(params.EMAIL,params.SUBJECT,params.BODY,params.CC,params.BCC),Boolean(params.NEW_WINDOW)),TRIGGER_SMS:()=>{let url=_URLHelper.normalizeSms(params.TEL);if(typeof par` &&
-             `ams.TEXT==="string"&&params.TEXT!==""){url+=``?body=${encodeMessage(params.TEXT)}``}_URLHelper.redirect(url,Boolean(params.NEW_WINDOW))},TRIGGER_TEL:()=>_URLHelper.triggerTel(params.TEL)};Object.setPr` &&
-             `ototypeOf(actions,null);try{const fn=actions[args[1]];if(fn)fn()}catch(e){Lib.logError(``URLHELPER: '${args[1]}' failed``,e)}}function ownsPage(oController){return oController?.ctx?.state?.ownsPage!==` &&
-             `false}function evSetTitle(oController,args){if(!ownsPage(oController))return;const title=Lib.toText(args[1]);Lib.setShellTitle(oController?.ctx,title,"SET_TITLE");try{document.title=title}catch(e){Lib` &&
-             `.logError("SET_TITLE: setting document.title failed",e)}}function evSetFavicon(oController,args){if(!ownsPage(oController))return;const href=Lib.toText(args[1]);if(!Lib.isSafeDownloadURL(href)){Lib.lo` &&
-             `gError(``SET_FAVICON: refused unsafe URL "${href}"``);return}try{const existing=document.head.querySelector('link[rel~="icon"]');if(existing){existing.href=href;return}const link=document.createElemen` &&
-             `t("link");link.rel="icon";link.href=href;document.head.appendChild(link)}catch(e){Lib.logError("SET_FAVICON: setting the favicon failed",e)}}const DENSITY_CLASSES={compact:"sapUiSizeCompact",cozy:"sap` &&
-             `UiSizeCozy"};function evSetContentDensity(oController,args){if(!ownsPage(oController))return;const density=Lib.toText(args[1]).trim().toLowerCase();if(!Object.prototype.hasOwnProperty.call(DENSITY_CLA` &&
-             `SSES,density)){Lib.logError(``SET_CONTENT_DENSITY: unknown density "${Lib.toText(args[1])}" - compact or cozy``);return}try{const classes=document.body.classList;for(const[name,cls]of Object.entries(D` &&
-             `ENSITY_CLASSES)){if(name===density)classes.add(cls);else classes.remove(cls)}}catch(e){Lib.logError("SET_CONTENT_DENSITY: setting the class failed",e)}}function evPlayAudio(oController,args){if(!Lib.i` &&
-             `sSafeDownloadURL(args[1])){Lib.logError("PLAY_AUDIO: blocked unsafe audio URL");return}try{const playing=new Audio(args[1]).play();if(playing?.catch){playing.catch(e=>Lib.logError(``PLAY_AUDIO: failed` &&
-             ` for '${args[1]}'``,e))}}catch(e){Lib.logError(``PLAY_AUDIO: failed for '${args[1]}'``,e)}}const handlers={CLIPBOARD_COPY:evClipboardCopy,DOWNLOAD_B64_FILE:evDownloadB64File,STORE_DATA:evStoreData,HAS` &&
-             `H_BACK:evHashBack,LOCATION_RELOAD:evLocationReload,SYSTEM_LOGOUT:evSystemLogout,OPEN_NEW_TAB:evOpenNewTab,URLHELPER:evUrlHelper,SET_TITLE:evSetTitle,SET_FAVICON:evSetFavicon,SET_CONTENT_DENSITY:evSetC` &&
-             `ontentDensity,PLAY_AUDIO:evPlayAudio};return{handlers}});` && |\n| &&
+             `PE,PREFIX,VALUE,KEY}=payload;try{const storageType=Lib.resolveStorageType(Storage,TYPE,"STORE_DATA","writing to");const oStorage=new Storage(storageType,PREFIX);const bDone=VALUE===""||VALUE==null?oSt` &&
+             `orage.remove(KEY):oStorage.put(KEY,VALUE);if(bDone===false){Lib.logError(``STORE_DATA: the browser storage refused key '${KEY}' - quota exceeded or storage blocked``)}}catch(e){Lib.logError(``STORE_DA` &&
+             `TA: storage operation failed for key '${KEY}'``,e)}}function evHashBack(oController,args){Router.navBack(oController?.ctx,args?args[1]:undefined)}function evLocationReload(oController,args){if(Lib.isV` &&
+             `alidRedirectURL(args[1])){window.location.href=args[1]}else{MessageBox.error("Invalid redirect URL. Only relative URLs to the same domain are allowed.")}}function evSystemLogout(oController,args){cons` &&
+             `t explicitUrl=args[1];const logoutUrl=explicitUrl||"/sap/public/bc/icf/logoff";try{const container=oController?.ctx?.state.oLaunchpad?.Container;if(container?.logout&&!explicitUrl){container.logout();` &&
+             `return}}catch(e){Lib.logError("SYSTEM_LOGOUT: ushell logout failed",e)}logoutViaBspTerminate(logoutUrl)}function logoutViaBspTerminate(logoutUrl){const path=window.location.pathname;if(!path.startsWit` &&
+             `h("/sap/bc/bsp/")){redirectToLogout(logoutUrl);return}const bspKill=``${path}?sap-sessioncmd=logoff``;let done=false;let frame;const finish=()=>{if(done)return;done=true;if(frame){try{frame.remove()}c` &&
+             `atch{}frame=null}redirectToLogout(logoutUrl)};try{frame=document.createElement("iframe");frame.style.display="none";frame.src=bspKill;frame.addEventListener("load",finish);document.body.appendChild(fr` &&
+             `ame)}catch(e){Lib.logError("SYSTEM_LOGOUT: BSP terminate iframe failed",e);finish();return}setTimeout(finish,1500)}function redirectToLogout(logoutUrl){if(Lib.isValidRedirectURL(logoutUrl)){window.loc` &&
+             `ation.href=logoutUrl}else{MessageBox.error("Invalid logout URL. Only relative URLs to the same domain are allowed.")}}function evOpenNewTab(oController,args){if(!Lib.isValidRedirectURL(args[1])){Messa` &&
+             `geBox.error("Invalid URL. Only relative URLs to the same domain are allowed.");return}window.open(args[1],"_blank","noopener,noreferrer")}function evUrlHelper(oController,args){const params=typeof arg` &&
+             `s[2]==="string"?boundPayload(oController,args[2],"URLHELPER"):args[2]??{};if(params==null)return;const MESSAGE_TEXT={BODY:true,TEXT:true};const hasCrLf=([key,v])=>!MESSAGE_TEXT[key]&&typeof v==="strin` &&
+             `g"&&/[\r\n]/.test(v);if(Object.entries(params).some(hasCrLf)){Lib.logError("URLHELPER: blocked CR/LF in parameters");return}const encodeMessage=text=>encodeURIComponent(String(text).split(/\r\n|\r|\n/` &&
+             `).join("\r\n"));const actions={REDIRECT:()=>{if(!Lib.isSafeRedirectProtocol(params.URL)){MessageBox.error("Invalid redirect URL. Only http/https protocols are allowed.");return}if(params.NEW_WINDOW){w` &&
+             `indow.open(params.URL,"_blank","noopener,noreferrer");return}_URLHelper.redirect(params.URL,false)},TRIGGER_EMAIL:()=>_URLHelper.redirect(_URLHelper.normalizeEmail(params.EMAIL,params.SUBJECT,params.B` &&
+             `ODY,params.CC,params.BCC),Boolean(params.NEW_WINDOW)),TRIGGER_SMS:()=>{let url=_URLHelper.normalizeSms(params.TEL);if(typeof params.TEXT==="string"&&params.TEXT!==""){url+=``?body=${encodeMessage(para` &&
+             `ms.TEXT)}``}_URLHelper.redirect(url,Boolean(params.NEW_WINDOW))},TRIGGER_TEL:()=>_URLHelper.triggerTel(params.TEL)};Object.setPrototypeOf(actions,null);try{const fn=actions[args[1]];if(fn)fn()}catch(e` &&
+             `){Lib.logError(``URLHELPER: '${args[1]}' failed``,e)}}function ownsPage(oController){return oController?.ctx?.state?.ownsPage!==false}function evSetTitle(oController,args){if(!ownsPage(oController))re` &&
+             `turn;const title=Lib.toText(args[1]);Lib.setShellTitle(oController?.ctx,title,"SET_TITLE");try{document.title=title}catch(e){Lib.logError("SET_TITLE: setting document.title failed",e)}}function evSetF` &&
+             `avicon(oController,args){if(!ownsPage(oController))return;const href=Lib.toText(args[1]);if(!Lib.isSafeDownloadURL(href)){Lib.logError(``SET_FAVICON: refused unsafe URL "${href}"``);return}try{const e` &&
+             `xisting=document.head.querySelector('link[rel~="icon"]');if(existing){existing.href=href;return}const link=document.createElement("link");link.rel="icon";link.href=href;document.head.appendChild(link)` &&
+             `}catch(e){Lib.logError("SET_FAVICON: setting the favicon failed",e)}}const DENSITY_CLASSES={compact:"sapUiSizeCompact",cozy:"sapUiSizeCozy"};function evSetContentDensity(oController,args){if(!ownsPage` &&
+             `(oController))return;const density=Lib.toText(args[1]).trim().toLowerCase();if(!Object.prototype.hasOwnProperty.call(DENSITY_CLASSES,density)){Lib.logError(``SET_CONTENT_DENSITY: unknown density "${Li` &&
+             `b.toText(args[1])}" - compact or cozy``);return}try{const classes=document.body.classList;for(const[name,cls]of Object.entries(DENSITY_CLASSES)){if(name===density)classes.add(cls);else classes.remove(` &&
+             `cls)}}catch(e){Lib.logError("SET_CONTENT_DENSITY: setting the class failed",e)}}function evPlayAudio(oController,args){if(!Lib.isSafeDownloadURL(args[1])){Lib.logError("PLAY_AUDIO: blocked unsafe audi` &&
+             `o URL");return}try{const playing=new Audio(args[1]).play();if(playing?.catch){playing.catch(e=>Lib.logError(``PLAY_AUDIO: failed for '${args[1]}'``,e))}}catch(e){Lib.logError(``PLAY_AUDIO: failed for ` &&
+             `'${args[1]}'``,e)}}const handlers={CLIPBOARD_COPY:evClipboardCopy,DOWNLOAD_B64_FILE:evDownloadB64File,STORE_DATA:evStoreData,HASH_BACK:evHashBack,LOCATION_RELOAD:evLocationReload,SYSTEM_LOGOUT:evSyste` &&
+             `mLogout,OPEN_NEW_TAB:evOpenNewTab,URLHELPER:evUrlHelper,SET_TITLE:evSetTitle,SET_FAVICON:evSetFavicon,SET_CONTENT_DENSITY:evSetContentDensity,PLAY_AUDIO:evPlayAudio};return{handlers}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "nsz2ui5/core/actions/ControlCall.js": function(){sap.ui.define(["sap/m/MessageBox","sap/ui/core/BusyIndicator","sap/ui/core/Popup","nsz2ui5/core/Lib","nsz2ui5/core/Env","nsz2ui5/core/ViewSlots"` &&
@@ -796,17 +796,17 @@ CLASS /z2ui5/cl_ui5f_bundle IMPLEMENTATION.
              `turn;try{const control=ScrollFocus.closestUi5Element(active);if(control?.isA?.("sap.m.InputBase")&&typeof control.onChange==="function"){control.onChange()}}catch(e){Lib.logError("KEYBOARD_SHORTCUT: c` &&
              `ommitting the focused field failed",e)}}function ownsKeystroke(ctx,target){if(ctx.state.ownsPage!==false)return true;if(!target||target===document.body||target===document.documentElement){return Boole` &&
              `an(ctx.focus?.userInside)}return ScrollFocus.isInComponent(ctx,target)}function isArrowInTextField(oEvent){const tag=String(oEvent.target?.tagName??"").toLowerCase();return(tag==="input"||tag==="texta` &&
-             `rea")&&String(oEvent.key??"").toLowerCase().includes("arrow")}function installShortcutListener(ctx){if(ctx.shortcuts.listener||typeof document==="undefined")return;const listener=oEvent=>{try{if(!owns` &&
-             `Keystroke(ctx,oEvent.target))return;if(isArrowInTextField(oEvent))return;let entry;for(const combo of shortcutCandidates(oEvent)){entry=shortcutEntry(ctx,combo);if(entry)break}if(!entry)return;if(!Lib` &&
-             `.isControllerAlive(entry.controller))return;oEvent.preventDefault();const wasBusy=ctx.state.isBusy;commitFocusedValue();const aEvent=entry.app?[entry.event,{app:entry.app}]:[entry.event];if(!wasBusy&&` &&
-             `ctx.state.isBusy){const controller=entry.controller;Lib.afterRoundtrip(controller,()=>setTimeout(()=>{if(Lib.isControllerAlive(controller)){controller.eB(aEvent)}},0));return}entry.controller.eB(aEven` &&
-             `t)}catch(e){Lib.logError("KEYBOARD_SHORTCUT: dispatch failed",e)}};ctx.shortcuts.listener=listener;document.addEventListener("keydown",listener)}function reset(ctx){const listener=ctx?.shortcuts?.list` &&
-             `ener;if(!listener||typeof document==="undefined")return;document.removeEventListener("keydown",listener);ctx.shortcuts.listener=null}function evKeyboardShortcut(oController,args){const ctx=oController` &&
-             `?.ctx;if(!ctx){Lib.logError("KEYBOARD_SHORTCUT: no context to register in");return}const combo=normalizeShortcut(args[1]);if(!combo){Lib.logError(``KEYBOARD_SHORTCUT: '${args[1]}' names no key to bind` &&
-             ` (modifiers only?)``);return}const raw=String(args[3]??"");const upper=raw.toUpperCase();const scope=SHORTCUT_SLOTS.includes(upper)?upper:raw;const shortcuts=ctx.state.shortcuts;if(combo in Object.pro` &&
-             `totype){Lib.logError(``KEYBOARD_SHORTCUT: '${args[1]}' is not a key combination``);return}const scopes=shortcuts[combo]??(shortcuts[combo]=Object.create(null));if(!args[2]){delete scopes[scope];if(Obj` &&
-             `ect.keys(scopes).length===0)delete shortcuts[combo];return}const app=ctx.state.oResponse?.APP;scopes[scope]=app?{event:args[2],controller:oController,app}:{event:args[2],controller:oController};instal` &&
-             `lShortcutListener(ctx)}const handlers={KEYBOARD_SHORTCUT:evKeyboardShortcut};return{handlers,reset,normalizeShortcut,shortcutFromEvent,shortcutCandidates}});` && |\n| &&
+             `rea")&&String(oEvent.key??"").toLowerCase().includes("arrow")}function installShortcutListener(ctx){if(ctx.shortcuts.listener||typeof document==="undefined")return;const listener=oEvent=>{try{if(oEven` &&
+             `t.isComposing)return;if(!ownsKeystroke(ctx,oEvent.target))return;if(isArrowInTextField(oEvent))return;let entry;for(const combo of shortcutCandidates(oEvent)){entry=shortcutEntry(ctx,combo);if(entry)b` &&
+             `reak}if(!entry)return;if(!Lib.isControllerAlive(entry.controller))return;oEvent.preventDefault();const wasBusy=ctx.state.isBusy;commitFocusedValue();const aEvent=entry.app?[entry.event,{app:entry.app}` &&
+             `]:[entry.event];if(!wasBusy&&ctx.state.isBusy){const controller=entry.controller;Lib.afterRoundtrip(controller,()=>setTimeout(()=>{if(Lib.isControllerAlive(controller)){controller.eB(aEvent)}},0));ret` &&
+             `urn}entry.controller.eB(aEvent)}catch(e){Lib.logError("KEYBOARD_SHORTCUT: dispatch failed",e)}};ctx.shortcuts.listener=listener;document.addEventListener("keydown",listener)}function reset(ctx){const ` &&
+             `listener=ctx?.shortcuts?.listener;if(!listener||typeof document==="undefined")return;document.removeEventListener("keydown",listener);ctx.shortcuts.listener=null}function evKeyboardShortcut(oControlle` &&
+             `r,args){const ctx=oController?.ctx;if(!ctx){Lib.logError("KEYBOARD_SHORTCUT: no context to register in");return}const combo=normalizeShortcut(args[1]);if(!combo){Lib.logError(``KEYBOARD_SHORTCUT: '${a` &&
+             `rgs[1]}' names no key to bind (modifiers only?)``);return}const raw=String(args[3]??"");const upper=raw.toUpperCase();const scope=SHORTCUT_SLOTS.includes(upper)?upper:raw;const shortcuts=ctx.state.sho` &&
+             `rtcuts;if(combo in Object.prototype){Lib.logError(``KEYBOARD_SHORTCUT: '${args[1]}' is not a key combination``);return}const scopes=shortcuts[combo]??(shortcuts[combo]=Object.create(null));if(!args[2]` &&
+             `){delete scopes[scope];if(Object.keys(scopes).length===0)delete shortcuts[combo];return}const app=ctx.state.oResponse?.APP;scopes[scope]=app?{event:args[2],controller:oController,app}:{event:args[2],c` &&
+             `ontroller:oController};installShortcutListener(ctx)}const handlers={KEYBOARD_SHORTCUT:evKeyboardShortcut};return{handlers,reset,normalizeShortcut,shortcutFromEvent,shortcutCandidates}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "nsz2ui5/core/actions/Slots.js": function(){sap.ui.define(["sap/ui/core/mvc/XMLView","sap/ui/core/Fragment","sap/ui/model/json/JSONModel","nsz2ui5/core/Lib","nsz2ui5/core/Env","nsz2ui5/core/View` &&
@@ -924,37 +924,40 @@ CLASS /z2ui5/cl_ui5f_bundle IMPLEMENTATION.
              `args[1];const limit=hasLimit?Number(args[1]):NaN;const isValidLimit=Number.isFinite(limit)&&limit>0;const limits=oController.ctx.state.viewSizeLimits;const next=isValidLimit?limit:undefined;if(limits[` &&
              `viewKey]===next)return;const before=Lib.effectiveSizeLimit(limits,viewKey);if(isValidLimit)limits[viewKey]=limit;else delete limits[viewKey];const effective=Lib.effectiveSizeLimit(limits,viewKey);if(b` &&
              `efore===effective)return;const modelKey=Lib.isRootModelSlot(viewKey)?"MAIN":viewKey;const view=ViewSlots.getView(oController.ctx,modelKey);const model=view?ViewSlots.trackedModel(view)??view.getModel(` &&
-             `):undefined;if(model){model.setSizeLimit(effective??100);model.refresh(true)}}async function evSetODataModel(oController,args){let oModel;try{const ODataModel=await Lib.requireODataModel();if(!oContro` &&
-             `ller?.ctx?.alive)return;oModel=new ODataModel({serviceUrl:args[1],annotationURI:args[3]||""});const oView=ViewSlots.getView(oController.ctx,"MAIN");if(oView){const name=args[2]||undefined;const previo` &&
-             `us=oView.getModel(name);if(!name&&previous?._z2ui5Tracked){oView.setModel(previous,"http")}oView.setModel(oModel,name);oController.ctx.state.odataClients.add(oModel);if(previous!==oModel&&oController.` &&
-             `ctx.state.odataClients.has(previous)){oController.ctx.state.odataClients.delete(previous);previous.destroy()}}else{oModel.destroy()}}catch(e){Lib.logError(``SET_ODATA_MODEL: failed for '${args[1]}'``,` &&
-             `e);oController.ctx.state.odataClients.delete(oModel);oModel?.destroy?.()}}function evBindElement(oController,args){const slot=args[1]||"MAIN";const view=ViewSlots.getView(oController.ctx,slot);if(!vie` &&
-             `w){Lib.logError(``BIND_ELEMENT: no view for slot '${slot}'``);return}const path=String(args[3]??"").replace(/[{}]/g,"").replace(/^\$/,"");if(!path){Lib.logError("BIND_ELEMENT: empty binding path");ret` &&
-             `urn}const index=String(args[2]??"");if(!/^\d+$/.test(index.trim())){Lib.logError(``BIND_ELEMENT: '${args[2]??""}' is no row index of '${path}' - the view is not rebound``);return}view.bindElement(``${` &&
-             `path}/${index.trim()}``)}const TIMER_KEY="START_TIMER";function evStartTimer(oController,args){const timerKey=args[0];const callbackEvent=args[1];const delay=Number(args[2])||0;const noBusy=ControlCal` &&
-             `l.castArg("bool",args[3]);const repeat=ControlCall.castArg("bool",args[4]);oController.ctx.state.timerRepeat=repeat?{controller:oController,timerKey,event:callbackEvent,delay,noBusy}:null;armTimer(oCo` &&
-             `ntroller,timerKey,callbackEvent,delay,noBusy)}function armTimer(oController,timerKey,callbackEvent,delay,noBusy){const timers=oController.ctx.state.timers;const app=oController.ctx.state.oResponse?.AP` &&
-             `P;const flags=app?{noBusy,timer:true,app}:{noBusy,timer:true};Lib.cancelTimer(timers[timerKey]);const fire=()=>{delete timers[timerKey];if(!Lib.isControllerAlive(oController))return;if(oController.ctx` &&
-             `.state.isBusy){const cancel=Lib.afterRoundtrip(oController,()=>{timers[timerKey]=setTimeout(fire,0)});if(!(timerKey in timers))timers[timerKey]=cancel;return}if(oController.ctx.state.oTickQueuedEvent)` &&
-             `{timers[timerKey]=setTimeout(fire,TICK_WAIT_MS);return}oController.eB([callbackEvent,flags])};timers[timerKey]=setTimeout(fire,delay)}function evStopTimer(oController){const state=oController.ctx.stat` &&
-             `e;state.timerRepeat=null;Lib.cancelTimer(state.timers[TIMER_KEY]);delete state.timers[TIMER_KEY]}function resumeRepeatTimer(ctx){const state=ctx?.state;const repeat=state?.timerRepeat;if(!repeat)retur` &&
-             `n;if(state.isBusy||repeat.timerKey in state.timers)return;if(!Lib.isControllerAlive(repeat.controller)){const main=ViewSlots.getController(ctx,"MAIN");if(!Lib.isControllerAlive(main)){state.timerRepea` &&
-             `t=null;return}repeat.controller=main}armTimer(repeat.controller,repeat.timerKey,repeat.event,repeat.delay,repeat.noBusy)}function resolveTarget(oController,action,id){const oElement=ViewSlots.resolveB` &&
-             `yId(oController?.ctx,id);if(!oElement)Lib.logError(``${action}: no control '${id}'``);return oElement}function evSetFocus(oController,args){const oElement=resolveTarget(oController,"SET_FOCUS",args[1]`.
+             `):undefined;if(model){model.setSizeLimit(effective??100);model.refresh(true)}}async function evSetODataModel(oController,args){let oModel;const oTarget=ViewSlots.getView(oController?.ctx,"MAIN");try{c` &&
+             `onst ODataModel=await Lib.requireODataModel();if(!oController?.ctx?.alive)return;if(ViewSlots.getView(oController.ctx,"MAIN")!==oTarget)return;oModel=new ODataModel({serviceUrl:args[1],annotationURI:a` &&
+             `rgs[3]||""});const oView=ViewSlots.getView(oController.ctx,"MAIN");if(oView){const name=args[2]||undefined;const previous=oView.getModel(name);if(!name&&previous?._z2ui5Tracked){oView.setModel(previou` &&
+             `s,"http")}oView.setModel(oModel,name);oController.ctx.state.odataClients.add(oModel);if(previous!==oModel&&oController.ctx.state.odataClients.has(previous)){oController.ctx.state.odataClients.delete(p` &&
+             `revious);previous.destroy()}}else{oModel.destroy()}}catch(e){Lib.logError(``SET_ODATA_MODEL: failed for '${args[1]}'``,e);oController.ctx.state.odataClients.delete(oModel);oModel?.destroy?.()}}functio` &&
+             `n evBindElement(oController,args){const slot=args[1]||"MAIN";const view=ViewSlots.getView(oController.ctx,slot);if(!view){Lib.logError(``BIND_ELEMENT: no view for slot '${slot}'``);return}const path=S` &&
+             `tring(args[3]??"").replace(/[{}]/g,"").replace(/^\$/,"");if(!path){Lib.logError("BIND_ELEMENT: empty binding path");return}const index=String(args[2]??"");if(!/^\d+$/.test(index.trim())){Lib.logError(` &&
+             ```BIND_ELEMENT: '${args[2]??""}' is no row index of '${path}' - the view is not rebound``);return}view.bindElement(``${path}/${index.trim()}``)}const TIMER_KEY="START_TIMER";function evStartTimer(oCon` &&
+             `troller,args){const timerKey=args[0];const callbackEvent=args[1];const delay=Number(args[2])||0;const noBusy=ControlCall.castArg("bool",args[3]);const repeat=ControlCall.castArg("bool",args[4]);oContr` &&
+             `oller.ctx.state.timerRepeat=repeat?{controller:oController,timerKey,event:callbackEvent,delay,noBusy}:null;armTimer(oController,timerKey,callbackEvent,delay,noBusy)}function armTimer(oController,timer` &&
+             `Key,callbackEvent,delay,noBusy){const timers=oController.ctx.state.timers;const app=oController.ctx.state.oResponse?.APP;const flags=app?{noBusy,timer:true,app}:{noBusy,timer:true};Lib.cancelTimer(tim` &&
+             `ers[timerKey]);const fire=()=>{delete timers[timerKey];if(!Lib.isControllerAlive(oController))return;if(oController.ctx.state.isBusy){const cancel=Lib.afterRoundtrip(oController,()=>{timers[timerKey]=` &&
+             `setTimeout(fire,0)});if(!(timerKey in timers))timers[timerKey]=cancel;return}if(oController.ctx.state.oTickQueuedEvent){timers[timerKey]=setTimeout(fire,TICK_WAIT_MS);return}oController.eB([callbackEv` &&
+             `ent,flags])};timers[timerKey]=setTimeout(fire,delay)}function evStopTimer(oController){const state=oController.ctx.state;state.timerRepeat=null;Lib.cancelTimer(state.timers[TIMER_KEY]);delete state.ti` &&
+             `mers[TIMER_KEY]}function resumeRepeatTimer(ctx){const state=ctx?.state;const repeat=state?.timerRepeat;if(!repeat)return;if(state.isBusy||repeat.timerKey in state.timers)return;if(!Lib.isControllerAli` &&
+             `ve(repeat.controller)){const main=ViewSlots.getController(ctx,"MAIN");if(!Lib.isControllerAlive(main)){state.timerRepeat=null;return}repeat.controller=main}armTimer(repeat.controller,repeat.timerKey,r` &&
+             `epeat.event,repeat.delay,repeat.noBusy)}function resolveTarget(oController,action,id){const oElement=ViewSlots.resolveById(oController?.ctx,id);if(!oElement)Lib.logError(``${action}: no control '${id}`.
     result = result &&
-             `);if(!oElement)return;const applyFocus=()=>{try{const info=oElement.getFocusInfo();const start=Lib.toCaretIndex(args[2]);const end=Lib.toCaretIndex(args[3]);if(start!==null)info.selectionStart=start;i` &&
-             `f(end!==null)info.selectionEnd=end;oElement.applyFocusInfo(info);const from=start??end;const to=end??start;const field=oElement.getFocusDomRef?.();const caret=from===null?null:Lib.readCaret(field);if(` &&
-             `caret&&document.activeElement===field&&(caret.start!==from||caret.end!==to)){field.setSelectionRange(from,to)}}catch(e){Lib.logError(``SET_FOCUS: failed for '${args[1]}'``,e)}};Lib.whenRendered(oEleme` &&
-             `nt,oController,()=>{if(!Lib.isControllerAlive(oController))return;if(!ScrollFocus.mayMoveFocus(oController.ctx))return;applyFocus();if(oElement.getDomRef()?.contains(document.activeElement))return;con` &&
-             `st prevActive=document.activeElement;const samePlace=el=>el==null||el===document.body||el===prevActive||Boolean(el.id&&prevActive&&el.id===prevActive.id);Lib.onNextRendering(oElement,()=>{setTimeout((` &&
-             `)=>{if(!Lib.isControllerAlive(oController))return;if(!samePlace(document.activeElement))return;if(!ScrollFocus.mayMoveFocus(oController.ctx))return;applyFocus()},0)},"focusRetry")},"focus")}function e` &&
-             `vScrollTo(oController,args){try{const oElement=resolveTarget(oController,"SCROLL_TO",args[1]);if(!oElement)return;const y=Number(args[2])||0;const x=Number(args[3])||0;const behavior=args[4]||"auto";c` &&
-             `onst smooth=behavior==="smooth";let handled=false;try{const delegate=oElement.getScrollDelegate?.();if(delegate?.scrollTo){delegate.scrollTo(x,y,smooth?SMOOTH_SCROLL_MS:0);handled=true}}catch{}if(!han` &&
-             `dled){const dom=document.getElementById(``${oElement.getId()}-inner``)||oElement.getDomRef();if(dom?.scrollTo){dom.scrollTo({top:y,left:x,behavior})}else if(dom){dom.scrollTop=y;dom.scrollLeft=x}else ` &&
-             `if(oElement.scrollTo){oElement.scrollTo(y,smooth?SMOOTH_SCROLL_MS:0)}}}catch(e){Lib.logError(``SCROLL_TO: failed for '${args[1]}'``,e)}}function evScrollIntoView(oController,args){try{const oElement=r` &&
-             `esolveTarget(oController,"SCROLL_INTO_VIEW",args[1]);if(!oElement)return;const dom=oElement.getDomRef();if(!dom||!dom.scrollIntoView)return;dom.scrollIntoView({behavior:args[2]||"smooth",block:args[3]` &&
-             `||"start",inline:args[4]||"nearest"})}catch(e){Lib.logError(``SCROLL_INTO_VIEW: failed for '${args[1]}'``,e)}}const handlers={SET_SIZE_LIMIT:evSetSizeLimit,SET_ODATA_MODEL:evSetODataModel,BIND_ELEMENT` &&
-             `:evBindElement,START_TIMER:evStartTimer,STOP_TIMER:evStopTimer,SET_FOCUS:evSetFocus,SCROLL_TO:evScrollTo,SCROLL_INTO_VIEW:evScrollIntoView};return{handlers,resumeRepeatTimer}});` && |\n| &&
+             `'``);return oElement}function evSetFocus(oController,args){const oElement=resolveTarget(oController,"SET_FOCUS",args[1]);if(!oElement)return;const applyFocus=()=>{try{const info=oElement.getFocusInfo(` &&
+             `);const start=Lib.toCaretIndex(args[2]);const end=Lib.toCaretIndex(args[3]);if(start!==null)info.selectionStart=start;if(end!==null)info.selectionEnd=end;oElement.applyFocusInfo(info);const from=start` &&
+             `??end;const to=end??start;const field=oElement.getFocusDomRef?.();const caret=from===null?null:Lib.readCaret(field);if(caret&&document.activeElement===field&&(caret.start!==from||caret.end!==to)){fiel` &&
+             `d.setSelectionRange(from,to)}}catch(e){Lib.logError(``SET_FOCUS: failed for '${args[1]}'``,e)}};Lib.whenRendered(oElement,oController,()=>{if(!Lib.isControllerAlive(oController))return;if(!ScrollFocus` &&
+             `.mayMoveFocus(oController.ctx))return;applyFocus();if(oElement.getDomRef()?.contains(document.activeElement))return;const prevActive=document.activeElement;const samePlace=el=>el==null||el===document.` &&
+             `body||el===prevActive||Boolean(el.id&&prevActive&&el.id===prevActive.id);Lib.onNextRendering(oElement,()=>{setTimeout(()=>{if(!Lib.isControllerAlive(oController))return;if(!samePlace(document.activeEl` &&
+             `ement))return;if(!ScrollFocus.mayMoveFocus(oController.ctx))return;applyFocus()},0)},"focusRetry")},"focus")}function whenScrollable(oController,oElement,fn){const oResponse=oController?.ctx?.state?.o` &&
+             `Response;Lib.whenRendered(oElement,oController,()=>{if(oController?.ctx?.state?.oResponse===oResponse)fn()},"scroll")}function scrollControl(oElement,x,y,behavior){const smooth=behavior==="smooth";let` &&
+             ` handled=false;try{const delegate=oElement.getScrollDelegate?.();if(delegate?.scrollTo){delegate.scrollTo(x,y,smooth?SMOOTH_SCROLL_MS:0);handled=true}}catch{}if(!handled){const dom=document.getElement` &&
+             `ById(``${oElement.getId()}-inner``)||oElement.getDomRef();if(dom?.scrollTo){dom.scrollTo({top:y,left:x,behavior})}else if(dom){dom.scrollTop=y;dom.scrollLeft=x}else if(oElement.scrollTo){oElement.scro` &&
+             `llTo(y,smooth?SMOOTH_SCROLL_MS:0)}}}function evScrollTo(oController,args){try{const oElement=resolveTarget(oController,"SCROLL_TO",args[1]);if(!oElement)return;const y=Number(args[2])||0;const x=Numbe` &&
+             `r(args[3])||0;const behavior=args[4]||"auto";whenScrollable(oController,oElement,()=>scrollControl(oElement,x,y,behavior))}catch(e){Lib.logError(``SCROLL_TO: failed for '${args[1]}'``,e)}}function evS` &&
+             `crollIntoView(oController,args){try{const oElement=resolveTarget(oController,"SCROLL_INTO_VIEW",args[1]);if(!oElement)return;whenScrollable(oController,oElement,()=>{oElement.getDomRef()?.scrollIntoVi` &&
+             `ew?.({behavior:args[2]||"smooth",block:args[3]||"start",inline:args[4]||"nearest"})})}catch(e){Lib.logError(``SCROLL_INTO_VIEW: failed for '${args[1]}'``,e)}}const handlers={SET_SIZE_LIMIT:evSetSizeLi` &&
+             `mit,SET_ODATA_MODEL:evSetODataModel,BIND_ELEMENT:evBindElement,START_TIMER:evStartTimer,STOP_TIMER:evStopTimer,SET_FOCUS:evSetFocus,SCROLL_TO:evScrollTo,SCROLL_INTO_VIEW:evScrollIntoView};return{handl` &&
+             `ers,resumeRepeatTimer}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "nsz2ui5/css/style.css": '/* Enter your custom styles here */',` && |\n| &&
@@ -1010,11 +1013,11 @@ CLASS /z2ui5/cl_ui5f_bundle IMPLEMENTATION.
              `null}}function isAutoOpenRequested(){return Boolean(searchParams()?.has(AUTO_OPEN_PARAM))}function autoOpenTab(){const value=searchParams()?.get(AUTO_OPEN_PARAM);if(value===null||value===undefined)ret` &&
              `urn"";const key=value.toUpperCase();return key==="1"||key==="X"?"":key}function onErrorDetails(ctx){const reopen=dialog=>{if(dialog)dialog.reopenErrorOnClose=false;ErrorView.reopenErrorDialog(ctx)};re` &&
              `turn get(ctx).catch(e=>{Lib.logError("DevTools: the error details could not be opened",e);return null}).then(dialog=>{if(!dialog){reopen(null);return undefined}dialog.reopenErrorOnClose=true;return Pr` &&
-             `omise.resolve().then(()=>dialog.show("ERROR")).then(()=>{if(dialog._showPending)return;if(!dialog.oDialog?.isOpen?.())reopen(dialog)},e=>{Lib.logError("DevTools: the error details could not be opened"` &&
+             `omise.resolve().then(()=>dialog.show("ERROR")).then(()=>{if(dialog._showPending)return;if(!dialog.oDialog?.isOpen?.())reopen(dialog)},e=>{Lib.logError("DevTools: the error details could not be opened"`.
+    result = result &&
              `,e);reopen(dialog)})})}function install(ctx){const record=recordOf(ctx);if(!record||record.keydown)return;Recorder.install(ctx);if(ctx.state?.ownsPage){record.detailsHidden=()=>ctx.state?.errorDetails` &&
              `Hidden===true;Console.install(record.detailsHidden);record.console=true;record.onConsoleError=()=>{if(record.tools?.oDialog?.isOpen?.())return;show(ctx,"LOG")};Console.addOnError(record.onConsoleError` &&
-             `)}record.errorDetailsHook=()=>onErrorDetails(ctx);Lib.registerCallback(ctx,"onErrorDetails",record.errorDetailsHook);record.keydown=event=>{if(event.ctrlKey&&event.key==="F12")toggle(ctx)};document.ad`.
-    result = result &&
+             `)}record.errorDetailsHook=()=>onErrorDetails(ctx);Lib.registerCallback(ctx,"onErrorDetails",record.errorDetailsHook);record.keydown=event=>{if(event.ctrlKey&&event.key==="F12")toggle(ctx)};document.ad` &&
              `dEventListener("keydown",record.keydown);if(isAutoOpenRequested())show(ctx,autoOpenTab()||undefined)}function exit(ctx){const record=recordOf(ctx);if(!record)return;if(record.keydown){document.removeE` &&
              `ventListener("keydown",record.keydown);record.keydown=null}if(record.errorDetailsHook){Lib.unregisterCallback(ctx,"onErrorDetails",record.errorDetailsHook);record.errorDetailsHook=null}if(record.onCon` &&
              `soleError){Console.removeOnError(record.onConsoleError);record.onConsoleError=null}if(record.tools){record.tools.destroy();record.tools=null}if(record.console){record.console=false;Console.uninstall(r` &&
@@ -1080,11 +1083,11 @@ CLASS /z2ui5/cl_ui5f_bundle IMPLEMENTATION.
              ` },    "services": {      "ShellUIService": {        "factoryName": "sap.ushell.ui5service.ShellUIService",        "lazy": true      }    },    "rootView": {      "viewName": "nsz2ui5.view.App",      ` &&
              `"type": "XML",      "async": true,      "id": "App"    },    "resourceRoots": {      "z2ui5_cci": "../z2ui5_cci/",      "z2ui5_ccc": "../z2ui5_ccc/"    }  }}',` && |\n| &&
              `      "nsz2ui5/model/clipboard.js": function(){sap.ui.define(["sap/base/strings/formatMessage"],formatMessage=>{"use strict";const pathsByColumn=new WeakMap;function bindingPaths(column,bindings){cons` &&
-             `t key=String(bindings);const cached=pathsByColumn.get(column);if(cached?.key===key)return cached.paths;const paths=key.split(",").map(path=>path.trim()).filter(Boolean);pathsByColumn.set(column,{key,p` &&
+             `t key=String(bindings);const cached=pathsByColumn.get(column);if(cached?.key===key)return cached.paths;const paths=key.split(",").map(path=>path.trim()).filter(Boolean);pathsByColumn.set(column,{key,p`.
+    result = result &&
              `aths});return paths}function toCellValue(v){return v===undefined||v===null?"":v}function escapeHtml(v){const text=String(v);if(!/[&<>"']/.test(text))return text;return text.replace(/&/g,"&amp;").repla` &&
              `ce(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}function contextOf(oContextOrRow){if(!oContextOrRow)return null;if(typeof oContextOrRow.getBindingContext==="function"` &&
-             `){return oContextOrRow.getBindingContext()||null}if(typeof oContextOrRow.getProperty==="function")return oContextOrRow;return null}return{extractData(oContextOrRow,oColumn,bIncludeHtmlMimeType){const `.
-    result = result &&
+             `){return oContextOrRow.getBindingContext()||null}if(typeof oContextOrRow.getProperty==="function")return oContextOrRow;return null}return{extractData(oContextOrRow,oColumn,bIncludeHtmlMimeType){const ` &&
              `sBindings=oColumn&&typeof oColumn.data==="function"?oColumn.data("bindings"):null;if(!sBindings)return undefined;const oContext=contextOf(oContextOrRow);const aCellData=bindingPaths(oColumn,sBindings)` &&
              `.map(sPath=>toCellValue(oContext?oContext.getProperty(sPath):undefined));if(!bIncludeHtmlMimeType)return aCellData;return{text:aCellData,html:formatMessage(oColumn.data("template")||"{0}",aCellData.ma` &&
              `p(escapeHtml))}}}});` && |\n| &&
@@ -1119,7 +1122,7 @@ CLASS /z2ui5/cl_ui5f_bundle IMPLEMENTATION.
              `  });` && |\n| &&
              `})();` && |\n| &&
              `(function(){"use strict";var bundleScript=document.currentScript;var bundleUrl=bundleScript&&bundleScript.src||"";sap.ui.define("nsz2ui5/embed",function(){var installation={componentName:"nsz2ui5.embe` &&
-             `d.frontend",ccBundle:"40ee6911a1b18c3c",bundleUrl,componentData:{nodePath:"@z2ui5-node-path@",ccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_cci",cccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_ccc"},create:fun` &&
+             `d.frontend",ccBundle:"e9cccd04b6ded0a6",bundleUrl,componentData:{nodePath:"@z2ui5-node-path@",ccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_cci",cccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_ccc"},create:fun` &&
              `ction(settings){return new Promise(function(resolve,reject){sap.ui.require(["nsz2ui5/core/Embed"],function(Embed){try{resolve(Embed.create(settings,installation))}catch(e){reject(e)}},reject)})}};retu` &&
              `rn installation})})();` && |\n| &&
              `` && |\n|.
