@@ -195,6 +195,15 @@ test("rename: a BSP goes to abaplint, with the URLs in its pages, and has 15 cha
   assert.equal(nameLimit("DDLS"), undefined);
 });
 
+// a cloud branch with an HTTP service of its own: left out of the patterns, the
+// service kept its name next to a renamed handler class
+test("rename: the HTTP service of ABAP Cloud goes to abaplint with what belongs to it", () => {
+  const config = runConfig({ source: "src", prefix: "zmy_", own: {}, output: ".github/abaplint/output" });
+  for (const type of ["HTTP", "SCO2", "SIA6"]) {
+    assert.ok(config.rename.patterns.some((p) => p.type.split("|").includes(type)), type);
+  }
+});
+
 test("rename: the ICF node of the namespace is left out only where abap2UI5 delivers it", () => {
   const main = ["/sap/bc/z2ui5/", "/sap/bc/ui5_ui5/sap/z2ui5/", "/sap/bc/bsp/sap/z2ui5/"];
   // the 702 branch: no BSP, so nobody else brings its two nodes
