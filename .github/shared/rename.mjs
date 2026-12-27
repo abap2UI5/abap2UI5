@@ -273,6 +273,55 @@ export function skipPattern(path, isDir) {
   return `(?<!/\\.github/abaplint/rename-deps/[^/]+|/abaplint-[A-Za-z0-9]{6})/${ESCAPE(rel)}${isDir ? "/" : "$"}`;
 }
 
+// the text pieces of one line of ABAP that are string literals: nothing after
+// a `"` comment, nothing of a `*` comment line, of a string template the text
+// outside its `{ ... }` - and the literals inside an embedded expression, which
+// is code like any other (`|{ get( `Z2UI5_CL_A` ) }|`)
+export function literalsOf(line) {
+  if (line.startsWith("*")) return [];
+  const out = [];
+  // each reads from `i` on and answers where the caller goes on
+  const code = (i, embedded) => {
+    while (i < line.length) {
+      const c = line[i];
+      if (c === '"') return line.length;
+      if (embedded && c === "}") return i + 1;
+      if (c === "`" || c === "'") i = literal(i + 1, c);
+      else if (c === "|") i = template(i + 1);
+      else i++;
+    }
+    return i;
+  };
+  const literal = (i, quote) => {
+    let body = "";
+    while (i < line.length && (line[i] !== quote || line[i + 1] === quote)) {
+      body += line[i];
+      i += line[i] === quote ? 2 : 1;
+    }
+    out.push(body);
+    return i + 1;
+  };
+  const template = (i) => {
+    let text = "";
+    while (i < line.length && line[i] !== "|") {
+      if (line[i] === "\\") {
+        text += line[i + 1] ?? "";
+        i += 2;
+      } else if (line[i] === "{") {
+        out.push(text);
+        text = "";
+        i = code(i + 1, true);
+      } else {
+        text += line[i++];
+      }
+    }
+    out.push(text);
+    return i + 1;
+  };
+  code(0, false);
+  return out;
+}
+
 // the run config. It sits at the ROOT, so every path in it is relative to the
 // root and the output lands at <output>/<source> in every abaplint version
 // (2.120.122 resolves the output paths relative to the config's folder: a
@@ -723,65 +772,8 @@ function main() {
   }
 
   // literals naming a renamed object by its original name - the pieces of a
-  // line that are string literals and the test whether one NAMES an object
-  // are abap2UI5's rename-literal-gate.mjs, unchanged
-  function literalsOf(line) {
-    if (line.startsWith("*")) return [];
-    const out = [];
-    let i = 0;
-    while (i < line.length) {
-      const ch = line[i];
-      if (ch === '"') break;
-      if (ch === "`" || ch === "'") {
-        let body = "";
-        i++;
-        while (i < line.length) {
-          if (line[i] === ch && line[i + 1] === ch) {
-            body += ch;
-            i += 2;
-          } else if (line[i] === ch) {
-            break;
-          } else {
-            body += line[i++];
-          }
-        }
-        out.push(body);
-        i++;
-        continue;
-      }
-      if (ch === "|") {
-        let text = "";
-        let depth = 0;
-        i++;
-        while (i < line.length) {
-          const c = line[i];
-          if (depth === 0 && c === "\\") {
-            text += line[i + 1] ?? "";
-            i += 2;
-            continue;
-          }
-          if (depth === 0 && c === "|") break;
-          if (c === "{") {
-            if (depth === 0) {
-              out.push(text);
-              text = "";
-            }
-            depth++;
-          } else if (c === "}") {
-            depth--;
-          } else if (depth === 0) {
-            text += c;
-          }
-          i++;
-        }
-        out.push(text);
-        i++;
-        continue;
-      }
-      i++;
-    }
-    return out;
-  }
+  // line that are string literals (literalsOf) and the test whether one NAMES
+  // an object are the ones of abap2UI5's rename-literal-gate.mjs
   const NAMING = /^(?:\\(?:class|interface|type)=)?([a-z][a-z0-9_]*)(?:(?:~|=>|->|-)\S*)?$/i;
   const blocked = [];
   for (const f of walk(srcOut)) {

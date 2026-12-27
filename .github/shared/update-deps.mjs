@@ -149,7 +149,15 @@ export function formatLike(raw, value) {
   return eol === "\n" ? text : text.replace(/\n/g, eol);
 }
 
-// every `uses: owner/repo[/path]@<sha> # <tag>` to the latest release;
+// a release tag as [major, minor, patch] - undefined for one that names no
+// version (`codeql-bundle-v2.23.0`)
+const tagVersion = (tag) =>
+  /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/.exec(tag ?? "")?.slice(1).map((n) => Number(n ?? 0));
+const isOlder = (a, b) => (a[0] - b[0] || a[1] - b[1] || a[2] - b[2]) < 0;
+
+// every `uses: owner/repo[/path]@<sha> # <tag>` to the latest release, never
+// down: a repository that keeps several release lines (github/codeql-action)
+// may call one of an older line, or of a bundle, its latest;
 // `latestOf(repo)` answers { tag, sha } or undefined
 export function pinActions(text, latestOf) {
   const changed = [];
@@ -158,6 +166,9 @@ export function pinActions(text, latestOf) {
     (all, pre, repo, sub, sha, hash, tag) => {
       const l = latestOf(repo);
       if (!l || l.sha === sha) return all;
+      const from = tagVersion(tag);
+      const to = tagVersion(l.tag);
+      if (from && (!to || isOlder(to, from))) return all;
       changed.push(`\`${repo}\` ${tag} → ${l.tag}`);
       return `${pre}${repo}${sub}@${l.sha}${hash}${l.tag}`;
     },

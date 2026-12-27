@@ -51,6 +51,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { literalsOf } from "../shared/rename.mjs";
 import { walk } from "./lib/walk.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -71,67 +72,6 @@ const inScope = (rel) =>
   /^(00|01|02)\//.test(rel) &&
   !rel.startsWith("01/03/") &&
   !rel.endsWith(".testclasses.abap");
-
-// the text pieces of one line that are string literals; nothing after a `"`
-// comment, nothing of a `*` comment line, and of a string template only the
-// text outside its `{ … }` embedded expressions
-function literalsOf(line) {
-  if (line.startsWith("*")) return [];
-  const out = [];
-  let i = 0;
-  while (i < line.length) {
-    const ch = line[i];
-    if (ch === '"') break;
-    if (ch === "`" || ch === "'") {
-      let body = "";
-      i++;
-      while (i < line.length) {
-        if (line[i] === ch && line[i + 1] === ch) {
-          body += ch;
-          i += 2;
-        } else if (line[i] === ch) {
-          break;
-        } else {
-          body += line[i++];
-        }
-      }
-      out.push(body);
-      i++;
-      continue;
-    }
-    if (ch === "|") {
-      let text = "";
-      let depth = 0;
-      i++;
-      while (i < line.length) {
-        const c = line[i];
-        if (depth === 0 && c === "\\") {
-          text += line[i + 1] ?? "";
-          i += 2;
-          continue;
-        }
-        if (depth === 0 && c === "|") break;
-        if (c === "{") {
-          if (depth === 0) {
-            out.push(text);
-            text = "";
-          }
-          depth++;
-        } else if (c === "}") {
-          depth--;
-        } else if (depth === 0) {
-          text += c;
-        }
-        i++;
-      }
-      out.push(text);
-      i++;
-      continue;
-    }
-    i++;
-  }
-  return out;
-}
 
 const NAMING = /^(?:\\(?:class|interface|type)=)?(z2ui5_[a-z0-9_]+)(?:(?:~|=>|->|-)\S*)?$/i;
 

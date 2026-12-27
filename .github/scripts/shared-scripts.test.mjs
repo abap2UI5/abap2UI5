@@ -20,7 +20,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { icfUrl, leftBehind, nameLimit, namespaceNodeDelivered, objectOf, outRefusal, parseJsonc, pinnedRef, prefixOf, renameFunctionInterface, renamedSource, runConfig, skipPattern, tooLongNames, width } from "../shared/rename.mjs";
+import { icfUrl, leftBehind, literalsOf, nameLimit, namespaceNodeDelivered, objectOf, outRefusal, parseJsonc, pinnedRef, prefixOf, renameFunctionInterface, renamedSource, runConfig, skipPattern, tooLongNames, width } from "../shared/rename.mjs";
 import { bumpManifests, formatLike, nextSpec, pinActions, transpilerOf, withoutSecrets } from "../shared/update-deps.mjs";
 
 test("JSONC: comments, trailing commas, // inside a string", () => {
@@ -244,6 +244,17 @@ test("rename: an object that keeps its old name is named with its files, whateve
   assert.deepEqual(leftBehind(["z2ui5_conf.suso.xml", "z2ui5_ctyp.auth.xml"], isOwn).map((o) => o.keeps), [true, true]);
 });
 
+test("rename: the string literals of a line, the ones inside a template's expression too", () => {
+  assert.deepEqual(literalsOf("* `Z2UI5_CL_A`"), []);
+  assert.deepEqual(literalsOf("x = `a``b` && 'it''s'. \" `not this`"), ["a`b", "it's"]);
+  assert.deepEqual(literalsOf("x = |a\\{b\\|{ y }c|."), ["a{b|", "c"]);
+  assert.deepEqual(literalsOf("x = |{ get( `Z2UI5_CL_A` ) }|."), ["", "Z2UI5_CL_A", ""]);
+  // a template in the expression of a template, a brace in a literal
+  assert.deepEqual(literalsOf("x = |{ get( |Z2UI5_CL_A| ) }{ get( `}` ) }end|."), ["", "Z2UI5_CL_A", "", "}", "end"]);
+  // a line that ends inside a literal
+  assert.deepEqual(literalsOf("x = `open"), ["open"]);
+});
+
 test("rename: a dependency is cloned at the commit .github/deps.json pins, on the branch the config names", () => {
   const sha = "a8e7a781629fc5faa22b8d7badf1dc0830bf4624";
   const pins = { "abap2UI5-addons/ui-toolkit": { branch: "main", sha } };
@@ -322,6 +333,21 @@ test("update-deps: action pins, and nothing across a line break", () => {
   assert.deepEqual(changed, ["`actions/checkout` v7.0.1 → v7.0.2"]);
   // a repository whose release cannot be read is left as it is
   assert.equal(pinActions(`uses: x/y@${sha} # v1`, () => undefined).text, `uses: x/y@${sha} # v1`);
+});
+
+test("update-deps: an action pin never moves down, and not to a tag that is no version", () => {
+  const sha = "a".repeat(40);
+  const next = "b".repeat(40);
+  const moved = (from, to) => pinActions(`uses: github/codeql-action/init@${sha} # ${from}`, () => ({ tag: to, sha: next })).changed.length > 0;
+  assert.equal(moved("v4.31.0", "v3.31.1"), false);
+  assert.equal(moved("v4.31.0", "v4.30.9"), false);
+  assert.equal(moved("v4.31.0", "codeql-bundle-v2.23.0"), false);
+  assert.equal(moved("v4.31.0", "v4.31.1"), true);
+  assert.equal(moved("v4", "v5.0.0"), true);
+  // the same version on another commit: the tag was moved
+  assert.equal(moved("v4.31.0", "v4.31.0"), true);
+  // pinned by a tag that is no version itself: as before
+  assert.equal(moved("release-a", "release-b"), true);
 });
 
 test("update-deps: npm never sees a credential", () => {
