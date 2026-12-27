@@ -121,13 +121,17 @@ jobs:
           cp ".abap2UI5/$src" "$dst"
           echo "  $src -> $dst"
         done < manifest.txt
-        rm -f manifest.txt
-        if git diff --quiet; then
+        # The source checkout goes too: the pull request below stages the whole
+        # working tree. And `git status`, not `git diff`: a file this
+        # repository gets for the first time is untracked, which a diff does
+        # not see.
+        rm -rf manifest.txt .abap2UI5
+        if [ -z "$(git status --porcelain)" ]; then
           echo "changed=false" >> "$GITHUB_OUTPUT"
           echo "every copy already matches its source"
         else
           echo "changed=true" >> "$GITHUB_OUTPUT"
-          git diff --stat
+          git status --short
         fi
 
     - if: steps.sync.outputs.changed == 'true'
