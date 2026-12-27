@@ -21,10 +21,16 @@
  *   3. when canary.rename is true, the repository's own `npm run rename` -
  *      the namespace rename clones the framework from the same configs, so it
  *      sees main too
+ * The abaplint is the one this repository locks - or the consumer's own, while
+ * its package.json holds @abaplint/cli back ("updateDeps".skip): a finding only
+ * a newer abaplint has is not a break by the framework (#3302). The report
+ * names every hold.
  * abaplint only: no npm install of the consumer, no unit run, no browser.
  *
  *   node .github/scripts/ecosystem-canary.mjs --matrix
  *        the consumers as a GitHub Actions matrix (JSON on stdout)
+ *   node .github/scripts/ecosystem-canary.mjs --abaplint-version <checkout>
+ *        the @abaplint/cli version to lint that consumer with
  *   node .github/scripts/ecosystem-canary.mjs --repo <owner/name> --dir <checkout>
  *        [--ref main] [--abaplint <bin>] [--out <result.json>]
  *        one consumer; exit 1 when it breaks. --abaplint defaults to this
@@ -38,7 +44,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, symlinkSync, writeFileSync, appendFileSync } from "node:fs";
 import path from "node:path";
-import { ROOT, loadMap, parseJsonc, abaplintDeps, is702 } from "./lib/ecosystem-map.mjs";
+import { ROOT, loadMap, parseJsonc, abaplintDeps, abaplintFor, is702 } from "./lib/ecosystem-map.mjs";
 
 const args = process.argv.slice(2);
 const arg = (name, fallback) => {
@@ -54,6 +60,16 @@ if (args.includes("--matrix")) {
   process.exit(0);
 }
 
+if (args.includes("--abaplint-version")) {
+  const checkout = arg("--abaplint-version");
+  if (!checkout || !existsSync(checkout)) {
+    console.error("usage: ecosystem-canary.mjs --abaplint-version <checkout>");
+    process.exit(2);
+  }
+  console.log(abaplintFor(path.resolve(checkout)).version);
+  process.exit(0);
+}
+
 if (args.includes("--report")) {
   report(arg("--report"));
   process.exit(0);
@@ -66,7 +82,7 @@ const abaplint = path.resolve(arg("--abaplint", path.join(ROOT, "node_modules", 
 const out = arg("--out");
 if (!repo || !dir) {
   console.error("usage: ecosystem-canary.mjs --repo <owner/name> --dir <checkout> [--ref main] [--abaplint <bin>] [--out <file>]");
-  console.error("       ecosystem-canary.mjs --matrix | --report <dir>");
+  console.error("       ecosystem-canary.mjs --matrix | --abaplint-version <checkout> | --report <dir>");
   process.exit(2);
 }
 const entry = consumers.find((e) => e.repo.toLowerCase() === repo.toLowerCase());
@@ -79,7 +95,17 @@ if (!existsSync(abaplint)) {
   process.exit(2);
 }
 
-const result = { repo: entry.repo, branch: entry.defaultBranch, ref, rewrites: [], steps: [] };
+/* the version that runs, not the one that should: --abaplint is the caller's */
+const cliPackage = path.dirname(realpathSync(abaplint));
+const { version: abaplintVersion } = JSON.parse(readFileSync(path.join(cliPackage, "package.json"), "utf8"));
+const wanted = abaplintFor(dir);
+if (wanted.held !== null && wanted.version !== abaplintVersion) {
+  console.error(`ecosystem-canary: ${entry.repo} holds abaplint at ${wanted.version}, --abaplint is ${abaplintVersion} - its findings may not be the framework's (${wanted.held})`);
+}
+
+const result = {
+  repo: entry.repo, branch: entry.defaultBranch, ref, abaplint: abaplintVersion, held: wanted.held, rewrites: [], steps: [],
+};
 
 /* 1. the pins */
 const corePins = entry.dependsOn.filter((p) => p.via === "abaplint" && p.repo === map.core && !is702(p.ref));
@@ -132,7 +158,6 @@ if (result.steps.every((s) => s.ok)) {
    * whole, so the cli finds its build next to it. */
   if (entry.canary.rename) {
     const modules = path.join(dir, "node_modules");
-    const cliPackage = path.dirname(realpathSync(abaplint));
     if (!existsSync(path.join(modules, "@abaplint", "cli", "abaplint"))) {
       mkdirSync(path.join(modules, "@abaplint"), { recursive: true });
       symlinkSync(cliPackage, path.join(modules, "@abaplint", "cli"), "dir");
@@ -179,6 +204,13 @@ function report(resultDir) {
     const moved = [...new Set(r.rewrites.filter((w) => w.from !== w.to).map((w) => `${w.from ?? "default"} -> ${w.to}`))].join(", ") || "already main";
     const verdict = r.ok ? "OK" : `**broken**: ${r.steps.filter((s) => !s.ok).map((s) => s.name).join(", ")}`;
     lines.push(`| ${e.repo} | ${moved} | ${verdict} |`);
+  }
+  const holds = results.filter((r) => r.held);
+  if (holds.length > 0) {
+    lines.push("");
+    lines.push("Consumers that hold `@abaplint/cli` back (`updateDeps.skip` in their package.json), and the version they were linted with:");
+    lines.push("");
+    for (const r of holds) lines.push(`- ${r.repo}: ${r.abaplint} - ${r.held}`);
   }
   for (const r of results.filter((x) => !x.ok)) {
     lines.push("");
