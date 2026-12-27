@@ -13,9 +13,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | abaplint: syntax check / parser | 0 | 0 | 38 |
 | abaplint: rule ideas | 49 | 12 | 55 |
 | transpiler | 3 | 3 | 11 |
-| transpiler runtime | 1 | 3 | 21 |
+| transpiler runtime | 2 | 3 | 21 |
 | open-abap (core library, shim) | 1 | 1 | 9 |
-| **total** | **57** | **21** | **170** |
+| **total** | **58** | **21** | **170** |
 
 ### abaplint: downport to 7.02 (2, 23 done)
 
@@ -244,9 +244,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] transpiler: an option that refuses WRITE '@KERNEL …' outside allow-listed objects - today any ABAP file can emit raw JavaScript into the host – abaplint/transpiler#2034 · found 2026-10-22, fixed 2026-11-27
 - [x] transpiler: `CASE TYPE OF` with a `WHEN TYPE` without `INTO` crashes the build - "Traverse, node undefined" – abaplint/transpiler#2156 · found 2026-10-24, fixed 2026-11-21
 
-### transpiler runtime (4, 21 done)
+### transpiler runtime (5, 21 done)
 
 - [ ] 🔴 runtime: a reference or field symbol into an IMPORTING parameter is writable - a system keeps it write-protected – abaplint/transpiler#2345 · found 2026-12-10
+- [ ] 🔴 runtime: arithmetic with a text operand answers a Float - `s = s / 1000` writes 7.5E-01 into the string, and the next comparison with an integer ends in CONVT_NO_NUMBER · found 2026-12-27
 - [ ] 🔴 sqrt( ) and the other float functions cut a decfloat34 to its integer part · found 2026-12-26
 - [ ] 🟠 runtime: a dynamic ASSIGN of a READ-ONLY attribute from outside its class gives a writable field symbol – abaplint/transpiler#2345 · found 2026-11-30
 - [ ] 🟠 runtime: the field symbol of a running LOOP can be reassigned - a system ends in ITAB_ILLEGAL_REG – abaplint/transpiler#2354 · found 2026-12-10
