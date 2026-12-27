@@ -12,7 +12,7 @@
  * exist, how each pins the framework or which ones are released with it.
  */
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -49,6 +49,30 @@ export function abaplintDeps(config, repo) {
 /* A 702 pin is the downport of the framework, not its main line: the canary
  * leaves it alone and the release script reads it as the -702 tag. */
 export const is702 = (ref) => /(^|-)702$/.test(String(ref ?? ""));
+
+/* The abaplint a consumer is linted with: the one its lock file names while it
+ * HOLDS @abaplint/cli - package.json, "updateDeps": { "skip": { "@abaplint/cli":
+ * "<why>" } } (CONVENTIONS §2), because a newer one reports a false finding on
+ * its code - and this repository's own otherwise. -> { version, held }, held
+ * being the reason or null. A hold without an exact version is an error: the
+ * version goes into an `npm install`, and guessing one hides what was linted. */
+export function abaplintFor(dir, root = ROOT) {
+  const read = (base, file) => {
+    const full = path.join(base, file);
+    return existsSync(full) ? JSON.parse(readFileSync(full, "utf8")) : {};
+  };
+  const cli = "@abaplint/cli";
+  const locked = (base) => read(base, "package-lock.json").packages?.[`node_modules/${cli}`]?.version;
+  const pkg = read(dir, "package.json");
+  const held = pkg.updateDeps?.skip?.[cli] ?? null;
+  const version = held === null
+    ? locked(root)
+    : locked(dir) ?? pkg.devDependencies?.[cli] ?? pkg.dependencies?.[cli];
+  if (!/^\d+\.\d+\.\d+$/.test(String(version ?? ""))) {
+    throw new Error(`no exact ${cli} version in ${held === null ? root : dir} (found: ${version ?? "none"})`);
+  }
+  return { version, held };
+}
 
 /* `git ls-remote`, which needs no token and answers for every public
  * repository - the one network call all three scripts can rely on. */
