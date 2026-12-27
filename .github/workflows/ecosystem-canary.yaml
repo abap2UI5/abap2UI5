@@ -77,12 +77,13 @@ jobs:
           ref: ${{ matrix.branch }}
           path: consumer
           persist-credentials: false
-      # The abaplint this repository locks, alone - not `npm ci` of either
+      # The abaplint this repository locks - or the consumer's own version while
+      # its package.json holds it back (updateDeps.skip) - alone: not `npm ci` of either
       # side: the consumer's dependencies include the linter's renderer, and
       # the canary asks only whether the ABAP still resolves
       - name: Install abaplint
         run: |
-          version=$(node -p "require('./package-lock.json').packages['node_modules/@abaplint/cli'].version")
+          version=$(node .github/scripts/ecosystem-canary.mjs --abaplint-version consumer)
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/abaplint" "@abaplint/cli@$version"
       - name: Lint ${{ matrix.repo }} against abap2UI5 main
         env:
