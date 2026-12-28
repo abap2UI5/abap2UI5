@@ -24,6 +24,27 @@ export interface ExpressApp {
 /** An express-shaped request handler, (req, res) => Promise<void>. */
 export type Handler = (req: object, res: object) => Promise<void>;
 
+/**
+ * The version of this file - the package's host contract - as an integer a
+ * host compares: `if (host.HOST_API !== 1) throw ...`. It is raised only
+ * when a documented export changes incompatibly: one removed or renamed, a
+ * parameter or a result that means something else, an option refused where
+ * it was taken. An export or an option that is ADDED does not raise it - a
+ * host asks for those by name.
+ *
+ * It covers every export declared here: the boot (`initialize()` and its
+ * options `exit`, `draftStore`, `serializer`, `draftSweepMs`), one request
+ * (`run()`, `exclusive()`, `outside()`, `withSession()`), the interop
+ * functions (`registerClass()`, `attribute()`, `methodName()`,
+ * `parameters()`, `objectRef()`, `box`, `isInitial()`), the servers
+ * (`createHandler()`, `createApp()`, `serve()`), sessions and the draft
+ * sweep, `compress()`, `hostGuard()` and `accelerate()`. Not covered: the
+ * transpiled classes below `output/` and `srv/framework.mjs` - their shape
+ * is the transpiler's, and a host that needs one of them is missing an
+ * export here. A package without `HOST_API` predates the contract.
+ */
+export const HOST_API: number;
+
 /** The `if_http_extension` class every request goes to: `"ZCL_SICF"`. */
 export const HANDLER_CLASS: string;
 
@@ -36,14 +57,44 @@ export interface InitOptions {
    * never looks for an exit in a class repository this runtime does not have.
    */
   exit?: object;
-  /** How often the expired drafts are swept (default `DRAFT_SWEEP_MS`, five minutes); 0 or `false` leaves the timer off. */
+  /**
+   * The host's own draft store: an instance (after its `constructor_()`) of
+   * a class implementing `z2ui5_if_ui5_draft_store` - a JavaScript class
+   * registered with `registerClass()` (which works before `initialize()`:
+   * importing the entry point loads the framework's classes) or a transpiled
+   * one. `initialize()` wraps it in the typed reference and installs it
+   * through `z2ui5_cl_ui5_srv_draft=>set_instance( )`. Unset, the drafts stay
+   * in the shipped store's table, which is this process's memory. Refused,
+   * before anything is booted, when it is no object with every method of the
+   * interface.
+   */
+  draftStore?: object;
+  /**
+   * What a draft row carries. `"live"`: the id of the app container, which
+   * stays alive in this process next to its asXML - no parse on the next
+   * roundtrip, and a draft that lives exactly as long as the process.
+   * `"xml"`: the framework's shipped asXML serializer (none is installed),
+   * which a draft store that outlives the process - or is shared by several -
+   * needs. Default: `"xml"` when a `draftStore` is given, else `"live"`. Any
+   * other value is refused, before anything is booted.
+   */
+  serializer?: "live" | "xml";
+  /**
+   * How often the expired drafts are swept (default `DRAFT_SWEEP_MS`, five
+   * minutes); 0 or `false` leaves the timer off. The timer calls the store's
+   * `cleanup( )` outside any request: a `draftStore` that needs one (a
+   * tenant, a transaction) passes 0 and calls `sweepDrafts()` where it has one.
+   */
   draftSweepMs?: number | false;
 }
 
-export interface HandlerOptions extends InitOptions {
-  /** Another `if_http_extension` class, transpiled into the same runtime, instead of `ZCL_SICF`. */
+/** The options of `run()`. */
+export interface RunOptions {
+  /** Another `if_http_extension` class of the same runtime - transpiled, or registered with `registerClass()` - instead of `ZCL_SICF`. */
   handlerClass?: string;
 }
+
+export interface HandlerOptions extends InitOptions, RunOptions {}
 
 export interface AppOptions extends HandlerOptions {
   /** The raw body parser's limit (default `"10mb"`). */
@@ -83,17 +134,20 @@ export const DRAFT_SWEEP_MS: number;
 /**
  * Boot the ABAP runtime once - the SQLite database, the schema, the
  * framework - then call `accelerate()`, which warns once on a runtime older
- * than the package names, install the host's seams (the user exit and the
- * live-container serializer) and arm the draft sweep. Every call returns the
- * first call's promise, with the first call's options in force.
+ * than the package names, install the host's seams (the user exit, the
+ * host's draft store, the serializer) and arm the draft sweep. Every call
+ * returns the first call's promise, with the first call's options in force.
+ * A `serializer` or a `draftStore` it does not take rejects, on every call,
+ * and is never the boot: the next call still runs.
  */
 export function initialize(options?: InitOptions): Promise<void>;
 
 /**
- * Drop the expired drafts - the rows of the draft table and the live
- * containers behind them - inside `exclusive()`. What the timer runs; for a
- * host that runs it itself. Resolves with how many containers went and how
- * many are kept.
+ * Drop the expired drafts - the store's `cleanup( )` (the rows of the draft
+ * table, or whatever a host's `draftStore` does) and the live containers
+ * behind them - inside `exclusive()`. What the timer runs; for a host that
+ * runs it itself. Resolves with how many containers went and how many are
+ * kept - both 0 with `serializer: "xml"`, which keeps none.
  */
 export function sweepDrafts(): Promise<{ dropped: number; kept: number }>;
 
@@ -109,8 +163,8 @@ export function configureDraftSweep(options?: { intervalMs?: number }): { interv
  * hold the next one back until it has settled. The framework keeps per-request
  * state in class-data - one roll area per request on an SAP system, one per
  * process here - so the requests queue. `createHandler()` runs every request
- * through it; a host that calls `cl_express_icf_shim.run()` itself wraps that
- * call in it. A rejection goes to the caller and does not stop the queue.
+ * through it; a host that calls `run()` itself wraps that call in it. A
+ * rejection goes to the caller and does not stop the queue.
  */
 export function exclusive<T>(fn: () => T | Promise<T>): Promise<T>;
 
@@ -191,8 +245,26 @@ export const box: {
 export function isInitial(v: unknown): boolean;
 
 /**
- * Run `fn` - one request through the shim - in the stateful session the
- * request names (header or cookie `sap-contextid`), and put the id of the
+ * ONE request through the shim and nothing around it - no queue, no session,
+ * no boot: what `createHandler()` does innermost. For a host that puts its
+ * own things around a request (a transaction, its user, its tenant) and so
+ * calls `exclusive()` and `withSession()` itself:
+ *
+ *     await exclusive(() => withSession(req, res, () => run(req, res), { owner }));
+ *
+ * **Call it inside `exclusive()`**, after `initialize()` has resolved: the
+ * request runs on the framework's one set of class-data, and outside the
+ * turn it runs in the middle of another request. `req` and `res` are
+ * express-shaped, as for `createHandler()` - `method`, `url`, `path`,
+ * `headers`, `body` as a Buffer (a request without one gets an empty one);
+ * `append()`, `status().send()`. Resolves once the handler has run and the
+ * shim has sent the response.
+ */
+export function run(req: object, res: object, options?: RunOptions): Promise<void>;
+
+/**
+ * Run `fn` - one request through the shim, `run()` - in the stateful session
+ * the request names (header or cookie `sap-contextid`), and put the id of the
  * stateful session it leaves behind on the response: a header when the
  * request sent `sap-contextid-accept: header`, else an HttpOnly cookie. The
  * framework keeps a stateful app's handler in class-data, one per roll area
@@ -219,8 +291,8 @@ export function sessionCount(): number;
  * express-shaped request (`method`, `url`, `path`, `headers`, `body` as a
  * Buffer) and response (`append()`, `status().send()`), boots the
  * runtime on the first request when nothing called `initialize()` before,
- * queues the requests (`exclusive()`) and keeps the stateful sessions
- * (`withSession()`).
+ * queues the requests (`exclusive()`), keeps the stateful sessions
+ * (`withSession()`) and hands each to the shim (`run()`).
  */
 export function createHandler(options?: HandlerOptions): Handler;
 

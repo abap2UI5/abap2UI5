@@ -431,6 +431,11 @@ if (!check) process.exit(0);
  *   6. the runtime the package pins is linear on large tables: the
  *      "./accelerate" subpath a host that boots itself imports says so, and
  *      changes nothing on the runtime serve() booted
+ *   7. the host contract - the README's "Hosting it in another server":
+ *      HOST_API is 1, run( ) inside the host's own exclusive( ) and
+ *      withSession( ) answers the page to a request and a response that are
+ *      no express objects, and the host.mjs of the host's own output exports
+ *      both as well
  * All of it once per range of the express peer: a host brings its own
  * express, and the range is a promise about each major it names.
  */
@@ -536,7 +541,7 @@ try {
   fs.writeFileSync(path.join(scratch, "check.mjs"), `
 import { createRequire } from "node:module";
 import express from "express";
-import { serve, createApp } from "@abap2ui5/node-runtime";
+import { serve, createApp, HOST_API, run, exclusive, withSession } from "@abap2ui5/node-runtime";
 const fail = (what) => { console.error("FAIL: " + what); process.exit(1); };
 const ok = (what) => console.log("ok  " + what);
 const expressVersion = createRequire(import.meta.url)("express/package.json").version;
@@ -603,6 +608,17 @@ try {
   if (globalThis.abap.statements.loop !== loop || globalThis.abap.compare !== compare) fail("accelerate() changed the runtime - it must install nothing");
   ok("the runtime the package pins is linear on large tables (@abaplint/runtime " + RUNTIME_VERSION + " or newer), and the ./accelerate subpath changes nothing");
 
+  // the host contract, as a server of its own uses it: one request through
+  // run( ), its own exclusive( ) and withSession( ) around it, no express
+  if (HOST_API !== 1) fail("HOST_API is " + HOST_API + " - the entry point's contract is 1 (srv/hostcore.mjs)");
+  const answered = { statusCode: 0, body: null, append() {}, status(code) { this.statusCode = code; return this; }, send(body) { this.body = body; return this; } };
+  const asked = { method: "GET", url: "/", path: "/", headers: {} };
+  await exclusive(() => withSession(asked, answered, () => run(asked, answered)));
+  if (answered.statusCode !== 200 || !String(answered.body).includes('"z2ui5/Component.js"')) {
+    fail("run( ) did not answer the page to a host that calls it itself: " + answered.statusCode);
+  }
+  ok("HOST_API is 1, and run( ) inside the host's own exclusive( ) and withSession( ) answers the page");
+
   const taken = await serve({ port, host: "127.0.0.1" }).then((s) => { s.close(); return null; }, (e) => e);
   if (!taken) fail("serve() on a port in use resolved instead of rejecting");
   ok("serve() on a port in use rejects (" + taken.code + ")");
@@ -628,7 +644,7 @@ try {
   /* 4., in a process of its own: one process runs one output, and this one
    * is the host's - abap2ui5/host.mjs, the package's exports bound to it */
   fs.writeFileSync(path.join(scratch, "check-own.mjs"), `
-import { serve } from "./abap2ui5/host.mjs";
+import { serve, HOST_API, run } from "./abap2ui5/host.mjs";
 const fail = (what) => { console.error("FAIL: " + what); process.exit(1); };
 const ok = (what) => console.log("ok  " + what);
 const post = async (base, front) => {
@@ -648,6 +664,7 @@ const base = "http://127.0.0.1:" + server.address().port;
 try {
   const page = await fetch(base + "/");
   if (page.status !== 200 || !(await page.text()).includes('"z2ui5/Component.js"')) fail("GET / on the host's output is not the page with the component");
+  if (HOST_API !== 1 || typeof run !== "function") fail("the host's host.mjs does not export the package's contract (HOST_API, run)");
   const hi = await post(base, { SEARCH: "?app_start=z2ui5_cl_ui5_app_hi_world" });
   if (hi.json?.S_FRONT?.APP !== "Z2UI5_CL_UI5_APP_HI_WORLD") fail("the framework's own app does not start on the host's output: " + hi.text.slice(0, 400));
 
