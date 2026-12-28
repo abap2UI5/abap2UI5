@@ -60,7 +60,7 @@ jobs:
     # into subdirectories (upstream/, local/), so there is no repository at
     # the workspace root for a local action to be loaded from - and no
     # package-lock.json there to key an npm cache on either.
-    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         # the same .nvmrc ./.github/actions/setup reads, from the upstream/
         # checkout above - one place for the Node version, not a second pin
