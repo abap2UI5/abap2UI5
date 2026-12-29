@@ -19,7 +19,8 @@ const { execFileSync } = require("child_process");
 //   the contract   HOST_API, the names it covers, and host.d.ts declaring
 //                  exactly what the entry point exports - without a
 //                  transpiled tree, hostcore.mjs imports none.
-//   the framework  initialize({ draftStore, serializer }) and run( ) against
+//   the framework  initialize({ draftStore, serializer }), run( ), setExit( )
+//                  and the draft rules against
 //                  the REAL framework (helpers/hostApiFramework.mjs), one
 //                  child process per set of options, because initialize()
 //                  is once per process. Needs the transpiled tree and skips
@@ -38,9 +39,10 @@ const FRAMEWORK = path.join(__dirname, "helpers", "hostApiFramework.mjs");
  */
 const HOST_API_1 = [
   "DRAFT_SWEEP_MS", "HANDLER_CLASS", "HOST_API", "PROCESS_STATE", "REQUEST_STATE", "RUNTIME_VERSION",
-  "accelerate", "attribute", "box", "compress", "configureDraftSweep", "configureSessions", "createApp",
-  "createHandler", "exclusive", "hostGuard", "initialize", "isInitial", "methodName", "objectRef", "outside",
-  "parameters", "registerClass", "run", "serve", "sessionCount", "sweepDrafts", "withSession",
+  "accelerate", "attribute", "box", "classInfo", "classNames", "classOf", "compress", "configureDraftSweep",
+  "configureSessions", "createApp", "createHandler", "draftChainWindow", "draftExpiryHours", "draftNotFound",
+  "exclusive", "hostGuard", "initialize", "isInitial", "methodName", "objectRef", "outside", "parameters",
+  "registerClass", "run", "serve", "sessionCount", "setExit", "sweepDrafts", "withSession",
 ];
 
 /** The values host.d.ts declares: its own `export const|function`, and the names it re-exports. */
@@ -185,6 +187,66 @@ test.describe("against the framework", () => {
     expect(seams.storeIsShipped).toBe(true);
     // the options of that call are the ones in force
     expect(seams.sweep).toEqual({ intervalMs: 0 });
+  });
+
+  test("setExit() installs a user exit after the boot, and the framework asks it", () => {
+    const { rules } = run("--rules");
+    // the shipped defaults, then the host's exit, then the defaults again
+    expect(rules.shipped).toBe(4);
+    expect(rules.own).toBe(20);
+    expect(rules.again).toBe(4);
+    // a roundtrip with an exit installed after the boot
+    expect(rules.flow.statuses).toEqual([200, 200, 200]);
+    expect(rules.flow.restoredInA).toBe("rules-call");
+  });
+
+  test("setExit() refuses what is no instance with every method of z2ui5_if_ui5_exit, and installs nothing then", () => {
+    const { rules } = run("--rules");
+    expect(rules.refused.noObject).toMatch(/^abap2ui5: setExit\( \): exit is an instance of a class implementing z2ui5_if_ui5_exit/);
+    expect(rules.refused.nothing).toMatch(/exit is an instance of a class implementing z2ui5_if_ui5_exit/);
+    expect(rules.refused.noMethods).toMatch(/this one lacks z2ui5_if_ui5_exit\$set_config_http_get, z2ui5_if_ui5_exit\$set_config_http_post$/);
+    expect(rules.kept).toBe(rules.capped);
+  });
+
+  test("draftExpiryHours() is the exit's answer within the shipped store's bounds", () => {
+    const { rules } = run("--rules");
+    // z2ui5_cl_ui5_srv_draft=>c_max_exp_time_in_hours
+    expect(rules.capped).toBe(87600);
+  });
+
+  test("draftChainWindow() is prune_chain( )'s window: nothing for 0 or less, else 2 .. 50", () => {
+    const { rules } = run("--rules");
+    //                           0  -3  1  2  7  50  51  7.9  "x"
+    expect(rules.window).toEqual([0, 0, 2, 2, 7, 50, 50, 7, 0]);
+  });
+
+  test("draftNotFound() is the framework's exception, and a host's store raises it", () => {
+    const { rules } = run("--rules");
+    expect(rules.notFound).toEqual({ isTheClass: true, name: "Z2UI5_CX_UI5_UTIL_ERROR", hasSuperclass: true });
+  });
+
+  test("the exports that need the booted runtime say so before initialize()", () => {
+    const { rules } = run("--rules");
+    expect(rules.before.setExit).toBe("abap2ui5: setExit( ) needs the booted runtime - initialize( ) first");
+    expect(rules.before.expiry).toBe("abap2ui5: draftExpiryHours( ) needs the booted runtime - initialize( ) first");
+    expect(rules.before.notFound).toBe("abap2ui5: draftNotFound( ) needs the booted runtime - initialize( ) first");
+  });
+
+  test("classOf(), classNames() and classInfo() read the runtime's classes, in any letter case", () => {
+    const { rules } = run("--rules");
+    expect(rules.classes.builder).toBe("function");
+    expect(rules.classes.none).toBe(true);
+    expect(rules.classes.names).toBe(true);
+    // a local class of a class pool is no name a host asks for
+    expect(rules.classes.locals).toBe(0);
+    expect(rules.classes.registered).toEqual({ name: "ZCL_TST_JS_EXIT", interfaces: ["Z2UI5_IF_UI5_EXIT"], attributes: {} });
+    expect(rules.classes.byName).toBe("ZCL_TST_JS_EXIT");
+    expect(rules.classes.exitImplements).toBe(true);
+    expect(rules.classes.noClass).toBe(true);
+  });
+
+  test("box.dataRef() is an initial reference", () => {
+    expect(run("--rules").rules.dataRef).toBe(true);
   });
 
   test("run() puts one request through the shim: a page for a GET without a body, a roundtrip for a POST", () => {

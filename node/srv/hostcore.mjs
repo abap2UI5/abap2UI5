@@ -245,7 +245,7 @@ import { accelerate } from "./accelerate.mjs";
 import { compress } from "./compress.mjs";
 import { hostGuard } from "./hostguard.mjs";
 import { exclusive } from "./turn.mjs";
-import { objectRef } from "./interop.mjs";
+import { box, classOf, methodName, objectRef, parameters } from "./interop.mjs";
 
 export { accelerate, RUNTIME_VERSION } from "./accelerate.mjs";
 export { compress } from "./compress.mjs";
@@ -405,11 +405,103 @@ export function configureDraftSweep({ intervalMs } = {}) {
   return { ...sweep };
 }
 
+/** The interface a user exit implements. */
+const EXIT = "Z2UI5_IF_UI5_EXIT";
+
+/** The booted runtime, for an export that needs it - or the reason it is not there. */
+function afterBoot(name) {
+  if (!booted) throw new Error(`abap2ui5: ${name}( ) needs the booted runtime - initialize( ) first`);
+  return booted;
+}
+
+/**
+ * Install a user exit after initialize( ) - for a host whose exit is only
+ * known once its own modules have loaded, which need the booted runtime to
+ * register their classes. Takes what initialize({ exit }) takes: an instance
+ * (after its `constructor_()`) of a class implementing z2ui5_if_ui5_exit,
+ * registered with registerClass( ) or transpiled; it is wrapped in the typed
+ * reference here. Without an argument the shipped defaults are installed
+ * again. An exit that lacks a method of the interface is refused - the
+ * framework would otherwise fail on it in the middle of a request. Inside
+ * exclusive( ): never while a request is in the framework, so do not call it
+ * from one.
+ * @param {object} [exit]
+ * @returns {Promise<void>}
+ */
+export async function setExit(exit) {
+  await afterBoot("setExit");
+  if (exit !== undefined) {
+    const isObject = exit !== null && typeof exit === "object";
+    const methods = Object.keys(classOf(EXIT)?.METHODS ?? {}).map((method) => methodName(EXIT, method));
+    const missing = isObject ? methods.filter((method) => typeof exit[method] !== "function") : [];
+    if (!isObject || missing.length) {
+      throw new Error(`abap2ui5: setExit( ): exit is an instance of a class implementing ${EXIT.toLowerCase()} - `
+        + "registered with registerClass( ) or transpiled, after its constructor_( )"
+        + (missing.length ? `; this one lacks ${missing.join(", ")}` : ""));
+    }
+  }
+  await exclusive(async () => {
+    const { z2ui5_cl_ui5_user_exit } = framework();
+    const io_exit = exit === undefined ? await new z2ui5_cl_ui5_user_exit().constructor_() : objectRef(exit, EXIT);
+    await z2ui5_cl_ui5_user_exit.set_instance({ io_exit });
+  });
+}
+
+/**
+ * How many hours a draft lives: what the installed user exit answers
+ * (draft_exp_time_in_hours of its POST config), taken into
+ * 1 .. z2ui5_cl_ui5_srv_draft=>c_max_exp_time_in_hours - the number the
+ * shipped store's cleanup( ) deletes by, for a host's own store to delete by
+ * the same one. It asks the framework, so call it where the framework is
+ * yours: in a method the framework calls (a store's cleanup( )), or inside
+ * exclusive( ).
+ * @returns {Promise<number>}
+ */
+export async function draftExpiryHours() {
+  await afterBoot("draftExpiryHours");
+  const { z2ui5_cl_ui5_user_exit, z2ui5_cl_ui5_srv_draft } = framework();
+  const cs_config = parameters("Z2UI5_CL_UI5_USER_EXIT", "CONFIG_HTTP_POST").find((p) => p.name === "CS_CONFIG").type();
+  await z2ui5_cl_ui5_user_exit.config_http_post({ cs_config });
+  const hours = Number(cs_config.get().draft_exp_time_in_hours.get());
+  return Math.max(1, Math.min(hours, Number(z2ui5_cl_ui5_srv_draft.c_max_exp_time_in_hours.get())));
+}
+
+/**
+ * How many drafts of a chain survive a prune_chain( ) that is asked to keep
+ * `keep`: 0 for 0 or less (nothing is pruned), otherwise `keep` within the
+ * shipped store's bounds, z2ui5_cl_ui5_srv_draft=>c_min_keep_per_chain ..
+ * c_max_keep_per_chain - what z2ui5_if_ui5_draft_store documents, for a
+ * host's own store to walk the same window.
+ * @param {number} keep
+ * @returns {number}
+ */
+export function draftChainWindow(keep) {
+  const { z2ui5_cl_ui5_srv_draft } = framework();
+  const n = Math.trunc(Number(keep));
+  if (!(n > 0)) return 0;
+  return Math.max(Number(z2ui5_cl_ui5_srv_draft.c_min_keep_per_chain.get()),
+    Math.min(n, Number(z2ui5_cl_ui5_srv_draft.c_max_keep_per_chain.get())));
+}
+
+/**
+ * The exception a draft store raises for a draft that is not there - and,
+ * identically, for one that is another user's, so a caller cannot tell the
+ * two apart: the framework's z2ui5_cx_ui5_util_error with the text the
+ * shipped store raises, which the framework answers with a fresh app start.
+ * `throw await draftNotFound()` in a host's own store.
+ * @returns {Promise<object>}
+ */
+export async function draftNotFound() {
+  await afterBoot("draftNotFound");
+  const Exception = classOf("Z2UI5_CX_UI5_UTIL_ERROR");
+  return new Exception().constructor_({ val: box.string("NO_DRAFT_ENTRY_OF_PREVIOUS_REQUEST_FOUND") });
+}
+
 // exclusive( ) and outside( ): the one turn in the framework - module level,
 // not per handler: every createHandler() of the process drives the same
 // statics, so they queue on one line (srv/turn.mjs)
 export { exclusive, outside, REQUEST_STATE, PROCESS_STATE } from "./turn.mjs";
-export { registerClass, attribute, methodName, parameters, objectRef, box, isInitial } from "./interop.mjs";
+export { registerClass, attribute, methodName, parameters, classOf, classNames, classInfo, objectRef, box, isInitial } from "./interop.mjs";
 
 const SESSION_HEADER = "sap-contextid";
 // session id -> { handler, owner, last } - see STATEFUL SESSIONS above

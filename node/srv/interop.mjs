@@ -26,11 +26,17 @@
  *   parameters(className, method)
  *        a method's parameters in declaration order - { name, kind
  *        (importing | exporting | changing | returning), optional, type }.
+ *   classOf(name), classNames( ), classInfo(cls)
+ *        a class or an interface by its ABAP name (undefined for none),
+ *        the names of the global ones, and what a class is:
+ *        { name, interfaces, superclass, attributes }.
  *   objectRef(instance, interfaceName)
  *        a reference typed to the interface, holding the instance - what a
  *        framework parameter TYPE REF TO an interface takes.
- *   box.string(v), box.bool(v), box.integer(n), box.stringTable(list)
- *        the boxes the framework's parameters take.
+ *   box.string(v), box.bool(v), box.integer(n), box.stringTable(list),
+ *   box.dataRef( )
+ *        the boxes the framework's parameters take; dataRef( ) is an
+ *        initial TYPE REF TO data.
  *   isInitial(v)
  *        ABAP's IS INITIAL.
  */
@@ -101,6 +107,49 @@ export function parameters(className, method) {
   }));
 }
 
+/** The class registry, or undefined where no output is loaded. */
+const registry = () => (typeof abap === "undefined" ? undefined : abap.Classes);
+
+/**
+ * A class or an interface of the runtime by its ABAP name - transpiled, or
+ * registered with registerClass( ), in any letter case. Undefined where
+ * there is none.
+ * @param {string} name
+ * @returns {(Function & Record<string, any>) | undefined}
+ */
+export function classOf(name) {
+  return registry()?.[String(name).toUpperCase()];
+}
+
+/**
+ * The names of the global classes and interfaces of the runtime, as
+ * classOf( ) takes them. The local classes of a class pool are not among
+ * them.
+ * @returns {string[]}
+ */
+export function classNames() {
+  // a local class is registered as CLAS-<pool>-<name>
+  return Object.keys(registry() ?? {}).filter((name) => !name.includes("-"));
+}
+
+/**
+ * What registerClass( ) - or the transpiler - made of a class: its ABAP
+ * name, the interfaces it implements itself, the name of its superclass and
+ * its ATTRIBUTES. Undefined for anything that is no class of the runtime.
+ * @param {unknown} cls a class, or its ABAP name
+ * @returns {{ name: string, interfaces: string[], superclass: string | undefined, attributes: Record<string, any> } | undefined}
+ */
+export function classInfo(cls) {
+  const found = typeof cls === "string" ? classOf(cls) : cls;
+  if (typeof found !== "function" || typeof found.INTERNAL_NAME !== "string") return undefined;
+  return {
+    name: found.INTERNAL_NAME,
+    interfaces: [...(found.IMPLEMENTED_INTERFACES ?? [])],
+    superclass: found.STATIC_SUPER?.INTERNAL_NAME,
+    attributes: found.ATTRIBUTES ?? {},
+  };
+}
+
 /** @param {object} instance @param {string} interfaceName */
 export function objectRef(instance, interfaceName) {
   const ref = new abap.types.ABAPObject({ qualifiedName: String(interfaceName).toUpperCase() });
@@ -115,6 +164,8 @@ export const box = {
   bool: (v) => new abap.types.Character(1, { qualifiedName: "ABAP_BOOL" }).set(v ? "X" : " "),
   /** @param {number} n */
   integer: (n) => new abap.types.Integer().set(n),
+  /** An initial `TYPE REF TO data`: a Character(4) stands in for the type, and `generic` says it is a placeholder. */
+  dataRef: () => new abap.types.DataReference(new abap.types.Character(4), { generic: true }),
   /** @param {Iterable<unknown>} list */
   stringTable(list) {
     const tab = abap.types.TableFactory.construct(new abap.types.String({ qualifiedName: "STRING" }),
