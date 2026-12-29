@@ -15,6 +15,10 @@
 //                  the shipped asXML serializer, and the sweep over them.
 //   --refuse       the options initialize() refuses - and that a refusal
 //                  is not the boot: the next initialize() still runs.
+//   --rules        what a host no longer reads of the framework by class
+//                  name: setExit( ) after the boot, the three rules an own
+//                  draft store shares with the shipped one, and the
+//                  runtime's classes by name.
 //
 // Everything a host does here it does through the package's exports. What
 // the helper READS to prove it - the framework's class-data, the SQLite
@@ -29,7 +33,8 @@ import { zcl_serializer_live } from "../../output/project/zcl_serializer_live.cl
 import { cl_express_icf_shim } from "../../output/express-icf-shim/cl_express_icf_shim.clas.mjs";
 import {
   HOST_API, DRAFT_SWEEP_MS, initialize, createApp, run, exclusive, withSession, sessionCount, sweepDrafts,
-  configureDraftSweep, registerClass, methodName, parameters, box,
+  configureDraftSweep, registerClass, methodName, parameters, box, isInitial,
+  setExit, draftExpiryHours, draftChainWindow, draftNotFound, classOf, classNames, classInfo,
 } from "../../srv/host.mjs";
 
 const mode = process.argv[2] ?? "";
@@ -43,7 +48,7 @@ const rows = new Map();
 const calls = {};
 const uname = () => abap.builtin.sy.get().uname.get();
 const returning = (method) => parameters(STORE, method).find((p) => p.kind === "returning").type();
-const notFound = () => new abap.Classes["Z2UI5_CX_UI5_UTIL_ERROR"]().constructor_({ val: box.string("NO_DRAFT_ENTRY_OF_PREVIOUS_REQUEST_FOUND") });
+const notFound = () => draftNotFound();
 const own = async (id) => {
   const row = rows.get(String(id.get()).trim());
   if (!row || row.uname !== uname()) throw await notFound();
@@ -177,6 +182,69 @@ try {
     // none of them was the boot: this call is the first, and its options are in force
     out.after = await refused({ draftSweepMs: 0 });
     out.seams = await seams();
+  } else if (mode === "--rules") {
+    const EXIT = "Z2UI5_IF_UI5_EXIT";
+    const said = (promise) => promise.then(() => "done", (e) => e.message);
+    // a user exit in JavaScript: it answers the hours it was made with
+    class Exit {
+      constructor(hours) {
+        this.hours = hours;
+      }
+      async constructor_() {
+        return this;
+      }
+      async [methodName(EXIT, "set_config_http_get")]() {}
+      async [methodName(EXIT, "set_config_http_post")](INPUT) {
+        INPUT.cs_config.get().draft_exp_time_in_hours.set(this.hours);
+      }
+    }
+    const hours = () => exclusive(() => draftExpiryHours());
+    out.rules = { before: {
+      setExit: await said(setExit()),
+      expiry: await said(draftExpiryHours()),
+      notFound: await said(draftNotFound()),
+    } };
+    await initialize({ draftSweepMs: 0 });
+    registerClass(Exit, { name: "ZCL_TST_JS_EXIT", interfaces: [EXIT] });
+    const shipped = await hours();
+    await setExit(await new Exit(20).constructor_());
+    const own = await hours();
+    await setExit(await new Exit(999999999).constructor_());
+    const capped = await hours();
+    const refused = {
+      noObject: await said(setExit("ZCL_TST_JS_EXIT")),
+      nothing: await said(setExit(null)),
+      noMethods: await said(setExit({})),
+    };
+    // a refusal installed nothing: the exit before it still answers
+    const kept = await hours();
+    await setExit();
+    const exception = await draftNotFound();
+    Object.assign(out.rules, {
+      shipped, own, capped, refused, kept,
+      again: await hours(),
+      window: [0, -3, 1, 2, 7, 50, 51, 7.9, "x"].map((keep) => draftChainWindow(keep)),
+      notFound: {
+        isTheClass: exception instanceof classOf("Z2UI5_CX_UI5_UTIL_ERROR"),
+        name: classInfo(exception.constructor)?.name,
+        hasSuperclass: typeof classInfo("z2ui5_cx_ui5_util_error")?.superclass === "string",
+      },
+      classes: {
+        builder: typeof classOf("z2ui5_cl_ui5_view_builder")?.factory,
+        none: classOf("ZCL_THERE_IS_NO_SUCH_CLASS") === undefined,
+        names: ["Z2UI5_CL_UI5_VIEW_BUILDER", "Z2UI5_IF_CLIENT", "ZCL_TST_JS_EXIT"].every((name) => classNames().includes(name)),
+        locals: classNames().filter((name) => name.includes("-")).length,
+        registered: classInfo(Exit),
+        byName: classInfo("ZCL_TST_JS_EXIT")?.name,
+        exitImplements: classInfo("Z2UI5_CL_UI5_USER_EXIT")?.interfaces.includes(EXIT),
+        noClass: [classInfo({}), classInfo(undefined), classInfo("ZCL_THERE_IS_NO_SUCH_CLASS"), classInfo(class {})].every((info) => info === undefined),
+      },
+      dataRef: isInitial(box.dataRef()),
+    });
+    // ... and a roundtrip runs with an exit installed after the boot
+    await setExit(await new Exit(20).constructor_());
+    await listen();
+    out.rules.flow = await flow("rules");
   } else if (mode === "--xml") {
     await initialize({ serializer: "xml" });
     out.seams = await seams();

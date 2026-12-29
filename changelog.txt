@@ -12,6 +12,7 @@ Legend
 unreleased
 ----------
 + @abap2ui5/node-runtime: HOST_API (1) versions the host exports; initialize( ) takes a host's draft store (draftStore) and what a draft row carries (serializer: "live" or "xml", "xml" with a store); run( ) puts one request through the shim for a host that calls exclusive( ) and withSession( ) itself
++ @abap2ui5/node-runtime: what a host still read of the framework by class name is an export: setExit( ) installs a user exit after initialize( ); draftExpiryHours( ), draftChainWindow( ) and draftNotFound( ) are what an own draft store shares with the shipped one; classOf( ), classNames( ), classInfo( ) and box.dataRef( ) replace abap.Classes and abap.types in a host
 * SCROLL_TO, SCROLL_INTO_VIEW: a scroll to a control the same response makes visible waits for its rendering, as SET_FOCUS does, instead of getting lost
 * MessageManager: messages reach their fields in an app with switch_default_model
 * HTMLFrame: a posted form leaves out disabled options and empty selections, as a browser does; a sapevent: link of an image map raises its event

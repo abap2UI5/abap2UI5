@@ -159,6 +159,35 @@ export function sweepDrafts(): Promise<{ dropped: number; kept: number }>;
 export function configureDraftSweep(options?: { intervalMs?: number }): { intervalMs: number };
 
 /**
+ * Install a user exit after `initialize()` - for a host whose exit is only
+ * known once its own modules have loaded. Takes what `initialize({ exit })`
+ * takes and wraps it in the typed reference; without an argument the shipped
+ * defaults are installed again. An exit that lacks a method of the interface
+ * is refused. Runs inside `exclusive()`, so not from within a request.
+ */
+export function setExit(exit?: object): Promise<void>;
+
+/**
+ * How many hours a draft lives: what the installed user exit answers, within
+ * the shipped store's bounds - the number the shipped store's `cleanup( )`
+ * deletes by, for a host's own store. Call it where the framework is the
+ * caller's: in a method the framework calls, or inside `exclusive()`.
+ */
+export function draftExpiryHours(): Promise<number>;
+
+/**
+ * How many drafts of a chain survive a `prune_chain( )` asked to keep `keep`:
+ * 0 for 0 or less, otherwise `keep` within the shipped store's bounds.
+ */
+export function draftChainWindow(keep: number): number;
+
+/**
+ * The exception a draft store raises for a draft that is not there, or is
+ * another user's: `throw await draftNotFound()`.
+ */
+export function draftNotFound(): Promise<object>;
+
+/**
  * Run `fn` once no other request of this process is in the framework, and
  * hold the next one back until it has settled. The framework keeps per-request
  * state in class-data - one roll area per request on an SAP system, one per
@@ -230,6 +259,28 @@ export function parameters(className: string, method: string): Array<{
   type: () => any;
 }>;
 
+/**
+ * A class or an interface of the runtime by its ABAP name - transpiled, or
+ * registered with `registerClass()`, in any letter case. Undefined where
+ * there is none.
+ */
+export function classOf(name: string): (Function & Record<string, any>) | undefined;
+
+/** The names of the runtime's global classes and interfaces, as `classOf()` takes them. */
+export function classNames(): string[];
+
+/**
+ * What `registerClass()` - or the transpiler - made of a class (or of the
+ * class of that name): its ABAP name, the interfaces it implements itself,
+ * its superclass and its attributes. Undefined for anything else.
+ */
+export function classInfo(cls: unknown): {
+  name: string;
+  interfaces: string[];
+  superclass: string | undefined;
+  attributes: Record<string, AttributeEntry>;
+} | undefined;
+
 /** A reference typed to `interfaceName`, holding `instance`. */
 export function objectRef(instance: object, interfaceName: string): any;
 
@@ -239,6 +290,8 @@ export const box: {
   bool(v: unknown): any;
   integer(n: number): any;
   stringTable(list: Iterable<unknown>): any;
+  /** An initial `TYPE REF TO data`. */
+  dataRef(): any;
 };
 
 /** ABAP's IS INITIAL. */

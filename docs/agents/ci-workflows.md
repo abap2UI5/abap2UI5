@@ -133,7 +133,11 @@ it.** It exports `initialize()`, `createHandler()`, `createApp()`, `serve()`,
 version of all of them as an integer, raised only when a documented export
 changes incompatibly, so that a second host (the CAP plugin) needs nothing
 but these exports: its draft store and the serializer that goes with it are
-options of `initialize()`, one request through the shim is `run()`
+options of `initialize()`, one request through the shim is `run()`, a user
+exit known only after the boot is `setExit()`, the rules an own draft store
+shares with the shipped one are `draftExpiryHours()`, `draftChainWindow()`
+and `draftNotFound()`, and the runtime's classes are `classOf()`,
+`classNames()` and `classInfo()` instead of `abap.Classes`
 (`node/tests/hostApi.spec.js`, which holds the names each `HOST_API` covers
 and `host.d.ts` to them, and which `test_node` runs; "THE CONTRACT" in the
 header of `hostcore.mjs`); `createHandler()`
