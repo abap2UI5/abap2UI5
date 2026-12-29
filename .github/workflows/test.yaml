@@ -204,6 +204,11 @@ jobs:
     # draft sweep over both (host.mjs, THE SEAMS and DRAFT SWEEP)
     - name: the host's seams and the draft sweep in the transpiled framework
       run: npx playwright test -c node/playwright-unit.config.js hostSeams
+    # hostApi.spec.js the same: the host contract - a JavaScript draft store
+    # through initialize({ draftStore }), the serializer option, run( )
+    # (hostcore.mjs, THE CONTRACT)
+    - name: the host contract in the transpiled framework
+      run: npx playwright test -c node/playwright-unit.config.js hostApi
     # hostGuard.spec.js the same: serve()'s Host/Origin guard and its bind in
     # front of the transpiled framework
     - name: the host guard in front of the transpiled framework

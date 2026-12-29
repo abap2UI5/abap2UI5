@@ -126,9 +126,17 @@ needs no frontend files.
 
 **`node/srv/host.mjs` is the entry point, and `npm run express` runs through
 it.** It exports `initialize()`, `createHandler()`, `createApp()`, `serve()`,
-`exclusive()`, `withSession()`, `configureSessions()`, `sessionCount()`,
-`sweepDrafts()`, `configureDraftSweep()`, `DRAFT_SWEEP_MS`,
-`accelerate()`, `compress()` and `HANDLER_CLASS`; `createHandler()`
+`run()`, `exclusive()`, `outside()`, `withSession()`, `configureSessions()`,
+`sessionCount()`, `sweepDrafts()`, `configureDraftSweep()`, `DRAFT_SWEEP_MS`,
+`accelerate()`, `compress()`, `hostGuard()`, the interop functions
+(`registerClass()` and its neighbours), `HANDLER_CLASS` and `HOST_API` - the
+version of all of them as an integer, raised only when a documented export
+changes incompatibly, so that a second host (the CAP plugin) needs nothing
+but these exports: its draft store and the serializer that goes with it are
+options of `initialize()`, one request through the shim is `run()`
+(`node/tests/hostApi.spec.js`, which holds the names each `HOST_API` covers
+and `host.d.ts` to them, and which `test_node` runs; "THE CONTRACT" in the
+header of `hostcore.mjs`); `createHandler()`
 queues the requests through `exclusive()` - one in the framework at a time,
 because its per-request class-data and the shim's static server object exist
 once per process here, not once per roll area (`node/tests/concurrency.spec.js`,

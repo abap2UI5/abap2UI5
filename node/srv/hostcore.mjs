@@ -9,10 +9,13 @@
  * A host that runs the framework needs four things, and this module is the
  * one place that knows where they are:
  *
+ *   HOST_API         the version of everything listed here, as an integer a
+ *                    host compares (THE CONTRACT, below).
  *   initialize()     boots the ABAP runtime once - the SQLite database and
  *                    the schema (setup/setup.mjs), then the framework's
  *                    class constructors - installs the host's seams in the
- *                    framework (THE SEAMS, below) and starts the draft sweep
+ *                    framework (THE SEAMS, below: the user exit, the host's
+ *                    draft store, the serializer) and starts the draft sweep
  *                    (DRAFT SWEEP, below). Idempotent: every call returns
  *                    the first call's promise, so the options of the first
  *                    call are the ones in force.
@@ -30,10 +33,15 @@
  *                    body parser and the handler on every path - what the
  *                    dev server has always been.
  *   serve()          createApp() listening. Resolves with the http.Server.
+ *   run(req, res)    ONE request through the shim and nothing around it -
+ *                    what createHandler() does innermost. For a host that
+ *                    puts its own things around a request (a transaction,
+ *                    its user, its tenant): it calls exclusive( ) and
+ *                    withSession( ) itself, with run( ) inside.
  *   exclusive(fn)    runs fn once no other request of this process is in
  *                    the framework - what createHandler() puts around every
  *                    request (ONE REQUEST AT A TIME, below). For a host that
- *                    calls the shim itself. srv/turn.mjs, re-exported.
+ *                    calls run( ) itself. srv/turn.mjs, re-exported.
  *   outside(fn)      runs fn - I/O outside the framework, a host's draft
  *                    store or a JavaScript app's query - WITHOUT the turn:
  *                    the framework runs other requests meanwhile, and this
@@ -67,6 +75,23 @@
  * `express` is imported lazily and only by createApp/serve: it is an
  * optional peer of the package, so a host that mounts createHandler() on a
  * server of its own never loads it.
+ *
+ * THE CONTRACT. A second host - @cap2ui5/cds-plugin, which boots this
+ * runtime inside a CAP server - reached past these exports into the
+ * transpiled classes: it imported srv/framework.mjs for
+ * z2ui5_cl_ui5_srv_draft=>set_instance( ), z2ui5_cl_ui5_app_cont=>
+ * set_serializer( ) and cl_express_icf_shim.run( ), and asked
+ * `typeof host.outside === "function"` to learn what the package it found
+ * could do. Both couple a host to what this file happens to call, and to the
+ * transpiler's class format behind it. So the exports are a versioned
+ * contract: what a host needs is an export - the draft store and the
+ * serializer are options of initialize( ), one request through the shim is
+ * run( ) - and HOST_API says which shape they have. It is raised when a
+ * documented export changes incompatibly (one removed or renamed, a
+ * parameter or a result that means something else, an option that is
+ * refused where it was taken); an export or an option that is added does not
+ * raise it, a host asks for those by name. node/tests/hostApi.spec.js holds
+ * the names of each version, and that host.d.ts declares exactly them.
  *
  * THE PATHS. This file names no transpiled module itself: it asks
  * framework() (srv/framework.mjs) for the seven it calls - init.mjs, the
@@ -172,6 +197,18 @@
  * answers the live object - no parse. A second load of the id answers the
  * snapshot, so a draft stays what it named (the retry of a lost response);
  * the class comment has the rest. node/tests/hostSeams.spec.js holds both.
+ * A third seam is the host's alone: where the drafts are kept. The table is
+ * this process's memory (setup/setup.mjs); a host with a database of its own
+ * hands initialize() a `draftStore` - an instance of a class implementing
+ * z2ui5_if_ui5_draft_store, JavaScript (registerClass( )) or transpiled -
+ * and the framework is told through z2ui5_cl_ui5_srv_draft=>set_instance( ).
+ * Such a store outlives the process, and the id of a live container does
+ * not: a row that holds one names nothing after a restart, or in the second
+ * process behind a load balancer. So `serializer` says which of the two the
+ * rows carry - "live", the id (the default without a store), or "xml", the
+ * framework's own asXML, for which initialize() installs no serializer at
+ * all (the default WITH a store). node/tests/hostApi.spec.js holds that
+ * seam and the option.
  *
  * DRAFT SWEEP. Z2UI5_T_01 takes one row per roundtrip and is swept by the
  * framework only when an app cold-starts (z2ui5_cl_ui5_handler calls
@@ -187,6 +224,11 @@
  * request is in the framework while it runs. The timer is unref'd: it
  * keeps no process alive that has nothing else to do. A sweep that fails
  * (the exit raising, say) is logged and the next one runs as scheduled.
+ * With a host's `draftStore` the cleanup( ) is the host's, and the timer
+ * calls it outside any request: a store that needs one - a tenant, a
+ * transaction, a user - passes `draftSweepMs: 0` and runs sweepDrafts()
+ * where it has one. With `serializer: "xml"` there are no live containers:
+ * the serializer's sweep( ) runs over an empty table and answers 0.
  *
  * THE FRONTEND needs nothing here. The GET branch of
  * z2ui5_cl_ui5_http_handler answers with the page and the whole UI5 component
@@ -203,13 +245,32 @@ import { accelerate } from "./accelerate.mjs";
 import { compress } from "./compress.mjs";
 import { hostGuard } from "./hostguard.mjs";
 import { exclusive } from "./turn.mjs";
+import { objectRef } from "./interop.mjs";
 
 export { accelerate, RUNTIME_VERSION } from "./accelerate.mjs";
 export { compress } from "./compress.mjs";
 export { hostGuard } from "./hostguard.mjs";
 
+/**
+ * The version of this module's documented exports - THE CONTRACT above - as
+ * an integer a host compares: `if (host.HOST_API !== 1) throw ...`. Raised
+ * only when one of them changes incompatibly; an export or an option that is
+ * added does not raise it. It covers everything host.d.ts declares - the
+ * boot (initialize( ) and its options), one request (run( ), exclusive( ),
+ * outside( ), withSession( )), the interop functions (registerClass( ),
+ * attribute( ), methodName( ), parameters( ), objectRef( ), box,
+ * isInitial( )), the servers (createHandler( ), createApp( ), serve( )) and
+ * the rest of that file. A package without the export predates the contract.
+ */
+export const HOST_API = 1;
+
 /** The ICF handler class every request goes to - node/srv/zcl_sicf.clas.abap. */
 export const HANDLER_CLASS = "ZCL_SICF";
+
+/** The interface a `draftStore` implements. */
+const DRAFT_STORE = "Z2UI5_IF_UI5_DRAFT_STORE";
+/** What `serializer` takes - THE SEAMS above. */
+const SERIALIZERS = ["live", "xml"];
 
 let booted;
 
@@ -222,34 +283,79 @@ export const DRAFT_SWEEP_MS = 5 * 60 * 1000;
  * package names; then the host's seams (THE SEAMS above) and the draft
  * sweep (DRAFT SWEEP above). Once per process; later calls return the same
  * promise, with the first call's options in force.
- * @param {{ exit?: object, draftSweepMs?: number | false }} [options]
+ * @param {{ exit?: object, draftStore?: object, serializer?: "live" | "xml", draftSweepMs?: number | false }} [options]
  *   `exit`: the host's own user exit - an instance of a transpiled ABAP class
  *   implementing z2ui5_if_ui5_exit (after its `constructor_()`), instead of
- *   the shipped defaults. `draftSweepMs`: how often the expired drafts are
+ *   the shipped defaults. `draftStore`: the host's own draft store - an
+ *   instance (after its `constructor_()`) of a class implementing
+ *   z2ui5_if_ui5_draft_store, registered with registerClass( ) or transpiled;
+ *   it is wrapped in the typed reference and installed here. `serializer`:
+ *   what a draft row carries - "live", the id of the container kept in this
+ *   process, or "xml", the framework's asXML; the default is "xml" with a
+ *   `draftStore` and "live" without. Any other value is refused, before
+ *   anything is booted. `draftSweepMs`: how often the expired drafts are
  *   swept (default DRAFT_SWEEP_MS); 0 or false leaves the timer off.
  * @returns {Promise<void>}
  */
-export function initialize({ exit, draftSweepMs = DRAFT_SWEEP_MS } = {}) {
+export function initialize({ exit, draftStore, serializer, draftSweepMs = DRAFT_SWEEP_MS } = {}) {
+  // refused on every call, also one whose options are not the ones in
+  // force - and never latched: the next initialize() still boots
+  const refused = refusal({ draftStore, serializer });
+  if (refused) return Promise.reject(new Error(`abap2ui5: initialize( ): ${refused}`));
   booted ??= framework().initializeABAP().then(async () => {
     accelerate();
-    await installSeams({ exit });
+    await installSeams({ exit, draftStore, serializer });
     configureDraftSweep({ intervalMs: draftSweepMs || 0 });
   });
   return booted;
 }
 
 /** The options of initialize() out of a wider options object (serve(), createApp(), createHandler()). */
-function initOptions({ exit, draftSweepMs } = {}) {
-  return { exit, ...(draftSweepMs !== undefined ? { draftSweepMs } : {}) };
+function initOptions({ exit, draftStore, serializer, draftSweepMs } = {}) {
+  return {
+    exit,
+    ...(draftStore !== undefined ? { draftStore } : {}),
+    ...(serializer !== undefined ? { serializer } : {}),
+    ...(draftSweepMs !== undefined ? { draftSweepMs } : {}),
+  };
+}
+
+/**
+ * Why initialize() does not take these options - or undefined. Asked before
+ * anything is booted, so a refusal is never the latched boot: a serializer
+ * that is neither of the two, and a draft store that is no object with every
+ * method of the interface - a method the framework calls and the store lacks
+ * is otherwise a TypeError in the middle of somebody's roundtrip. The
+ * interface is there to ask: an entry point loads the output's modules
+ * before anything here runs (THE PATHS above).
+ */
+function refusal({ draftStore, serializer }) {
+  if (serializer !== undefined && !SERIALIZERS.includes(serializer)) {
+    return `serializer is "live" or "xml" - not ${typeof serializer === "string" ? JSON.stringify(serializer) : String(serializer)}`;
+  }
+  if (draftStore === undefined) return undefined;
+  const isObject = draftStore !== null && typeof draftStore === "object";
+  const methods = Object.keys(globalThis.abap?.Classes?.[DRAFT_STORE]?.METHODS ?? {})
+    .map((method) => `${DRAFT_STORE}$${method}`.toLowerCase());
+  const missing = isObject ? methods.filter((method) => typeof draftStore[method] !== "function") : [];
+  if (isObject && !missing.length) return undefined;
+  return `draftStore is an instance of a class implementing ${DRAFT_STORE.toLowerCase()} - `
+    + "registered with registerClass( ) or transpiled, after its constructor_( )"
+    + (missing.length ? `; this one lacks ${missing.join(", ")}` : "");
 }
 
 /** The framework's class-data seams, set once per process - THE SEAMS above. */
-async function installSeams({ exit }) {
-  const { z2ui5_cl_ui5_user_exit, zcl_serializer_live, z2ui5_cl_ui5_app_cont } = framework();
+async function installSeams({ exit, draftStore, serializer }) {
+  const { z2ui5_cl_ui5_user_exit, zcl_serializer_live, z2ui5_cl_ui5_app_cont, z2ui5_cl_ui5_srv_draft } = framework();
   const io_exit = exit ?? (await new z2ui5_cl_ui5_user_exit().constructor_());
   await z2ui5_cl_ui5_user_exit.set_instance({ io_exit });
-  const serializer = await new zcl_serializer_live().constructor_();
-  await z2ui5_cl_ui5_app_cont.set_serializer({ serializer });
+  // the typed reference set_instance( ) takes, around the host's store
+  if (draftStore !== undefined) await z2ui5_cl_ui5_srv_draft.set_instance({ store: objectRef(draftStore, DRAFT_STORE) });
+  // "xml" installs nothing: the framework answers its shipped asXML
+  // serializer while none is set
+  if ((serializer ?? (draftStore !== undefined ? "xml" : "live")) === "live") {
+    await z2ui5_cl_ui5_app_cont.set_serializer({ serializer: await new zcl_serializer_live().constructor_() });
+  }
 }
 
 let sweepTimer;
@@ -258,8 +364,9 @@ const sweep = { intervalMs: 0 };
 /**
  * Drop the expired drafts: the rows of the draft table (the store's
  * cleanup( ) - the DELETE below the expiry the exit answers, what the
- * framework runs on an app cold start) and the live containers of
- * zcl_serializer_live older than that same expiry. Inside exclusive(), so
+ * framework runs on an app cold start; the host's own cleanup( ) with a
+ * `draftStore`) and the live containers of zcl_serializer_live older than
+ * that same expiry (none with `serializer: "xml"`). Inside exclusive(), so
  * it never runs while a request is in the framework. Resolves with how
  * many containers went and how many are kept.
  * @returns {Promise<{ dropped: number, kept: number }>}
@@ -452,10 +559,39 @@ export async function withSession(req, res, fn, { owner = "" } = {}) {
 }
 
 /**
+ * ONE request through the shim, and nothing around it: no queue, no session,
+ * no boot. What createHandler() does innermost, for a host that puts its own
+ * things around a request - a transaction, its user, its tenant - and so
+ * calls exclusive( ) and withSession( ) itself:
+ *
+ *   await exclusive(() => withSession(req, res, () => run(req, res), { owner }));
+ *
+ * Call it inside exclusive( ), after initialize() has resolved: the request
+ * runs on the framework's one set of class-data (ONE REQUEST AT A TIME
+ * above), and outside the turn it runs in the middle of another request.
+ * `req` and `res` are express-shaped, as for createHandler(); a request
+ * without a Buffer as its body gets an empty one.
+ * @param {object} req  method, url, path, headers, body (a Buffer)
+ * @param {object} res  append(name, value), status(code).send(buffer)
+ * @param {{ handlerClass?: string }} [options] another if_http_extension
+ *   class of the same runtime instead of ZCL_SICF
+ * @returns {Promise<void>} once the handler has run and the shim has sent the response
+ */
+export async function run(req, res, { handlerClass = HANDLER_CLASS } = {}) {
+  // express.raw() leaves no Buffer on a request without a body (every
+  // GET): undefined in express 5, an empty OBJECT in express 4 - the shim
+  // reads a Buffer either way
+  if (!Buffer.isBuffer(req.body)) req.body = Buffer.alloc(0);
+  // looked up on the class at every request: a test counts the requests
+  // inside the framework by replacing it (concurrency.spec.js)
+  await framework().cl_express_icf_shim.run({ req, res, class: handlerClass });
+}
+
+/**
  * The HTTP handler. Boots the runtime on the first request when nothing
- * called initialize() before, queues the requests (exclusive()) and keeps
- * the stateful sessions (withSession()).
- * @param {{ handlerClass?: string, exit?: object, draftSweepMs?: number | false }} [options]
+ * called initialize() before, queues the requests (exclusive()), keeps the
+ * stateful sessions (withSession()) and hands each to the shim (run()).
+ * @param {{ handlerClass?: string, exit?: object, draftStore?: object, serializer?: "live" | "xml", draftSweepMs?: number | false }} [options]
  *   `handlerClass`: another if_http_extension class, transpiled into the
  *   same runtime, instead of ZCL_SICF; the rest is initialize()'s
  * @returns {(req: object, res: object) => Promise<void>}
@@ -464,11 +600,7 @@ export function createHandler({ handlerClass = HANDLER_CLASS, ...options } = {})
   const init = initOptions(options);
   return async function handle(req, res) {
     await initialize(init);
-    // express.raw() leaves no Buffer on a request without a body (every
-    // GET): undefined in express 5, an empty OBJECT in express 4 - the shim
-    // reads a Buffer either way
-    if (!Buffer.isBuffer(req.body)) req.body = Buffer.alloc(0);
-    await exclusive(() => withSession(req, res, () => framework().cl_express_icf_shim.run({ req, res, class: handlerClass })));
+    await exclusive(() => withSession(req, res, () => run(req, res, { handlerClass })));
   };
 }
 
@@ -491,7 +623,7 @@ export function createHandler({ handlerClass = HANDLER_CLASS, ...options } = {})
  * response and the shim cannot, so without it the ~360 KB page and every
  * roundtrip went out uncompressed. `compression: false` leaves it out (a
  * proxy in front that compresses anyway); an object is compress()'s options.
- * @param {{ handlerClass?: string, bodyLimit?: string, compression?: boolean | object, exit?: object, draftSweepMs?: number | false }} [options]
+ * @param {{ handlerClass?: string, bodyLimit?: string, compression?: boolean | object, exit?: object, draftStore?: object, serializer?: "live" | "xml", draftSweepMs?: number | false }} [options]
  * @returns {Promise<import("express").Express>}
  */
 export async function createApp({ bodyLimit = "10mb", compression = true, ...options } = {}) {
@@ -545,7 +677,7 @@ export async function createApp({ bodyLimit = "10mb", compression = true, ...opt
  * "::" for exactly that socket. `npm run express` (srv/express.mjs) asks
  * for "*" unless HOST says otherwise - the e2e runner and a container
  * reach it from outside the loopback.
- * @param {{ port?: number | string, host?: string, allowedHosts?: string | string[], handlerClass?: string, bodyLimit?: string, compression?: boolean | object, exit?: object, draftSweepMs?: number | false }} [options]
+ * @param {{ port?: number | string, host?: string, allowedHosts?: string | string[], handlerClass?: string, bodyLimit?: string, compression?: boolean | object, exit?: object, draftStore?: object, serializer?: "live" | "xml", draftSweepMs?: number | false }} [options]
  *   `host` unset binds loopback only (127.0.0.1); "*" binds every interface
  * @returns {Promise<import("node:http").Server>}
  */

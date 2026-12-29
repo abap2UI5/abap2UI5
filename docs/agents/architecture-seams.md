@@ -27,7 +27,10 @@ already serves this framework through the transpiler over open-abap, and
 SQLite. A host with persistence of its own — a CAP service with a CDS entity, a
 Node process with a document store — previously had to fork the class to use it;
 now it implements the interface and calls `set_instance( )` at startup. Tests can
-do the same.
+do the same. A host of `@abap2ui5/node-runtime` does not call it by hand: it
+hands the store to `initialize({ draftStore })` (`node/srv/hostcore.mjs`), which
+wraps the instance in the typed reference and installs it - the class may be
+JavaScript (`registerClass( )`) or transpiled (`node/tests/hostApi.spec.js`).
 
 What an implementation must keep is written on the interface, because it was
 never written down anywhere before: a draft belongs to the user that created it,
@@ -191,7 +194,12 @@ missing row, so the handler treats both alike. The table is swept by
 which the host runs together with `cleanup( )` on a timer (`host.mjs`,
 "DRAFT SWEEP") - the per-cold-start sweep stays what it is on a system
 (`docs/agents/decisions.md`), and the timer is the host's, not the
-framework's. On an SAP system nothing changes.
+framework's. On an SAP system nothing changes. **A host with a draft store that
+outlives the process gets none installed:** an id names nothing after a
+restart, so `initialize({ draftStore })` defaults `serializer` to `"xml"` - the
+shipped serializer, whose asXML the store keeps - and installs
+`zcl_serializer_live` only for `serializer: "live"` (the default without a
+store).
 
 ## The roundtrip monitor (`z2ui5_if_ui5_monitor`)
 

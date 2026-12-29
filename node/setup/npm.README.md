@@ -33,11 +33,13 @@ UI5 itself comes from the CDN.
 | `serve({ port, host, allowedHosts })` | Boot the framework and listen. Resolves with the `http.Server` once it can answer. `host` unset binds loopback only (`127.0.0.1`); `"*"` binds every interface (node's default: `::` where the system has IPv6, else `0.0.0.0`), and `"0.0.0.0"` / `"::"` exactly that socket. Whatever the bind, it answers only requests addressed to `127.0.0.1`, `localhost`, `[::1]` or `host` itself (when that is a name, not a wildcard) and, when they carry an `Origin`, coming from a page there - anything else gets a 403, so a web page in the user's browser cannot drive the server through DNS rebinding. `allowedHosts` adds names (a container's service name, a LAN address), `"*"` answers any. **The check keeps browsers out, not other programs**: curl or a script sends the `Host` it likes and no `Origin`, so on an all-interfaces bind every machine that reaches the port can drive every app - bind wider only behind a network or a proxy that decides who gets there. Up to 1.151.0 an unset `host` bound every interface; a container that is reached from outside passes `host: "*"` |
 | `createApp()` | The express app `serve()` listens with: `compress()`, the raw body parser and the handler on every path. Mount it under a path of your own app, or add middleware in front. `createApp({ compression: false })` leaves out the gzip (a proxy in front compresses anyway) |
 | `createHandler()` | The request handler alone, `(req, res) => Promise<void>` - for a server that is not express (see below) |
-| `initialize({ exit, draftSweepMs })` | Boot the ABAP runtime without serving: the SQLite database, the schema, the framework, then `accelerate()`, then the host's seams - the user exit (`exit`, yours, or the shipped defaults) and the live-container serializer - and the draft sweep timer (see [Persistence](#persistence)). Once per process; every call returns the first call's promise, with the first call's options in force. `serve()`, `createApp()` and `createHandler()` take the same two options and pass them on |
+| `initialize({ exit, draftStore, serializer, draftSweepMs })` | Boot the ABAP runtime without serving: the SQLite database, the schema, the framework, then `accelerate()`, then the host's seams - the user exit (`exit`, yours, or the shipped defaults), the draft store (`draftStore`, yours, or the shipped table) and what a draft row carries (`serializer`: `"live"` or `"xml"`) - and the draft sweep timer (see [Persistence](#persistence)). Once per process; every call returns the first call's promise, with the first call's options in force. `serve()`, `createApp()` and `createHandler()` take the same four options and pass them on |
 | `accelerate()` | Installs nothing since `@abaplint/runtime` 2.13.96, which is linear on large tables by itself (see [Performance](#performance)); kept for the hosts that call it, also importable alone as `@abap2ui5/node-runtime/accelerate`. Returns `true` on a runtime from `RUNTIME_VERSION` on, `false` and a warning once on an older one |
 | `hostGuard({ host, allowedHosts })` | That Host/Origin check as a middleware, `(req, res, next)` - `serve()` puts it in front; `createApp()` and `createHandler()` leave it to the host that mounts them |
 | `compress()` | The gzip middleware `createApp()` puts in front, `(req, res, next)` - for an express app of your own that mounts `createHandler()` (see [Compression](#compression)); also importable alone, as `@abap2ui5/node-runtime/compress` |
-| `exclusive(fn)`, `withSession(req, res, fn)` | What `createHandler()` puts around every request: one request in the framework at a time, in its stateful session (see [Stateful sessions](#stateful-sessions)) - for a host that calls the shim itself |
+| `HOST_API` | `1` - the version of everything in this table, as an integer a host compares (see [Hosting it in another server](#hosting-it-in-another-server)) |
+| `run(req, res, { handlerClass })` | One request through the shim and nothing around it - what `createHandler()` does innermost, for a host that puts its own things around a request. Inside `exclusive()` |
+| `exclusive(fn)`, `withSession(req, res, fn)` | What `createHandler()` puts around every request: one request in the framework at a time, in its stateful session (see [Stateful sessions](#stateful-sessions)) - for a host that calls `run()` itself |
 | `outside(fn)`, `REQUEST_STATE`, `PROCESS_STATE` | Run `fn` - I/O the request waits for outside the framework, such as a draft store on a database - without the turn `exclusive()` gave: other requests run meanwhile, and this one's per-request state is put aside and back (see [A store that waits](#a-store-that-waits)) |
 | `registerClass(cls, { name, interfaces, attributes })`, `attribute()`, `methodName()`, `parameters()`, `objectRef()`, `box`, `isInitial()` | A JavaScript class the framework calls as an ABAP class - a draft store, an exit, an app - and the signatures and boxes it deals in, without writing the transpiler's class format by hand (see [JavaScript beside the framework](#javascript-beside-the-framework)) |
 | `configureSessions({ ttlMs, max })`, `sessionCount()` | How long an idle stateful session is kept (30 minutes) and how many at most (1000); how many there are |
@@ -75,6 +77,44 @@ and response - what open-abap's `express-icf-shim` translates into an ABAP
 returning `res` itself, as express does. Any server that
 provides those five members works; express with
 `express.raw({ type: () => true })` in front provides them out of the box.
+
+## Hosting it in another server
+
+A server with requests of its own - a transaction, a user, a tenant around
+each - does not mount `createHandler()`: it boots the runtime and puts every
+request through the framework itself. Everything it needs for that is an
+export of this package, and `HOST_API` is their version:
+
+```js
+import * as host from "@abap2ui5/node-runtime";   // or the host.mjs of your abap2ui5-transpile output
+
+if (host.HOST_API !== 1) throw new Error(`written for HOST_API 1, found ${host.HOST_API}`);
+
+// once: a draft store of the server's own (see "JavaScript beside the framework")
+host.registerClass(MyDraftStore, { name: "ZCL_MY_DRAFT_STORE", interfaces: ["Z2UI5_IF_UI5_DRAFT_STORE"] });
+await host.initialize({
+  draftStore: await new MyDraftStore().constructor_(),
+  draftSweepMs: 0,            // cleanup( ) needs a request here - the server calls sweepDrafts() itself
+});
+
+// per request - req and res express-shaped, see "On another server"
+await host.exclusive(() =>
+  host.withSession(req, res, () => inMyTransaction(() => host.run(req, res)), { owner: user.id }));
+```
+
+| | |
+|---|---|
+| `HOST_API` | An integer, `1`. It is raised only when a documented export changes incompatibly - one removed or renamed, a parameter or a result that means something else, an option refused where it was taken. An export or an option that is added does not raise it; a host asks for those by name. A package without it (up to 1.153.0) predates the contract |
+| `initialize({ draftStore })` | The server's own draft store: an instance (after its `constructor_()`) of a class implementing `z2ui5_if_ui5_draft_store` - JavaScript, registered with `registerClass()` before `initialize()`, or transpiled. The package wraps it in the typed reference and installs it (`z2ui5_cl_ui5_srv_draft=>set_instance( )`). An object that lacks a method of the interface is refused, by name, before anything is booted |
+| `initialize({ serializer })` | What a draft row carries: `"live"`, the id of a container kept in this process, or `"xml"`, the framework's asXML - which a store that outlives the process, or is shared by several, needs. `"xml"` is the default with a `draftStore`, `"live"` without; any other value is refused (see [Persistence](#persistence)) |
+| `run(req, res, { handlerClass })` | One request through the shim: the handler runs, the response is sent, the promise resolves. No queue, no session, no boot - **call it inside `exclusive()`**, after `initialize()` has resolved, with `withSession()` around it for stateful apps. `handlerClass` names another `if_http_extension` class of the runtime instead of `ZCL_SICF` |
+| `exclusive(fn)`, `outside(fn)`, `withSession(req, res, fn, { owner })` | The turn in the framework, giving it away while the server waits for its own I/O, and the stateful session of the request - bound to `owner`, the server's user |
+| `registerClass()`, `attribute()`, `methodName()`, `parameters()`, `objectRef()`, `box`, `isInitial()` | The server's JavaScript classes as ABAP classes |
+
+The contract is these exports, as `srv/host.d.ts` declares them. The
+transpiled classes below `output/` and the binding in `srv/framework.mjs` are
+not part of it: a server that has to import one of them is missing an export
+here - say so in an issue.
 
 ## Your own apps
 
@@ -331,8 +371,9 @@ table. In this package that table lives in an **in-memory SQLite database**
 (`setup/setup.mjs`): a restart forgets every session, and two processes share
 nothing. That is right for a dev server, a demo or a test, and a limit for
 anything else. abap2UI5 offers a seam for a store of your own -
-`z2ui5_if_ui5_draft_store`, set with `z2ui5_cl_ui5_srv_draft=>set_instance( )`
-at startup - which you implement in ABAP and transpile like an app.
+`z2ui5_if_ui5_draft_store` - and `initialize({ draftStore })` installs yours:
+an instance of a class you implement in ABAP and transpile like an app, or in
+JavaScript (see [JavaScript beside the framework](#javascript-beside-the-framework)).
 [cap2UI5](https://github.com/cap2UI5/cap2UI5) does exactly that for CAP: its
 drafts are a CDS entity.
 
@@ -348,10 +389,12 @@ the next roundtrip gets the live object instead of a parse. A draft lives as
 long as the process, which the in-memory table already decided. It is still
 a snapshot: a retry of a lost response, a browser Back/Forward or a bookmark
 into an earlier roundtrip continues from the state that id named - the
-second load of an id is the asXML parse a system does. A store of your own that outlives the process (cap2UI5's
-entity) pairs with the shipped asXML serializer instead -
-`z2ui5_cl_ui5_app_cont=>set_serializer( )` with an unbound reference after
-`initialize()` puts it back.
+second load of an id is the asXML parse a system does. A store of your own
+that outlives the process (cap2UI5's entity) pairs with the shipped asXML
+serializer instead - `serializer: "xml"`, which `initialize()` takes by
+itself when it is given a `draftStore`; `serializer: "live"` next to a
+`draftStore` keeps the ids, for a store that lives no longer than the
+process either.
 
 **Expired drafts are swept on a timer.** The framework sweeps the table only
 when an app cold-starts; a server nobody restarts, with apps that never
@@ -361,7 +404,11 @@ minutes; `0`/`false` leaves it off) that runs `sweepDrafts()` - the store's
 `cleanup( )` and the serializer's `sweep( )`, both below the draft expiry the
 user exit answers (`draft_exp_time_in_hours`, 4 by default), inside
 `exclusive()`. The timer never keeps the process alive on its own; a host
-that schedules its own maintenance calls `sweepDrafts()` itself.
+that schedules its own maintenance calls `sweepDrafts()` itself - so does one
+whose `draftStore` needs a request around its `cleanup( )` (a tenant, a
+transaction), with `draftSweepMs: 0`: the timer calls it outside any. With
+`serializer: "xml"` there are no live containers, and the sweep is the
+store's `cleanup( )` alone.
 
 ### A store that waits
 
@@ -402,15 +449,23 @@ write and read it, and the package's tests hold them against classes the
 transpiler produced, so a change to it fails here and not in your host:
 
 ```js
-import { registerClass, attribute, methodName, parameters, objectRef, box } from "@abap2ui5/node-runtime";
+import { initialize, registerClass, attribute, methodName, parameters, objectRef, box } from "@abap2ui5/node-runtime";
 
 class MyStore {
+  async constructor_() { return this; }
   async [methodName("z2ui5_if_ui5_draft_store", "read_draft")](INPUT) { /* ... */ }
+  // ... and the other eight methods of the interface
 }
 registerClass(MyStore, { name: "ZCL_MY_STORE", interfaces: ["Z2UI5_IF_UI5_DRAFT_STORE"] });
-const ref = objectRef(new MyStore(), "Z2UI5_IF_UI5_DRAFT_STORE");
+await initialize({ draftStore: await new MyStore().constructor_() });
+// what a method answers: the box of its returning parameter
 const result = parameters("Z2UI5_IF_UI5_DRAFT_STORE", "READ_DRAFT").find((p) => p.kind === "returning").type();
+// a reference typed to an interface, for a framework parameter that takes one
+const ref = objectRef(new MyStore(), "Z2UI5_IF_UI5_DRAFT_STORE");
 ```
+
+`registerClass()` works before `initialize()`: importing the package loads
+the framework's classes, the boot only runs them.
 
 `registerClass()` refuses a name the runtime has already - a framework class
 replaced by accident changes what every request runs - unless `replace: true`.
@@ -455,9 +510,10 @@ z2ui5_if_ui5_exit`, transpiled with the framework like any other.
 
 The shape of `output/` - the class constructors, the static `ATTRIBUTES` and
 `METHODS` maps, `~` becoming `$` - is the transpiler's, not abap2UI5's. What
-this package promises is the entry point above and that `init.mjs` boots;
-code that reaches into `output/` couples to `@abaplint/transpiler` and should
-say so in a test of its own.
+this package promises is the entry point above - numbered by `HOST_API`, see
+[Hosting it in another server](#hosting-it-in-another-server) - and that
+`init.mjs` boots; code that reaches into `output/` couples to
+`@abaplint/transpiler` and should say so in a test of its own.
 
 ## Versions
 
