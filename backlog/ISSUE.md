@@ -8,19 +8,20 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 | | backlog | open | done |
 |---|---|---|---|
-| abaplint: downport to 7.02 | 2 | 0 | 23 |
+| abaplint: downport to 7.02 | 2 | 1 | 23 |
 | abaplint: rename | 1 | 2 | 13 |
 | abaplint: syntax check / parser | 0 | 0 | 38 |
-| abaplint: rule ideas | 49 | 12 | 55 |
+| abaplint: rule ideas | 47 | 12 | 57 |
 | transpiler | 3 | 3 | 11 |
 | transpiler runtime | 2 | 3 | 21 |
 | open-abap (core library, shim) | 1 | 1 | 9 |
-| **total** | **58** | **21** | **170** |
+| **total** | **56** | **22** | **172** |
 
-### abaplint: downport to 7.02 (2, 23 done)
+### abaplint: downport to 7.02 (3, 23 done)
 
+- [ ] 🔴 The 702 downport joins a multi-line branch of SWITCH onto one line over 255 characters – abaplint/abaplint#5405 · found 2026-12-26
 - [ ] 🔴 The 702 downport and definitions_top leave blanks at the end of a line · found 2026-12-26
-- [ ] 🔴 The 702 downport joins a multi-line branch of SWITCH onto one line over 255 characters · found 2026-12-26
+- [ ] 🟠 The 702 downport of SWITCH with LET gives a statement that does not parse · found 2026-12-30
 - [x] The 702 downport does not know the type of CONV #( ) for a decfloat16 or decfloat34 parameter – abaplint/abaplint#5146 · found 2026-12-14, fixed 2026-12-16
 - [x] The 702 downport drops the call or the NEW that is the positional argument of NEW #( ... ) and passes its named arguments instead – abaplint/abaplint#5145 · found 2026-12-12, fixed 2026-12-16
 - [x] The 702 downport stops rewriting a class when one statement of its test classes cannot be downported – abaplint/abaplint#5148 · found 2026-12-14, fixed 2026-12-16
@@ -105,11 +106,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] SELECT FROM @itab: an unknown column in ORDER BY is not reported – abaplint/abaplint#4791 · found 2026-11-25, fixed 2026-11-27
 - [x] check_syntax: RAISE EXCEPTION (and a RAISING clause) in a method or function module that declares classic EXCEPTIONS – abaplint/abaplint#4547 · found 2026-10-24, fixed 2026-11-20
 
-### abaplint: rule ideas (61, 55 done)
+### abaplint: rule ideas (59, 57 done)
 
 - [ ] 🔴 Check the actual parameters of a dynamic method call whose class and method are literals – abaplint/abaplint#5081 · found 2026-12-10
-- [ ] 🔴 A TABL field without DATATYPE ends the whole run with "Expected DATATYPE, while parsing TABL" · found 2026-12-26
-- [ ] 🔴 check_syntax: "Cannot apply TIMESTAMP to this type" for TYPE timestampl when the domain has no DECIMALS · found 2026-12-26
+- [ ] 🔴 check_syntax: "Cannot apply TIMESTAMP to this type" for TYPE timestampl when the domain has no DECIMALS – abapedia/steampunk-2305-api#1 · found 2026-12-26
 - [ ] 🔴 Configuration diagnostics: unknown options, rules that do nothing at the configured version, excludes that match no file · found 2026-12-05
 - [ ] 🔴 db_operation_in_loop: a pseudo comment to accept one statement · found 2026-11-29
 - [ ] 🔴 LOOP and READ targets used wrongly: after the loop, reused by an inner loop, INTO <fs>, not typed as the line · found 2026-10-11
@@ -137,7 +137,6 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🟠 unsecure_fae: the IS NOT INITIAL guard it asks for changes the result - say so, and report the guard that leaves the target stale · found 2026-11-24
 - [ ] ⚪ Comment style: * comments, indentation, TODO markers, a space after the quote – abaplint/abaplint#633 · found 2026-10-12
 - [ ] ⚪ Duplicate code: identical WHEN bodies, copied statement blocks – abaplint/abaplint#432 · found 2026-10-12
-- [ ] ⚪ Report "#EC CI_SUBRC where sy-subrc is checked right after the statement – abaplint/abaplint#5327 · found 2026-10-12
 - [ ] ⚪ Report CATCH of an exception nothing in the TRY can raise – abaplint/abaplint#1612 · found 2026-10-11
 - [ ] ⚪ Report comparisons of character fields with numbers and of d/t fields with formatted literals – abaplint/abaplint#661 · found 2026-10-11
 - [ ] ⚪ Report method parameters no caller supplies – abaplint/abaplint#2066 · found 2026-10-11
@@ -168,6 +167,8 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] ⚪ SELECT FROM @itab: report a standard-key host table and a statement that goes to the database · found 2026-11-24
 - [ ] ⚪ SQL without WHERE: DELETE/UPDATE on a whole table, SELECT without WHERE or pseudo comment · found 2026-10-11
 - [ ] ⚪ try_cast_empty_catch: also report a CATCH cx_sy_move_cast_error that only records the outcome · found 2026-11-24
+- [x] A TABL field without DATATYPE ends the whole run with "Expected DATATYPE, while parsing TABL" – abaplint/abaplint#5402 · found 2026-12-26, fixed 2026-12-30
+- [x] Report "#EC CI_SUBRC where sy-subrc is checked right after the statement – abaplint/abaplint#5327 · found 2026-10-12, fixed 2026-12-29
 - [x] Report a RETURNING parameter that is not assigned on some path – abaplint/abaplint#5325 · found 2026-11-24, fixed 2026-12-24
 - [x] Report an object whose XML carries another ABAP language version than the configuration – abaplint/abaplint#5322 · found 2026-11-27, fixed 2026-12-24
 - [x] Report COMMIT/ROLLBACK WORK, IN UPDATE TASK and SUBMIT in RAP behavior handlers and savers – abaplint/abaplint#5326 · found 2026-10-11, fixed 2026-12-24

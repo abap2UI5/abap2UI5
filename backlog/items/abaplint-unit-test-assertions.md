@@ -5,7 +5,7 @@ summary: 'assertions that cannot fail (act = exp, two literals), assert_equals w
 priority: high
 state: open
 first_seen: 2026-10-11
-checked_upstream: 2026-12-24
+checked_upstream: 2026-12-29
 upstream: abaplint/abaplint
 evidence:
   - 'ATC on an ABAP Cloud trial system, 2026-11-10: "Tolerable Assertion Error: Unicode_Characters: FAIL" on z2ui5_cl_ajson - the test called fail( level = tolerable ) in the CATCH of a class that does not exist there, a warning on every run; replaced by a fallback in abap2UI5/mirror-ajson#34. Probed 2026-11-11 against abaplint 2.120.92, every default rule on: not reported'
@@ -18,6 +18,7 @@ evidence:
   - 'the expected exception without fail( ) is the option missingFail of unit_test_assertions, off by default (abaplint/abaplint#5299, released in 2.120.153, 2026-12-23): over 35 public repositories two findings, both real, no false positive. Left: the tolerable fail( ), exp before act, assert_equals where assert_true/assert_subrc says it'
   - 'measured 2026-12-24 over eight public ABAP repositories (abap2UI5, samples, samples-controls, samples-stack, technical-api, ui-toolkit, abapGit, abap2xlsx): assert_equals with exp = abap_true / abap_false 457 times, assert_equals on lines( ) or sy-subrc with 0 75 times - the largest and clearest part that is left'
   - 'probed 2026-12-26 on 2.120.154 with every rule on, a control finding firing: `assert_equals( exp = abap_true act = xsdbool( 1 = 1 ) )` - no finding'
+  - 'assert_equals with abap_true is the option booleanEquals of unit_test_assertions, on by default (abaplint/abaplint#5328, merged 2026-12-29). Left: the tolerable fail( ), exp before act, assert_equals on sy-subrc'
 ---
 
 # Unit-test assertions: pointless, imprecise or missing
