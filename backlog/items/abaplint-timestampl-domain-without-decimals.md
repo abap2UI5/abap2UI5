@@ -3,15 +3,19 @@ target: abaplint
 title: 'check_syntax: "Cannot apply TIMESTAMP to this type" for TYPE timestampl when the domain has no DECIMALS'
 summary: '|{ val TIMESTAMP = ISO }| with val TYPE timestampl is reported since 2.120.152 against abapedia/steampunk-2305-api(-intersect-702): the domain TZNTSTMPL there has no DECIMALS, so TIMESTAMPL is taken as p LENGTH 11 DECIMALS 0, although the data element carries DECIMALS 000007'
 priority: high
-state: open
+state: filed
+filed: https://github.com/abapedia/steampunk-2305-api/pull/1
 first_seen: 2026-12-26
+checked_upstream: 2026-12-29
 upstream: abaplint/abaplint
 evidence:
   - 'regression, measured 2026-12-26 with check_syntax at v750 and the dependency abapedia/steampunk-2305-api-intersect-702: 2.120.151 reports nothing, 2.120.152, 2.120.153 and 2.120.154 report "Cannot apply TIMESTAMP to this type (PackedType)"; TYPE timestamp and TYPE p LENGTH 11 DECIMALS 7 give no finding'
   - 'found independently in three groups of repositories on 2026-12-26 while moving the pin to 2.120.154: three addon repositories with their own copy of a time stamp helper have the finding, two of them stay on 2.120.151 because of it'
   - 'with DECIMALS 000007 added to tzntstmpl.doma.xml in a local copy of the dependency the finding is gone; with open-abap-core, whose domain has the decimals, there is none'
   - 'the four packed domains (DEC, CURR, QUAN) of that dependency all lack DECIMALS'
-  - 'the upstream tracker was not searched (not reachable from the session that found it) - search before filing'
+  - 'proposal 1 filed as abaplint/abaplint#5369, closed 2026-12-30 without a merge: the maintainers want the dependency corrected, not abaplint'
+  - 'abapedia/steampunk-2305-api-intersect-702#8 adds DECIMALS 000007 to the domains TZNTSTMPL and XSDDATETIME_LONG_Z, merged 2026-12-30 - who depends on it has no finding any more'
+  - 'the same change for the other two exports, open since 2026-12-30: abapedia/steampunk-2305-api#1 and abapedia/steampunk-2305-api-intersect-740#4; measured in all three: no finding on TYPE timestampl, every packed data element has its own decimals'
 ---
 
 # `TIMESTAMP =` on `TYPE timestampl` is reported as a wrong type
