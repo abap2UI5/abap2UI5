@@ -3,8 +3,9 @@ target: open-abap
 title: 'transpiler: a variable, parameter or field symbol named abap emits `let abap` and collides with the runtime global - SyntaxError or TDZ ReferenceError for the whole method'
 summary: '`DATA abap TYPE i` becomes `let abap = …` in a scope where the generated code reads the `abap` global (`abap.types`, `abap.statements`); the module fails with `Identifier ''abap'' has already been declared` at top level or `Cannot access ''abap'' before initialization` in a method. Reserved JS words are escaped since #1840; `abap` is not, and samples-controls'' overview app was down a week for a local named `abap`'
 priority: medium
-state: filed
+state: done
 filed: https://github.com/abaplint/transpiler/pull/2023
+done: 2026-12-31
 first_seen: 2026-10-22
 upstream: abaplint/transpiler
 evidence:
@@ -14,6 +15,7 @@ evidence:
   - 'prepared 2026-10-22 as `oblomov-dev/fork-transpiler` branch `fix/identifier-named-abap` (41051a9) on abaplint/transpiler main 53a708f: the change plus tests, green in the package suites and the transpiler''s integration tests; the fourteen prepared branches merged together transpile open-abap-core main 239b817 and pass its whole unit suite (1172 tests); abap2UI5 itself, downported and transpiled with that stack (`node/setup/abap_transpile.json`, open-abap-core pinned at 9c1271b with the compare_tables correction), passes `npm run unit` in full (1558 tests).'
   - 'filed 2026-10-23 as abaplint/transpiler#2023, open, awaiting review'
   - 'measured 2026-12-26 with @abaplint/transpiler-cli and @abaplint/runtime 2.15.6: `DATA abap TYPE i` in a method still ends in "ReferenceError: Cannot access ''abap'' before initialization"; the same class with the variable renamed runs'
+  - 'merged 2026-12-31 as abaplint/transpiler#2023'
 checked_upstream: 2026-10-29
 ---
 

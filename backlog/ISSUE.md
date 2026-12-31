@@ -8,20 +8,24 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 | | backlog | open | done |
 |---|---|---|---|
-| abaplint: downport to 7.02 | 2 | 1 | 23 |
-| abaplint: rename | 1 | 2 | 13 |
+| abaplint: downport to 7.02 | 3 | 1 | 26 |
+| abaplint: rename | 1 | 1 | 14 |
 | abaplint: syntax check / parser | 0 | 0 | 38 |
-| abaplint: rule ideas | 47 | 12 | 57 |
-| transpiler | 3 | 3 | 11 |
+| abaplint: rule ideas | 46 | 12 | 58 |
+| transpiler | 0 | 2 | 15 |
 | transpiler runtime | 2 | 3 | 21 |
 | open-abap (core library, shim) | 1 | 1 | 9 |
-| **total** | **56** | **22** | **172** |
+| **total** | **53** | **20** | **181** |
 
-### abaplint: downport to 7.02 (3, 23 done)
+### abaplint: downport to 7.02 (4, 26 done)
 
-- [ ] 🔴 The 702 downport joins a multi-line branch of SWITCH onto one line over 255 characters – abaplint/abaplint#5405 · found 2026-12-26
 - [ ] 🔴 The 702 downport and definitions_top leave blanks at the end of a line · found 2026-12-26
-- [ ] 🟠 The 702 downport of SWITCH with LET gives a statement that does not parse · found 2026-12-30
+- [ ] 🟠 The 702 downport of CONV and CAST with LET – abaplint/abaplint#5462 · found 2026-12-31
+- [ ] ⚪ The 702 downport of THROW RESUMABLE, THROW SHORTDUMP and THROW with MESSAGE does not parse · found 2026-12-31
+- [ ] ⚪ The 702 downport stops at a second LET variable of the same name and another type · found 2026-12-31
+- [x] The 702 downport joins a multi-line branch of SWITCH onto one line over 255 characters – abaplint/abaplint#5405 · found 2026-12-26, fixed 2026-12-31
+- [x] The 702 downport of SWITCH with LET gives a statement that does not parse – abaplint/abaplint#5457 · found 2026-12-30, fixed 2026-12-31
+- [x] The 702 downport of SWITCH with THROW gives a statement that does not parse – abaplint/abaplint#5458 · found 2026-12-31, fixed 2026-12-31
 - [x] The 702 downport does not know the type of CONV #( ) for a decfloat16 or decfloat34 parameter – abaplint/abaplint#5146 · found 2026-12-14, fixed 2026-12-16
 - [x] The 702 downport drops the call or the NEW that is the positional argument of NEW #( ... ) and passes its named arguments instead – abaplint/abaplint#5145 · found 2026-12-12, fixed 2026-12-16
 - [x] The 702 downport stops rewriting a class when one statement of its test classes cannot be downported – abaplint/abaplint#5148 · found 2026-12-14, fixed 2026-12-16
@@ -46,11 +50,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] The 702 downport does not outline a built-in function used as CASE operand – abaplint/abaplint#4818 · found 2026-11-27, fixed 2026-11-27
 - [x] The 702 downport drops the not-found case: REF #( itab[ ... ] OPTIONAL ) and a bare line_index( ) – abaplint/abaplint#4820 · found 2026-11-25, fixed 2026-11-27
 
-### abaplint: rename (3, 13 done)
+### abaplint: rename (2, 14 done)
 
 - [ ] 🔴 rename: SUSH of a function module (TYPE RF) · found 2026-12-26
-- [ ] 🟠 rename: optionally rename references to objects of dependencies as well – abaplint/abaplint#5040 · found 2026-11-27
 - [ ] ⚪ rename: method parameters and macros (known upstream) – abaplint/abaplint#3134 · found 2026-11-26
+- [x] rename: optionally rename references to objects of dependencies as well – abaplint/abaplint#5040 · found 2026-11-27, fixed 2026-12-31
 - [x] rename: the parameter types of a function module interface – abaplint/abaplint#5159 · found 2026-12-12, fixed 2026-12-16
 - [x] rename: APC/AMC applications and MIME objects (SAPC, SAMC, SMIM) – abaplint/abaplint#5041 · found 2026-11-26, fixed 2026-12-10
 - [x] rename: CDS and RAP objects (DDLS, BDEF, SRVD, SRVB) – abaplint/abaplint#5036 · found 2026-11-26, fixed 2026-12-10
@@ -106,12 +110,11 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] SELECT FROM @itab: an unknown column in ORDER BY is not reported – abaplint/abaplint#4791 · found 2026-11-25, fixed 2026-11-27
 - [x] check_syntax: RAISE EXCEPTION (and a RAISING clause) in a method or function module that declares classic EXCEPTIONS – abaplint/abaplint#4547 · found 2026-10-24, fixed 2026-11-20
 
-### abaplint: rule ideas (59, 57 done)
+### abaplint: rule ideas (58, 58 done)
 
 - [ ] 🔴 Check the actual parameters of a dynamic method call whose class and method are literals – abaplint/abaplint#5081 · found 2026-12-10
-- [ ] 🔴 check_syntax: "Cannot apply TIMESTAMP to this type" for TYPE timestampl when the domain has no DECIMALS – abapedia/steampunk-2305-api#1 · found 2026-12-26
+- [ ] 🔴 db_operation_in_loop: a pseudo comment to accept one statement – abaplint/abaplint#5464 · found 2026-11-29
 - [ ] 🔴 Configuration diagnostics: unknown options, rules that do nothing at the configured version, excludes that match no file · found 2026-12-05
-- [ ] 🔴 db_operation_in_loop: a pseudo comment to accept one statement · found 2026-11-29
 - [ ] 🔴 LOOP and READ targets used wrongly: after the loop, reused by an inner loop, INTO <fs>, not typed as the line · found 2026-10-11
 - [ ] 🔴 modify_only_own_db_tables: judge a dynamic table name that is a literal or a constant by its value · found 2026-12-01
 - [ ] 🔴 prefix_is_current_class: omitMeInstanceCalls reports me->meth( ) where a parameter has the name of the method · found 2026-12-26
@@ -168,6 +171,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] ⚪ SQL without WHERE: DELETE/UPDATE on a whole table, SELECT without WHERE or pseudo comment · found 2026-10-11
 - [ ] ⚪ try_cast_empty_catch: also report a CATCH cx_sy_move_cast_error that only records the outcome · found 2026-11-24
 - [x] A TABL field without DATATYPE ends the whole run with "Expected DATATYPE, while parsing TABL" – abaplint/abaplint#5402 · found 2026-12-26, fixed 2026-12-30
+- [x] check_syntax: "Cannot apply TIMESTAMP to this type" for TYPE timestampl when the domain has no DECIMALS – abapedia/steampunk-2305-api#1 · found 2026-12-26, fixed 2026-12-30
 - [x] Report "#EC CI_SUBRC where sy-subrc is checked right after the statement – abaplint/abaplint#5327 · found 2026-10-12, fixed 2026-12-29
 - [x] Report a RETURNING parameter that is not assigned on some path – abaplint/abaplint#5325 · found 2026-11-24, fixed 2026-12-24
 - [x] Report an object whose XML carries another ABAP language version than the configuration – abaplint/abaplint#5322 · found 2026-11-27, fixed 2026-12-24
@@ -225,14 +229,14 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] suspicious_loop: a WHILE whose counter is advanced through an inline-declared variable is reported as unchanged – abaplint/abaplint#4707 · found 2026-11-24, fixed 2026-11-24
 - [x] Replace READ TABLE with a table expression – abaplint/abaplint#3333 · found 2026-10-12, fixed 2026-11-21
 
-### transpiler (6, 11 done)
+### transpiler (2, 15 done)
 
-- [ ] 🔴 transpiler: CALL FUNCTION with parameters fails beside @abaplint/core 2.120.150 and newer · found 2026-12-26
-- [ ] 🔴 transpiler: DELETE dbtab FROM @wa deletes every row of the table · found 2026-12-26
-- [ ] 🔴 WHERE on a component whose name starts with NOT is negated · found 2026-12-26
-- [ ] 🟠 transpiler: a variable, parameter or field symbol named abap emits `let abap` and collides with the runtime global - SyntaxError or TDZ ReferenceError for the whole method – abaplint/transpiler#2023 · found 2026-10-22
 - [ ] ⚪ transpiler: the generated unit runner takes no filter, runs class_setup/setup outside its TRY and prints text only - three abap2UI5 tools patch or replace index.mjs by string surgery – abaplint/transpiler#2346 · found 2026-10-22
 - [ ] ⚪ transpiler: validation failures are thrown as one Error whose message is every issue joined by newline - a host that wants file, line and text per issue parses the string with a regex – abaplint/transpiler#2026 · found 2026-10-22
+- [x] transpiler: a variable, parameter or field symbol named abap emits `let abap` and collides with the runtime global - SyntaxError or TDZ ReferenceError for the whole method – abaplint/transpiler#2023 · found 2026-10-22, fixed 2026-12-31
+- [x] WHERE on a component whose name starts with NOT is negated – abaplint/transpiler#2390 · found 2026-12-26, fixed 2026-12-31
+- [x] transpiler: CALL FUNCTION with parameters fails beside @abaplint/core 2.120.150 and newer – abaplint/transpiler#2379 · found 2026-12-26, fixed 2026-12-29
+- [x] transpiler: DELETE dbtab FROM @wa deletes every row of the table – abaplint/transpiler#2380 · found 2026-12-26, fixed 2026-12-29
 - [x] transpiler: `unknownTypes: "runtimeError"` does not cover an unknown super class - the whole run stops – abaplint/transpiler#2348 · found 2026-11-03, fixed 2026-12-11
 - [x] transpiler: `LET <fs> = ...` stops the build - "LetTranspiler, Expected Field" – abaplint/transpiler#2334 · found 2026-10-24, fixed 2026-12-09
 - [x] transpiler: `NEW ty( comp = VALUE #( ... ) )` for a data type - the inner `VALUE #` is typed as the outer type: a runtime TypeError, and with a table inside the build stops – abaplint/abaplint#5014 · found 2026-10-24, fixed 2026-12-09

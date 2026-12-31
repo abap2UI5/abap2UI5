@@ -3,8 +3,9 @@ target: abaplint
 title: 'check_syntax: "Cannot apply TIMESTAMP to this type" for TYPE timestampl when the domain has no DECIMALS'
 summary: '|{ val TIMESTAMP = ISO }| with val TYPE timestampl is reported since 2.120.152 against abapedia/steampunk-2305-api(-intersect-702): the domain TZNTSTMPL there has no DECIMALS, so TIMESTAMPL is taken as p LENGTH 11 DECIMALS 0, although the data element carries DECIMALS 000007'
 priority: high
-state: filed
+state: done
 filed: https://github.com/abapedia/steampunk-2305-api/pull/1
+done: 2026-12-30
 first_seen: 2026-12-26
 checked_upstream: 2026-12-29
 upstream: abaplint/abaplint
@@ -16,6 +17,7 @@ evidence:
   - 'proposal 1 filed as abaplint/abaplint#5369, closed 2026-12-30 without a merge: the maintainers want the dependency corrected, not abaplint'
   - 'abapedia/steampunk-2305-api-intersect-702#8 adds DECIMALS 000007 to the domains TZNTSTMPL and XSDDATETIME_LONG_Z, merged 2026-12-30 - who depends on it has no finding any more'
   - 'the same change for the other two exports, open since 2026-12-30: abapedia/steampunk-2305-api#1 and abapedia/steampunk-2305-api-intersect-740#4; measured in all three: no finding on TYPE timestampl, every packed data element has its own decimals'
+  - 'abapedia/steampunk-2305-api#1 and abapedia/steampunk-2305-api-intersect-740#4 merged 2026-12-30, so all three exports have the decimals'
 ---
 
 # `TIMESTAMP =` on `TYPE timestampl` is reported as a wrong type
