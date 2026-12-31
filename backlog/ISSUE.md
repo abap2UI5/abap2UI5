@@ -13,9 +13,9 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 | abaplint: syntax check / parser | 0 | 0 | 38 |
 | abaplint: rule ideas | 45 | 12 | 59 |
 | transpiler | 0 | 2 | 15 |
-| transpiler runtime | 2 | 3 | 21 |
+| transpiler runtime | 0 | 5 | 21 |
 | open-abap (core library, shim) | 1 | 1 | 9 |
-| **total** | **51** | **19** | **183** |
+| **total** | **49** | **21** | **183** |
 
 ### abaplint: downport to 7.02 (2, 27 done)
 
@@ -251,8 +251,8 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 ### transpiler runtime (5, 21 done)
 
 - [ ] 🔴 runtime: a reference or field symbol into an IMPORTING parameter is writable - a system keeps it write-protected – abaplint/transpiler#2345 · found 2026-12-10
-- [ ] 🔴 runtime: arithmetic with a text operand answers a Float - `s = s / 1000` writes 7.5E-01 into the string, and the next comparison with an integer ends in CONVT_NO_NUMBER · found 2026-12-27
-- [ ] 🔴 sqrt( ) and the other float functions cut a decfloat34 to its integer part · found 2026-12-26
+- [ ] 🔴 runtime: arithmetic with a text operand answers a Float - `s = s / 1000` writes 7.5E-01 into the string, and the next comparison with an integer ends in CONVT_NO_NUMBER – abaplint/transpiler#2392 · found 2026-12-27
+- [ ] 🔴 sqrt( ) and the other float functions cut a decfloat34 to its integer part – abaplint/transpiler#2391 · found 2026-12-26
 - [ ] 🟠 runtime: a dynamic ASSIGN of a READ-ONLY attribute from outside its class gives a writable field symbol – abaplint/transpiler#2345 · found 2026-11-30
 - [ ] 🟠 runtime: the field symbol of a running LOOP can be reassigned - a system ends in ITAB_ILLEGAL_REG – abaplint/transpiler#2354 · found 2026-12-10
 - [x] runtime: RTTI and conversions dispatch on constructor.name - a minified bundle (keepNames off) describes an abap.types.String as whatever the minifier called it, and CONVT_NO_NUMBER follows – abaplint/transpiler#2351 · found 2026-10-22, fixed 2026-12-12
