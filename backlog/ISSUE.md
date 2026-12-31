@@ -8,22 +8,21 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 
 | | backlog | open | done |
 |---|---|---|---|
-| abaplint: downport to 7.02 | 3 | 1 | 26 |
+| abaplint: downport to 7.02 | 2 | 0 | 27 |
 | abaplint: rename | 1 | 1 | 14 |
 | abaplint: syntax check / parser | 0 | 0 | 38 |
-| abaplint: rule ideas | 46 | 12 | 58 |
+| abaplint: rule ideas | 45 | 12 | 59 |
 | transpiler | 0 | 2 | 15 |
 | transpiler runtime | 2 | 3 | 21 |
 | open-abap (core library, shim) | 1 | 1 | 9 |
-| **total** | **53** | **20** | **181** |
+| **total** | **51** | **19** | **183** |
 
-### abaplint: downport to 7.02 (4, 26 done)
+### abaplint: downport to 7.02 (2, 27 done)
 
 - [ ] 🔴 The 702 downport and definitions_top leave blanks at the end of a line · found 2026-12-26
-- [ ] 🟠 The 702 downport of CONV and CAST with LET – abaplint/abaplint#5462 · found 2026-12-31
 - [ ] ⚪ The 702 downport of THROW RESUMABLE, THROW SHORTDUMP and THROW with MESSAGE does not parse · found 2026-12-31
-- [ ] ⚪ The 702 downport stops at a second LET variable of the same name and another type · found 2026-12-31
 - [x] The 702 downport joins a multi-line branch of SWITCH onto one line over 255 characters – abaplint/abaplint#5405 · found 2026-12-26, fixed 2026-12-31
+- [x] The 702 downport of CONV and CAST with LET – abaplint/abaplint#5462 · found 2026-12-31, fixed 2026-12-31
 - [x] The 702 downport of SWITCH with LET gives a statement that does not parse – abaplint/abaplint#5457 · found 2026-12-30, fixed 2026-12-31
 - [x] The 702 downport of SWITCH with THROW gives a statement that does not parse – abaplint/abaplint#5458 · found 2026-12-31, fixed 2026-12-31
 - [x] The 702 downport does not know the type of CONV #( ) for a decfloat16 or decfloat34 parameter – abaplint/abaplint#5146 · found 2026-12-14, fixed 2026-12-16
@@ -110,10 +109,10 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [x] SELECT FROM @itab: an unknown column in ORDER BY is not reported – abaplint/abaplint#4791 · found 2026-11-25, fixed 2026-11-27
 - [x] check_syntax: RAISE EXCEPTION (and a RAISING clause) in a method or function module that declares classic EXCEPTIONS – abaplint/abaplint#4547 · found 2026-10-24, fixed 2026-11-20
 
-### abaplint: rule ideas (58, 58 done)
+### abaplint: rule ideas (57, 59 done)
 
 - [ ] 🔴 Check the actual parameters of a dynamic method call whose class and method are literals – abaplint/abaplint#5081 · found 2026-12-10
-- [ ] 🔴 db_operation_in_loop: a pseudo comment to accept one statement – abaplint/abaplint#5464 · found 2026-11-29
+- [ ] 🔴 Report literal rows with duplicate keys in VALUE for a unique-key table – abaplint/abaplint#5469 · found 2026-10-11
 - [ ] 🔴 Configuration diagnostics: unknown options, rules that do nothing at the configured version, excludes that match no file · found 2026-12-05
 - [ ] 🔴 LOOP and READ targets used wrongly: after the loop, reused by an inner loop, INTO <fs>, not typed as the line · found 2026-10-11
 - [ ] 🔴 modify_only_own_db_tables: judge a dynamic table name that is a literal or a constant by its value · found 2026-12-01
@@ -122,7 +121,6 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] 🔴 redundant_conversion: three shapes the extended check reports and the rule does not · found 2026-11-24
 - [ ] 🔴 Report a constant offset/length on a string without a length guard · found 2026-10-11
 - [ ] 🔴 Report a WHERE operand of a key component that is typed differently from the component · found 2026-11-30
-- [ ] 🔴 Report literal rows with duplicate keys in VALUE for a unique-key table · found 2026-10-11
 - [ ] 🔴 Report SAP APIs and additions not available in the configured release · found 2026-10-11
 - [ ] 🔴 Unit-test assertions: pointless, imprecise or missing · found 2026-10-11
 - [ ] 🟠 global.exclude is matched against the absolute file name, global.files against the configuration folder – abaplint/abaplint#5256 · found 2026-11-30
@@ -170,6 +168,7 @@ The list is generated from the backlog in abap2UI5/abap2UI5 (`backlog/items`, on
 - [ ] ⚪ SELECT FROM @itab: report a standard-key host table and a statement that goes to the database · found 2026-11-24
 - [ ] ⚪ SQL without WHERE: DELETE/UPDATE on a whole table, SELECT without WHERE or pseudo comment · found 2026-10-11
 - [ ] ⚪ try_cast_empty_catch: also report a CATCH cx_sy_move_cast_error that only records the outcome · found 2026-11-24
+- [x] db_operation_in_loop: a pseudo comment to accept one statement – abaplint/abaplint#5464 · found 2026-11-29, fixed 2026-12-31
 - [x] A TABL field without DATATYPE ends the whole run with "Expected DATATYPE, while parsing TABL" – abaplint/abaplint#5402 · found 2026-12-26, fixed 2026-12-30
 - [x] check_syntax: "Cannot apply TIMESTAMP to this type" for TYPE timestampl when the domain has no DECIMALS – abapedia/steampunk-2305-api#1 · found 2026-12-26, fixed 2026-12-30
 - [x] Report "#EC CI_SUBRC where sy-subrc is checked right after the statement – abaplint/abaplint#5327 · found 2026-10-12, fixed 2026-12-29

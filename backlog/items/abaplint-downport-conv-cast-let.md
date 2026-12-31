@@ -3,14 +3,16 @@ target: abaplint
 title: 'The 702 downport of CONV and CAST with LET'
 summary: 'CONV string( LET x = a IN x ) becomes "temp1 = LET x = a IN x.", which does not parse; CAST drops the LET, so x is not defined'
 priority: medium
-state: filed
+state: done
 filed: https://github.com/abaplint/abaplint/pull/5462
+done: 2026-12-31
 first_seen: 2026-12-31
 checked_upstream: 2026-12-31
 upstream: abaplint/abaplint
 evidence:
   - 'found 2026-12-31 with the rule downport at v702 on abaplint main after 2.120.158'
   - 'filed 2026-12-31 as abaplint/abaplint#5462, approved: both use outlineLet( ); 3 new tests, all fail before'
+  - 'merged 2026-12-31 as abaplint/abaplint#5462'
 ---
 
 # 702 downport: `CONV` and `CAST` with `LET`
