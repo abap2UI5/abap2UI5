@@ -125,6 +125,62 @@ CLASS ltcl_app_controls IMPLEMENTATION.
 ENDCLASS.
 
 
+" asks for hash routing with its first render and leaves on the event BACK
+CLASS ltcl_app_routed DEFINITION FINAL.
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_app.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+CLASS ltcl_app_routed IMPLEMENTATION.
+
+  METHOD z2ui5_if_app~main.
+
+    IF client->check_on_init( ) = abap_true.
+      client->follow_up_action( val   = client->cs_event-hash_routing
+                                t_arg = VALUE #( ( client->cs_nav_mode-keep ) ) ).
+      client->view_display(
+          `<mvc:View xmlns:mvc="sap.ui.core.mvc" xmlns="sap.m"><Text text="routed"/></mvc:View>` ).
+      RETURN.
+    ENDIF.
+    IF client->get( )-event = `BACK`.
+      client->nav_app_leave( ).
+    ENDIF.
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+
+" never asks for routing itself; calls the routed app on the event GO
+CLASS ltcl_app_plain DEFINITION FINAL.
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_app.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+CLASS ltcl_app_plain IMPLEMENTATION.
+
+  METHOD z2ui5_if_app~main.
+
+    IF client->check_on_init( ) = abap_true OR client->check_on_navigated( ) = abap_true.
+      client->view_display(
+          `<mvc:View xmlns:mvc="sap.ui.core.mvc" xmlns="sap.m"><Text text="plain"/></mvc:View>` ).
+      RETURN.
+    ENDIF.
+    IF client->get( )-event = `GO`.
+      client->nav_app_call( NEW ltcl_app_routed( ) ).
+    ENDIF.
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+
 CLASS ltcl_test DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
@@ -137,6 +193,8 @@ CLASS ltcl_test DEFINITION FINAL
     METHODS test_nothing_yet     FOR TESTING RAISING cx_static_check.
     METHODS test_start_and_draft FOR TESTING RAISING cx_static_check.
     METHODS test_event_on_draft  FOR TESTING RAISING cx_static_check.
+    " a routed app that leaves back to a plain one does not hand it its mode
+    METHODS test_leave_to_plain_app FOR TESTING RAISING cx_static_check.
     " the model draft_read( ) hands out is JSON a parser takes, also with a
     " control character in a bound value
     METHODS test_draft_model_controls FOR TESTING RAISING cx_static_check.
@@ -253,6 +311,38 @@ CLASS ltcl_test IMPLEMENTATION.
                                       msg = lv_response ).
     cl_abap_unit_assert=>assert_differs( exp = lv_id
                                          act = id_of( lv_response ) ).
+
+  ENDMETHOD.
+
+  METHOD test_leave_to_plain_app.
+
+    " the whole flow, draft by draft: the mode is inherited where the hop is
+    " built (z2ui5_cl_ui5_action=>prepare_app_stack), which a handler set
+    " up by hand never runs through
+    DATA(lo_tab) = NEW z2ui5_cl_ui5_headless( ).
+    DATA(lv_id) = id_of( lo_tab->request(
+        body = `{"value":{"S_FRONT":{"ORIGIN":"https://localhost","PATHNAME":"/sap/bc/z2ui5"}}}`
+        app  = NEW ltcl_app_plain( ) ) ).
+
+    DATA(lv_called) = lo_tab->request( |\{"value":\{"S_FRONT":\{"ID":"{ lv_id }","EVENT":"GO"\}\}\}| ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_called CS `"setNavRouting":"KEEP"` )
+                                      msg = lv_called ).
+
+    " back on the app that never asked for routing: the hop switches it
+    " off. It used to take the leaving app's KEEP, keep its draft route in
+    " the address bar and hand the mode on with every later nav_app_call( )
+    DATA(lv_left) = lo_tab->request(
+        |\{"value":\{"S_FRONT":\{"ID":"{ id_of( lv_called ) }","EVENT":"BACK"\}\}\}| ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_left CS `"APP":"LTCL_APP_PLAIN"` )
+                                      msg = lv_left ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_left CS `"setNavRouting":"DEFAULT"` )
+                                      msg = lv_left ).
+
+    " and it stays off: a plain event of that app names no mode
+    DATA(lv_next) = lo_tab->request(
+        |\{"value":\{"S_FRONT":\{"ID":"{ id_of( lv_left ) }","EVENT":"NOP"\}\}\}| ).
+    cl_abap_unit_assert=>assert_false( act = xsdbool( lv_next CS `setNavRouting` )
+                                       msg = lv_next ).
 
   ENDMETHOD.
 
