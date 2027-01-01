@@ -12,6 +12,7 @@ Legend
 unreleased
 ----------
 - BREAKING: the custom controls z2ui5.cc.ExcelBridge and z2ui5.cc.NativeBridgeScan, deprecated in 1.153.0 (#3201) - install abap2UI5-addons/custom-controls and name them z2ui5_cci.cc.ExcelBridge and z2ui5_cci.cc.NativeBridgeScan, same properties and events
+- BREAKING: the outbound HTTP client of z2ui5_cl_ui5_util_http (client_create, client_call, client_request), deprecated in 1.153.0 (#3202) - send a request with your own client (cl_http_client, cl_web_http_client_manager) or with zabaputil_cl_util_util_http of abap-util / z2ui5_cl_utk_util_http of ui-toolkit
 + @abap2ui5/node-runtime: HOST_API (1) versions the host exports; initialize( ) takes a host's draft store (draftStore) and what a draft row carries (serializer: "live" or "xml", "xml" with a store); run( ) puts one request through the shim for a host that calls exclusive( ) and withSession( ) itself
 + @abap2ui5/node-runtime: what a host still read of the framework by class name is an export: setExit( ) installs a user exit after initialize( ); draftExpiryHours( ), draftChainWindow( ) and draftNotFound( ) are what an own draft store shares with the shipped one; classOf( ), classNames( ), classInfo( ) and box.dataRef( ) replace abap.Classes and abap.types in a host
 * SCROLL_TO, SCROLL_INTO_VIEW: a scroll to a control the same response makes visible waits for its rendering, as SET_FOCUS does, instead of getting lost

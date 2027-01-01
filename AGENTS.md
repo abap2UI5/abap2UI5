@@ -124,7 +124,9 @@ branching happens inside the class (`check_abap_cloud( )`, dynamic calls).
   give every public method a caller in `src/00` – `src/02` (`npm run check:frozen-only`) — no method is kept for
   another repository.
 - `z2ui5_cl_ui5_util_http` and `z2ui5_cx_ui5_util_error` are vendored too — change them only when a fix or a caller
-  genuinely needs it. `z2ui5_cl_ui5_util_json_fl` is framework-owned.
+  genuinely needs it. The HTTP class is **trimmed to its server half** (the outbound client left with #3202, the copy
+  is `"trimmed": true` in `.github/abap-util.json`), and `check:frozen-only` holds it to methods the core calls.
+  `z2ui5_cl_ui5_util_json_fl` is framework-owned.
 - abap2UI5 does **not** depend on abap-util at install time (abapGit has no dependency management), hence renamed copies.
 
 ### Data Binding

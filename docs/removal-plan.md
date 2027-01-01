@@ -652,8 +652,15 @@ Not part of any public contract; removable whenever.
       with them four `ASSIGN COMPONENT` runtime guards that the syntax check
       now covers instead.
 
-- [ ] **The outbound half of `z2ui5_cl_ui5_util_http`** (`client_create`,
+- [x] **The outbound half of `z2ui5_cl_ui5_util_http`** (`client_create`,
       `client_call`, `client_request` and their helpers, about 560 lines) -
+      removed on 2027-01-01 (maintainer decision), one release after the
+      deprecation in 1.153.0 (#3202, `- BREAKING:` line in `changelog.txt`).
+      Callers counted that day with a code search over both organisations,
+      by name and as a literal: 0. The copy is `"trimmed": true` in
+      `.github/abap-util.json`, and `check:frozen-only` covers the class
+      (`get_query` is its one recorded exception, kept for the connector
+      addons). What the entry said before:
       deprecated on 2026-12-12 (#3202, at the declaration, `!` line in
       `changelog.txt`). Not part of `src/02`, but the class comment offered it
       to app code, so it goes through the deprecation release anyway. The
