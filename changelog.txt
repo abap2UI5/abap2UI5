@@ -98,6 +98,7 @@ unreleased
 * z2ui5_cl_ui5_headless=>draft_read( ): the model is JSON a parser takes also with a control character (a form feed, U+0001) in a cell of a bound flat table
 * Releases: the prebuilt backend and the npm packages are built for the X.Y.Z release only - a release made by hand started both jobs for X.Y.Z-cloud as well; the renamed cloud branch carries the descriptor of the cloud tree (ABAP_LANGUAGE_VERSION)
 * Model: two references (REF TO data) of an app that point at ONE anonymous structure or value - also one of them in a helper object - are one object again after the draft, as for an anonymous table; they came back as two copies, and a change through one no longer reached the other
+* abapGit shows the version of an installation again: .abapgit.xml names the version constant (z2ui5_if_app=>version), which was missing since 1.151.0
 
 
 2026-12-21 v1.153.0

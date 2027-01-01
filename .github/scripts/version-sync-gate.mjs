@@ -30,6 +30,25 @@ if (!match) {
   process.exit(1);
 }
 
+// ...and the descriptor has to name that constant, or abapGit shows no version
+// at all: the entry was dropped for a test in 2026-11 ("revert after the
+// test"), never put back, and 1.151.0 to 1.153.0 shipped without it while this
+// file and the repository map went on saying it was there. build-rename.yaml
+// rewrites the interface name in it for a renamed installation.
+const DESCRIPTOR = ".abapgit.xml";
+const CONSTANT = "Z2UI5_IF_APP=>VERSION";
+const declared = readFileSync(join(ROOT, DESCRIPTOR), "utf8")
+  .match(/<VERSION_CONSTANT>([^<]*)<\/VERSION_CONSTANT>/)?.[1]
+  ?.replace(/&gt;/g, ">");
+
+if (declared !== CONSTANT) {
+  console.log(`version-sync: ${DESCRIPTOR} declares ${declared ? `VERSION_CONSTANT ${declared}` : "no VERSION_CONSTANT"}`);
+  console.log("");
+  console.log(`abapGit shows the version of a repository from <VERSION_CONSTANT>${CONSTANT.replace(">", "&gt;")}</VERSION_CONSTANT>`);
+  console.log(`in ${DESCRIPTOR} - without the entry an installation cannot tell which release it has.`);
+  process.exit(1);
+}
+
 if (match[1] !== pkg) {
   console.log("The two version numbers disagree:");
   console.log("");
@@ -41,4 +60,4 @@ if (match[1] !== pkg) {
   process.exit(1);
 }
 
-console.log(`version-sync: package.json and ${INTERFACE} both say ${pkg} - OK`);
+console.log(`version-sync: package.json and ${INTERFACE} both say ${pkg}, ${DESCRIPTOR} names the constant - OK`);
