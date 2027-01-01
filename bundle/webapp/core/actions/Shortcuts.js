@@ -290,15 +290,13 @@ sap.ui.define(
           const aEvent = entry.app
             ? [entry.event, { app: entry.app }]
             : [entry.event];
+          // Lib.dispatchWhenIdle and not a wait of its own: the roundtrip
+          // it waits for can be followed by another at once - View1 sends a
+          // queued event (a render event of the view the response built, a
+          // queue-last keystroke, a parked app hash) before the macrotask
+          // this event waits in - and it has to wait for that one too
           if (!wasBusy && ctx.state.isBusy) {
-            const controller = entry.controller;
-            Lib.afterRoundtrip(controller, () =>
-              setTimeout(() => {
-                if (Lib.isControllerAlive(controller)) {
-                  controller.eB(aEvent);
-                }
-              }, 0),
-            );
+            Lib.dispatchWhenIdle(entry.controller, [aEvent]);
             return;
           }
           entry.controller.eB(aEvent);

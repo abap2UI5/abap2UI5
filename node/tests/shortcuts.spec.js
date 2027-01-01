@@ -1,7 +1,7 @@
 // @ts-check
 const { test, expect } = require("@playwright/test");
 const { loadModule } = require("./loadModule");
-const { specContext } = require("./loadLibModule");
+const { specContext, loadLib } = require("./loadLibModule");
 
 // The pure halves of core/actions/Shortcuts.js, driven directly: the
 // registry's dispatch through the keydown listener is pinned by
@@ -512,8 +512,7 @@ test("a commit that starts a roundtrip makes the shortcut's event wait for it", 
   const inputDom = {};
   doc.document.activeElement = inputDom;
   doc.document.body = {};
-  const ctx = specContext();
-  const waiting = [];
+  const { Lib, ctx } = loadLib();
   const input = {
     isA: (type) => type === "sap.m.InputBase",
     onChange: () => {
@@ -522,14 +521,11 @@ test("a commit that starts a roundtrip makes the shortcut's event wait for it", 
     },
   };
   const oController = { ctx, eB: (args) => order.push(args) };
+  ctx.state.oController = oController;
   const { module: Shortcuts } = loadModule("core/actions/Shortcuts.js", {
     sandbox: { document: doc.document },
     deps: {
-      "z2ui5/core/Lib": {
-        logError() {},
-        isControllerAlive: () => true,
-        afterRoundtrip: (_owner, fn) => waiting.push(fn),
-      },
+      "z2ui5/core/Lib": Lib,
       "z2ui5/core/ViewSlots": { getView: () => null, resolveById: () => null },
       "z2ui5/core/ScrollFocus": {
         closestUi5Element: (dom) => (dom === inputDom ? input : null),
@@ -545,9 +541,71 @@ test("a commit that starts a roundtrip makes the shortcut's event wait for it", 
   doc.press("s", { ctrlKey: true });
   expect(order).toEqual(["CHG"]);
 
+  Lib.runCallbacks(ctx.state.onRoundtripEnd);
   ctx.state.isBusy = false;
-  for (const fn of waiting) fn();
   await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(order).toEqual(["CHG", ["SAVE"]]);
+});
+
+// The roundtrip the shortcut waited for can be followed by another one at
+// once: View1's finally sends a queued event (a render event of the view the
+// response built, a queue-last keystroke, a parked app hash) BEFORE the
+// macrotask the shortcut's event waits in. A plain eB( ) there met the busy
+// guard and SAVE never reached the backend - it waits for that roundtrip
+// too, as every other "fire once idle" does (Lib.dispatchWhenIdle). With the
+// real Lib: the wait is the thing under test.
+test("a second roundtrip right behind the first keeps the shortcut's event waiting", async () => {
+  const order = [];
+  const doc = docStub();
+  const inputDom = {};
+  doc.document.activeElement = inputDom;
+  doc.document.body = {};
+  const { Lib, ctx } = loadLib();
+  const input = {
+    isA: (type) => type === "sap.m.InputBase",
+    onChange: () => {
+      order.push("CHG");
+      ctx.state.isBusy = true;
+    },
+  };
+  const oController = {
+    ctx,
+    // the busy guard of View1.eB: an event that meets a roundtrip is gone
+    eB: (args) => order.push(ctx.state.isBusy ? "dropped" : args),
+  };
+  ctx.state.oController = oController;
+  const { module: Shortcuts } = loadModule("core/actions/Shortcuts.js", {
+    sandbox: { document: doc.document },
+    deps: {
+      "z2ui5/core/Lib": Lib,
+      "z2ui5/core/ViewSlots": { getView: () => null, resolveById: () => null },
+      "z2ui5/core/ScrollFocus": {
+        closestUi5Element: (dom) => (dom === inputDom ? input : null),
+      },
+    },
+  });
+  Shortcuts.handlers.KEYBOARD_SHORTCUT(oController, [
+    "KEYBOARD_SHORTCUT",
+    "Ctrl+S",
+    "SAVE",
+  ]);
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  doc.press("s", { ctrlKey: true });
+  expect(order).toEqual(["CHG"]);
+
+  // the commit's roundtrip ends, and the response's queued event starts the
+  // next one before the shortcut's macrotask runs
+  Lib.runCallbacks(ctx.state.onRoundtripEnd);
+  ctx.state.isBusy = false;
+  ctx.state.isBusy = true;
+  await tick();
+  expect(order).toEqual(["CHG"]);
+
+  // that one ends with nothing behind it: now SAVE goes out
+  Lib.runCallbacks(ctx.state.onRoundtripEnd);
+  ctx.state.isBusy = false;
+  await tick();
   expect(order).toEqual(["CHG", ["SAVE"]]);
 });
 

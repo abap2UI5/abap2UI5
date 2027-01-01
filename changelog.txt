@@ -94,6 +94,7 @@ unreleased
 + Agent tools: generate app starters and focused examples, preflight app classes and repeat browser benchmarks
 * Renamed installations: the unit tests of the HTTP handler expect the UI5 namespace the frontend was generated for
 * Routing: an app that never asked for routing no longer takes the mode of a routed app that leaves back to it - the hop switches the hash tracking off again, and the mode is not handed on with its next nav_app_call( )
+* Keyboard shortcuts: a shortcut pressed in a field whose change starts a roundtrip is no longer lost when the response to that one starts another at once (a render event, a queued keystroke, a parked app hash)
 * z2ui5_cl_ui5_headless=>draft_read( ): the model is JSON a parser takes also with a control character (a form feed, U+0001) in a cell of a bound flat table
 
 
