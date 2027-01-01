@@ -26,6 +26,11 @@ on:
       - 'bundle/package.json'
       - 'bundle/package-lock.json'
       - 'bundle/.prettierrc'
+      # ...and so does the pin of the embed control: the generator embeds
+      # tools/deps/embed-control/.../Container.js from the checkout
+      # fetch-deps.mjs pins, so a pull request that only moves that sha
+      # makes src/01/03 and the BSP stale without touching a path above.
+      - 'node/setup/fetch-deps.mjs'
       - '.github/workflows/check_app2abap.yaml'
   # A merge is not a state any pull request tested. Same pattern - paths
   # repeated and all - as delivery-check.yaml. (The create_app2abap workflow
@@ -44,6 +49,7 @@ on:
       - 'bundle/package.json'
       - 'bundle/package-lock.json'
       - 'bundle/.prettierrc'
+      - 'node/setup/fetch-deps.mjs'
 
 concurrency:
   group: check_app2abap-${{ github.ref }}
