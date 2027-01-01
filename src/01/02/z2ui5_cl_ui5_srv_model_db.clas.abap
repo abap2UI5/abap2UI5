@@ -157,8 +157,23 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
         WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_table.
           main_attri_db_load_table( lr_attri ).
         WHEN z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref.
-          main_attri_db_load_dref( lr_attri ).
+          IF mo_model->check_alias_capable( lr_attri->name_ref ) = abap_false.
+            main_attri_db_load_dref( lr_attri ).
+          ENDIF.
       ENDCASE.
+    ENDLOOP.
+
+    " a reference that shares an ANONYMOUS object with another one names
+    " `<owner>->*` (z2ui5_cl_ui5_srv_model=>entry_refs_pair_shared), and is
+    " pointed at that object last: the owner has its object back from the
+    " payload by now, and when the way to the owner leads through an alias
+    " of the loop above, that alias points at its own owner again
+    LOOP AT mt_attri->* REFERENCE INTO lr_attri          "#EC CI_SORTSEQ
+         WHERE name_ref IS NOT INITIAL
+               AND type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref.
+      IF mo_model->check_alias_capable( lr_attri->name_ref ) = abap_true.
+        main_attri_db_load_dref( lr_attri ).
+      ENDIF.
     ENDLOOP.
 
   ENDMETHOD.
@@ -334,6 +349,7 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
     " every bound row, and the chain of parents above it: the method used
     " to look one level down only, while its promise (and the restore that
     " decides on it) is about every dissolved child
+    DATA(lv_object) = |{ iv_name }->*|.
     LOOP AT mt_attri->* REFERENCE INTO DATA(lr_attri)   "#EC CI_SORTSEQ
          WHERE bind = abap_true.
       DATA(lv_name) = lr_attri->name.
@@ -346,6 +362,13 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
              WITH TABLE KEY name = lv_name.
         IF sy-subrc <> 0.
           EXIT.
+        ENDIF.
+        " ...or a row of that chain reads the object iv_name OWNS: the
+        " `->*` row of a table alias, a reference that shares the object
+        " of this one - both name `<owner>->*`
+        IF lr_up->name_ref = lv_object.
+          result = abap_true.
+          RETURN.
         ENDIF.
         lv_name = lr_up->name_parent.
       ENDWHILE.
@@ -421,26 +444,43 @@ CLASS z2ui5_cl_ui5_srv_model_db IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    " IS ASSIGNED, not sy-subrc - see main_attri_db_load_table
-    DATA(lv_source_path) = |MO_APP->{ ir_attri->name_ref }|.
-    ASSIGN (lv_source_path) TO FIELD-SYMBOL(<source_ref>).
-    IF <source_ref> IS NOT ASSIGNED.
-      RETURN.
-    ENDIF.
-
-    DATA(lv_target_path) = |MO_APP->{ ir_attri->name }|.
-    ASSIGN (lv_target_path) TO FIELD-SYMBOL(<parent_ref>).
-    IF <parent_ref> IS NOT ASSIGNED.
-      RETURN.
-    ENDIF.
-    " through a REF TO data variable, then by down-cast: REF #( ) straight
-    " into the field symbol TYPE any (the dynamic ASSIGN above) has no type
-    " to infer the reference from - a system refuses that with "Unexpected
-    " operator REF", abaplint's check_syntax too (2.120.125) - and the
-    " attribute may be typed (REF TO ty_t_head), see main_attri_reattach
+    " both ends through the model's own resolution: a path that leads over
+    " an interface-typed object reference has no address for a plain
+    " dynamic ASSIGN on a system (attri_walk_hops), and a reference left
+    " unbound for that reason would be worse than the copy it replaced. An
+    " end that cannot be reached is skipped, as in main_attri_db_load_table
     DATA lr_source TYPE REF TO data.
-    lr_source = REF #( <source_ref> ).
-    <parent_ref> ?= lr_source.
+    DATA lr_target TYPE REF TO data.
+    FIELD-SYMBOLS <source_ref> TYPE any.
+    FIELD-SYMBOLS <parent_ref> TYPE any.
+    FIELD-SYMBOLS <copy>       TYPE any.
+    TRY.
+        lr_source = mo_model->attri_get_val_ref( ir_attri->name_ref ).
+        lr_target = mo_model->attri_get_val_ref( ir_attri->name ).
+      CATCH cx_root.
+        RETURN.
+    ENDTRY.
+    ASSIGN lr_source->* TO <source_ref>.
+    ASSIGN lr_target->* TO <parent_ref>.
+
+    " by down-cast: the attribute may be typed (REF TO ty_t_head), see
+    " main_attri_reattach
+    TRY.
+        <parent_ref> ?= lr_source.
+      CATCH cx_sy_move_cast_error.
+        " a TYPED reference that shares the object of a generic one: the
+        " owner's object came from the payload with a type of its own
+        " (attri_srtti_parse_into), which a system does not cast onto the
+        " declared one. The value then, in an object of the declared type -
+        " the state before the two were paired, and no failed restore
+        DATA(lr_copy) = z2ui5_cl_ui5_util_context=>rtti_create_data_by_ref_type( <parent_ref> ).
+        IF lr_copy IS NOT BOUND.
+          RETURN.
+        ENDIF.
+        ASSIGN lr_copy->* TO <copy>.
+        <copy> = <source_ref>.
+        <parent_ref> ?= lr_copy.
+    ENDTRY.
 
   ENDMETHOD.
 

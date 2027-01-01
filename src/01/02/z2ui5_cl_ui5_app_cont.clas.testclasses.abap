@@ -154,6 +154,62 @@ CLASS ltcl_cont_app IMPLEMENTATION.
 ENDCLASS.
 
 
+" ONE anonymous structure and ONE anonymous elementary value, each behind
+" several generic references: two attributes of the app and, for the
+" structure, a third inside a helper object. A fixture of its own - the one
+" above has the TABLE form of this, and its model assertions are exact
+CLASS ltcl_cont_shared_app DEFINITION FINAL
+  FOR TESTING.
+
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_app.
+
+    TYPES:
+      BEGIN OF ty_s_data,
+        name  TYPE string,
+        count TYPE i,
+      END OF ty_s_data.
+
+    DATA mr_struc_a TYPE REF TO data.
+    DATA mr_struc_b TYPE REF TO data.
+    DATA mr_elem_a  TYPE REF TO data.
+    DATA mr_elem_b  TYPE REF TO data.
+    DATA mo_helper  TYPE REF TO ltcl_cont_inner.
+
+    METHODS fill.
+ENDCLASS.
+
+
+CLASS ltcl_cont_shared_app IMPLEMENTATION.
+
+  METHOD z2ui5_if_app~main ##NEEDED.
+  ENDMETHOD.
+
+  METHOD fill.
+
+    FIELD-SYMBOLS <struc> TYPE ty_s_data.
+    FIELD-SYMBOLS <elem>  TYPE string.
+
+    CREATE DATA mr_struc_a TYPE ty_s_data.
+    ASSIGN mr_struc_a->* TO <struc>.
+    <struc>-name  = `shared`.
+    <struc>-count = 1.
+    mr_struc_b = mr_struc_a.
+
+    mo_helper = NEW #( ).
+    mo_helper->mv_inner  = `helper`.
+    mo_helper->mr_shared = mr_struc_a.
+
+    CREATE DATA mr_elem_a TYPE string.
+    ASSIGN mr_elem_a->* TO <elem>.
+    <elem> = `shared-elem`.
+    mr_elem_b = mr_elem_a.
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+
 CLASS ltcl_00_base DEFINITION DEFERRED.
 CLASS ltcl_01_xml DEFINITION DEFERRED.
 CLASS ltcl_02_db DEFINITION DEFERRED.
@@ -478,6 +534,16 @@ CLASS ltcl_02_db DEFINITION FINAL INHERITING FROM ltcl_00_base
     " a load by another instance of a buffered id takes the buffer over: the
     " next load of the id - by app or by id - answers that container
     METHODS load_by_app_replaces_buffer FOR TESTING RAISING cx_static_check.
+    " one anonymous structure and one anonymous value behind several
+    " references: the draft stores each once and every reference is pointed
+    " at it again - what is written through one of them after the restore is
+    " read through the others, and is what the next model and draft carry
+    METHODS shared_object_across_drafts FOR TESTING RAISING cx_static_check.
+
+    " one object behind every reference of that fixture, on any instance
+    METHODS check_shared
+      IMPORTING
+        io_app TYPE REF TO ltcl_cont_shared_app.
 ENDCLASS.
 
 
@@ -828,6 +894,78 @@ CLASS ltcl_02_db IMPLEMENTATION.
     ENDLOOP.
 
   ENDMETHOD.
+
+  METHOD check_shared.
+
+    cl_abap_unit_assert=>assert_bound( act = io_app->mr_struc_a
+                                       msg = `the shared structure was lost` ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( io_app->mr_struc_a = io_app->mr_struc_b )
+                                      msg = `mr_struc_b is a copy` ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( io_app->mr_struc_a = io_app->mo_helper->mr_shared )
+                                      msg = `the helper's reference is a copy` ).
+    cl_abap_unit_assert=>assert_bound( act = io_app->mr_elem_a
+                                       msg = `the shared value was lost` ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( io_app->mr_elem_a = io_app->mr_elem_b )
+                                      msg = `mr_elem_b is a copy` ).
+
+  ENDMETHOD.
+
+  METHOD shared_object_across_drafts.
+
+    FIELD-SYMBOLS <struc> TYPE ltcl_cont_shared_app=>ty_s_data.
+    FIELD-SYMBOLS <elem>  TYPE string.
+    DATA lo_app TYPE REF TO ltcl_cont_shared_app.
+
+    DATA(lo_user) = NEW ltcl_cont_shared_app( ).
+    lo_user->fill( ).
+    DATA(lo_cont) = NEW z2ui5_cl_ui5_app_cont( ).
+    lo_cont->mo_app      = lo_user.
+    lo_cont->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
+
+    " the view reads a field of the structure and the value
+    ASSIGN lo_user->mr_struc_a->* TO <struc>.
+    bind( io_cont = lo_cont
+          ir_val  = REF #( <struc>-name )
+          iv_path = `/NAME` ).
+    bind( io_cont = lo_cont
+          ir_val  = lo_user->mr_elem_a
+          iv_path = `/ELEM` ).
+    DATA(lv_before) = lo_cont->model_json_stringify( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_before CS `"shared"` AND lv_before CS `"shared-elem"` ) ).
+
+    lo_cont->db_save( ).
+    DATA(lo_loaded) = load_fresh( lo_cont->ms_draft-id ).
+    lo_app ?= lo_loaded->mo_app.
+    check_shared( lo_app ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_before
+                                        act = lo_loaded->model_json_stringify( ) ).
+
+    " the restored instance writes through ONE reference of each object -
+    " the helper's for the structure - and reads the change through another
+    ASSIGN lo_app->mo_helper->mr_shared->* TO <struc>.
+    <struc>-name = `changed after the restore`.
+    ASSIGN lo_app->mr_elem_b->* TO <elem>.
+    <elem> = `changed too`.
+    ASSIGN lo_app->mr_struc_b->* TO <struc>.
+    cl_abap_unit_assert=>assert_equals( exp = `changed after the restore`
+                                        act = <struc>-name ).
+    ASSIGN lo_app->mr_elem_a->* TO <elem>.
+    cl_abap_unit_assert=>assert_equals( exp = `changed too`
+                                        act = <elem> ).
+    DATA(lv_changed) = lo_loaded->model_json_stringify( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_changed CS `"changed after the restore"`
+                                               AND lv_changed CS `"changed too"` ) ).
+
+    lo_loaded->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
+    lo_loaded->db_save( ).
+    DATA(lo_second) = load_fresh( lo_loaded->ms_draft-id ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_changed
+                                        act = lo_second->model_json_stringify( ) ).
+    lo_app ?= lo_second->mo_app.
+    check_shared( lo_app ).
+
+  ENDMETHOD.
+
 ENDCLASS.
 
 

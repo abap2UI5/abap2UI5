@@ -97,6 +97,7 @@ unreleased
 * Keyboard shortcuts: a shortcut pressed in a field whose change starts a roundtrip is no longer lost when the response to that one starts another at once (a render event, a queued keystroke, a parked app hash)
 * z2ui5_cl_ui5_headless=>draft_read( ): the model is JSON a parser takes also with a control character (a form feed, U+0001) in a cell of a bound flat table
 * Releases: the prebuilt backend and the npm packages are built for the X.Y.Z release only - a release made by hand started both jobs for X.Y.Z-cloud as well; the renamed cloud branch carries the descriptor of the cloud tree (ABAP_LANGUAGE_VERSION)
+* Model: two references (REF TO data) of an app that point at ONE anonymous structure or value - also one of them in a helper object - are one object again after the draft, as for an anonymous table; they came back as two copies, and a change through one no longer reached the other
 
 
 2026-12-21 v1.153.0
