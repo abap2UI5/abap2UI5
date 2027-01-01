@@ -223,7 +223,11 @@ jobs:
         mkdir -p "$out"
         cp -r tools/out/cloud-renamed/src "$out/src"
         cp LICENSE LICENSES-THIRD-PARTY.txt "$out/"
-        cp ".github/out/$BRANCH/.abapgit.xml" "$out/"
+        # the descriptor of the cloud tree, not the standard one: it carries
+        # ABAP_LANGUAGE_VERSION (tools/build-cloud.mjs), which a renamed
+        # cloud tree needs as much as the branch `cloud` does
+        prefix_upper=$(printf '%s' "$PREFIX" | tr '[:lower:]' '[:upper:]')
+        sed "s|Z2UI5_IF_APP|${prefix_upper}IF_APP|" tools/out/cloud/.abapgit.xml > "$out/.abapgit.xml"
 
     - name: Push renamed branches
       run: |
