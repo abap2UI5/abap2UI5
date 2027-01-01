@@ -142,6 +142,11 @@ const EXTERNAL = new Map([
   // class that replays a click-through on it, and the docs say so
   ["Z2UI5_CL_FRONTEND_SIM", "the headless frontend of abap2UI5/headless-frontend"],
   ["Z2UI5_CL_FRONTEND_VIEW", "the view rules of abap2UI5/headless-frontend - z2ui5_cl_ui5_test=>check_view( ) until 2026-12-10, never released"],
+  // the app test harness of src/02 from 1.151.0 to 1.153.0, removed on
+  // 2027-01-01 (abap2UI5/abap2UI5#3185). The changelog, the removal plan, the
+  // api-snapshot exceptions and the app guide name it as what a test moves
+  // away from
+  ["Z2UI5_CL_UI5_TEST", "the removed app test harness - its successor is z2ui5_cl_frontend_sim of abap2UI5/headless-frontend"],
 ]);
 
 // Whole families that live in the sample repositories. The removal plan counts

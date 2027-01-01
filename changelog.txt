@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
+- BREAKING: z2ui5_cl_ui5_test, the app test harness deprecated in 1.153.0 (#3185) - test an app with z2ui5_cl_frontend_sim of abap2UI5/headless-frontend; the issue maps every method
 - BREAKING: the custom controls z2ui5.cc.ExcelBridge and z2ui5.cc.NativeBridgeScan, deprecated in 1.153.0 (#3201) - install abap2UI5-addons/custom-controls and name them z2ui5_cci.cc.ExcelBridge and z2ui5_cci.cc.NativeBridgeScan, same properties and events
 - BREAKING: the outbound HTTP client of z2ui5_cl_ui5_util_http (client_create, client_call, client_request), deprecated in 1.153.0 (#3202) - send a request with your own client (cl_http_client, cl_web_http_client_manager) or with zabaputil_cl_util_util_http of abap-util / z2ui5_cl_utk_util_http of ui-toolkit
 + @abap2ui5/node-runtime: HOST_API (1) versions the host exports; initialize( ) takes a host's draft store (draftStore) and what a draft row carries (serializer: "live" or "xml", "xml" with a store); run( ) puts one request through the shim for a host that calls exclusive( ) and withSession( ) itself

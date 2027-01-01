@@ -79,7 +79,7 @@ src/
 │   │         the model's out/in/draft parts (srv_mdl_out, srv_model_in, srv_model_db); the GET side of the node (http_get)
 │   ├── 03/   Embedded UI5 frontend — GENERATED from bundle/webapp/, never edit (rule 2)
 │   └── 04/   Shipped apps + default exit (z2ui5_cl_ui5_app_start, _app_hi_world, _user_exit)
-├── 02/   Layer 2: Public API — the whole contract, eight objects (rule 5)
+├── 02/   Layer 2: Public API — the whole contract, seven objects (rule 5)
 └── 03/   The service and the launchpad app — Standard ABAP only
     ├── 01/   ICF node /sap/bc/z2ui5 and its handler z2ui5_cl_ui5_icf_handler
     └── 02/   BSP Z2UI5 — GENERATED from app_source/webapp/, never edit (rule 2)
@@ -92,9 +92,9 @@ src/
   attribute table), never the other way round (`cyclic_oo`) - a caller creates the part it needs:
   `NEW z2ui5_cl_ui5_srv_mdl_out( model )`.
 - **Layer 2** — `z2ui5_if_app`, `z2ui5_if_client`, `z2ui5_if_ui5_exit`, `z2ui5_if_ui5_monitor`,
-  `z2ui5_cl_ui5_http_handler`, `z2ui5_cl_ui5_view_builder`, `z2ui5_cl_ui5_headless` and the app test harness
-  `z2ui5_cl_ui5_test` (**deprecated**, #3185 - test tooling lives in abap2UI5/headless-frontend, do not extend it).
-  What each one is: `docs/agents/repository-map.md`, "The public API". Recorded symbol for symbol in
+  `z2ui5_cl_ui5_http_handler`, `z2ui5_cl_ui5_view_builder` and `z2ui5_cl_ui5_headless`. **The core carries no test
+  tooling** - it lives in abap2UI5/headless-frontend (the harness `z2ui5_cl_ui5_test` left with #3185, do not bring
+  it back). What each one is: `docs/agents/repository-map.md`, "The public API". Recorded symbol for symbol in
   `.github/api-snapshot.json`. **A type lives on the object that uses it** (`ty_s_get` on `z2ui5_if_client`,
   the HTTP-config types on the exit).
 - **`src/03` — what makes one pull a running installation**, and the one package that is not the same on every
