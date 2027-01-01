@@ -48,6 +48,7 @@
  *        scan over the RENAMED tree, for any literal still naming an object
  *        by its original name - the direct proof, run after the rename step
  */
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -60,10 +61,33 @@ const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 // object name from it) - src/99 included: it ships, and the rename renames
 // it like everything else (z2ui5_if_exit is named from src/01)
 const shipped = new Set();
-for (const file of walk(ROOT, "src")) {
+const ship = (file) => {
   const base = file.slice(file.lastIndexOf("/") + 1);
   const match = base.match(/^(z2ui5_[a-z0-9_]+)\.(clas|intf|tabl)\.(abap|xml)$/);
   if (match) shipped.add(match[1].toUpperCase());
+};
+if (existsSync(join(ROOT, "src"))) walk(ROOT, "src").forEach(ship);
+
+// build-rename.yaml runs this a second time over the DOWNPORTED renamed tree,
+// and for that it has put the renamed tree in place of src/: no file there is
+// called z2ui5_... any more, the list above is empty, and with nothing to
+// compare against every literal passed - the step printed OK whatever the
+// tree held. The index still lists the sources under their own names.
+if (shipped.size === 0) {
+  try {
+    execFileSync("git", ["ls-files", "--", "src"], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
+      .split("\n")
+      .forEach(ship);
+  } catch {
+    // no git here - decided below
+  }
+}
+if (shipped.size === 0) {
+  console.log("rename-literal: no z2ui5_ object found under src/, in the working tree or in the git index");
+  console.log("");
+  console.log("Without the names this repository ships there is nothing a literal could be");
+  console.log("compared with, and the check would pass whatever it is given.");
+  process.exit(1);
 }
 
 // production code under src/00-src/02, relative to the folder that holds them
