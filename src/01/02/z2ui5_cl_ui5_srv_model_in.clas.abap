@@ -295,6 +295,30 @@ CLASS z2ui5_cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
       RAISING
         z2ui5_cx_ui5_ajs_error.
 
+    "! The other packed half: a number with an exponent (`5e-7`, what
+    "! JSON.stringify( ) writes below 1e-6) handed to to_abap( ) in plain
+    "! notation - a packed field takes no exponent from a text on a system
+    METHODS json_to_abap_exponent
+      IMPORTING
+        io_json TYPE REF TO z2ui5_if_ui5_ajs
+        iv_path TYPE string
+        ir_comp TYPE REF TO data
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
+    "! A JSON number with an exponent assigned to a packed target through a
+    "! decimal float; false when the node is no such number, and nothing is
+    "! assigned then
+    METHODS packed_exponent_apply
+      IMPORTING
+        io_json       TYPE REF TO z2ui5_if_ui5_ajs
+        iv_path       TYPE string
+        ir_comp       TYPE REF TO data
+      RETURNING
+        VALUE(result) TYPE abap_bool
+      RAISING
+        z2ui5_cx_ui5_ajs_error.
+
     "! A numeric text (NUMC) takes digits only, and no more of them than it
     "! has places - the assignment does not check: on a system it drops
     "! what is no digit (`12a3` became 00123), the transpiled runtime keeps
@@ -1113,6 +1137,13 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
           ENDIF.
           RETURN.
         ENDIF.
+        " a number with an exponent is read through a decimal float - an
+        " overflow raises here and is the cell's refusal like any other
+        IF packed_exponent_apply( io_json = io_delta
+                                  iv_path = iv_path
+                                  ir_comp = ir_comp ) = abap_true.
+          RETURN.
+        ENDIF.
 
     ENDCASE.
 
@@ -1714,6 +1745,9 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
         json_to_abap_instant( io_json = io_json
                               iv_path = iv_path
                               ir_comp = ir_comp ).
+        json_to_abap_exponent( io_json = io_json
+                               iv_path = iv_path
+                               ir_comp = ir_comp ).
 
       WHEN c_type_kind_char
           OR z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_num.
@@ -1771,6 +1805,57 @@ CLASS z2ui5_cl_ui5_srv_model_in IMPLEMENTATION.
       io_json->set_string( iv_path = iv_path
                            iv_val  = |{ lv_instant(19) }Z| ).
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD json_to_abap_exponent.
+
+    " read the way a cell is (delta_apply_scalar), into the target
+    " to_abap( ) is about to fill anyway or the scratch line of a table,
+    " and handed on in the notation a packed field takes from a text. What
+    " does not convert - a number the field has no room for - is
+    " to_abap( )'s to refuse
+    FIELD-SYMBOLS <comp> TYPE any.
+    TRY.
+        IF packed_exponent_apply( io_json = io_json
+                                  iv_path = iv_path
+                                  ir_comp = ir_comp ) = abap_false.
+          RETURN.
+        ENDIF.
+      CATCH cx_root.
+        RETURN.
+    ENDTRY.
+    ASSIGN ir_comp->* TO <comp>.
+    io_json->set( iv_path      = iv_path
+                  iv_val       = |{ <comp> }|
+                  iv_node_type = z2ui5_if_ui5_ajs_types=>node_type-number ).
+
+  ENDMETHOD.
+
+  METHOD packed_exponent_apply.
+
+    " A number with an exponent is what JSON.stringify( ) writes below 1e-6
+    " and from 1e21 on (`5e-7`, `1e+21`), so what a small factor comes back
+    " as. By the conversion rules a packed field takes mathematical and
+    " commercial notation from a text and no scientific one
+    " (CX_SY_CONVERSION_NO_NUMBER, the value refused - read from the rules,
+    " the transpiled runtime converts it); a decimal float takes all three
+    " and converts into the field with the rounding and the overflow check
+    " of any number. Only a JSON number: a text somebody typed (`1e5` in an
+    " Input) stays what it was, for the field to judge
+    IF io_json->get_node_type( iv_path ) <> z2ui5_if_ui5_ajs_types=>node_type-number.
+      RETURN.
+    ENDIF.
+    DATA(lv_number) = io_json->get_string( iv_path ).
+    IF lv_number NA `eE`.
+      RETURN.
+    ENDIF.
+    FIELD-SYMBOLS <comp> TYPE any.
+    DATA lv_dec TYPE decfloat34.
+    ASSIGN ir_comp->* TO <comp>.
+    lv_dec = lv_number.
+    <comp> = lv_dec.
+    result = abap_true.
 
   ENDMETHOD.
 

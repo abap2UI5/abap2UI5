@@ -99,6 +99,7 @@ unreleased
 * Releases: the prebuilt backend and the npm packages are built for the X.Y.Z release only - a release made by hand started both jobs for X.Y.Z-cloud as well; the renamed cloud branch carries the descriptor of the cloud tree (ABAP_LANGUAGE_VERSION)
 * Model: two references (REF TO data) of an app that point at ONE anonymous structure or value - also one of them in a helper object - are one object again after the draft, as for an anonymous table; they came back as two copies, and a change through one no longer reached the other
 * abapGit shows the version of an installation again: .abapgit.xml names the version constant (z2ui5_if_app=>version), which was missing since 1.151.0
+* Model: a number the browser writes with an exponent (5e-7 - every number below 0.000001 - or 1e+21) is read into a packed field as that number, in a table cell and in a structure; by the conversion rules a packed field takes no exponent from a text, so the edit was refused on a system
 
 
 2026-12-21 v1.153.0

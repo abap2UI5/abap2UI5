@@ -2343,6 +2343,8 @@ CLASS ltcl_04_model_in DEFINITION INHERITING FROM ltcl_00_base FINAL
     " a text longer than its character field is refused, not cut
     METHODS char_overflow_refused    FOR TESTING RAISING cx_static_check.
     METHODS numc_whole_refused       FOR TESTING RAISING cx_static_check.
+    " a number JSON.stringify( ) wrote with an exponent, into a packed field
+    METHODS packed_exponent_number   FOR TESTING RAISING cx_static_check.
     " an instant with a fraction, and one that does not exist
     METHODS instant_whole_value      FOR TESTING RAISING cx_static_check.
     METHODS instant_refused          FOR TESTING RAISING cx_static_check.
@@ -4324,6 +4326,54 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
                                           act = lines( lo_model->mt_skipped )
                                           msg = lv_value ).
     ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD packed_exponent_number.
+
+    " Below 1e-6 and from 1e21 on JSON.stringify( ) writes a number with an
+    " exponent. In a cell and in a whole value it is that number - rounded
+    " to the decimals the field has - and no refusal
+    DATA(lo_app) = NEW ltcl_app_conv( ).
+    lo_app->ms_row = VALUE #( price = '1.50'
+                              text  = `old` ).
+    lo_app->mt_row = VALUE #( ( price = '1.50' ) ).
+    DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
+    CREATE DATA lr_attri.
+    DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = lr_attri
+                                                 app   = lo_app ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->ms_row )
+               iv_name  = `/MS_ROW` ).
+    DATA lv_big TYPE p LENGTH 16 DECIMALS 0 VALUE '1000000000000000000000'.
+    DATA lv_price TYPE p LENGTH 9 DECIMALS 2.
+
+    model_in( lo_model )->delta_apply_to_table(
+        io_val_front = delta( `{"__delta":{"0":{"PRICE":5e-7,"BIG":1e+21}}}` )
+        iv_name      = `MT_ROW` ).
+    cl_abap_unit_assert=>assert_initial( lo_app->mt_row[ 1 ]-price ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_big
+                                        act = lo_app->mt_row[ 1 ]-big ).
+
+    " the whole value, which is the road a form field of a structure takes
+    model_in( lo_model )->main_json_to_attri(
+        delta( `{"MS_ROW":{"PRICE":1.25E-1,"BIG":1e+21,"TEXT":"new"}}` ) ).
+    lv_price = '0.13'.
+    cl_abap_unit_assert=>assert_equals( exp = lv_price
+                                        act = lo_app->ms_row-price ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_big
+                                        act = lo_app->ms_row-big ).
+    cl_abap_unit_assert=>assert_equals( exp = `new`
+                                        act = lo_app->ms_row-text ).
+    cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
+
+    " a number the field has no room for is refused, and the value kept
+    model_in( lo_model )->delta_apply_to_table(
+        io_val_front = delta( `{"__delta":{"0":{"PRICE":1e+30}}}` )
+        iv_name      = `MT_ROW` ).
+    cl_abap_unit_assert=>assert_initial( lo_app->mt_row[ 1 ]-price ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lo_model->mt_skipped ) ).
 
   ENDMETHOD.
 
