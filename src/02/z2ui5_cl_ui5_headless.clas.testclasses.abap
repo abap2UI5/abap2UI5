@@ -93,6 +93,38 @@ CLASS ltcl_app_sticky IMPLEMENTATION.
 ENDCLASS.
 
 
+" binds a flat table with a form feed in a cell - the model's fast path
+" writes the cell itself and leaves that character raw
+CLASS ltcl_app_controls DEFINITION FINAL.
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_app.
+    TYPES:
+      BEGIN OF ty_s_row,
+        name TYPE string,
+      END OF ty_s_row.
+    DATA mt_rows TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+CLASS ltcl_app_controls IMPLEMENTATION.
+
+  METHOD z2ui5_if_app~main.
+
+    IF client->check_on_init( ) = abap_true.
+      INSERT VALUE #( name = `a` && z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( CONV xstring( `0C` ) ) && `b` )
+             INTO TABLE mt_rows.
+      client->view_display(
+          |<mvc:View xmlns:mvc="sap.ui.core.mvc" xmlns="sap.m"><List items="{ client->_bind( mt_rows ) }">| &&
+          |<StandardListItem title="\{NAME\}"/></List></mvc:View>| ).
+    ENDIF.
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+
 CLASS ltcl_test DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
@@ -105,6 +137,9 @@ CLASS ltcl_test DEFINITION FINAL
     METHODS test_nothing_yet     FOR TESTING RAISING cx_static_check.
     METHODS test_start_and_draft FOR TESTING RAISING cx_static_check.
     METHODS test_event_on_draft  FOR TESTING RAISING cx_static_check.
+    " the model draft_read( ) hands out is JSON a parser takes, also with a
+    " control character in a bound value
+    METHODS test_draft_model_controls FOR TESTING RAISING cx_static_check.
     " a stateful session survives the failure of the roundtrip right
     " after the one that switched it on
     METHODS test_sticky_after_failure FOR TESTING RAISING cx_static_check.
@@ -218,6 +253,24 @@ CLASS ltcl_test IMPLEMENTATION.
                                       msg = lv_response ).
     cl_abap_unit_assert=>assert_differs( exp = lv_id
                                          act = id_of( lv_response ) ).
+
+  ENDMETHOD.
+
+  METHOD test_draft_model_controls.
+
+    DATA(lv_id) = id_of( NEW z2ui5_cl_ui5_headless( )->request(
+        body = `{"value":{"S_FRONT":{"ORIGIN":"https://localhost","PATHNAME":"/sap/bc/z2ui5"}}}`
+        app  = NEW ltcl_app_controls( ) ) ).
+
+    " the response escapes a raw control character at its one door
+    " (z2ui5_cl_ui5_handler); the model read off the draft goes past that
+    " door and is "the view model, as JSON" all the same
+    DATA(lv_model) = z2ui5_cl_ui5_headless=>draft_read( lv_id )-model.
+    DATA(lv_ctrl) = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( CONV xstring( `0C` ) ).
+
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_model CS `a\u000Cb` )
+                                      msg = lv_model ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_model CA lv_ctrl ) ).
 
   ENDMETHOD.
 

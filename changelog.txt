@@ -93,6 +93,7 @@ unreleased
 * Websocket: changing the channel discards messages, errors and retries still waiting for the previous endpoint
 + Agent tools: generate app starters and focused examples, preflight app classes and repeat browser benchmarks
 * Renamed installations: the unit tests of the HTTP handler expect the UI5 namespace the frontend was generated for
+* z2ui5_cl_ui5_headless=>draft_read( ): the model is JSON a parser takes also with a control character (a form feed, U+0001) in a cell of a bound flat table
 
 
 2026-12-21 v1.153.0
