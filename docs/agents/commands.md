@@ -202,7 +202,7 @@ See [the benchmark guide](app-benchmark.md) for input layout, scoring and releas
 | `npm run rename` | Test namespace-rename transformation via abaplint (`.github/scripts/rename-run.mjs`: `.github/abaplint/rename.jsonc` run from a copy at the root, so the output is `.github/abaplint/output/src` in every `@abaplint/cli` - 2.120.122 writes it relative to the config's folder), then scan the renamed output for a literal still naming an object by its original name (`rename-literal-gate.mjs --renamed`), then `src/03` and the frontend under the installation's own UI5 identity (`rename-service.mjs`, `rename-frontend.mjs`: no `z2ui5.Component`, `"id": "z2ui5"`, `z2ui5/core/` left), then the same for the cloud tree (`rename:cloud`) |
 | `npm run auto_downport` | **CI only** — destructive variant that rewrites `src/` in place to produce the `702` branch, and leaves the BSP `src/03/02` out of it (`downport-fix.mjs drop-bsp`): 7.02 to 7.4x get the ICF node and its handler only. Never run this to validate work (AGENTS.md rule 9) |
 | `npm run downport_config` | Generate the gitignored `.github/abaplint/downport_run.jsonc` from `abap_702.jsonc` (same rules, retargeted at `node/downport/`) |
-| `npm run abaplintpathfix` | Rewrite abaplint file globs in `abaplint.jsonc` after the `auto_downport` copy (`node/setup/downport-fix.mjs`) |
+| `npm run abaplintpathfix` | Rewrite the source glob and the dependency folders in `abaplint.jsonc` after the `auto_downport` copy, so the lint at the root reads `src/` and the pinned checkouts under `node/deps/` (`node/setup/downport-fix.mjs`) |
 
 ## Frontend Tooling (`bundle/`)
 
