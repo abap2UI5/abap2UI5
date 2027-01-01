@@ -158,6 +158,8 @@ test("every class the frontend defines is handed to Env.ownClass", () => {
   }
   expect(missing).toEqual([]);
   // Component, the two controllers, the developer tools and the custom
-  // controls - a scan that finds none has stopped scanning
-  expect(classes).toBeGreaterThan(20);
+  // controls - a scan that finds none has stopped scanning. 20 classes since
+  // ExcelBridge and NativeBridgeScan left the core; the floor stays well
+  // under the count, so a control that moves out does not trip it again
+  expect(classes).toBeGreaterThan(15);
 });

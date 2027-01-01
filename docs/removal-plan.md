@@ -593,7 +593,13 @@ controls a public contract, so these break hand-written view XML. Regenerate
       handler (`press=".destroyPopup"`) - close a popup from the backend
       (`popup_destroy( )`) or with the frontend action `cs_event-popup_close`.
 
-- [ ] **`z2ui5.cc.ExcelBridge` and `z2ui5.cc.NativeBridgeScan`** -
+- [x] **`z2ui5.cc.ExcelBridge` and `z2ui5.cc.NativeBridgeScan`** -
+      removed on 2027-01-01 (maintainer decision), one release after the
+      deprecation in 1.153.0 (#3201, `- BREAKING:` line in `changelog.txt`).
+      Callers counted that day with a code search over both organisations:
+      0 - the demo apps of abap2UI5-addons/embed-excel and embed-mobile name
+      `z2ui5_cci.cc.*`, and the copy in custom-controls carries the changes
+      `ExcelBridge.js` got here after 1.153.0. What the entry said before:
       deprecated on 2026-12-12 (#3201, `// OBSOLETE:` header in both
       files, `!` line in `changelog.txt`). They work only next to one addon
       each (abap2UI5-addons/embed-excel, abap2UI5-addons/embed-mobile), and

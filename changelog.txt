@@ -11,6 +11,7 @@ Legend
 
 unreleased
 ----------
+- BREAKING: the custom controls z2ui5.cc.ExcelBridge and z2ui5.cc.NativeBridgeScan, deprecated in 1.153.0 (#3201) - install abap2UI5-addons/custom-controls and name them z2ui5_cci.cc.ExcelBridge and z2ui5_cci.cc.NativeBridgeScan, same properties and events
 + @abap2ui5/node-runtime: HOST_API (1) versions the host exports; initialize( ) takes a host's draft store (draftStore) and what a draft row carries (serializer: "live" or "xml", "xml" with a store); run( ) puts one request through the shim for a host that calls exclusive( ) and withSession( ) itself
 + @abap2ui5/node-runtime: what a host still read of the framework by class name is an export: setExit( ) installs a user exit after initialize( ); draftExpiryHours( ), draftChainWindow( ) and draftNotFound( ) are what an own draft store shares with the shipped one; classOf( ), classNames( ), classInfo( ) and box.dataRef( ) replace abap.Classes and abap.types in a host
 * SCROLL_TO, SCROLL_INTO_VIEW: a scroll to a control the same response makes visible waits for its rendering, as SET_FOCUS does, instead of getting lost
@@ -88,8 +89,6 @@ unreleased
 ! Performance: send sparse cell changes for eligible bound tables to clients that request them
 ! Model updates: compatible clients can receive changed top-level bindings only on same-draft events, keeping unchanged tables in the browser
 ! Performance: reduce work in model serialization and edit reconciliation, and batch MessageManager updates
-* ExcelBridge: queued reads report their own selection and address. An explicitly requested column can be absent from the first row and still match later rows regardless of case
-! ExcelBridge: oversized exports are refused before cell conversion and repeated number formats are parsed once per read
 * Websocket: changing the channel discards messages, errors and retries still waiting for the previous endpoint
 + Agent tools: generate app starters and focused examples, preflight app classes and repeat browser benchmarks
 * Renamed installations: the unit tests of the HTTP handler expect the UI5 namespace the frontend was generated for
