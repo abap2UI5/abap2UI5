@@ -125,6 +125,8 @@ CLASS ltcl_test_client DEFINITION FINAL
     " startupParameters, then the query of the launchpad intent in the hash
     METHODS test_start_param_order    FOR TESTING RAISING cx_static_check.
     METHODS test_start_param_sources  FOR TESTING RAISING cx_static_check.
+    " a parameter name with a slash - a namespaced field
+    METHODS test_start_param_slash    FOR TESTING RAISING cx_static_check.
     METHODS test_get_nav_flags_live   FOR TESTING RAISING cx_static_check.
     METHODS test_check_nav_pending    FOR TESTING RAISING cx_static_check.
     " a platform without a stateful session: the switch-on does nothing
@@ -1473,6 +1475,34 @@ DATA lt_msg TYPE temp4.
   ENDMETHOD.
 
 
+  METHOD test_start_param_slash.
+
+    DATA li_client TYPE REF TO /z2ui5/if_client.
+    DATA lo_comp TYPE REF TO /z2ui5/cl_ui5_ajs.
+    DATA lt_param TYPE /z2ui5/if_client=>ty_t_name_value.
+    DATA temp80 TYPE /z2ui5/if_client=>ty_s_name_value-v.
+    DATA temp81 TYPE /z2ui5/if_client=>ty_s_name_value.
+    li_client ?= mo_client.
+
+    lo_comp = /z2ui5/cl_ui5_ajs=>parse( `{"startupParameters":{"/CWM/XCWMAT":["4711"],"vc":["CL"]}}` ).
+
+    " the first roundtrip: the component data is part of the request
+    mo_action->mo_handler->ms_request-s_front-o_comp_data = lo_comp.
+    lt_param = li_client->get( )-t_comp_params.
+    CLEAR temp80.
+    READ TABLE lt_param INTO temp81 WITH KEY n = `/CWM/XCWMAT`.
+    IF sy-subrc = 0.
+      temp80 = temp81-v.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals(
+        exp = `4711`
+        act = temp80 ).
+    cl_abap_unit_assert=>assert_equals( exp = `4711`
+                                        act = li_client->get_start_param( `/cwm/xcwmat` ) ).
+
+  ENDMETHOD.
+
+
   METHOD test_get_nav_flags_live.
 
     DATA li_client TYPE REF TO /z2ui5/if_client.
@@ -1516,11 +1546,11 @@ DATA lt_msg TYPE temp4.
 
   METHOD test_get_event_arg.
     DATA li_client TYPE REF TO /z2ui5/if_client.
-    DATA temp80 TYPE string_table.
-    CLEAR temp80.
-    INSERT `arg1` INTO TABLE temp80.
-    INSERT `arg2` INTO TABLE temp80.
-    mo_action->ms_actual-t_event_arg = temp80.
+    DATA temp82 TYPE string_table.
+    CLEAR temp82.
+    INSERT `arg1` INTO TABLE temp82.
+    INSERT `arg2` INTO TABLE temp82.
+    mo_action->ms_actual-t_event_arg = temp82.
 
     li_client ?= mo_client.
 
@@ -1537,84 +1567,84 @@ DATA lt_msg TYPE temp4.
     " dropped when initial, so an abap_false that must reach the client (itself
     " initial) survives as long as its column is not listed. That is the whole
     " reason the scoped form exists next to the blanket omit_initial.
-    DATA temp82 TYPE string_table.
+    DATA temp84 TYPE string_table.
     DATA temp4 TYPE REF TO /z2ui5/if_ui5_ajs_filter.
     DATA li_filter LIKE temp4.
-    DATA temp84 TYPE /z2ui5/if_ui5_ajs_types=>ty_node.
-    DATA temp85 TYPE /z2ui5/if_ui5_ajs_types=>ty_node.
     DATA temp86 TYPE /z2ui5/if_ui5_ajs_types=>ty_node.
     DATA temp87 TYPE /z2ui5/if_ui5_ajs_types=>ty_node.
-    DATA temp88 TYPE string_table.
-    DATA temp90 TYPE /z2ui5/if_ui5_ajs_types=>ty_node.
-    DATA temp91 TYPE /z2ui5/if_ui5_ajs_types=>ty_node.
+    DATA temp88 TYPE /z2ui5/if_ui5_ajs_types=>ty_node.
+    DATA temp89 TYPE /z2ui5/if_ui5_ajs_types=>ty_node.
+    DATA temp90 TYPE string_table.
     DATA temp92 TYPE /z2ui5/if_ui5_ajs_types=>ty_node.
-    CLEAR temp82.
-    INSERT `MIN` INTO TABLE temp82.
-    INSERT `/ROWS/MAX/` INTO TABLE temp82.
-    CREATE OBJECT temp4 TYPE lcl_initial_paths_filter EXPORTING IT_PATHS = temp82.
+    DATA temp93 TYPE /z2ui5/if_ui5_ajs_types=>ty_node.
+    DATA temp94 TYPE /z2ui5/if_ui5_ajs_types=>ty_node.
+    CLEAR temp84.
+    INSERT `MIN` INTO TABLE temp84.
+    INSERT `/ROWS/MAX/` INTO TABLE temp84.
+    CREATE OBJECT temp4 TYPE lcl_initial_paths_filter EXPORTING IT_PATHS = temp84.
     li_filter = temp4.
 
     " listed + initial -> dropped
-    CLEAR temp84.
-    temp84-name = `MIN`.
-    temp84-type = `num`.
-    temp84-value = `0`.
-    cl_abap_unit_assert=>assert_equals(
-        exp = abap_false
-        act = li_filter->keep_node( temp84 ) ).
-    " listed by its last path segment as well - a trailing slash must not
-    " leave that segment empty and the path silently unlisted
-    CLEAR temp85.
-    temp85-name = `MAX`.
-    temp85-type = `str`.
-    temp85-value = ``.
-    cl_abap_unit_assert=>assert_equals(
-        exp = abap_false
-        act = li_filter->keep_node( temp85 ) ).
-    " listed but filled -> kept
     CLEAR temp86.
     temp86-name = `MIN`.
     temp86-type = `num`.
-    temp86-value = `5`.
+    temp86-value = `0`.
     cl_abap_unit_assert=>assert_equals(
-        exp = abap_true
+        exp = abap_false
         act = li_filter->keep_node( temp86 ) ).
-    " NOT listed and initial -> kept: this is the boolean that must send false
+    " listed by its last path segment as well - a trailing slash must not
+    " leave that segment empty and the path silently unlisted
     CLEAR temp87.
-    temp87-name = `ENABLED`.
-    temp87-type = `bool`.
-    temp87-value = `false`.
+    temp87-name = `MAX`.
+    temp87-type = `str`.
+    temp87-value = ``.
+    cl_abap_unit_assert=>assert_equals(
+        exp = abap_false
+        act = li_filter->keep_node( temp87 ) ).
+    " listed but filled -> kept
+    CLEAR temp88.
+    temp88-name = `MIN`.
+    temp88-type = `num`.
+    temp88-value = `5`.
     cl_abap_unit_assert=>assert_equals(
         exp = abap_true
-        act = li_filter->keep_node( temp87 ) ).
+        act = li_filter->keep_node( temp88 ) ).
+    " NOT listed and initial -> kept: this is the boolean that must send false
+    CLEAR temp89.
+    temp89-name = `ENABLED`.
+    temp89-type = `bool`.
+    temp89-value = `false`.
+    cl_abap_unit_assert=>assert_equals(
+        exp = abap_true
+        act = li_filter->keep_node( temp89 ) ).
     " a LISTED boolean is dropped when false - ajson writes abap_false as the
     " literal `false`, never empty, and an emptiness test would keep it
     " (samples-controls app 241 lists EXPANDED for exactly this) - and kept
     " when true
-    CLEAR temp88.
-    INSERT `EXPANDED` INTO TABLE temp88.
-    CREATE OBJECT li_filter TYPE lcl_initial_paths_filter EXPORTING IT_PATHS = temp88.
     CLEAR temp90.
-    temp90-name = `EXPANDED`.
-    temp90-type = `bool`.
-    temp90-value = `false`.
+    INSERT `EXPANDED` INTO TABLE temp90.
+    CREATE OBJECT li_filter TYPE lcl_initial_paths_filter EXPORTING IT_PATHS = temp90.
+    CLEAR temp92.
+    temp92-name = `EXPANDED`.
+    temp92-type = `bool`.
+    temp92-value = `false`.
     cl_abap_unit_assert=>assert_equals(
         exp = abap_false
-        act = li_filter->keep_node( temp90 ) ).
-    CLEAR temp91.
-    temp91-name = `EXPANDED`.
-    temp91-type = `bool`.
-    temp91-value = `true`.
+        act = li_filter->keep_node( temp92 ) ).
+    CLEAR temp93.
+    temp93-name = `EXPANDED`.
+    temp93-type = `bool`.
+    temp93-value = `true`.
     cl_abap_unit_assert=>assert_equals(
         exp = abap_true
-        act = li_filter->keep_node( temp91 ) ).
+        act = li_filter->keep_node( temp93 ) ).
     " an object/array visit always passes, or the row around a dropped field would go
-    CLEAR temp92.
-    temp92-name = `MIN`.
-    temp92-type = `object`.
+    CLEAR temp94.
+    temp94-name = `MIN`.
+    temp94-type = `object`.
     cl_abap_unit_assert=>assert_equals(
         exp = abap_true
-        act = li_filter->keep_node( is_node  = temp92
+        act = li_filter->keep_node( is_node  = temp94
                                     iv_visit = /z2ui5/if_ui5_ajs_filter=>visit_type-open ) ).
 
   ENDMETHOD.
@@ -1635,26 +1665,26 @@ DATA lt_msg TYPE temp4.
         flag   TYPE abap_bool,
       END OF ty_s_row.
 
-    DATA temp93 TYPE ty_s_row.
-    DATA ls_row LIKE temp93.
-    DATA temp94 TYPE REF TO /z2ui5/if_ui5_ajs.
-    DATA lo_ajson LIKE temp94.
-    DATA temp95 TYPE REF TO lcl_empty_filter_keep_rows.
-    DATA temp96 TYPE REF TO lcl_empty_filter_keep_rows.
-    CLEAR temp93.
-    temp93-name = `A`.
-    ls_row = temp93.
+    DATA temp95 TYPE ty_s_row.
+    DATA ls_row LIKE temp95.
+    DATA temp96 TYPE REF TO /z2ui5/if_ui5_ajs.
+    DATA lo_ajson LIKE temp96.
+    DATA temp97 TYPE REF TO lcl_empty_filter_keep_rows.
+    DATA temp98 TYPE REF TO lcl_empty_filter_keep_rows.
+    CLEAR temp95.
+    temp95-name = `A`.
+    ls_row = temp95.
 
-    temp94 ?= /z2ui5/cl_ui5_ajs=>create_empty( ).
-    lo_ajson = temp94.
+    temp96 ?= /z2ui5/cl_ui5_ajs=>create_empty( ).
+    lo_ajson = temp96.
     lo_ajson->set( iv_ignore_empty = abap_false
                    iv_path         = `/row`
                    iv_val          = ls_row ).
 
-    CREATE OBJECT temp95 TYPE lcl_empty_filter_keep_rows.
+    CREATE OBJECT temp97 TYPE lcl_empty_filter_keep_rows.
     cl_abap_unit_assert=>assert_equals(
         exp = `{"row":{"name":"A"}}`
-        act = lo_ajson->filter( temp95 )->stringify( ) ).
+        act = lo_ajson->filter( temp97 )->stringify( ) ).
 
     " a non-zero value in the same spelling survives
     ls_row-price = '0.01'.
@@ -1663,10 +1693,10 @@ DATA lt_msg TYPE temp4.
                    iv_path         = `/row`
                    iv_val          = ls_row ).
 
-    CREATE OBJECT temp96 TYPE lcl_empty_filter_keep_rows.
+    CREATE OBJECT temp98 TYPE lcl_empty_filter_keep_rows.
     cl_abap_unit_assert=>assert_equals(
         exp = `{"row":{"name":"A","price":0.01}}`
-        act = lo_ajson->filter( temp96 )->stringify( ) ).
+        act = lo_ajson->filter( temp98 )->stringify( ) ).
 
   ENDMETHOD.
 
@@ -1681,28 +1711,28 @@ DATA lt_msg TYPE temp4.
         tsl  TYPE timestampl,
       END OF ty_s_row.
 
-    DATA temp97 TYPE ty_s_row.
-    DATA ls_row LIKE temp97.
-    DATA temp98 TYPE REF TO /z2ui5/if_ui5_ajs.
-    DATA lo_ajson LIKE temp98.
-    DATA temp99 TYPE REF TO lcl_empty_filter_keep_rows.
-    DATA temp100 TYPE REF TO lcl_empty_filter_keep_rows.
+    DATA temp99 TYPE ty_s_row.
+    DATA ls_row LIKE temp99.
+    DATA temp100 TYPE REF TO /z2ui5/if_ui5_ajs.
+    DATA lo_ajson LIKE temp100.
     DATA temp101 TYPE REF TO lcl_empty_filter_keep_rows.
     DATA temp102 TYPE REF TO lcl_empty_filter_keep_rows.
-    CLEAR temp97.
-    temp97-name = `A`.
-    ls_row = temp97.
+    DATA temp103 TYPE REF TO lcl_empty_filter_keep_rows.
+    DATA temp104 TYPE REF TO lcl_empty_filter_keep_rows.
+    CLEAR temp99.
+    temp99-name = `A`.
+    ls_row = temp99.
 
-    temp98 ?= /z2ui5/cl_ui5_ajs=>create_empty( ).
-    lo_ajson = temp98.
+    temp100 ?= /z2ui5/cl_ui5_ajs=>create_empty( ).
+    lo_ajson = temp100.
     lo_ajson->set( iv_ignore_empty = abap_false
                    iv_path         = `/row`
                    iv_val          = ls_row ).
 
-    CREATE OBJECT temp99 TYPE lcl_empty_filter_keep_rows.
+    CREATE OBJECT temp101 TYPE lcl_empty_filter_keep_rows.
     cl_abap_unit_assert=>assert_equals(
         exp = `{"row":{"name":"A"}}`
-        act = lo_ajson->filter( temp99 )->stringify( ) ).
+        act = lo_ajson->filter( temp101 )->stringify( ) ).
 
     ls_row-ts = '20240115123000'.
     lo_ajson = /z2ui5/cl_ui5_ajs=>create_empty( ).
@@ -1710,10 +1740,10 @@ DATA lt_msg TYPE temp4.
                    iv_path         = `/row`
                    iv_val          = ls_row ).
 
-    CREATE OBJECT temp100 TYPE lcl_empty_filter_keep_rows.
+    CREATE OBJECT temp102 TYPE lcl_empty_filter_keep_rows.
     cl_abap_unit_assert=>assert_equals(
         exp = `{"row":{"name":"A","ts":"2024-01-15T12:30:00Z"}}`
-        act = lo_ajson->filter( temp100 )->stringify( ) ).
+        act = lo_ajson->filter( temp102 )->stringify( ) ).
 
     " only the zero instant itself is initial: a text that merely starts
     " like it stays, and so does one too short to be an instant
@@ -1723,20 +1753,20 @@ DATA lt_msg TYPE temp4.
     lo_ajson->set( iv_ignore_empty = abap_false
                    iv_path         = `/row`
                    iv_val          = ls_row ).
-    CREATE OBJECT temp101 TYPE lcl_empty_filter_keep_rows.
+    CREATE OBJECT temp103 TYPE lcl_empty_filter_keep_rows.
     cl_abap_unit_assert=>assert_equals(
         exp = `{"row":{"name":"0000-00-00T12:00:00Z"}}`
-        act = lo_ajson->filter( temp101 )->stringify( ) ).
+        act = lo_ajson->filter( temp103 )->stringify( ) ).
 
     ls_row-name = `0000-00-00T`.
     lo_ajson = /z2ui5/cl_ui5_ajs=>create_empty( ).
     lo_ajson->set( iv_ignore_empty = abap_false
                    iv_path         = `/row`
                    iv_val          = ls_row ).
-    CREATE OBJECT temp102 TYPE lcl_empty_filter_keep_rows.
+    CREATE OBJECT temp104 TYPE lcl_empty_filter_keep_rows.
     cl_abap_unit_assert=>assert_equals(
         exp = `{"row":{"name":"0000-00-00T"}}`
-        act = lo_ajson->filter( temp102 )->stringify( ) ).
+        act = lo_ajson->filter( temp104 )->stringify( ) ).
 
   ENDMETHOD.
 
@@ -1756,31 +1786,31 @@ DATA lt_msg TYPE temp4.
       END OF ty_s_row.
     TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
 
-    DATA temp103 TYPE ty_t_row.
-    DATA temp104 LIKE LINE OF temp103.
-    DATA lt_tab LIKE temp103.
-    DATA temp105 TYPE REF TO /z2ui5/if_ui5_ajs.
-    DATA lo_ajson LIKE temp105.
+    DATA temp105 TYPE ty_t_row.
+    DATA temp106 LIKE LINE OF temp105.
+    DATA lt_tab LIKE temp105.
+    DATA temp107 TYPE REF TO /z2ui5/if_ui5_ajs.
+    DATA lo_ajson LIKE temp107.
     DATA lo_act TYPE REF TO /z2ui5/if_ui5_ajs.
     DATA temp5 TYPE REF TO lcl_empty_filter_keep_rows.
-    DATA temp106 TYPE ty_s_row.
-    DATA ls_nest LIKE temp106.
-    DATA temp107 TYPE REF TO lcl_empty_filter_keep_rows.
-    CLEAR temp103.
-    CLEAR temp104.
-    temp104-title = `first`.
-    temp104-count = 1.
-    INSERT temp104 INTO TABLE temp103.
-    CLEAR temp104.
-    INSERT temp104 INTO TABLE temp103.
-    CLEAR temp104.
-    temp104-title = `third`.
-    temp104-count = 3.
-    INSERT temp104 INTO TABLE temp103.
-    lt_tab = temp103.
+    DATA temp108 TYPE ty_s_row.
+    DATA ls_nest LIKE temp108.
+    DATA temp109 TYPE REF TO lcl_empty_filter_keep_rows.
+    CLEAR temp105.
+    CLEAR temp106.
+    temp106-title = `first`.
+    temp106-count = 1.
+    INSERT temp106 INTO TABLE temp105.
+    CLEAR temp106.
+    INSERT temp106 INTO TABLE temp105.
+    CLEAR temp106.
+    temp106-title = `third`.
+    temp106-count = 3.
+    INSERT temp106 INTO TABLE temp105.
+    lt_tab = temp105.
 
-    temp105 ?= /z2ui5/cl_ui5_ajs=>create_empty( ).
-    lo_ajson = temp105.
+    temp107 ?= /z2ui5/cl_ui5_ajs=>create_empty( ).
+    lo_ajson = temp107.
     lo_ajson->set( iv_ignore_empty = abap_false
                    iv_path         = `/`
                    iv_val          = lt_tab ).
@@ -1796,16 +1826,16 @@ DATA lt_msg TYPE temp4.
     " the same shape as a struct MEMBER (not an array element) keeps the old
     " empty-filter behavior: an all-initial sub-structure vanishes entirely,
     " taking the then-empty root with it - stringify of the empty tree is ``
-    CLEAR temp106.
-    ls_nest = temp106.
+    CLEAR temp108.
+    ls_nest = temp108.
     lo_ajson = /z2ui5/cl_ui5_ajs=>create_empty( ).
     lo_ajson->set( iv_ignore_empty = abap_false
                    iv_path         = `/sub`
                    iv_val          = ls_nest ).
-    CREATE OBJECT temp107 TYPE lcl_empty_filter_keep_rows.
+    CREATE OBJECT temp109 TYPE lcl_empty_filter_keep_rows.
     cl_abap_unit_assert=>assert_equals(
         exp = ``
-        act = lo_ajson->filter( temp107 )->stringify( ) ).
+        act = lo_ajson->filter( temp109 )->stringify( ) ).
 
   ENDMETHOD.
 
@@ -1820,15 +1850,15 @@ DATA lt_msg TYPE temp4.
     " a real system enforces it at db_save
     DATA li_omit TYPE REF TO /z2ui5/if_ui5_ajs_filter.
     DATA li_paths TYPE REF TO /z2ui5/if_ui5_ajs_filter.
-    DATA temp108 TYPE string_table.
+    DATA temp110 TYPE string_table.
 
     CREATE OBJECT li_omit TYPE lcl_empty_filter_keep_rows.
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         /z2ui5/cl_ui5_util_context=>rtti_check_serializable( li_omit ) ).
 
-    CLEAR temp108.
-    INSERT `MIN` INTO TABLE temp108.
-    CREATE OBJECT li_paths TYPE lcl_initial_paths_filter EXPORTING IT_PATHS = temp108.
+    CLEAR temp110.
+    INSERT `MIN` INTO TABLE temp110.
+    CREATE OBJECT li_paths TYPE lcl_initial_paths_filter EXPORTING IT_PATHS = temp110.
     cl_abap_unit_assert=>assert_equals( exp = abap_true act =
         /z2ui5/cl_ui5_util_context=>rtti_check_serializable( li_paths ) ).
 
@@ -1843,46 +1873,46 @@ DATA lt_msg TYPE temp4.
     " behaviour rather than its class, so the test says what the binding
     " does and not how it is built
     DATA li_client TYPE REF TO /z2ui5/if_client.
-    DATA temp110 TYPE string_table.
+    DATA temp112 TYPE string_table.
     DATA lr_attri TYPE REF TO /z2ui5/if_ui5_types=>ty_s_attri.
-    FIELD-SYMBOLS <temp112> TYPE /z2ui5/if_ui5_types=>ty_s_attri.
+    FIELD-SYMBOLS <temp114> TYPE /z2ui5/if_ui5_types=>ty_s_attri.
     DATA li_stored LIKE lr_attri->custom_filter.
-    DATA temp113 TYPE /z2ui5/if_ui5_ajs_types=>ty_node.
-    DATA temp114 TYPE /z2ui5/if_ui5_ajs_types=>ty_node.
+    DATA temp115 TYPE /z2ui5/if_ui5_ajs_types=>ty_node.
+    DATA temp116 TYPE /z2ui5/if_ui5_ajs_types=>ty_node.
     li_client ?= mo_client.
 
-    CLEAR temp110.
-    INSERT `MIN` INTO TABLE temp110.
+    CLEAR temp112.
+    INSERT `MIN` INTO TABLE temp112.
     li_client->_bind( val                = mo_test_app->mv_name
-                      omit_initial_paths = temp110 ).
+                      omit_initial_paths = temp112 ).
 
     " the reference first, then the component: the v702 downport does not
     " lower `REF #( tab[ ] )->comp` as one expression
-    READ TABLE mo_action->mo_app->mt_attri->* WITH KEY name = `MV_NAME` ASSIGNING <temp112>.
+    READ TABLE mo_action->mo_app->mt_attri->* WITH KEY name = `MV_NAME` ASSIGNING <temp114>.
 IF sy-subrc <> 0.
   ASSERT 1 = 0.
 ENDIF.
-GET REFERENCE OF <temp112> INTO lr_attri.
+GET REFERENCE OF <temp114> INTO lr_attri.
     li_stored = lr_attri->custom_filter.
     cl_abap_unit_assert=>assert_bound( li_stored ).
 
     " the SCOPED omit: a listed name that is initial goes...
-    CLEAR temp113.
-    temp113-name = `MIN`.
-    temp113-type = `num`.
-    temp113-value = `0`.
+    CLEAR temp115.
+    temp115-name = `MIN`.
+    temp115-type = `num`.
+    temp115-value = `0`.
     cl_abap_unit_assert=>assert_equals(
         exp = abap_false
-        act = li_stored->keep_node( temp113 ) ).
+        act = li_stored->keep_node( temp115 ) ).
     " ...and an UNLISTED one that is initial stays, which is the whole
     " difference to the blanket omit_initial
-    CLEAR temp114.
-    temp114-name = `ENABLED`.
-    temp114-type = `bool`.
-    temp114-value = `false`.
+    CLEAR temp116.
+    temp116-name = `ENABLED`.
+    temp116-type = `bool`.
+    temp116-value = `false`.
     cl_abap_unit_assert=>assert_equals(
         exp = abap_true
-        act = li_stored->keep_node( temp114 ) ).
+        act = li_stored->keep_node( temp116 ) ).
 
   ENDMETHOD.
 
@@ -1901,7 +1931,7 @@ GET REFERENCE OF <temp112> INTO lr_attri.
     DATA lo_app_db TYPE REF TO ltcl_test_app.
     DATA lv_id TYPE string.
     DATA lr_attri TYPE REF TO /z2ui5/if_ui5_types=>ty_s_attri.
-    FIELD-SYMBOLS <temp115> TYPE /z2ui5/if_ui5_types=>ty_s_attri.
+    FIELD-SYMBOLS <temp117> TYPE /z2ui5/if_ui5_types=>ty_s_attri.
 
     li_client ?= mo_client.
     lo_cont = mo_action->mo_app.
@@ -1925,9 +1955,9 @@ GET REFERENCE OF <temp112> INTO lr_attri.
                                         act = lo_app_db->mv_name ).
 
     " the binding metadata came back with the draft
-    READ TABLE lo_cont_db->mt_attri->* WITH KEY name = `MV_NAME` ASSIGNING <temp115>.
+    READ TABLE lo_cont_db->mt_attri->* WITH KEY name = `MV_NAME` ASSIGNING <temp117>.
     IF sy-subrc = 0.
-      GET REFERENCE OF <temp115> INTO lr_attri.
+      GET REFERENCE OF <temp117> INTO lr_attri.
     ELSE.
       CLEAR lr_attri.
     ENDIF.
@@ -1954,44 +1984,44 @@ GET REFERENCE OF <temp112> INTO lr_attri.
     " that the binding changed. The cell logic itself is covered everywhere by
     " ltcl_02_cell in z2ui5_cl_ui5_srv_bind
     DATA li_client TYPE REF TO /z2ui5/if_client.
-    DATA temp116 TYPE ltcl_test_app=>ty_s_emp.
-    DATA temp117 TYPE ltcl_test_app=>ty_s_emp.
-    FIELD-SYMBOLS <temp118> LIKE LINE OF mo_test_app->mt_emp.
-    DATA temp119 LIKE sy-tabix.
+    DATA temp118 TYPE ltcl_test_app=>ty_s_emp.
+    DATA temp119 TYPE ltcl_test_app=>ty_s_emp.
     FIELD-SYMBOLS <temp120> LIKE LINE OF mo_test_app->mt_emp.
     DATA temp121 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp122> LIKE LINE OF mo_test_app->mt_emp.
+    DATA temp123 LIKE sy-tabix.
 
     li_client ?= mo_client.
-    CLEAR temp116.
-    temp116-name = `Michael Adams`.
-    temp116-job = `Scrum Master`.
-    INSERT temp116 INTO TABLE mo_test_app->mt_emp.
-    CLEAR temp117.
-    temp117-name = `John Miller`.
-    temp117-job = `Product Owner`.
-    INSERT temp117 INTO TABLE mo_test_app->mt_emp.
-
-    temp119 = sy-tabix.
-    READ TABLE mo_test_app->mt_emp INDEX 1 ASSIGNING <temp118>.
-    sy-tabix = temp119.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals(
-        exp = `{/MT_EMP/0/NAME}`
-        act = li_client->_bind( val       = <temp118>-name
-                                tab       = mo_test_app->mt_emp
-                                tab_index = 1 ) ).
+    CLEAR temp118.
+    temp118-name = `Michael Adams`.
+    temp118-job = `Scrum Master`.
+    INSERT temp118 INTO TABLE mo_test_app->mt_emp.
+    CLEAR temp119.
+    temp119-name = `John Miller`.
+    temp119-job = `Product Owner`.
+    INSERT temp119 INTO TABLE mo_test_app->mt_emp.
 
     temp121 = sy-tabix.
-    READ TABLE mo_test_app->mt_emp INDEX 2 ASSIGNING <temp120>.
+    READ TABLE mo_test_app->mt_emp INDEX 1 ASSIGNING <temp120>.
     sy-tabix = temp121.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals(
+        exp = `{/MT_EMP/0/NAME}`
+        act = li_client->_bind( val       = <temp120>-name
+                                tab       = mo_test_app->mt_emp
+                                tab_index = 1 ) ).
+
+    temp123 = sy-tabix.
+    READ TABLE mo_test_app->mt_emp INDEX 2 ASSIGNING <temp122>.
+    sy-tabix = temp123.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals(
         exp = `{/MT_EMP/1/JOB}`
-        act = li_client->_bind( val       = <temp120>-job
+        act = li_client->_bind( val       = <temp122>-job
                                 tab       = mo_test_app->mt_emp
                                 tab_index = 2 ) ).
 
@@ -2007,18 +2037,18 @@ GET REFERENCE OF <temp112> INTO lr_attri.
     " test runs on every target, including this pipeline
     DATA li_client TYPE REF TO /z2ui5/if_client.
     FIELD-SYMBOLS <emp> TYPE ltcl_test_app=>ty_s_emp.
-    DATA temp122 TYPE ltcl_test_app=>ty_s_emp.
-    DATA temp123 TYPE ltcl_test_app=>ty_s_emp.
+    DATA temp124 TYPE ltcl_test_app=>ty_s_emp.
+    DATA temp125 TYPE ltcl_test_app=>ty_s_emp.
 
     li_client ?= mo_client.
-    CLEAR temp122.
-    temp122-name = `Michael Adams`.
-    temp122-job = `Scrum Master`.
-    INSERT temp122 INTO TABLE mo_test_app->mt_emp.
-    CLEAR temp123.
-    temp123-name = `John Miller`.
-    temp123-job = `Product Owner`.
-    INSERT temp123 INTO TABLE mo_test_app->mt_emp.
+    CLEAR temp124.
+    temp124-name = `Michael Adams`.
+    temp124-job = `Scrum Master`.
+    INSERT temp124 INTO TABLE mo_test_app->mt_emp.
+    CLEAR temp125.
+    temp125-name = `John Miller`.
+    temp125-job = `Product Owner`.
+    INSERT temp125 INTO TABLE mo_test_app->mt_emp.
 
     READ TABLE mo_test_app->mt_emp INDEX 1 ASSIGNING <emp>.
     cl_abap_unit_assert=>assert_equals(
@@ -2063,17 +2093,17 @@ GET REFERENCE OF <temp112> INTO lr_attri.
     " dereferenced form, and the same attribute row behind it
     DATA li_client TYPE REF TO /z2ui5/if_client.
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
-    DATA temp124 TYPE ltcl_test_app=>ty_s_emp.
+    DATA temp126 TYPE ltcl_test_app=>ty_s_emp.
     DATA lv_by_ref TYPE string.
     DATA temp3 TYPE xsdboolean.
 
     li_client ?= mo_client.
     CREATE DATA mo_test_app->mr_tab LIKE mo_test_app->mt_emp.
     ASSIGN mo_test_app->mr_tab->* TO <tab>.
-    CLEAR temp124.
-    temp124-name = `Michael Adams`.
-    temp124-job = `Scrum Master`.
-    INSERT temp124 INTO TABLE <tab>.
+    CLEAR temp126.
+    temp126-name = `Michael Adams`.
+    temp126-job = `Scrum Master`.
+    INSERT temp126 INTO TABLE <tab>.
 
     lv_by_ref = li_client->_bind( mo_test_app->mr_tab ).
     temp3 = boolc( lv_by_ref CS `/MR_TAB` ).
@@ -2090,13 +2120,13 @@ GET REFERENCE OF <temp112> INTO lr_attri.
     DATA li_client TYPE REF TO /z2ui5/if_client.
     DATA lr_tab    TYPE REF TO data.
     FIELD-SYMBOLS <emp> TYPE ltcl_test_app=>ty_s_emp.
-    DATA temp125 TYPE ltcl_test_app=>ty_s_emp.
+    DATA temp127 TYPE ltcl_test_app=>ty_s_emp.
 
     li_client ?= mo_client.
-    CLEAR temp125.
-    temp125-name = `Michael Adams`.
-    temp125-job = `Scrum Master`.
-    INSERT temp125 INTO TABLE mo_test_app->mt_emp.
+    CLEAR temp127.
+    temp127-name = `Michael Adams`.
+    temp127-job = `Scrum Master`.
+    INSERT temp127 INTO TABLE mo_test_app->mt_emp.
     GET REFERENCE OF mo_test_app->mt_emp INTO lr_tab.
 
     READ TABLE mo_test_app->mt_emp INDEX 1 ASSIGNING <emp>.
@@ -2158,42 +2188,42 @@ GET REFERENCE OF <temp112> INTO lr_attri.
   METHOD test_app_state_follow_up.
 
     DATA li_client TYPE REF TO /z2ui5/if_client.
-    DATA temp126 TYPE string_table.
-    DATA temp6 LIKE LINE OF temp126.
     DATA temp128 TYPE string_table.
-    DATA temp7 LIKE LINE OF temp128.
+    DATA temp6 LIKE LINE OF temp128.
     DATA temp130 TYPE string_table.
+    DATA temp7 LIKE LINE OF temp130.
+    DATA temp132 TYPE string_table.
 
     li_client ?= mo_client.
     li_client->follow_up_action( /z2ui5/if_client=>cs_event-app_state_set_active ).
     cl_abap_unit_assert=>assert_equals( exp = /z2ui5/if_client=>cs_nav_mode-keep
                                         act = mo_action->ms_next-s_nav-set_nav_routing ).
 
-    CLEAR temp126.
+    CLEAR temp128.
     temp6 = abap_false.
-    INSERT temp6 INTO TABLE temp126.
+    INSERT temp6 INTO TABLE temp128.
     li_client->follow_up_action( val   = /z2ui5/if_client=>cs_event-app_state_set_active
-                                 t_arg = temp126 ).
+                                 t_arg = temp128 ).
     cl_abap_unit_assert=>assert_equals( exp = /z2ui5/if_client=>cs_nav_mode-default
                                         act = mo_action->ms_next-s_nav-set_nav_routing ).
     cl_abap_unit_assert=>assert_equals( exp = abap_false
                                         act = mo_action->mo_app->mv_app_state_active ).
 
-    CLEAR temp128.
+    CLEAR temp130.
     temp7 = abap_true.
-    INSERT temp7 INTO TABLE temp128.
+    INSERT temp7 INTO TABLE temp130.
     li_client->follow_up_action( val   = /z2ui5/if_client=>cs_event-app_state_set_active
-                                 t_arg = temp128 ).
+                                 t_arg = temp130 ).
     cl_abap_unit_assert=>assert_equals( exp = /z2ui5/if_client=>cs_nav_mode-keep
                                         act = mo_action->ms_next-s_nav-set_nav_routing ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true
                                         act = mo_action->mo_app->mv_app_state_active ).
 
     " the single space of the former encoding still switches it off
-    CLEAR temp130.
-    INSERT ` ` INTO TABLE temp130.
+    CLEAR temp132.
+    INSERT ` ` INTO TABLE temp132.
     li_client->follow_up_action( val   = /z2ui5/if_client=>cs_event-app_state_set_active
-                                 t_arg = temp130 ).
+                                 t_arg = temp132 ).
     cl_abap_unit_assert=>assert_equals( exp = /z2ui5/if_client=>cs_nav_mode-default
                                         act = mo_action->ms_next-s_nav-set_nav_routing ).
 
@@ -2369,16 +2399,16 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
     DATA ls_product TYPE ltcl_app_price_editor=>ty_s_product.
 
     DATA lo_http TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp132 TYPE ltcl_app_price_editor=>ty_s_pos.
+    DATA temp134 TYPE ltcl_app_price_editor=>ty_s_pos.
     CREATE OBJECT lo_http TYPE /z2ui5/cl_ui5_handler EXPORTING VAL = ``.
     CREATE OBJECT mo_action EXPORTING VAL = lo_http.
     CREATE OBJECT mo_app.
 
     ls_product-name  = `Notebook`.
     ls_product-price = '1249.00'.
-    CLEAR temp132.
-    temp132-qty = 1.
-    INSERT temp132 INTO TABLE ls_product-t_pos.
+    CLEAR temp134.
+    temp134-qty = 1.
+    INSERT temp134 INTO TABLE ls_product-t_pos.
     INSERT ls_product INTO TABLE mo_app->mt_product.
 
     CLEAR ls_product.
@@ -2410,7 +2440,7 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD test_accepted_price_silent.
-    DATA temp133 TYPE decfloat34.
+    DATA temp135 TYPE decfloat34.
     DATA temp8 TYPE decfloat34.
     FIELD-SYMBOLS <temp1> LIKE LINE OF mo_app->mt_product.
     DATA temp2 LIKE sy-tabix.
@@ -2420,7 +2450,7 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
     roundtrip( model = `{"MT_PRODUCT":{"__delta":{"1":{"PRICE":"1250.00"}}}}`
                event = `SAVE` ).
 
-    temp133 = '1250.00'.
+    temp135 = '1250.00'.
     temp2 = sy-tabix.
     READ TABLE mo_app->mt_product INDEX 2 ASSIGNING <temp1>.
     sy-tabix = temp2.
@@ -2428,7 +2458,7 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
       ASSERT 1 = 0.
     ENDIF.
     temp8 = <temp1>-price.
-    cl_abap_unit_assert=>assert_equals( exp = temp133
+    cl_abap_unit_assert=>assert_equals( exp = temp135
                                         act = temp8 ).
     cl_abap_unit_assert=>assert_initial( mo_app->mv_message ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true
@@ -2438,13 +2468,13 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
 
   METHOD test_refused_scalar_reported.
     DATA lt_skipped LIKE mo_action->ms_actual-t_model_skipped.
-    FIELD-SYMBOLS <temp134> LIKE LINE OF lt_skipped.
-    DATA temp135 LIKE sy-tabix.
     FIELD-SYMBOLS <temp136> LIKE LINE OF lt_skipped.
     DATA temp137 LIKE sy-tabix.
     FIELD-SYMBOLS <temp138> LIKE LINE OF lt_skipped.
     DATA temp139 LIKE sy-tabix.
-    DATA temp140 TYPE decfloat34.
+    FIELD-SYMBOLS <temp140> LIKE LINE OF lt_skipped.
+    DATA temp141 LIKE sy-tabix.
+    DATA temp142 TYPE decfloat34.
     DATA temp9 TYPE decfloat34.
 
     " `1,250.00` typed into an Input bound to a packed SCALAR: the same
@@ -2458,39 +2488,39 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
     lt_skipped = mo_action->ms_actual-t_model_skipped.
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( lt_skipped ) ).
-    temp135 = sy-tabix.
-    READ TABLE lt_skipped INDEX 1 ASSIGNING <temp134>.
-    sy-tabix = temp135.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `MV_DISCOUNT`
-                                        act = <temp134>-name ).
     temp137 = sy-tabix.
     READ TABLE lt_skipped INDEX 1 ASSIGNING <temp136>.
     sy-tabix = temp137.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = 0
-                                        act = <temp136>-row ).
+    cl_abap_unit_assert=>assert_equals( exp = `MV_DISCOUNT`
+                                        act = <temp136>-name ).
     temp139 = sy-tabix.
     READ TABLE lt_skipped INDEX 1 ASSIGNING <temp138>.
     sy-tabix = temp139.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
+    cl_abap_unit_assert=>assert_equals( exp = 0
+                                        act = <temp138>-row ).
+    temp141 = sy-tabix.
+    READ TABLE lt_skipped INDEX 1 ASSIGNING <temp140>.
+    sy-tabix = temp141.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `1,250.00`
-                                        act = <temp138>-value ).
-    temp140 = '5.00'.
+                                        act = <temp140>-value ).
+    temp142 = '5.00'.
     temp9 = mo_app->mv_discount.
-    cl_abap_unit_assert=>assert_equals( exp = temp140
+    cl_abap_unit_assert=>assert_equals( exp = temp142
                                         act = temp9 ).
 
   ENDMETHOD.
 
   METHOD test_refused_price_reported.
-    DATA temp141 TYPE decfloat34.
+    DATA temp143 TYPE decfloat34.
     DATA temp10 TYPE decfloat34.
     FIELD-SYMBOLS <temp3> LIKE LINE OF mo_app->mt_product.
     DATA temp4 LIKE sy-tabix.
@@ -2500,7 +2530,7 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
                event = `SAVE` ).
 
     " the cell is still skipped and nothing raised - the old value stands
-    temp141 = '299.00'.
+    temp143 = '299.00'.
     temp4 = sy-tabix.
     READ TABLE mo_app->mt_product INDEX 2 ASSIGNING <temp3>.
     sy-tabix = temp4.
@@ -2508,7 +2538,7 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
       ASSERT 1 = 0.
     ENDIF.
     temp10 = <temp3>-price.
-    cl_abap_unit_assert=>assert_equals( exp = temp141
+    cl_abap_unit_assert=>assert_equals( exp = temp143
                                         act = temp10 ).
 
     " ... and the app could say so, which is the whole point. Name, row and
@@ -2519,11 +2549,11 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD test_save_no_longer_lies.
-    DATA temp142 TYPE decfloat34.
+    DATA temp144 TYPE decfloat34.
     DATA temp11 TYPE decfloat34.
     FIELD-SYMBOLS <temp5> LIKE LINE OF mo_app->mt_product.
     DATA temp6 LIKE sy-tabix.
-    DATA temp143 TYPE decfloat34.
+    DATA temp145 TYPE decfloat34.
     DATA temp12 TYPE decfloat34.
     FIELD-SYMBOLS <temp7> LIKE LINE OF mo_app->mt_product.
     DATA temp8 LIKE sy-tabix.
@@ -2533,7 +2563,7 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
                event = `SAVE` ).
 
     " the good cell landed - the skip did not take the delta down with it
-    temp142 = '350.00'.
+    temp144 = '350.00'.
     temp6 = sy-tabix.
     READ TABLE mo_app->mt_product INDEX 2 ASSIGNING <temp5>.
     sy-tabix = temp6.
@@ -2541,9 +2571,9 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
       ASSERT 1 = 0.
     ENDIF.
     temp11 = <temp5>-price.
-    cl_abap_unit_assert=>assert_equals( exp = temp142
+    cl_abap_unit_assert=>assert_equals( exp = temp144
                                         act = temp11 ).
-    temp143 = '1249.00'.
+    temp145 = '1249.00'.
     temp8 = sy-tabix.
     READ TABLE mo_app->mt_product INDEX 1 ASSIGNING <temp7>.
     sy-tabix = temp8.
@@ -2551,7 +2581,7 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
       ASSERT 1 = 0.
     ENDIF.
     temp12 = <temp7>-price.
-    cl_abap_unit_assert=>assert_equals( exp = temp143
+    cl_abap_unit_assert=>assert_equals( exp = temp145
                                         act = temp12 ).
 
     " and Save reports failure over the discarded cell instead of success
@@ -2579,9 +2609,9 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD test_nested_row_unresolved.
-    FIELD-SYMBOLS <temp144> LIKE LINE OF mo_app->mt_product.
-    DATA temp145 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp13> LIKE LINE OF <temp144>-t_pos.
+    FIELD-SYMBOLS <temp146> LIKE LINE OF mo_app->mt_product.
+    DATA temp147 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp13> LIKE LINE OF <temp146>-t_pos.
     DATA temp14 LIKE sy-tabix.
 
     " a cell of the NESTED table. The trace names the path parent first, and
@@ -2590,14 +2620,14 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
     roundtrip( model = `{"MT_PRODUCT":{"__delta":{"0":{"T_POS":{"__delta":{"0":{"QTY":"seven"}}}}}}}`
                event = `SAVE` ).
 
-    temp145 = sy-tabix.
-    READ TABLE mo_app->mt_product INDEX 1 ASSIGNING <temp144>.
-    sy-tabix = temp145.
+    temp147 = sy-tabix.
+    READ TABLE mo_app->mt_product INDEX 1 ASSIGNING <temp146>.
+    sy-tabix = temp147.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     temp14 = sy-tabix.
-    READ TABLE <temp144>-t_pos INDEX 1 ASSIGNING <temp13>.
+    READ TABLE <temp146>-t_pos INDEX 1 ASSIGNING <temp13>.
     sy-tabix = temp14.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
@@ -2612,8 +2642,8 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD test_bind_path_is_not_name.
-    FIELD-SYMBOLS <temp146> LIKE LINE OF mo_action->ms_actual-t_model_skipped.
-    DATA temp147 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp148> LIKE LINE OF mo_action->ms_actual-t_model_skipped.
+    DATA temp149 LIKE sy-tabix.
 
     " the two spellings of the same table an app has to hold at once: _bind
     " hands the view a client PATH, the trace names the ABAP ATTRIBUTE, and
@@ -2626,14 +2656,14 @@ CLASS ltcl_test_model_skipped IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( mo_action->ms_actual-t_model_skipped ) ).
-    temp147 = sy-tabix.
-    READ TABLE mo_action->ms_actual-t_model_skipped INDEX 1 ASSIGNING <temp146>.
-    sy-tabix = temp147.
+    temp149 = sy-tabix.
+    READ TABLE mo_action->ms_actual-t_model_skipped INDEX 1 ASSIGNING <temp148>.
+    sy-tabix = temp149.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `MT_PRODUCT`
-                                        act = <temp146>-name ).
+                                        act = <temp148>-name ).
 
   ENDMETHOD.
 

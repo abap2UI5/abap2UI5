@@ -325,15 +325,15 @@ CLASS /z2ui5/cl_ui5_app_cont IMPLEMENTATION.
 
   METHOD db_load.
 
-    DATA temp34 TYPE string.
-    DATA lv_id LIKE temp34.
+    DATA temp36 TYPE string.
+    DATA lv_id LIKE temp36.
     DATA lr_buf TYPE REF TO /z2ui5/cl_ui5_app_cont=>ty_s_buffer.
     DATA ls_db TYPE /z2ui5/if_ui5_draft_store=>ty_s_db.
     DATA ls_draft LIKE result->ms_draft.
-    DATA temp35 TYPE REF TO /z2ui5/cl_ui5_srv_model_db.
-    DATA temp36 TYPE /z2ui5/cl_ui5_app_cont=>ty_s_buffer.
-    temp34 = id.
-    lv_id = temp34.
+    DATA temp37 TYPE REF TO /z2ui5/cl_ui5_srv_model_db.
+    DATA temp38 TYPE /z2ui5/cl_ui5_app_cont=>ty_s_buffer.
+    temp36 = id.
+    lv_id = temp36.
 
     READ TABLE mt_buffer REFERENCE INTO lr_buf WITH TABLE KEY id = lv_id.
     IF sy-subrc = 0.
@@ -346,16 +346,16 @@ CLASS /z2ui5/cl_ui5_app_cont IMPLEMENTATION.
     " the ids before anybody changed them - factory_by_frontend mints the
     " next ones right after
     ls_draft = result->ms_draft.
-    CREATE OBJECT temp35 TYPE /z2ui5/cl_ui5_srv_model_db EXPORTING MODEL = result->create_model( ).
-    temp35->main_attri_db_load( ).
+    CREATE OBJECT temp37 TYPE /z2ui5/cl_ui5_srv_model_db EXPORTING MODEL = result->create_model( ).
+    temp37->main_attri_db_load( ).
 
-    CLEAR temp36.
-    temp36-id = lv_id.
-    temp36-app = result.
-    temp36-data = ls_db-data.
-    temp36-timestampl = ls_db-timestampl.
-    temp36-s_draft = ls_draft.
-    INSERT temp36 INTO TABLE mt_buffer.
+    CLEAR temp38.
+    temp38-id = lv_id.
+    temp38-app = result.
+    temp38-data = ls_db-data.
+    temp38-timestampl = ls_db-timestampl.
+    temp38-s_draft = ls_draft.
+    INSERT temp38 INTO TABLE mt_buffer.
 
   ENDMETHOD.
 
@@ -378,8 +378,8 @@ CLASS /z2ui5/cl_ui5_app_cont IMPLEMENTATION.
     " container around a DIFFERENT instance of the same id stays unusable
     " here, as before
     DATA lr_buf TYPE REF TO /z2ui5/cl_ui5_app_cont=>ty_s_buffer.
-    DATA temp37 TYPE REF TO /z2ui5/cl_ui5_srv_model_db.
-    DATA temp38 TYPE /z2ui5/cl_ui5_app_cont=>ty_s_buffer.
+    DATA temp39 TYPE REF TO /z2ui5/cl_ui5_srv_model_db.
+    DATA temp40 TYPE /z2ui5/cl_ui5_app_cont=>ty_s_buffer.
     READ TABLE mt_buffer REFERENCE INTO lr_buf
          WITH TABLE KEY id = app->id_draft.
     IF sy-subrc = 0 AND lr_buf->app->mo_app = app.
@@ -394,8 +394,8 @@ CLASS /z2ui5/cl_ui5_app_cont IMPLEMENTATION.
     " LIVE app instance the stack is navigating to, not against the one the
     " draft deserialized into.
     result->mo_app = app.
-    CREATE OBJECT temp37 TYPE /z2ui5/cl_ui5_srv_model_db EXPORTING MODEL = result->create_model( ).
-    temp37->main_attri_db_load( ).
+    CREATE OBJECT temp39 TYPE /z2ui5/cl_ui5_srv_model_db EXPORTING MODEL = result->create_model( ).
+    temp39->main_attri_db_load( ).
 
     " Publish the container in the per-request buffer so a later db_load( ) of
     " the same draft id hands back THIS object instead of parsing the draft a
@@ -412,29 +412,29 @@ CLASS /z2ui5/cl_ui5_app_cont IMPLEMENTATION.
     " parsing the draft again. A plain INSERT would fail on the unique key
     " with sy-subrc 4, silently, and the stale container would stay
     DELETE TABLE mt_buffer WITH TABLE KEY id = app->id_draft.
-    CLEAR temp38.
-    temp38-id = app->id_draft.
-    temp38-app = result.
-    INSERT temp38 INTO TABLE mt_buffer.
+    CLEAR temp40.
+    temp40-id = app->id_draft.
+    temp40-app = result.
+    INSERT temp40 INTO TABLE mt_buffer.
 
   ENDMETHOD.
 
   METHOD app_refresh_draft_id.
-    DATA temp39 TYPE REF TO /z2ui5/if_app.
+    DATA temp41 TYPE REF TO /z2ui5/if_app.
 
     IF mo_app IS NOT BOUND.
       RETURN.
     ENDIF.
 
-    temp39 ?= mo_app.
-    temp39->id_draft = ms_draft-id.
+    temp41 ?= mo_app.
+    temp41->id_draft = ms_draft-id.
 
   ENDMETHOD.
 
   METHOD db_save.
     DATA li_store TYPE REF TO /z2ui5/if_ui5_draft_store.
-    DATA temp40 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
-    DATA ls_config LIKE temp40.
+    DATA temp42 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
+    DATA ls_config LIKE temp42.
 
     IF mo_app IS BOUND.
       mv_check_initialized = abap_true.
@@ -454,8 +454,8 @@ CLASS /z2ui5/cl_ui5_app_cont IMPLEMENTATION.
     IF mv_app_state_active = abap_true.
       RETURN.
     ENDIF.
-    CLEAR temp40.
-    ls_config = temp40.
+    CLEAR temp42.
+    ls_config = temp42.
     /z2ui5/cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config ).
     IF ls_config-draft_keep_per_chain <= 0.
       RETURN.
@@ -471,10 +471,10 @@ CLASS /z2ui5/cl_ui5_app_cont IMPLEMENTATION.
 
   METHOD db_load_buffered.
 
-    DATA temp41 TYPE string.
-    DATA lv_id LIKE temp41.
-    temp41 = id.
-    lv_id = temp41.
+    DATA temp43 TYPE string.
+    DATA lv_id LIKE temp43.
+    temp43 = id.
+    lv_id = temp43.
     READ TABLE mt_buffer INTO result WITH TABLE KEY id = lv_id.
     IF sy-subrc <> 0.
       CLEAR result.
@@ -520,16 +520,16 @@ CLASS /z2ui5/cl_ui5_app_cont IMPLEMENTATION.
 
   METHOD draft_keep.
 
-    DATA temp42 TYPE string.
-    DATA lv_id LIKE temp42.
-    DATA temp43 LIKE sy-subrc.
-    temp42 = id.
-    lv_id = temp42.
+    DATA temp44 TYPE string.
+    DATA lv_id LIKE temp44.
+    DATA temp45 LIKE sy-subrc.
+    temp44 = id.
+    lv_id = temp44.
     IF NOT ( lv_id IS INITIAL ).
       READ TABLE mt_draft_keep WITH KEY table_line = lv_id TRANSPORTING NO FIELDS.
-      temp43 = sy-subrc.
+      temp45 = sy-subrc.
     ENDIF.
-    IF lv_id IS INITIAL OR temp43 = 0. "#EC CI_SORTSEQ
+    IF lv_id IS INITIAL OR temp45 = 0. "#EC CI_SORTSEQ
       RETURN.
     ENDIF.
     INSERT lv_id INTO TABLE mt_draft_keep.
@@ -542,10 +542,10 @@ CLASS /z2ui5/cl_ui5_app_cont IMPLEMENTATION.
   METHOD model_json_parse.
 
     DATA lo_model TYPE REF TO /z2ui5/cl_ui5_srv_model.
-    DATA temp44 TYPE REF TO /z2ui5/cl_ui5_srv_model_in.
+    DATA temp46 TYPE REF TO /z2ui5/cl_ui5_srv_model_in.
     lo_model = create_model( ).
-    CREATE OBJECT temp44 TYPE /z2ui5/cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
-    temp44->main_json_to_attri( model     = io_model
+    CREATE OBJECT temp46 TYPE /z2ui5/cl_ui5_srv_model_in EXPORTING MODEL = lo_model.
+    temp46->main_json_to_attri( model     = io_model
                                                                    iv_prefix = iv_path ).
     result = lo_model->mt_skipped.
     " a delta that moved a row: the client's array has the old order, and
@@ -595,25 +595,25 @@ CLASS /z2ui5/cl_ui5_app_cont IMPLEMENTATION.
 
   METHOD model_json_stringify.
 
-    DATA temp45 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
-    CREATE OBJECT temp45 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = create_model( ).
-    result = temp45->main_json_stringify( ).
+    DATA temp47 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
+    CREATE OBJECT temp47 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = create_model( ).
+    result = temp47->main_json_stringify( ).
 
   ENDMETHOD.
 
   METHOD model_snapshot.
 
-    DATA temp46 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
-    CREATE OBJECT temp46 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = create_model( ).
-    result = temp46->main_snapshot( ).
+    DATA temp48 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
+    CREATE OBJECT temp48 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = create_model( ).
+    result = temp48->main_snapshot( ).
 
   ENDMETHOD.
 
   METHOD model_snapshot_changed.
 
-    DATA temp47 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
-    CREATE OBJECT temp47 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = create_model( ).
-    result = temp47->main_snapshot_changed( snapshot ).
+    DATA temp49 TYPE REF TO /z2ui5/cl_ui5_srv_mdl_out.
+    CREATE OBJECT temp49 TYPE /z2ui5/cl_ui5_srv_mdl_out EXPORTING MODEL = create_model( ).
+    result = temp49->main_snapshot_changed( snapshot ).
 
   ENDMETHOD.
 
@@ -654,12 +654,12 @@ CLASS /z2ui5/cl_ui5_app_cont IMPLEMENTATION.
     DATA lv_pos TYPE i VALUE 0.
     DATA lv_seq TYPE i VALUE 0.
     DATA ls_tok LIKE LINE OF lt_tok.
-      DATA temp48 LIKE sy-subrc.
-      DATA temp49 LIKE sy-subrc.
+      DATA temp50 LIKE sy-subrc.
+      DATA temp51 LIKE sy-subrc.
       DATA temp4 LIKE sy-subrc.
       DATA temp5 LIKE sy-subrc.
       DATA lr_map TYPE REF TO ty_s_map.
-        DATA temp50 TYPE ty_s_map.
+        DATA temp52 TYPE ty_s_map.
         DATA lv_chunk_len TYPE /z2ui5/cl_ui5_app_cont=>ty_s_heap_tok-off.
 
     result = iv_xml.
@@ -688,27 +688,27 @@ CLASS /z2ui5/cl_ui5_app_cont IMPLEMENTATION.
     SORT lt_tok BY off.
 
     LOOP AT lt_tok INTO ls_tok.
-      temp49 = sy-subrc.
+      temp51 = sy-subrc.
       READ TABLE lt_refs WITH KEY id = ls_tok-id TRANSPORTING NO FIELDS.
-      temp48 = sy-subrc.
-      sy-subrc = temp49.
-      IF temp48 = 0.
+      temp50 = sy-subrc.
+      sy-subrc = temp51.
+      IF temp50 = 0.
         temp5 = sy-subrc.
         READ TABLE lt_defs WITH KEY id = ls_tok-id TRANSPORTING NO FIELDS.
         temp4 = sy-subrc.
         sy-subrc = temp5.
       ENDIF.
-      IF NOT (     temp48 = 0
+      IF NOT (     temp50 = 0
                AND temp4 = 0 ). "#EC CI_SORTSEQ
         CONTINUE.
       ENDIF.
       READ TABLE lt_map REFERENCE INTO lr_map WITH TABLE KEY orig = ls_tok-id.
       IF sy-subrc <> 0.
         lv_seq = lv_seq + 1.
-        CLEAR temp50.
-        temp50-orig = ls_tok-id.
-        temp50-norm = |{ ls_tok-id(1) }{ lv_seq }|.
-        INSERT temp50
+        CLEAR temp52.
+        temp52-orig = ls_tok-id.
+        temp52-norm = |{ ls_tok-id(1) }{ lv_seq }|.
+        INSERT temp52
                INTO TABLE lt_map REFERENCE INTO lr_map.
       ENDIF.
       IF ls_tok-off > lv_pos.
@@ -735,8 +735,8 @@ CLASS /z2ui5/cl_ui5_app_cont IMPLEMENTATION.
     DATA ls_m LIKE LINE OF lt_match.
       DATA lv_start TYPE i.
       DATA lv_val TYPE string.
-        DATA temp51 TYPE /z2ui5/cl_ui5_app_cont=>ty_s_heap_tok.
-        DATA temp52 TYPE /z2ui5/cl_ui5_app_cont=>ty_s_heap_id.
+        DATA temp53 TYPE /z2ui5/cl_ui5_app_cont=>ty_s_heap_tok.
+        DATA temp54 TYPE /z2ui5/cl_ui5_app_cont=>ty_s_heap_id.
     FIND ALL OCCURRENCES OF iv_needle IN iv_xml RESULTS lt_match.
     IF sy-subrc <> 0.
       RETURN.
@@ -748,14 +748,14 @@ CLASS /z2ui5/cl_ui5_app_cont IMPLEMENTATION.
                                      iv_start      = lv_start
                                      iv_allow_open = iv_allow_open ).
       IF lv_val IS NOT INITIAL.
-        CLEAR temp51.
-        temp51-off = lv_start.
-        temp51-len = strlen( lv_val ).
-        temp51-id = lv_val.
-        INSERT temp51 INTO TABLE ct_tok.
-        CLEAR temp52.
-        temp52-id = lv_val.
-        INSERT temp52 INTO TABLE ct_ids.
+        CLEAR temp53.
+        temp53-off = lv_start.
+        temp53-len = strlen( lv_val ).
+        temp53-id = lv_val.
+        INSERT temp53 INTO TABLE ct_tok.
+        CLEAR temp54.
+        temp54-id = lv_val.
+        INSERT temp54 INTO TABLE ct_ids.
       ENDIF.
     ENDLOOP.
 

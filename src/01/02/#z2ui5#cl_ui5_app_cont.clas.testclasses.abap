@@ -169,6 +169,79 @@ CLASS ltcl_cont_app IMPLEMENTATION.
 ENDCLASS.
 
 
+" one link of a chain of objects, the last of which holds a reference
+CLASS ltcl_cont_node DEFINITION FINAL
+  FOR TESTING.
+
+  PUBLIC SECTION.
+    INTERFACES if_serializable_object.
+    DATA mo_next TYPE REF TO ltcl_cont_node.
+    DATA mr_row  TYPE REF TO data.
+ENDCLASS.
+
+
+CLASS ltcl_cont_node IMPLEMENTATION.
+ENDCLASS.
+
+
+" ONE anonymous structure and ONE anonymous elementary value, each behind
+" several generic references: two attributes of the app and, for the
+" structure, a third inside a helper object. A fixture of its own - the one
+" above has the TABLE form of this, and its model assertions are exact
+CLASS ltcl_cont_shared_app DEFINITION FINAL
+  FOR TESTING.
+
+  PUBLIC SECTION.
+    INTERFACES /z2ui5/if_app.
+
+    TYPES:
+      BEGIN OF ty_s_data,
+        name  TYPE string,
+        count TYPE i,
+      END OF ty_s_data.
+
+    DATA gr_row     TYPE REF TO data.
+    DATA mr_struc_a TYPE REF TO data.
+    DATA mr_struc_b TYPE REF TO data.
+    DATA mr_elem_a  TYPE REF TO data.
+    DATA mr_elem_b  TYPE REF TO data.
+    DATA mo_helper  TYPE REF TO ltcl_cont_inner.
+    DATA mo_node    TYPE REF TO ltcl_cont_node.
+
+    METHODS fill.
+ENDCLASS.
+
+
+CLASS ltcl_cont_shared_app IMPLEMENTATION.
+
+  METHOD /z2ui5/if_app~main ##NEEDED.
+  ENDMETHOD.
+
+  METHOD fill.
+
+    FIELD-SYMBOLS <struc> TYPE ty_s_data.
+    FIELD-SYMBOLS <elem>  TYPE string.
+
+    CREATE DATA mr_struc_a TYPE ty_s_data.
+    ASSIGN mr_struc_a->* TO <struc>.
+    <struc>-name  = `shared`.
+    <struc>-count = 1.
+    mr_struc_b = mr_struc_a.
+
+    CREATE OBJECT mo_helper.
+    mo_helper->mv_inner  = `helper`.
+    mo_helper->mr_shared = mr_struc_a.
+
+    CREATE DATA mr_elem_a TYPE string.
+    ASSIGN mr_elem_a->* TO <elem>.
+    <elem> = `shared-elem`.
+    mr_elem_b = mr_elem_a.
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+
 CLASS ltcl_00_base DEFINITION DEFERRED.
 CLASS ltcl_01_xml DEFINITION DEFERRED.
 CLASS ltcl_02_db DEFINITION DEFERRED.
@@ -551,6 +624,22 @@ CLASS ltcl_02_db DEFINITION FINAL INHERITING FROM ltcl_00_base
     " a load by another instance of a buffered id takes the buffer over: the
     " next load of the id - by app or by id - answers that container
     METHODS load_by_app_replaces_buffer FOR TESTING RAISING cx_static_check.
+    " the callee gave one of them an object of its own on the live instance:
+    " the load by app keeps both where they point
+    METHODS shared_object_parted_live FOR TESTING RAISING cx_static_check.
+    " one anonymous structure and one anonymous value behind several
+    " references: the draft stores each once and every reference is pointed
+    " at it again - what is written through one of them after the restore is
+    " read through the others, and is what the next model and draft carry
+    METHODS shared_object_across_drafts FOR TESTING RAISING cx_static_check.
+    " the last in name order sits behind five objects, where the dissolve
+    " ends: a binding through the other reference must still find a row
+    METHODS shared_object_deep_helper FOR TESTING RAISING cx_static_check.
+
+    " one object behind every reference of that fixture, on any instance
+    METHODS check_shared
+      IMPORTING
+        io_app TYPE REF TO ltcl_cont_shared_app.
 ENDCLASS.
 
 
@@ -743,6 +832,36 @@ CLASS ltcl_02_db IMPLEMENTATION.
     temp16 = boolc( lo_other->mo_app = mo_user ).
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp16 ).
     check_restored( mo_user ).
+
+  ENDMETHOD.
+
+  METHOD shared_object_parted_live.
+
+    FIELD-SYMBOLS <struc> TYPE ltcl_cont_shared_app=>ty_s_data.
+
+    DATA lo_user TYPE REF TO ltcl_cont_shared_app.
+    DATA lo_cont TYPE REF TO /z2ui5/cl_ui5_app_cont.
+    DATA ls_data TYPE ltcl_cont_shared_app=>ty_s_data.
+    CREATE OBJECT lo_user TYPE ltcl_cont_shared_app.
+    lo_user->fill( ).
+    CREATE OBJECT lo_cont TYPE /z2ui5/cl_ui5_app_cont.
+    lo_cont->mo_app      = lo_user.
+    lo_cont->ms_draft-id = /z2ui5/cl_ui5_util_context=>uuid_get_c32( ).
+    lo_cont->db_save( ).
+
+    CREATE DATA lo_user->mr_struc_a LIKE ls_data.
+    ASSIGN lo_user->mr_struc_a->* TO <struc>.
+    <struc>-name = `by the callee`.
+
+    /z2ui5/cl_ui5_app_cont=>db_load_buffer_clear( ).
+    /z2ui5/cl_ui5_app_cont=>db_load_by_app( lo_user ).
+
+    ASSIGN lo_user->mr_struc_a->* TO <struc>.
+    cl_abap_unit_assert=>assert_equals( exp = `by the callee`
+                                        act = <struc>-name ).
+    ASSIGN lo_user->mr_struc_b->* TO <struc>.
+    cl_abap_unit_assert=>assert_equals( exp = `shared`
+                                        act = <struc>-name ).
 
   ENDMETHOD.
 
@@ -1010,6 +1129,127 @@ cl_abap_unit_assert=>assert_equals( exp = `MV_STRING`
     ENDLOOP.
 
   ENDMETHOD.
+
+  METHOD check_shared.
+    DATA temp36 TYPE xsdboolean.
+    DATA temp37 TYPE xsdboolean.
+    DATA temp38 TYPE xsdboolean.
+
+    cl_abap_unit_assert=>assert_bound( act = io_app->mr_struc_a
+                                       msg = `the shared structure was lost` ).
+    temp36 = boolc( io_app->mr_struc_a = io_app->mr_struc_b ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp36
+                                      msg = `mr_struc_b is a copy` ).
+    temp37 = boolc( io_app->mr_struc_a = io_app->mo_helper->mr_shared ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp37
+                                      msg = `the helper's reference is a copy` ).
+    cl_abap_unit_assert=>assert_bound( act = io_app->mr_elem_a
+                                       msg = `the shared value was lost` ).
+    temp38 = boolc( io_app->mr_elem_a = io_app->mr_elem_b ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp38
+                                      msg = `mr_elem_b is a copy` ).
+
+  ENDMETHOD.
+
+  METHOD shared_object_deep_helper.
+
+    FIELD-SYMBOLS <struc> TYPE ltcl_cont_shared_app=>ty_s_data.
+
+    DATA lo_user TYPE REF TO ltcl_cont_shared_app.
+    DATA lo_cont TYPE REF TO /z2ui5/cl_ui5_app_cont.
+    DATA lo_node LIKE lo_user->mo_node.
+    DATA ls_data TYPE ltcl_cont_shared_app=>ty_s_data.
+    DATA temp19 LIKE REF TO <struc>-name.
+    CREATE OBJECT lo_user TYPE ltcl_cont_shared_app.
+    CREATE OBJECT lo_cont TYPE /z2ui5/cl_ui5_app_cont.
+    lo_cont->mo_app = lo_user.
+
+    CREATE OBJECT lo_user->mo_node.
+    lo_node = lo_user->mo_node.
+    DO 4 TIMES.
+      CREATE OBJECT lo_node->mo_next.
+      lo_node = lo_node->mo_next.
+    ENDDO.
+    CREATE DATA lo_node->mr_row LIKE ls_data.
+    lo_user->gr_row = lo_node->mr_row.
+
+    ASSIGN lo_user->gr_row->* TO <struc>.
+    GET REFERENCE OF <struc>-name INTO temp19.
+cl_abap_unit_assert=>assert_equals( exp = `GR_ROW->NAME`
+                                        act = bind( io_cont = lo_cont
+                                                    ir_val  = temp19
+                                                    iv_path = `/NAME` ) ).
+
+  ENDMETHOD.
+
+  METHOD shared_object_across_drafts.
+
+    FIELD-SYMBOLS <struc> TYPE ltcl_cont_shared_app=>ty_s_data.
+    FIELD-SYMBOLS <elem>  TYPE string.
+    DATA lo_app TYPE REF TO ltcl_cont_shared_app.
+
+    DATA lo_user TYPE REF TO ltcl_cont_shared_app.
+    DATA lo_cont TYPE REF TO /z2ui5/cl_ui5_app_cont.
+    DATA temp20 LIKE REF TO <struc>-name.
+    DATA lv_before TYPE string.
+    DATA temp39 TYPE xsdboolean.
+    DATA lo_loaded TYPE REF TO /z2ui5/cl_ui5_app_cont.
+    DATA lv_changed TYPE string.
+    DATA temp40 TYPE xsdboolean.
+    DATA lo_second TYPE REF TO /z2ui5/cl_ui5_app_cont.
+    CREATE OBJECT lo_user TYPE ltcl_cont_shared_app.
+    lo_user->fill( ).
+    CREATE OBJECT lo_cont TYPE /z2ui5/cl_ui5_app_cont.
+    lo_cont->mo_app      = lo_user.
+    lo_cont->ms_draft-id = /z2ui5/cl_ui5_util_context=>uuid_get_c32( ).
+
+    " the view reads a field of the structure and the value
+    ASSIGN lo_user->mr_struc_a->* TO <struc>.
+    GET REFERENCE OF <struc>-name INTO temp20.
+bind( io_cont = lo_cont
+          ir_val  = temp20
+          iv_path = `/NAME` ).
+    bind( io_cont = lo_cont
+          ir_val  = lo_user->mr_elem_a
+          iv_path = `/ELEM` ).
+    lv_before = lo_cont->model_json_stringify( ).
+    temp39 = boolc( lv_before CS `"shared"` AND lv_before CS `"shared-elem"` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp39 ).
+
+    lo_cont->db_save( ).
+    lo_loaded = load_fresh( lo_cont->ms_draft-id ).
+    lo_app ?= lo_loaded->mo_app.
+    check_shared( lo_app ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_before
+                                        act = lo_loaded->model_json_stringify( ) ).
+
+    " the restored instance writes through ONE reference of each object -
+    " the helper's for the structure - and reads the change through another
+    ASSIGN lo_app->mo_helper->mr_shared->* TO <struc>.
+    <struc>-name = `changed after the restore`.
+    ASSIGN lo_app->mr_elem_b->* TO <elem>.
+    <elem> = `changed too`.
+    ASSIGN lo_app->mr_struc_b->* TO <struc>.
+    cl_abap_unit_assert=>assert_equals( exp = `changed after the restore`
+                                        act = <struc>-name ).
+    ASSIGN lo_app->mr_elem_a->* TO <elem>.
+    cl_abap_unit_assert=>assert_equals( exp = `changed too`
+                                        act = <elem> ).
+    lv_changed = lo_loaded->model_json_stringify( ).
+    temp40 = boolc( lv_changed CS `"changed after the restore"`
+AND lv_changed CS `"changed too"` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp40 ).
+
+    lo_loaded->ms_draft-id = /z2ui5/cl_ui5_util_context=>uuid_get_c32( ).
+    lo_loaded->db_save( ).
+    lo_second = load_fresh( lo_loaded->ms_draft-id ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_changed
+                                        act = lo_second->model_json_stringify( ) ).
+    lo_app ?= lo_second->mo_app.
+    check_shared( lo_app ).
+
+  ENDMETHOD.
+
 ENDCLASS.
 
 
@@ -1039,13 +1279,13 @@ CLASS ltcl_03_errors IMPLEMENTATION.
   METHOD save_with_broken_payloads.
 
     DATA lo_model TYPE REF TO /z2ui5/cl_ui5_srv_model.
-    DATA temp19 TYPE REF TO /z2ui5/cl_ui5_srv_model_db.
-    DATA temp20 LIKE LINE OF mo_cont->mt_attri->*.
-    DATA lr_attri LIKE REF TO temp20.
+    DATA temp21 TYPE REF TO /z2ui5/cl_ui5_srv_model_db.
+    DATA temp22 LIKE LINE OF mo_cont->mt_attri->*.
+    DATA lr_attri LIKE REF TO temp22.
     DATA lv_xml TYPE string.
     lo_model = mo_cont->create_model( ).
-    CREATE OBJECT temp19 TYPE /z2ui5/cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
-    temp19->main_attri_db_save_srtti( ).
+    CREATE OBJECT temp21 TYPE /z2ui5/cl_ui5_srv_model_db EXPORTING MODEL = lo_model.
+    temp21->main_attri_db_save_srtti( ).
     LOOP AT mo_cont->mt_attri->* REFERENCE INTO lr_attri "#EC CI_SORTSEQ
          WHERE srtti_data IS NOT INITIAL.
       " plain text, not malformed markup: a system answers either with a
@@ -1064,7 +1304,7 @@ CLASS ltcl_03_errors IMPLEMENTATION.
     DATA lt_broken TYPE string_table.
         DATA lx TYPE REF TO /z2ui5/cx_ui5_util_error.
         DATA lv_text TYPE string.
-        DATA temp36 TYPE xsdboolean.
+        DATA temp41 TYPE xsdboolean.
         DATA lv_named LIKE abap_false.
         DATA lv_name LIKE LINE OF lt_broken.
 
@@ -1081,8 +1321,8 @@ CLASS ltcl_03_errors IMPLEMENTATION.
         cl_abap_unit_assert=>fail( `a draft whose bound data cannot be restored must not load silently` ).
       CATCH /z2ui5/cx_ui5_util_error INTO lx.
         lv_text = lx->get_text( ).
-        temp36 = boolc( lv_text CS `APP_STATE_RESTORE_ERROR` ).
-        cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp36 ).
+        temp41 = boolc( lv_text CS `APP_STATE_RESTORE_ERROR` ).
+        cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp41 ).
         " the error names a broken row - the canonical one of the shared
         " table, whichever of its references sorts last
         lv_named = abap_false.
@@ -1101,12 +1341,12 @@ CLASS ltcl_03_errors IMPLEMENTATION.
 
     " nothing bound reads the references: the load passes, the references
     " stay initial, everything else is restored
-    DATA temp21 LIKE REF TO mo_user->mv_string.
+    DATA temp23 LIKE REF TO mo_user->mv_string.
     DATA lo_loaded TYPE REF TO /z2ui5/cl_ui5_app_cont.
     DATA lo_app TYPE REF TO ltcl_cont_app.
-    DATA temp37 TYPE xsdboolean.
-    GET REFERENCE OF mo_user->mv_string INTO temp21.
-bind( ir_val  = temp21
+    DATA temp42 TYPE xsdboolean.
+    GET REFERENCE OF mo_user->mv_string INTO temp23.
+bind( ir_val  = temp23
           iv_path = `/MV_STRING` ).
     save_with_broken_payloads( ).
 
@@ -1119,8 +1359,8 @@ bind( ir_val  = temp21
     cl_abap_unit_assert=>assert_not_bound( lo_app->mr_elem ).
     cl_abap_unit_assert=>assert_equals( exp = `inner`
                                         act = lo_app->mo_inner->mv_inner ).
-    temp37 = boolc( lo_loaded->model_json_stringify( ) CS `"text"` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp37 ).
+    temp42 = boolc( lo_loaded->model_json_stringify( ) CS `"text"` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp42 ).
 
   ENDMETHOD.
 
@@ -1159,10 +1399,10 @@ CLASS ltcl_04_model IMPLEMENTATION.
 
   METHOD stringify_bound_rows_only.
 
-    DATA temp22 LIKE REF TO mo_user->mv_string.
+    DATA temp24 LIKE REF TO mo_user->mv_string.
     DATA lo_json TYPE REF TO /z2ui5/cl_ui5_ajs.
-    GET REFERENCE OF mo_user->mv_string INTO temp22.
-bind( ir_val  = temp22
+    GET REFERENCE OF mo_user->mv_string INTO temp24.
+bind( ir_val  = temp24
           iv_path = `/MV_STRING` ).
     bind( ir_val  = mo_user->mr_handle_tab
           iv_path = `/MR_HANDLE_TAB` ).
@@ -1210,21 +1450,21 @@ bind( ir_val  = temp22
 
   METHOD parse_answers_refused.
 
-    DATA temp23 LIKE REF TO mo_user->mt_std.
+    DATA temp25 LIKE REF TO mo_user->mt_std.
     DATA lo_front TYPE REF TO /z2ui5/cl_ui5_ajs.
     DATA lt_skipped TYPE /z2ui5/if_client=>ty_t_model_skip.
-    FIELD-SYMBOLS <temp24> LIKE LINE OF lt_skipped.
-    DATA temp25 LIKE sy-tabix.
     FIELD-SYMBOLS <temp26> LIKE LINE OF lt_skipped.
     DATA temp27 LIKE sy-tabix.
     FIELD-SYMBOLS <temp28> LIKE LINE OF lt_skipped.
     DATA temp29 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp30> LIKE LINE OF mo_user->mt_std.
+    FIELD-SYMBOLS <temp30> LIKE LINE OF lt_skipped.
     DATA temp31 LIKE sy-tabix.
     FIELD-SYMBOLS <temp32> LIKE LINE OF mo_user->mt_std.
     DATA temp33 LIKE sy-tabix.
-    GET REFERENCE OF mo_user->mt_std INTO temp23.
-bind( ir_val  = temp23
+    FIELD-SYMBOLS <temp34> LIKE LINE OF mo_user->mt_std.
+    DATA temp35 LIKE sy-tabix.
+    GET REFERENCE OF mo_user->mt_std INTO temp25.
+bind( ir_val  = temp25
           iv_path = `/MT_STD` ).
     " a cell edit whose number is no number: refused, kept, and reported -
     " the other cell of the same edit is written
@@ -1235,46 +1475,46 @@ bind( ir_val  = temp23
 
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( lt_skipped ) ).
-    temp25 = sy-tabix.
-    READ TABLE lt_skipped INDEX 1 ASSIGNING <temp24>.
-    sy-tabix = temp25.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `MT_STD`
-                                        act = <temp24>-name ).
     temp27 = sy-tabix.
     READ TABLE lt_skipped INDEX 1 ASSIGNING <temp26>.
     sy-tabix = temp27.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `COL2`
-                                        act = <temp26>-field ).
+    cl_abap_unit_assert=>assert_equals( exp = `MT_STD`
+                                        act = <temp26>-name ).
     temp29 = sy-tabix.
     READ TABLE lt_skipped INDEX 1 ASSIGNING <temp28>.
     sy-tabix = temp29.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `not a number`
-                                        act = <temp28>-value ).
+    cl_abap_unit_assert=>assert_equals( exp = `COL2`
+                                        act = <temp28>-field ).
     temp31 = sy-tabix.
-    READ TABLE mo_user->mt_std INDEX 1 ASSIGNING <temp30>.
+    READ TABLE lt_skipped INDEX 1 ASSIGNING <temp30>.
     sy-tabix = temp31.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = <temp30>-col2 ).
+    cl_abap_unit_assert=>assert_equals( exp = `not a number`
+                                        act = <temp30>-value ).
     temp33 = sy-tabix.
     READ TABLE mo_user->mt_std INDEX 1 ASSIGNING <temp32>.
     sy-tabix = temp33.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = <temp32>-col2 ).
+    temp35 = sy-tabix.
+    READ TABLE mo_user->mt_std INDEX 1 ASSIGNING <temp34>.
+    sy-tabix = temp35.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `still fine`
-                                        act = <temp32>-col1 ).
+                                        act = <temp34>-col1 ).
 
   ENDMETHOD.
 

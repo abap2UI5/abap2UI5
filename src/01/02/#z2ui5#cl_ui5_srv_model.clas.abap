@@ -237,6 +237,58 @@ DATA mt_read_only TYPE temp2_8bd1d4b785.
       IMPORTING
         ir_res      TYPE REF TO ty_s_resolved
         it_resolved TYPE ty_t_resolved.
+
+    " Several references at ONE data object that no attribute owns - an
+    " anonymous structure or an anonymous elementary value (CREATE DATA,
+    " then `mr_b = mr_a`, or a helper object that keeps the app's
+    " reference). One of them OWNS the object: its row carries the payload
+    " in the draft. Every other one names `<owner>->*` - the object the
+    " owner points at - and is pointed at it again on the restore
+    " (z2ui5_cl_ui5_srv_model_db=>main_attri_db_load); its rows name the
+    " owner's rows, so a binding through any of the references lands on
+    " ONE row. Without the pairing each reference stores a payload of its
+    " own and comes back with an object of its own: what the app writes
+    " through one of them after the restore, the others no longer read.
+    " The owner is the row the others name already, else the one with the
+    " FEWEST hops, of those the LAST in name order - a binding lands on the
+    " owner's rows, and a reference max_dissolve_depth hops down has none.
+    " It names no owner itself, the restore follows ONE step. A table is not paired
+    " here (its `->*` rows are, above), and neither is a `<name>->*` row,
+    " the reference behind a reference
+    METHODS entry_refs_pair_shared
+      IMPORTING
+        ir_res      TYPE REF TO ty_s_resolved
+        it_resolved TYPE ty_t_resolved.
+
+    " the owner of the object ir_res points at, by name - empty when no
+    " other reference points at it, and when ir_res is the owner itself
+    METHODS entry_refs_shared_owner
+      IMPORTING
+        ir_res        TYPE REF TO ty_s_resolved
+        it_resolved   TYPE ty_t_resolved
+      RETURNING
+        VALUE(result) TYPE string.
+
+    " does the alias entry_refs_pair_shared wrote still hold: the owner
+    " still the owner, and no structure attribute owns the object by now
+    " (entry_refs_pair_dref comes first)
+    METHODS entry_refs_check_shared
+      IMPORTING
+        ir_res        TYPE REF TO ty_s_resolved
+        it_resolved   TYPE ty_t_resolved
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    " can the row iv_owner own the object ir_res points at - another
+    " reference VARIABLE at the same object that names no owner itself,
+    " and no leaf of the dissolve when ir_res has rows of its own
+    METHODS check_shared_owner
+      IMPORTING
+        ir_res        TYPE REF TO ty_s_resolved
+        iv_owner      TYPE string
+        it_resolved   TYPE ty_t_resolved
+      RETURNING
+        VALUE(result) TYPE abap_bool.
     METHODS attri_walk_hops
       IMPORTING
         iv_path       TYPE string
@@ -281,15 +333,15 @@ CLASS /z2ui5/cl_ui5_srv_model IMPLEMENTATION.
   METHOD ref_idx_put.
 
     DATA lr_idx TYPE REF TO /z2ui5/cl_ui5_srv_model=>ty_s_ref_idx.
-      DATA temp782 TYPE /z2ui5/cl_ui5_srv_model=>ty_s_ref_idx.
+      DATA temp821 TYPE /z2ui5/cl_ui5_srv_model=>ty_s_ref_idx.
     READ TABLE mt_ref_idx REFERENCE INTO lr_idx WITH TABLE KEY name = iv_name.
     IF sy-subrc = 0.
       lr_idx->ref = ir_ref.
     ELSE.
-      CLEAR temp782.
-      temp782-name = iv_name.
-      temp782-ref = ir_ref.
-      INSERT temp782 INTO TABLE mt_ref_idx.
+      CLEAR temp821.
+      temp821-name = iv_name.
+      temp821-ref = ir_ref.
+      INSERT temp821 INTO TABLE mt_ref_idx.
     ENDIF.
 
   ENDMETHOD.
@@ -392,8 +444,8 @@ CLASS /z2ui5/cl_ui5_srv_model IMPLEMENTATION.
   METHOD attri_search.
 
     DATA lo_datadescr TYPE REF TO cl_abap_typedescr.
-    DATA temp783 LIKE LINE OF mt_ref_idx.
-    DATA lr_idx LIKE REF TO temp783.
+    DATA temp822 LIKE LINE OF mt_ref_idx.
+    DATA lr_idx LIKE REF TO temp822.
       DATA lr_hit TYPE REF TO /z2ui5/if_ui5_types=>ty_s_attri.
           DATA lr_fresh TYPE REF TO data.
     lo_datadescr = /z2ui5/cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( val ).
@@ -455,8 +507,8 @@ CLASS /z2ui5/cl_ui5_srv_model IMPLEMENTATION.
   METHOD attri_search_scan.
 
     DATA lv_name_val LIKE io_descr->absolute_name.
-    DATA temp784 LIKE LINE OF mt_attri->*.
-    DATA lr_attri LIKE REF TO temp784.
+    DATA temp823 LIKE LINE OF mt_attri->*.
+    DATA lr_attri LIKE REF TO temp823.
       DATA temp1 TYPE xsdboolean.
           DATA lr_ref TYPE REF TO data.
     lv_name_val = io_descr->absolute_name.
@@ -510,18 +562,18 @@ CLASS /z2ui5/cl_ui5_srv_model IMPLEMENTATION.
 
     DATA lr_ref TYPE REF TO data.
     DATA lo_descr TYPE REF TO cl_abap_typedescr.
-    DATA temp785 TYPE /z2ui5/if_ui5_types=>ty_s_attri.
+    DATA temp824 TYPE /z2ui5/if_ui5_types=>ty_s_attri.
     lr_ref = attri_get_val_ref( name ).
     ref_idx_put( iv_name = name
                  ir_ref  = lr_ref ).
     lo_descr = /z2ui5/cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( lr_ref ).
-    CLEAR temp785.
-    temp785-name = name.
-    temp785-o_typedescr = lo_descr.
-    temp785-type_name = lo_descr->absolute_name.
-    temp785-type_kind = lo_descr->type_kind.
-    temp785-kind = lo_descr->kind.
-    result = temp785.
+    CLEAR temp824.
+    temp824-name = name.
+    temp824-o_typedescr = lo_descr.
+    temp824-type_name = lo_descr->absolute_name.
+    temp824-type_kind = lo_descr->type_kind.
+    temp824-kind = lo_descr->kind.
+    result = temp824.
 
   ENDMETHOD.
 
@@ -530,7 +582,7 @@ CLASS /z2ui5/cl_ui5_srv_model IMPLEMENTATION.
     DATA lr_ref_tmp TYPE REF TO data.
     DATA lr_ref TYPE REF TO data.
     DATA lo_descr TYPE REF TO cl_abap_typedescr.
-        DATA temp786 TYPE /z2ui5/if_ui5_types=>ty_s_attri.
+        DATA temp825 TYPE /z2ui5/if_ui5_types=>ty_s_attri.
     lr_ref_tmp = attri_get_val_ref( ir_attri->name ).
 
     IF /z2ui5/cl_ui5_util_context=>check_unassign_initial( lr_ref_tmp ) IS NOT INITIAL.
@@ -551,14 +603,14 @@ CLASS /z2ui5/cl_ui5_srv_model IMPLEMENTATION.
 
       WHEN OTHERS.
 
-        CLEAR temp786.
-        temp786-name = |{ ir_attri->name }->*|.
-        temp786-name_parent = ir_attri->name.
-        temp786-o_typedescr = lo_descr.
-        temp786-type_name = lo_descr->absolute_name.
-        temp786-type_kind = lo_descr->type_kind.
-        temp786-kind = lo_descr->kind.
-        INSERT temp786 INTO TABLE result.
+        CLEAR temp825.
+        temp825-name = |{ ir_attri->name }->*|.
+        temp825-name_parent = ir_attri->name.
+        temp825-o_typedescr = lo_descr.
+        temp825-type_name = lo_descr->absolute_name.
+        temp825-type_kind = lo_descr->type_kind.
+        temp825-kind = lo_descr->kind.
+        INSERT temp825 INTO TABLE result.
 
     ENDCASE.
 
@@ -570,10 +622,10 @@ CLASS /z2ui5/cl_ui5_srv_model IMPLEMENTATION.
     DATA lr_ref TYPE REF TO object.
     DATA li_client TYPE REF TO /z2ui5/if_client.
     DATA lt_attri TYPE abap_attrdescr_tab.
-    DATA temp787 TYPE string.
-    DATA lv_prefix LIKE temp787.
-    DATA temp788 LIKE LINE OF lt_attri.
-    DATA lr_attri LIKE REF TO temp788.
+    DATA temp826 TYPE string.
+    DATA lv_prefix LIKE temp826.
+    DATA temp827 LIKE LINE OF lt_attri.
+    DATA lr_attri LIKE REF TO temp827.
           DATA ls_new TYPE /z2ui5/if_ui5_types=>ty_s_attri.
     lr_val = attri_get_val_ref( ir_attri->name ).
 
@@ -606,11 +658,11 @@ CLASS /z2ui5/cl_ui5_srv_model IMPLEMENTATION.
     lt_attri = /z2ui5/cl_ui5_util_context=>rtti_get_t_attri_by_oref( lr_ref ).
 
     IF ir_attri->name IS NOT INITIAL.
-      temp787 = |{ ir_attri->name }->|.
+      temp826 = |{ ir_attri->name }->|.
     ELSE.
-      CLEAR temp787.
+      CLEAR temp826.
     ENDIF.
-    lv_prefix = temp787.
+    lv_prefix = temp826.
 
     LOOP AT lt_attri REFERENCE INTO lr_attri "#EC CI_SORTSEQ
          WHERE visibility   = /z2ui5/cl_ui5_util_context=>cv_objectdescr_public
@@ -650,13 +702,13 @@ CLASS /z2ui5/cl_ui5_srv_model IMPLEMENTATION.
     TYPES temp3 TYPE STANDARD TABLE OF REF TO data WITH DEFAULT KEY.
 DATA lt_refs TYPE temp3.
 
-    DATA temp789 LIKE LINE OF ct_result.
-    DATA lr_row LIKE REF TO temp789.
-    DATA temp790 LIKE LINE OF it_attri.
-    DATA lr_attri LIKE REF TO temp790.
+    DATA temp828 LIKE LINE OF ct_result.
+    DATA lr_row LIKE REF TO temp828.
+    DATA temp829 LIKE LINE OF it_attri.
+    DATA lr_attri LIKE REF TO temp829.
           DATA ls_new TYPE /z2ui5/if_ui5_types=>ty_s_attri.
           DATA lr_ref TYPE REF TO data.
-          DATA temp791 LIKE sy-subrc.
+          DATA temp830 LIKE sy-subrc.
     LOOP AT ct_result REFERENCE INTO lr_row.
       TRY.
           INSERT attri_get_val_ref( lr_row->name ) INTO TABLE lt_refs.
@@ -673,8 +725,8 @@ DATA lt_refs TYPE temp3.
           ls_new = attri_create_new( iv_prefix && lr_attri->name ).
           lr_ref = attri_get_val_ref( ls_new-name ).
           READ TABLE lt_refs WITH KEY table_line = lr_ref TRANSPORTING NO FIELDS.
-          temp791 = sy-subrc.
-          IF temp791 = 0. "#EC CI_SORTSEQ
+          temp830 = sy-subrc.
+          IF temp830 = 0. "#EC CI_SORTSEQ
             CONTINUE.
           ENDIF.
           ls_new-name_parent = iv_parent.
@@ -692,8 +744,8 @@ DATA lt_refs TYPE temp3.
       DATA lv_name TYPE string.
       DATA lr_ref TYPE REF TO data.
     DATA lt_attri TYPE abap_component_tab.
-    DATA temp792 LIKE LINE OF lt_attri.
-    DATA lr_comp LIKE REF TO temp792.
+    DATA temp831 LIKE LINE OF lt_attri.
+    DATA lr_comp LIKE REF TO temp831.
       DATA ls_new TYPE /z2ui5/if_ui5_types=>ty_s_attri.
     lr_val = attri_get_val_ref( ir_attri->name ).
 
@@ -719,7 +771,7 @@ DATA lt_refs TYPE temp3.
   ENDMETHOD.
 
   METHOD dissolve.
-      DATA temp793 LIKE sy-subrc.
+      DATA temp832 LIKE sy-subrc.
 
     " DO ... TIMES with the pending check inside the body, not
     " WHILE line_exists( ... ): the v702 downport of the transpiled browser
@@ -739,10 +791,10 @@ DATA lt_refs TYPE temp3.
       " serialize/deserialize ref de-duplication silently breaks
       IF mt_attri->* IS NOT INITIAL.
         READ TABLE mt_attri->* WITH KEY check_dissolved = abap_false TRANSPORTING NO FIELDS.
-        temp793 = sy-subrc.
+        temp832 = sy-subrc.
       ENDIF.
       IF mt_attri->* IS NOT INITIAL
-          AND NOT temp793 = 0. "#EC CI_SORTSEQ
+          AND NOT temp832 = 0. "#EC CI_SORTSEQ
         EXIT.
       ENDIF.
 
@@ -773,21 +825,22 @@ DATA lt_refs TYPE temp3.
     " stored reference is no answer) - and the pairing runs over the
     " resolved list: the same O(n^2) compare as before, on references
     " instead of on ASSIGNs. Tables and structures are owners, the deref
-    " of a reference an alias, the reference itself a struct alias; an
-    " elementary row is none of these, and the name_ref a struct alias's
-    " elementary children carry is written and dropped with the parent
-    " (attri_update_refs_children, entry_refs_recheck)
+    " of a reference an alias, the reference itself a struct alias - or
+    " the alias of another reference at the same anonymous object
+    " (entry_refs_pair_shared); an elementary row is none of these, and
+    " the name_ref an alias's elementary children carry is written and
+    " dropped with the parent (refs_below_set, entry_refs_recheck)
     DATA lt_resolved TYPE ty_t_resolved.
     DATA lt_structs  TYPE ty_t_resolved.
     FIELD-SYMBOLS <ref> TYPE any.
 
-    DATA temp794 LIKE LINE OF mt_attri->*.
-    DATA lr_attri LIKE REF TO temp794.
+    DATA temp833 LIKE LINE OF mt_attri->*.
+    DATA lr_attri LIKE REF TO temp833.
           DATA lr_ref TYPE REF TO data.
-      DATA temp795 TYPE ty_s_resolved.
-      DATA ls_resolved LIKE temp795.
-    DATA temp796 LIKE LINE OF lt_resolved.
-    DATA lr_res LIKE REF TO temp796.
+      DATA temp834 TYPE ty_s_resolved.
+      DATA ls_resolved LIKE temp834.
+    DATA temp835 LIKE LINE OF lt_resolved.
+    DATA lr_res LIKE REF TO temp835.
     LOOP AT mt_attri->* REFERENCE INTO lr_attri   "#EC CI_SORTSEQ
          WHERE check_dissolved = abap_true
                AND (    type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_table
@@ -801,12 +854,12 @@ DATA lt_refs TYPE temp3.
       ENDTRY.
       ref_idx_put( iv_name = lr_attri->name
                    ir_ref  = lr_ref ).
-      CLEAR temp795.
-      temp795-name = lr_attri->name.
-      temp795-type_kind = lr_attri->type_kind.
-      temp795-attri = lr_attri.
-      temp795-ref = lr_ref.
-      ls_resolved = temp795.
+      CLEAR temp834.
+      temp834-name = lr_attri->name.
+      temp834-type_kind = lr_attri->type_kind.
+      temp834-attri = lr_attri.
+      temp834-ref = lr_ref.
+      ls_resolved = temp834.
       IF lr_attri->type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_dref.
         ASSIGN lr_ref->* TO <ref>.
         ls_resolved-deref = <ref>.
@@ -842,14 +895,17 @@ DATA lt_refs TYPE temp3.
             entry_refs_pair_dref( ir_res      = lr_res
                                   it_resolved = lt_structs ).
           ENDIF.
+          " no attribute owns the object: another reference at it may
+          entry_refs_pair_shared( ir_res      = lr_res
+                                  it_resolved = lt_resolved ).
       ENDCASE.
     ENDLOOP.
 
   ENDMETHOD.
 
   METHOD entry_refs_pair_table.
-    DATA temp797 LIKE LINE OF it_resolved.
-    DATA lr_other LIKE REF TO temp797.
+    DATA temp836 LIKE LINE OF it_resolved.
+    DATA lr_other LIKE REF TO temp836.
 
     IF check_alias_capable( ir_res->name ) = abap_false.
       RETURN.
@@ -881,21 +937,29 @@ DATA lt_refs TYPE temp3.
   METHOD entry_refs_recheck.
 
     DATA lv_holds TYPE abap_bool.
+      DATA lr_owner TYPE REF TO /z2ui5/cl_ui5_srv_model=>ty_s_resolved.
+          DATA temp2 TYPE xsdboolean.
+          DATA temp3 TYPE xsdboolean.
 
-    DATA lr_owner TYPE REF TO /z2ui5/cl_ui5_srv_model=>ty_s_resolved.
-        DATA temp2 TYPE xsdboolean.
-        DATA temp3 TYPE xsdboolean.
-    READ TABLE it_resolved REFERENCE INTO lr_owner
-         WITH TABLE KEY name = ir_res->attri->name_ref.
-    IF sy-subrc = 0.
-      " a table row points at the owner's object; a data reference (the
-      " struct alias) dereferences to it
-      IF ir_res->type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_dref.
-        temp2 = boolc( ir_res->deref IS BOUND AND ir_res->deref = lr_owner->ref ).
-        lv_holds = temp2.
-      ELSE.
-        temp3 = boolc( ir_res->ref = lr_owner->ref ).
-        lv_holds = temp3.
+    IF ir_res->type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_dref
+        AND check_alias_capable( ir_res->attri->name_ref ) = abap_true.
+      " a reference that names `<owner>->*`: the object another reference
+      " points at, which no row stands for
+      lv_holds = entry_refs_check_shared( ir_res      = ir_res
+                                          it_resolved = it_resolved ).
+    ELSE.
+      READ TABLE it_resolved REFERENCE INTO lr_owner
+           WITH TABLE KEY name = ir_res->attri->name_ref.
+      IF sy-subrc = 0.
+        " a table row points at the owner's object; a data reference (the
+        " struct alias) dereferences to it
+        IF ir_res->type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_dref.
+          temp2 = boolc( ir_res->deref IS BOUND AND ir_res->deref = lr_owner->ref ).
+          lv_holds = temp2.
+        ELSE.
+          temp3 = boolc( ir_res->ref = lr_owner->ref ).
+          lv_holds = temp3.
+        ENDIF.
       ENDIF.
     ENDIF.
     IF lv_holds = abap_true.
@@ -903,8 +967,9 @@ DATA lt_refs TYPE temp3.
     ENDIF.
 
     CLEAR ir_res->attri->name_ref.
-    " the rows below a struct alias carry `<owner>-<path>` - gone with the
-    " owner; a new owner rewrites them (attri_update_refs_children)
+    " the rows below an alias carry the owner's path - gone with the
+    " owner; a new owner rewrites them (attri_update_refs_children,
+    " entry_refs_pair_shared)
     refs_below_set( iv_parent = ir_res->name
                     iv_from   = |{ ir_res->name }->|
                     iv_to     = `` ).
@@ -934,8 +999,8 @@ DATA lt_refs TYPE temp3.
   ENDMETHOD.
 
   METHOD entry_refs_pair_dref.
-    DATA temp798 LIKE LINE OF it_resolved.
-    DATA lr_other LIKE REF TO temp798.
+    DATA temp837 LIKE LINE OF it_resolved.
+    DATA lr_other LIKE REF TO temp837.
 
     IF ir_res->deref IS NOT BOUND.
       RETURN.
@@ -967,6 +1032,163 @@ DATA lt_refs TYPE temp3.
 
   ENDMETHOD.
 
+  METHOD entry_refs_pair_shared.
+
+    FIELD-SYMBOLS <target> TYPE any.
+    DATA lv_owner TYPE string.
+    DATA lr_target LIKE ir_res->deref.
+    DATA lv_kind TYPE c LENGTH 1.
+
+    IF ir_res->attri->name_ref IS NOT INITIAL OR ir_res->deref IS NOT BOUND
+        OR check_alias_capable( ir_res->name ) = abap_true.
+      RETURN.
+    ENDIF.
+
+    lv_owner = entry_refs_shared_owner( ir_res      = ir_res
+                                              it_resolved = it_resolved ).
+    IF lv_owner IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    " asked only once a second reference is found: a table is paired over
+    " its `->*` rows, and a reference behind the reference has no payload
+    " an owner could carry (main_attri_db_save_srtti)
+    lr_target = ir_res->deref.
+    ASSIGN lr_target->* TO <target>.
+    lv_kind = /z2ui5/cl_ui5_util_context=>rtti_get_typedescr_by_data( <target> )->kind.
+    IF lv_kind <> /z2ui5/cl_ui5_util_context=>cv_typedescr_kind_struct
+        AND lv_kind <> /z2ui5/cl_ui5_util_context=>cv_typedescr_kind_elem.
+      RETURN.
+    ENDIF.
+
+    ir_res->attri->name_ref = |{ lv_owner }->*|.
+    refs_below_set( iv_parent = ir_res->name
+                    iv_from   = |{ ir_res->name }->|
+                    iv_to     = |{ lv_owner }->| ).
+
+  ENDMETHOD.
+
+  METHOD entry_refs_shared_owner.
+
+    DATA lv_last TYPE string.
+
+    DATA lv_me TYPE string.
+    DATA lv_least TYPE i.
+    DATA temp838 LIKE LINE OF it_resolved.
+    DATA lr_other LIKE REF TO temp838.
+      DATA lv_named LIKE lr_other->attri->name_ref.
+        DATA lv_hops TYPE i.
+        DATA lv_candidate TYPE string.
+    lv_me = |{ ir_res->name }->*|.
+    lv_least = count( val = ir_res->name
+                            sub = `->` ).
+    LOOP AT it_resolved REFERENCE INTO lr_other "#EC CI_SORTSEQ
+         WHERE type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_dref
+               AND deref = ir_res->deref
+               AND name <> ir_res->name.
+      " the same VARIABLE under a second name is no second reference - a
+      " component reached through a struct alias (`MR_ALIAS->R_VAL`) and
+      " through its owner (`MS_DATA-R_VAL`)
+      IF lr_other->ref = ir_res->ref.
+        CONTINUE.
+      ENDIF.
+      lv_named = lr_other->attri->name_ref.
+      IF lv_named IS INITIAL.
+        " without an owner so far: the fewest hops, then the last in name
+        " order. One further down than this row names this row instead
+        lv_hops = count( val = lr_other->name
+                               sub = `->` ).
+        IF lv_hops <= lv_least AND check_alias_capable( lr_other->name ) = abap_false.
+          lv_least = lv_hops.
+          lv_last  = lr_other->name.
+        ENDIF.
+        CONTINUE.
+      ENDIF.
+      " the object has an owner already: this row, which therefore names
+      " no other - or the row this one has to name as well
+      IF lv_named = lv_me.
+        CLEAR result.
+        RETURN.
+      ENDIF.
+      IF result IS INITIAL AND check_alias_capable( lv_named ) = abap_true.
+        lv_candidate = substring( val = lv_named
+                                        len = strlen( lv_named ) - 3 ).
+        IF check_shared_owner( ir_res      = ir_res
+                               iv_owner    = lv_candidate
+                               it_resolved = it_resolved ) = abap_true.
+          result = lv_candidate.
+        ENDIF.
+      ENDIF.
+    ENDLOOP.
+
+    IF result IS INITIAL.
+      result = lv_last.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD entry_refs_check_shared.
+    DATA lv_named LIKE ir_res->attri->name_ref.
+    DATA lv_owner TYPE string.
+    DATA temp839 LIKE LINE OF it_resolved.
+    DATA lr_struct LIKE REF TO temp839.
+
+    IF ir_res->deref IS NOT BOUND OR check_alias_capable( ir_res->name ) = abap_true.
+      RETURN.
+    ENDIF.
+
+    " `<owner>->*` without its tail
+    lv_named = ir_res->attri->name_ref.
+    lv_owner = substring( val = lv_named
+                                len = strlen( lv_named ) - 3 ).
+    IF check_shared_owner( ir_res      = ir_res
+                           iv_owner    = lv_owner
+                           it_resolved = it_resolved ) = abap_false.
+      RETURN.
+    ENDIF.
+
+    LOOP AT it_resolved REFERENCE INTO lr_struct "#EC CI_SORTSEQ
+         WHERE ref = ir_res->deref
+               AND (    type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_struct1
+                     OR type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_struct2 ).
+      IF lr_struct->attri->name_ref IS INITIAL.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+
+    result = abap_true.
+
+  ENDMETHOD.
+
+  METHOD check_shared_owner.
+    DATA lv_hops TYPE i.
+    DATA lv_own TYPE i.
+    DATA lr_owner TYPE REF TO /z2ui5/cl_ui5_srv_model=>ty_s_resolved.
+    DATA temp5 TYPE xsdboolean.
+
+    IF check_alias_capable( iv_owner ) = abap_true.
+      RETURN.
+    ENDIF.
+    lv_hops = count( val = iv_owner
+                           sub = `->` ).
+    lv_own = count( val = ir_res->name
+                          sub = `->` ).
+    IF lv_hops >= max_dissolve_depth AND lv_hops > lv_own.
+      RETURN.
+    ENDIF.
+    READ TABLE it_resolved REFERENCE INTO lr_owner
+         WITH TABLE KEY name = iv_owner.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+    temp5 = boolc( lr_owner->type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_dref
+AND lr_owner->attri->name_ref IS INITIAL
+AND lr_owner->deref = ir_res->deref
+AND lr_owner->ref <> ir_res->ref ).
+    result = temp5.
+
+  ENDMETHOD.
+
   METHOD attri_update_refs_children.
 
     refs_below_set( iv_parent = ir_attri->name
@@ -977,8 +1199,8 @@ DATA lt_refs TYPE temp3.
 
   METHOD refs_below_set.
 
-    DATA temp799 LIKE LINE OF mt_attri->*.
-    DATA lr_child LIKE REF TO temp799.
+    DATA temp840 LIKE LINE OF mt_attri->*.
+    DATA lr_child LIKE REF TO temp840.
         DATA lv_tail LIKE lr_child->name.
     LOOP AT mt_attri->* REFERENCE INTO lr_child USING KEY parent
          WHERE name_parent = iv_parent.
@@ -1005,29 +1227,29 @@ DATA lt_refs TYPE temp3.
   ENDMETHOD.
 
   METHOD dissolve_run.
-      DATA temp800 TYPE /z2ui5/if_ui5_types=>ty_s_attri.
-      DATA ls_attri LIKE temp800.
-      DATA temp801 LIKE REF TO ls_attri.
+      DATA temp841 TYPE /z2ui5/if_ui5_types=>ty_s_attri.
+      DATA ls_attri LIKE temp841.
+      DATA temp842 LIKE REF TO ls_attri.
 DATA lt_init TYPE /z2ui5/if_ui5_types=>ty_t_attri.
-    DATA temp802 TYPE /z2ui5/if_ui5_types=>ty_t_attri.
-    DATA lt_attri_new LIKE temp802.
-    DATA temp803 LIKE LINE OF mt_attri->*.
-    DATA lr_attri LIKE REF TO temp803.
+    DATA temp843 TYPE /z2ui5/if_ui5_types=>ty_t_attri.
+    DATA lt_attri_new LIKE temp843.
+    DATA temp844 LIKE LINE OF mt_attri->*.
+    DATA lr_attri LIKE REF TO temp844.
         DATA ls_entry TYPE /z2ui5/if_ui5_types=>ty_s_attri.
           DATA lt_attri_struc TYPE /z2ui5/if_ui5_types=>ty_t_attri.
               DATA lt_attri_oref TYPE /z2ui5/if_ui5_types=>ty_t_attri.
               DATA lt_attri_dref TYPE /z2ui5/if_ui5_types=>ty_t_attri.
 
     IF mt_attri->* IS INITIAL.
-      CLEAR temp800.
-      ls_attri = temp800.
-      GET REFERENCE OF ls_attri INTO temp801.
-lt_init = diss_oref( temp801 ).
+      CLEAR temp841.
+      ls_attri = temp841.
+      GET REFERENCE OF ls_attri INTO temp842.
+lt_init = diss_oref( temp842 ).
       INSERT LINES OF lt_init INTO TABLE mt_attri->*.
     ENDIF.
 
-    CLEAR temp802.
-    lt_attri_new = temp802.
+    CLEAR temp843.
+    lt_attri_new = temp843.
 
     LOOP AT mt_attri->* REFERENCE INTO lr_attri   "#EC CI_SORTSEQ
          WHERE check_dissolved = abap_false.
@@ -1085,10 +1307,10 @@ lt_init = diss_oref( temp801 ).
     " instead of the whole table copied and then the unbound majority
     " deleted from the copy again
     DATA lt_attri TYPE /z2ui5/if_ui5_types=>ty_t_attri.
-    DATA temp804 LIKE LINE OF mt_attri->*.
-    DATA lr_bound LIKE REF TO temp804.
-    DATA temp805 LIKE LINE OF lt_attri.
-    DATA lr_old LIKE REF TO temp805.
+    DATA temp845 LIKE LINE OF mt_attri->*.
+    DATA lr_bound LIKE REF TO temp845.
+    DATA temp846 LIKE LINE OF lt_attri.
+    DATA lr_old LIKE REF TO temp846.
       DATA lr_attri TYPE REF TO /z2ui5/if_ui5_types=>ty_s_attri.
     LOOP AT mt_attri->* REFERENCE INTO lr_bound   "#EC CI_SORTSEQ
          WHERE bind = abap_true.
@@ -1123,22 +1345,22 @@ lt_init = diss_oref( temp801 ).
     DATA lo_owner TYPE REF TO object.
     FIELD-SYMBOLS <owner> TYPE any.
 
-    DATA temp806 TYPE string.
-    DATA lv_name LIKE temp806.
+    DATA temp847 TYPE string.
+    DATA lv_name LIKE temp847.
     DATA lv_owner TYPE string.
     DATA lv_cut TYPE i.
     DATA lv_rest TYPE string.
     FIELD-SYMBOLS <known> TYPE /z2ui5/cl_ui5_srv_model=>ty_s_read_only.
-      DATA temp807 TYPE /z2ui5/cl_ui5_srv_model=>ty_s_read_only.
+      DATA temp848 TYPE /z2ui5/cl_ui5_srv_model=>ty_s_read_only.
             DATA lr_owner TYPE REF TO data.
             DATA lt_attri TYPE abap_attrdescr_tab.
             DATA ls_attri LIKE LINE OF lt_attri.
-                DATA temp808 LIKE LINE OF <known>-names.
-    DATA temp809 TYPE string.
-    DATA temp191 LIKE sy-subrc.
-    DATA temp5 TYPE xsdboolean.
-    temp806 = iv_name.
-    lv_name = temp806.
+                DATA temp849 LIKE LINE OF <known>-names.
+    DATA temp850 TYPE string.
+    DATA temp194 LIKE sy-subrc.
+    DATA temp6 TYPE xsdboolean.
+    temp847 = iv_name.
+    lv_name = temp847.
     lv_owner = ``.
     lv_cut = find( val = lv_name
                          sub = `->`
@@ -1157,9 +1379,9 @@ lt_init = diss_oref( temp801 ).
 
     READ TABLE mt_read_only WITH KEY owner = lv_owner ASSIGNING <known>. "#EC CI_SORTSEQ
     IF <known> IS NOT ASSIGNED.
-      CLEAR temp807.
-      temp807-owner = lv_owner.
-      INSERT temp807 INTO TABLE mt_read_only ASSIGNING <known>.
+      CLEAR temp848.
+      temp848-owner = lv_owner.
+      INSERT temp848 INTO TABLE mt_read_only ASSIGNING <known>.
       TRY.
           IF lv_owner IS INITIAL.
             lo_owner = mo_app.
@@ -1178,8 +1400,8 @@ lt_init = diss_oref( temp801 ).
             lt_attri = /z2ui5/cl_ui5_util_context=>rtti_get_t_attri_by_oref( lo_owner ).
             LOOP AT lt_attri INTO ls_attri.
               IF ls_attri-is_read_only = abap_true.
-                temp808 = ls_attri-name.
-                INSERT temp808 INTO TABLE <known>-names.
+                temp849 = ls_attri-name.
+                INSERT temp849 INTO TABLE <known>-names.
               ENDIF.
             ENDLOOP.
           ENDIF.
@@ -1188,11 +1410,11 @@ lt_init = diss_oref( temp801 ).
       ENDTRY.
     ENDIF.
 
-    temp809 = to_upper( lv_name ).
-    READ TABLE <known>-names WITH KEY table_line = temp809 TRANSPORTING NO FIELDS.
-    temp191 = sy-subrc.
-    temp5 = boolc( temp191 = 0 ).
-    result = temp5. "#EC CI_SORTSEQ
+    temp850 = to_upper( lv_name ).
+    READ TABLE <known>-names WITH KEY table_line = temp850 TRANSPORTING NO FIELDS.
+    temp194 = sy-subrc.
+    temp6 = boolc( temp194 = 0 ).
+    result = temp6. "#EC CI_SORTSEQ
 
   ENDMETHOD.
 
@@ -1210,7 +1432,7 @@ lt_init = diss_oref( temp801 ).
     TYPES temp4 TYPE STANDARD TABLE OF string WITH DEFAULT KEY.
 DATA lt_hop TYPE temp4.
     DATA lv_hop LIKE LINE OF lt_hop.
-        DATA temp810 TYPE REF TO data.
+        DATA temp851 TYPE REF TO data.
 DATA lr_next TYPE REF TO data.
     SPLIT iv_path AT `->` INTO TABLE lt_hop.
     lo_obj = mo_app.
@@ -1221,8 +1443,8 @@ DATA lr_next TYPE REF TO data.
         lv_name = |LO_OBJ->{ lv_hop }|.
         ASSIGN (lv_name) TO <cur>.
       ELSE.
-GET REFERENCE OF <cur> INTO temp810.
-lr_next = attri_step_hop( ir_cur = temp810
+GET REFERENCE OF <cur> INTO temp851.
+lr_next = attri_step_hop( ir_cur = temp851
                                         iv_hop = lv_hop ).
         UNASSIGN <cur>.
         IF lr_next IS BOUND.

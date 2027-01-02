@@ -274,6 +274,19 @@ CLASS /z2ui5/cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE string.
 
+    "! Whether a date or a time arrives exactly as the model wrote the one
+    "! the field holds. A structure is sent whole, so the untouched `24:00:00`
+    "! of a row that came from the database travels with the edit of its
+    "! sibling - judged like an edit it refused that edit, every time. Digits
+    "! only: what is none to_abap( ) cannot read back
+    METHODS check_date_time_held
+      IMPORTING
+        iv_value      TYPE string
+        ir_comp       TYPE REF TO data
+        iv_type_kind  TYPE csequence
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
     "! Whether a text for a packed field is an instant a TIMESTAMP(L) can
     "! hold (`2024-01-15T12:30:00Z`) - not a price, and not the initial
     "! timestamp ajson writes as `0000-00-00T00:00:00Z`. A date or a time
@@ -285,6 +298,17 @@ CLASS /z2ui5/cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE abap_bool.
 
+    "! An instant as get_timestampl( ) read it, with every digit of its
+    "! fraction: ajson keeps six of the seven a TIMESTAMPL has (it reads the
+    "! fraction through eight characters, `0.` among them), so an untouched
+    "! 12:30:45.1234567 came back as 12:30:45.1234560
+    METHODS instant_fraction
+      IMPORTING
+        iv_value      TYPE string
+        iv_stamp      TYPE timestampl
+      RETURNING
+        VALUE(result) TYPE timestampl.
+
     "! The packed half of json_to_abap_member: the instant of a member read
     "! as in a cell
     METHODS json_to_abap_instant
@@ -292,6 +316,30 @@ CLASS /z2ui5/cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
         io_json TYPE REF TO /z2ui5/if_ui5_ajs
         iv_path TYPE string
         ir_comp TYPE REF TO data
+      RAISING
+        /z2ui5/cx_ui5_ajs_error.
+
+    "! The other packed half: a number with an exponent (`5e-7`, what
+    "! JSON.stringify( ) writes below 1e-6) handed to to_abap( ) in plain
+    "! notation - a packed field takes no exponent from a text on a system
+    METHODS json_to_abap_exponent
+      IMPORTING
+        io_json TYPE REF TO /z2ui5/if_ui5_ajs
+        iv_path TYPE string
+        ir_comp TYPE REF TO data
+      RAISING
+        /z2ui5/cx_ui5_ajs_error.
+
+    "! A JSON number with an exponent assigned to a packed target through a
+    "! decimal float; false when the node is no such number, and nothing is
+    "! assigned then
+    METHODS packed_exponent_apply
+      IMPORTING
+        io_json       TYPE REF TO /z2ui5/if_ui5_ajs
+        iv_path       TYPE string
+        ir_comp       TYPE REF TO data
+      RETURNING
+        VALUE(result) TYPE abap_bool
       RAISING
         /z2ui5/cx_ui5_ajs_error.
 
@@ -339,6 +387,21 @@ CLASS /z2ui5/cl_ui5_srv_model_in DEFINITION PUBLIC CREATE PUBLIC.
         io_json TYPE REF TO /z2ui5/if_ui5_ajs
         iv_path TYPE string
         ir_ref  TYPE REF TO data
+      RAISING
+        /z2ui5/cx_ui5_ajs_error.
+
+    "! The sorted and hashed tables below iv_path whose rows have
+    "! namespaced components. to_abap( ) leaves those components initial
+    "! until json_ns_to_abap fills them - in the KEY of such a table every
+    "! row is then the duplicate of the first, and the whole value was
+    "! refused. They are kept from to_abap( ) and built by json_ns_to_abap
+    METHODS json_ns_keyed_paths
+      IMPORTING
+        io_json TYPE REF TO /z2ui5/if_ui5_ajs
+        iv_path TYPE string
+        ir_ref  TYPE REF TO data
+      CHANGING
+        ct_path TYPE string_table
       RAISING
         /z2ui5/cx_ui5_ajs_error.
 
@@ -1167,11 +1230,20 @@ delta_apply_field( EXPORTING io_delta    = io_delta
               EXPORTING
                 val = |MODEL_VALUE_REFUSED - '{ lv_value }' is no timestamp the model can read (only Z and +hh:mm offsets)|.
           ENDIF.
+          lv_ts = instant_fraction( iv_value = lv_value
+                                    iv_stamp = lv_ts ).
           <comp> = lv_ts.
           " rounded up: the target has no decimals - take the whole second
           IF <comp> > lv_ts.
             <comp> = trunc( lv_ts ).
           ENDIF.
+          RETURN.
+        ENDIF.
+        " a number with an exponent is read through a decimal float - an
+        " overflow raises here and is the cell's refusal like any other
+        IF packed_exponent_apply( io_json = io_delta
+                                  iv_path = iv_path
+                                  ir_comp = ir_comp ) = abap_true.
           RETURN.
         ENDIF.
 
@@ -1225,6 +1297,28 @@ delta_apply_field( EXPORTING io_delta    = io_delta
 
   ENDMETHOD.
 
+  METHOD instant_fraction.
+    DATA lv_rest TYPE string.
+    DATA lv_fraction TYPE timestampl.
+
+    result = iv_stamp.
+    lv_rest = substring( val = iv_value
+                               off = 19 ).
+    IF lv_rest IS INITIAL OR lv_rest(1) <> `.`.
+      RETURN.
+    ENDIF.
+    " the point and seven digits - what stands behind them the type has no
+    " place for. A shorter fraction may still carry its Z
+    lv_rest = substring_before( val = |{ lv_rest }Z|
+                                sub = `Z` ).
+    IF strlen( lv_rest ) > 8.
+      lv_rest = lv_rest(8).
+    ENDIF.
+    lv_fraction = |0{ lv_rest }|.
+    result = trunc( iv_stamp ) + lv_fraction.
+
+  ENDMETHOD.
+
   METHOD date_time_digits.
 
     " Only an empty field or its blank wire representation clears a
@@ -1259,6 +1353,29 @@ delta_apply_field( EXPORTING io_delta    = io_delta
       RAISE EXCEPTION TYPE /z2ui5/cx_ui5_util_error
         EXPORTING val = |MODEL_VALUE_REFUSED - '{ iv_value }' is no valid time|.
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD check_date_time_held.
+
+    FIELD-SYMBOLS <comp> TYPE any.
+    DATA lv_held TYPE string.
+    DATA lv_wire TYPE string.
+    DATA temp3 TYPE xsdboolean.
+    ASSIGN ir_comp->* TO <comp>.
+    lv_held = <comp>.
+    IF lv_held CN `0123456789`.
+      RETURN.
+    ENDIF.
+    IF iv_type_kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_date.
+      IF strlen( lv_held ) = 8.
+        lv_wire = |{ lv_held(4) }-{ lv_held+4(2) }-{ lv_held+6(2) }|.
+      ENDIF.
+    ELSEIF strlen( lv_held ) = 6.
+      lv_wire = |{ lv_held(2) }:{ lv_held+2(2) }:{ lv_held+4(2) }|.
+    ENDIF.
+    temp3 = boolc( lv_wire IS NOT INITIAL AND iv_value = lv_wire ).
+    result = temp3.
 
   ENDMETHOD.
 
@@ -1492,7 +1609,7 @@ delta_apply_field( EXPORTING io_delta    = io_delta
   ENDMETHOD.
 
   METHOD delta_check_refused.
-    DATA temp3 TYPE xsdboolean.
+    DATA temp4 TYPE xsdboolean.
 
     " a reference column never takes a value from the wire; a table or a
     " structure takes an object or an array - a nested delta, a whole
@@ -1508,9 +1625,9 @@ delta_apply_field( EXPORTING io_delta    = io_delta
        AND iv_type_kind <> /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_struct2.
       RETURN.
     ENDIF.
-    temp3 = boolc( iv_node_type <> /z2ui5/if_ui5_ajs_types=>node_type-object
+    temp4 = boolc( iv_node_type <> /z2ui5/if_ui5_ajs_types=>node_type-object
 AND iv_node_type <> /z2ui5/if_ui5_ajs_types=>node_type-array ).
-    result = temp3.
+    result = temp4.
 
   ENDMETHOD.
 
@@ -1645,6 +1762,10 @@ AND iv_node_type <> /z2ui5/if_ui5_ajs_types=>node_type-array ).
     FIELD-SYMBOLS <kept> TYPE any.
     DATA lt_keep     TYPE ty_t_keep.
     DATA lt_col_kind TYPE ty_t_col_kind.
+    DATA lv_namespaced TYPE abap_bool.
+    DATA li_plain LIKE io_json.
+      DATA lt_keyed TYPE string_table.
+        DATA lv_keyed LIKE LINE OF lt_keyed.
     DATA temp13 LIKE LINE OF lt_keep.
     DATA lr_keep LIKE REF TO temp13.
     ASSIGN ir_ref->* TO <val>.
@@ -1655,8 +1776,22 @@ AND iv_node_type <> /z2ui5/if_ui5_ajs_types=>node_type-array ).
                                     ir_ref      = ir_ref
                                     iv_keep     = abap_true
                           CHANGING  ct_col_kind = lt_col_kind ).
-    io_json->to_abap( EXPORTING iv_corresponding = abap_true
-                      IMPORTING ev_container     = <val> ).
+    lv_namespaced = /z2ui5/cl_ui5_util_context=>rtti_check_namespaced( ir_ref ).
+    li_plain = io_json.
+    IF lv_namespaced = abap_true.
+      json_ns_keyed_paths( EXPORTING io_json = io_json
+                                     iv_path = ``
+                                     ir_ref  = ir_ref
+                           CHANGING  ct_path = lt_keyed ).
+      IF lt_keyed IS NOT INITIAL.
+        li_plain = io_json->clone( ).
+        LOOP AT lt_keyed INTO lv_keyed.
+          li_plain->delete( lv_keyed ).
+        ENDLOOP.
+      ENDIF.
+    ENDIF.
+    li_plain->to_abap( EXPORTING iv_corresponding = abap_true
+                       IMPORTING ev_container     = <val> ).
     " the references to_abap( ) cleared with the rest of the target
     LOOP AT lt_keep REFERENCE INTO lr_keep.
       ASSIGN lr_keep->comp->* TO <comp>.
@@ -1667,7 +1802,7 @@ AND iv_node_type <> /z2ui5/if_ui5_ajs_types=>node_type-array ).
     " writes `/ABC/FIELD` as member FIELD of an object ABC (json_ns_text):
     " to_abap skips that object and leaves the component initial. Filled
     " here - only for a type that has such a component at all
-    IF /z2ui5/cl_ui5_util_context=>rtti_check_namespaced( ir_ref ) = abap_true.
+    IF lv_namespaced = abap_true.
       json_ns_to_abap( io_json = io_json
                        iv_path = ``
                        ir_ref  = ir_ref ).
@@ -1799,6 +1934,12 @@ json_to_abap_member( io_json      = io_json
         IF io_json->get_node_type( iv_path ) <> /z2ui5/if_ui5_ajs_types=>node_type-string.
           RETURN.
         ENDIF.
+        " what the field already holds is no edit and is not judged
+        IF check_date_time_held( iv_value     = io_json->get_string( iv_path )
+                                 ir_comp      = ir_comp
+                                 iv_type_kind = iv_type_kind ) = abap_true.
+          RETURN.
+        ENDIF.
         lv_digits = date_time_digits( iv_value     = io_json->get_string( iv_path )
                                             iv_type_kind = iv_type_kind ).
         IF lv_digits IS INITIAL.
@@ -1817,6 +1958,9 @@ json_to_abap_member( io_json      = io_json
         json_to_abap_instant( io_json = io_json
                               iv_path = iv_path
                               ir_comp = ir_comp ).
+        json_to_abap_exponent( io_json = io_json
+                               iv_path = iv_path
+                               ir_comp = ir_comp ).
 
       WHEN c_type_kind_char
           OR /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_num.
@@ -1842,14 +1986,14 @@ json_to_abap_member( io_json      = io_json
 
     DATA lo_type TYPE REF TO cl_abap_typedescr.
     DATA temp16 TYPE REF TO cl_abap_tabledescr.
-    DATA temp4 TYPE xsdboolean.
+    DATA temp5 TYPE xsdboolean.
     lo_type = /z2ui5/cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( ir_ref ).
     IF lo_type->kind <> cl_abap_typedescr=>kind_table.
       RETURN.
     ENDIF.
     temp16 ?= lo_type.
-    temp4 = boolc( temp16->table_kind = cl_abap_tabledescr=>tablekind_sorted ).
-    result = temp4.
+    temp5 = boolc( temp16->table_kind = cl_abap_tabledescr=>tablekind_sorted ).
+    result = temp5.
 
   ENDMETHOD.
 
@@ -1875,11 +2019,71 @@ json_to_abap_member( io_json      = io_json
     " so what stands behind it is a Z or nothing. Assigned here first, into
     " the target to_abap( ) is about to fill anyway
     ASSIGN ir_comp->* TO <comp>.
+    lv_ts = instant_fraction( iv_value = lv_instant
+                              iv_stamp = lv_ts ).
     <comp> = lv_ts.
     IF <comp> <> lv_ts.
       io_json->set_string( iv_path = iv_path
                            iv_val  = |{ lv_instant(19) }Z| ).
+    ELSE.
+      " as the number it is: read as a text again it would lose the last
+      " digit of the fraction (instant_fraction)
+      io_json->set( iv_path      = iv_path
+                    iv_val       = |{ lv_ts }|
+                    iv_node_type = /z2ui5/if_ui5_ajs_types=>node_type-number ).
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD json_to_abap_exponent.
+
+    " read the way a cell is (delta_apply_scalar), into the target
+    " to_abap( ) is about to fill anyway or the scratch line of a table,
+    " and handed on in the notation a packed field takes from a text. What
+    " does not convert - a number the field has no room for - is
+    " to_abap( )'s to refuse
+    FIELD-SYMBOLS <comp> TYPE any.
+    TRY.
+        IF packed_exponent_apply( io_json = io_json
+                                  iv_path = iv_path
+                                  ir_comp = ir_comp ) = abap_false.
+          RETURN.
+        ENDIF.
+      CATCH cx_root.
+        RETURN.
+    ENDTRY.
+    ASSIGN ir_comp->* TO <comp>.
+    io_json->set( iv_path      = iv_path
+                  iv_val       = |{ <comp> }|
+                  iv_node_type = /z2ui5/if_ui5_ajs_types=>node_type-number ).
+
+  ENDMETHOD.
+
+  METHOD packed_exponent_apply.
+    DATA lv_number TYPE string.
+    FIELD-SYMBOLS <comp> TYPE any.
+    DATA lv_dec TYPE decfloat34.
+
+    " A number with an exponent is what JSON.stringify( ) writes below 1e-6
+    " and from 1e21 on (`5e-7`, `1e+21`), so what a small factor comes back
+    " as. By the conversion rules a packed field takes mathematical and
+    " commercial notation from a text and no scientific one
+    " (CX_SY_CONVERSION_NO_NUMBER, the value refused - read from the rules,
+    " the transpiled runtime converts it); a decimal float takes all three
+    " and converts into the field with the rounding and the overflow check
+    " of any number. Only a JSON number: a text somebody typed (`1e5` in an
+    " Input) stays what it was, for the field to judge
+    IF io_json->get_node_type( iv_path ) <> /z2ui5/if_ui5_ajs_types=>node_type-number.
+      RETURN.
+    ENDIF.
+    lv_number = io_json->get_string( iv_path ).
+    IF lv_number NA `eE`.
+      RETURN.
+    ENDIF.
+    ASSIGN ir_comp->* TO <comp>.
+    lv_dec = lv_number.
+    <comp> = lv_dec.
+    result = abap_true.
 
   ENDMETHOD.
 
@@ -2017,6 +2221,75 @@ json_ns_to_abap( io_json = io_json
 
   ENDMETHOD.
 
+  METHOD json_ns_keyed_paths.
+
+    FIELD-SYMBOLS <val>  TYPE any.
+    FIELD-SYMBOLS <comp> TYPE any.
+    FIELD-SYMBOLS <tab>  TYPE ANY TABLE.
+    DATA lr_line TYPE REF TO data.
+        DATA lt_item TYPE string_table.
+        DATA lv_item LIKE LINE OF lt_item.
+        DATA lv_kind TYPE string.
+        DATA lt_comp TYPE abap_component_tab.
+        DATA temp21 LIKE LINE OF lt_comp.
+        DATA lr_comp LIKE REF TO temp21.
+          DATA temp22 TYPE REF TO data.
+          DATA temp23 TYPE REF TO data.
+    ASSIGN ir_ref->* TO <val>.
+
+    CASE io_json->get_node_type( iv_path ).
+
+      WHEN /z2ui5/if_ui5_ajs_types=>node_type-array.
+        IF /z2ui5/cl_ui5_util_context=>rtti_get_type_kind( <val> )
+            <> /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_table.
+          RETURN.
+        ENDIF.
+        IF /z2ui5/cl_ui5_util_context=>rtti_check_table_standard( ir_ref ) = abap_false.
+          INSERT iv_path INTO TABLE ct_path.
+          RETURN.
+        ENDIF.
+        ASSIGN ir_ref->* TO <tab>.
+        CREATE DATA lr_line LIKE LINE OF <tab>.
+        lt_item = io_json->members( iv_path ).
+        LOOP AT lt_item INTO lv_item.
+          json_ns_keyed_paths( EXPORTING io_json = io_json
+                                         iv_path = |{ iv_path }/{ lv_item }|
+                                         ir_ref  = lr_line
+                               CHANGING  ct_path = ct_path ).
+        ENDLOOP.
+
+      WHEN /z2ui5/if_ui5_ajs_types=>node_type-object.
+        lv_kind = /z2ui5/cl_ui5_util_context=>rtti_get_type_kind( <val> ).
+        IF lv_kind <> /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_struct1
+            AND lv_kind <> /z2ui5/cl_ui5_util_context=>cv_typedescr_typekind_struct2.
+          RETURN.
+        ENDIF.
+        " the components json_ns_to_abap_struc goes down into - what is
+        " below a namespaced one has a json_to_abap( ) of its own there
+        lt_comp = /z2ui5/cl_ui5_util_context=>rtti_get_t_attri_by_any( <val> ).
+        LOOP AT lt_comp REFERENCE INTO lr_comp.
+          IF lr_comp->name CS `/`
+              OR lr_comp->type->kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_kind_elem
+              OR lr_comp->type->kind = /z2ui5/cl_ui5_util_context=>cv_typedescr_kind_ref.
+            CONTINUE.
+          ENDIF.
+          ASSIGN COMPONENT lr_comp->name OF STRUCTURE <val> TO <comp>.
+GET REFERENCE OF <comp> INTO temp22.
+IF sy-subrc <> 0
+              OR /z2ui5/cl_ui5_util_context=>rtti_check_namespaced( temp22 ) = abap_false.
+            CONTINUE.
+          ENDIF.
+GET REFERENCE OF <comp> INTO temp23.
+json_ns_keyed_paths( EXPORTING io_json = io_json
+                                         iv_path = |{ iv_path }/{ lr_comp->name }|
+                                         ir_ref  = temp23
+                               CHANGING  ct_path = ct_path ).
+        ENDLOOP.
+
+    ENDCASE.
+
+  ENDMETHOD.
+
   METHOD json_ns_to_abap_keyed.
 
     FIELD-SYMBOLS <tab>  TYPE ANY TABLE.
@@ -2042,15 +2315,18 @@ json_ns_to_abap( io_json = io_json
     IF iv_path IS NOT INITIAL.
       li_array = io_json->slice( iv_path ).
     ENDIF.
-    li_array->to_abap( EXPORTING iv_corresponding = abap_true
-                       IMPORTING ev_container     = <rows> ).
-    json_ns_to_abap( io_json = li_array
-                     iv_path = ``
-                     ir_ref  = lr_rows ).
+    json_to_abap( io_json = li_array
+                  ir_ref  = lr_rows ).
 
     CLEAR <tab>.
     LOOP AT <rows> ASSIGNING <row>.
       INSERT <row> INTO TABLE <tab>.
+      IF sy-subrc <> 0.
+        " refused as to_abap( ) refuses it - the old value stands, traced
+        RAISE EXCEPTION TYPE /z2ui5/cx_ui5_util_error
+          EXPORTING
+            val = `MODEL_VALUE_REFUSED - two rows with the same unique key`.
+      ENDIF.
     ENDLOOP.
 
   ENDMETHOD.
@@ -2060,16 +2336,16 @@ json_ns_to_abap( io_json = io_json
     FIELD-SYMBOLS <val>  TYPE any.
     FIELD-SYMBOLS <comp> TYPE any.
     DATA lt_comp TYPE abap_component_tab.
-    DATA temp21 LIKE LINE OF lt_comp.
-    DATA lr_comp LIKE REF TO temp21.
+    DATA temp24 LIKE LINE OF lt_comp.
+    DATA lr_comp LIKE REF TO temp24.
       DATA lv_ns TYPE string.
       DATA lv_field TYPE string.
         DATA lv_sub TYPE string.
-        DATA temp22 TYPE REF TO data.
-          DATA temp23 TYPE REF TO data.
-      DATA lv_node_type TYPE /z2ui5/if_ui5_ajs_types=>ty_node_type.
-        DATA temp24 TYPE REF TO data.
         DATA temp25 TYPE REF TO data.
+          DATA temp26 TYPE REF TO data.
+      DATA lv_node_type TYPE /z2ui5/if_ui5_ajs_types=>ty_node_type.
+        DATA temp27 TYPE REF TO data.
+        DATA temp28 TYPE REF TO data.
     ASSIGN ir_ref->* TO <val>.
 
     lt_comp = /z2ui5/cl_ui5_util_context=>rtti_get_t_attri_by_any( <val> ).
@@ -2085,15 +2361,15 @@ json_ns_to_abap( io_json = io_json
         " a plain component: only a structure or a table can hold a
         " namespaced one further down
         lv_sub = |{ iv_path }/{ lr_comp->name }|.
-GET REFERENCE OF <comp> INTO temp22.
+GET REFERENCE OF <comp> INTO temp25.
 IF lr_comp->type->kind <> /z2ui5/cl_ui5_util_context=>cv_typedescr_kind_elem
             AND lr_comp->type->kind <> /z2ui5/cl_ui5_util_context=>cv_typedescr_kind_ref
             AND io_json->exists( lv_sub ) = abap_true
-            AND /z2ui5/cl_ui5_util_context=>rtti_check_namespaced( temp22 ) = abap_true.
-GET REFERENCE OF <comp> INTO temp23.
+            AND /z2ui5/cl_ui5_util_context=>rtti_check_namespaced( temp25 ) = abap_true.
+GET REFERENCE OF <comp> INTO temp26.
 json_ns_to_abap( io_json = io_json
                            iv_path = lv_sub
-                           ir_ref  = temp23 ).
+                           ir_ref  = temp26 ).
         ENDIF.
         CONTINUE.
       ENDIF.
@@ -2110,15 +2386,15 @@ json_ns_to_abap( io_json = io_json
       " component the object does not carry
       IF lv_node_type = /z2ui5/if_ui5_ajs_types=>node_type-object
           OR lv_node_type = /z2ui5/if_ui5_ajs_types=>node_type-array.
-GET REFERENCE OF <comp> INTO temp24.
+GET REFERENCE OF <comp> INTO temp27.
 json_to_abap( io_json = io_json->slice( lv_sub )
-                      ir_ref  = temp24 ).
+                      ir_ref  = temp27 ).
       ELSEIF lv_node_type IS NOT INITIAL.
-GET REFERENCE OF <comp> INTO temp25.
+GET REFERENCE OF <comp> INTO temp28.
 scalar_apply( io_model     = io_json
                       iv_path      = lv_sub
                       iv_node_type = lv_node_type
-                      ir_ref       = temp25 ).
+                      ir_ref       = temp28 ).
       ENDIF.
     ENDLOOP.
 
@@ -2138,11 +2414,11 @@ scalar_apply( io_model     = io_json
     " delta_apply_field). The refused value is quoted when the node carries
     " one - a scalar does; an object, an array and the table node of a
     " delta path do not, so the entry names the attribute alone there
-    DATA temp26 TYPE /z2ui5/if_client=>ty_s_model_skip.
-    DATA ls_skip LIKE temp26.
-    CLEAR temp26.
-    temp26-name = iv_name.
-    ls_skip = temp26.
+    DATA temp29 TYPE /z2ui5/if_client=>ty_s_model_skip.
+    DATA ls_skip LIKE temp29.
+    CLEAR temp29.
+    temp29-name = iv_name.
+    ls_skip = temp29.
     TRY.
         ls_skip-value = io_model->get_string( iv_path ).
       CATCH cx_root ##NO_HANDLER.
