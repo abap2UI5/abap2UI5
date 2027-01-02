@@ -61,26 +61,26 @@ CLASS /z2ui5/cl_ui5f_devtools IMPLEMENTATION.
              `},` && |\n| &&
              `      "nsz2ui5/devtools/Bindings.js": function(){sap.ui.define(["nsz2ui5/core/Lib","nsz2ui5/core/ViewSlots","nsz2ui5/devtools/Format","nsz2ui5/devtools/SlotXml"],(Lib,ViewSlots,Format,SlotXml)=>{"use ` &&
              `strict";const{truncate,formatBytes,section,describeValue,isSecretName,maskSecrets}=Format;const BINDING_PATH=/(?:\{\s*|\$\{\s*|path\s*:\s*['"]|parts\s*:\s*\[\s*['"]|,\s*['"])(http>)?\/([A-Za-z_][A-Za-` &&
-             `z0-9_]*)/g;function describeAttribute(name,value){const shown=isSecretName(name,value)&&(value===null||typeof value!=="object")?maskSecrets(value,{secret:true}):value;return describeValue(shown,{typed` &&
-             `:true})}function formatSlotBindings(ctx,slotKey){const view=ViewSlots.getView(ctx,slotKey);if(!view)return[];const model=ViewSlots.trackedModel(view);const data=model?.getData?.();if(!data)return[];co` &&
-             `nst out=[section(``Slot ${slotKey}``)];const dirty=model._z2ui5ChangedPaths||new Set;const dirtyAttrs=new Set(Array.from(dirty,p=>p.split("/")[1]).filter(Boolean));const keys=Object.keys(data).sort();` &&
-             `if(!keys.length)out.push("  (model is empty)");for(const key of keys){const path=``/${key}``;const isDirty=dirtyAttrs.has(key);out.push(``  ${isDirty?"*":" "} ${path.padEnd(30)}${describeAttribute(key` &&
-             `,data[key])}``)}if(dirty.size){out.push("");out.push("  Edited paths queued for the next roundtrip:");for(const path of Array.from(dirty).sort())out.push(``    ${path}``)}out.push(...formatPendingDelt` &&
-             `a(dirty,data));out.push(...formatBindingCheck(ctx,slotKey,data,view.getModel()!==model));out.push(...formatSizeRanking(data));return out}function scrapeBindingAttributes(xml,named=false){if(!xml)retur` &&
-             `n[];const found=new Set;for(const match of xml.matchAll(BINDING_PATH)){if(Boolean(match[1])===named)found.add(match[2])}return Array.from(found).sort()}function formatBindingCheck(ctx,slotKey,data,nam` &&
-             `ed){const bound=scrapeBindingAttributes(SlotXml.slotXml(ctx,slotKey),named);if(!bound.length)return[];const missing=bound.filter(name=>!(name in data));const out=[];if(missing.length){out.push("");out` &&
-             `.push("  BOUND IN THE VIEW BUT NOT IN THE MODEL:");for(const name of missing)out.push(``    /${name}``);out.push("    -> a typo, a renamed ABAP attribute, or a missing"+" client->_bind( ).")}const bou` &&
-             `ndSet=new Set(bound);const unused=Object.keys(data).filter(name=>!boundSet.has(name));if(unused.length){out.push("");out.push(``  ${unused.length} model attribute(s) not bound in this view:``+`` ${unu` &&
-             `sed.slice(0,12).join(", ")}``+``${unused.length>12?", ...":""}``)}return out}function attributeSize(value){try{const json=JSON.stringify(value);return json===undefined?0:json.length}catch{return 0}}fu` &&
-             `nction formatSizeRanking(data){const sizes=Object.keys(data).map(name=>({name,size:attributeSize(data[name])})).sort((a,b)=>b.size-a.size);const total=sizes.reduce((sum,entry)=>sum+entry.size,0);if(!t` &&
-             `otal)return[];const out=["",``  Model size: ${formatBytes(total)} serialized``];for(const entry of sizes.slice(0,8)){if(!entry.size)continue;const share=Math.round(entry.size*100/total);const rows=Arr` &&
-             `ay.isArray(data[entry.name])?``, ${data[entry.name].length} row(s)``:"";out.push(``    ${``/${entry.name}``.padEnd(30)}${formatBytes(entry.size).padStart(8)}``+``  ${String(share).padStart(3)}%${rows}` &&
-             ```)}return out}function formatPendingDelta(dirty,data){if(!dirty.size)return[];const out=["","  Delta the next roundtrip will send:"];try{const delta=maskSecrets(Lib.buildDeltaFromPaths(dirty,data));c` &&
-             `onst json=JSON.stringify(delta,null,2);for(const line of truncate(json,1200).split("\n")){out.push(``    ${line}``)}}catch(e){Lib.logError("DevTools Bindings: building the delta preview failed",e);out` &&
-             `.push("    (could not be built)")}return out}function formatBindings(ctx,slotKey){const out=["abap2UI5 Developer Tools - Model bindings"];out.push("");out.push("  A '*' marks an attribute the user edi` &&
-             `ted: those paths travel as"+" the delta of the next roundtrip.");out.push("  MAIN, NEST and NEST2 share one model by UI5 propagation, so they"+" are listed once, under MAIN.");const slot=ViewSlots.slo` &&
-             `ts.find(entry=>entry.key===slotKey&&entry.ownsModel);const lines=slot?formatSlotBindings(ctx,slot.key):[];if(lines.length){out.push(...lines)}else{out.push("\n  (no slot carries a model yet)")}return ` &&
-             `out.join("\n")}return{formatBindings,_internals:{scrapeBindingAttributes}}});` && |\n| &&
+             `z0-9_~]*)/g;function describeAttribute(name,value){const shown=isSecretName(name,value)&&(value===null||typeof value!=="object")?maskSecrets(value,{secret:true}):value;return describeValue(shown,{type` &&
+             `d:true})}function formatSlotBindings(ctx,slotKey){const view=ViewSlots.getView(ctx,slotKey);if(!view)return[];const model=ViewSlots.trackedModel(view);const data=model?.getData?.();if(!data)return[];c` &&
+             `onst out=[section(``Slot ${slotKey}``)];const dirty=model._z2ui5ChangedPaths||new Set;const dirtyAttrs=new Set(Array.from(dirty,p=>p.split("/")[1]).filter(Boolean));const keys=Object.keys(data).sort()` &&
+             `;if(!keys.length)out.push("  (model is empty)");for(const key of keys){const path=``/${key}``;const isDirty=dirtyAttrs.has(key);out.push(``  ${isDirty?"*":" "} ${path.padEnd(30)}${describeAttribute(ke` &&
+             `y,data[key])}``)}if(dirty.size){out.push("");out.push("  Edited paths queued for the next roundtrip:");for(const path of Array.from(dirty).sort())out.push(``    ${path}``)}out.push(...formatPendingDel` &&
+             `ta(dirty,data));out.push(...formatBindingCheck(ctx,slotKey,data,view.getModel()!==model));out.push(...formatSizeRanking(data));return out}function scrapeBindingAttributes(xml,named=false){if(!xml)retu` &&
+             `rn[];const found=new Set;for(const match of xml.matchAll(BINDING_PATH)){if(Boolean(match[1])===named)found.add(match[2])}return Array.from(found).sort()}function formatBindingCheck(ctx,slotKey,data,na` &&
+             `med){const bound=scrapeBindingAttributes(SlotXml.slotXml(ctx,slotKey),named);if(!bound.length)return[];const missing=bound.filter(name=>!(name in data));const out=[];if(missing.length){out.push("");ou` &&
+             `t.push("  BOUND IN THE VIEW BUT NOT IN THE MODEL:");for(const name of missing)out.push(``    /${name}``);out.push("    -> a typo, a renamed ABAP attribute, or a missing"+" client->_bind( ).")}const bo` &&
+             `undSet=new Set(bound);const unused=Object.keys(data).filter(name=>!boundSet.has(name));if(unused.length){out.push("");out.push(``  ${unused.length} model attribute(s) not bound in this view:``+`` ${un` &&
+             `used.slice(0,12).join(", ")}``+``${unused.length>12?", ...":""}``)}return out}function attributeSize(value){try{const json=JSON.stringify(value);return json===undefined?0:json.length}catch{return 0}}f` &&
+             `unction formatSizeRanking(data){const sizes=Object.keys(data).map(name=>({name,size:attributeSize(data[name])})).sort((a,b)=>b.size-a.size);const total=sizes.reduce((sum,entry)=>sum+entry.size,0);if(!` &&
+             `total)return[];const out=["",``  Model size: ${formatBytes(total)} serialized``];for(const entry of sizes.slice(0,8)){if(!entry.size)continue;const share=Math.round(entry.size*100/total);const rows=Ar` &&
+             `ray.isArray(data[entry.name])?``, ${data[entry.name].length} row(s)``:"";out.push(``    ${``/${entry.name}``.padEnd(30)}${formatBytes(entry.size).padStart(8)}``+``  ${String(share).padStart(3)}%${rows` &&
+             `}``)}return out}function formatPendingDelta(dirty,data){if(!dirty.size)return[];const out=["","  Delta the next roundtrip will send:"];try{const delta=maskSecrets(Lib.buildDeltaFromPaths(dirty,data));` &&
+             `const json=JSON.stringify(delta,null,2);for(const line of truncate(json,1200).split("\n")){out.push(``    ${line}``)}}catch(e){Lib.logError("DevTools Bindings: building the delta preview failed",e);ou` &&
+             `t.push("    (could not be built)")}return out}function formatBindings(ctx,slotKey){const out=["abap2UI5 Developer Tools - Model bindings"];out.push("");out.push("  A '*' marks an attribute the user ed` &&
+             `ited: those paths travel as"+" the delta of the next roundtrip.");out.push("  MAIN, NEST and NEST2 share one model by UI5 propagation, so they"+" are listed once, under MAIN.");const slot=ViewSlots.sl` &&
+             `ots.find(entry=>entry.key===slotKey&&entry.ownsModel);const lines=slot?formatSlotBindings(ctx,slot.key):[];if(lines.length){out.push(...lines)}else{out.push("\n  (no slot carries a model yet)")}return` &&
+             ` out.join("\n")}return{formatBindings,_internals:{scrapeBindingAttributes}}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "nsz2ui5/devtools/DeveloperTools.fragment.xml": '\x3ccore:FragmentDefinition    xmlns="sap.m"    xmlns:core="sap.ui.core"    xmlns:ce="sap.ui.codeeditor">    \x3c!-- The title is a plain model p` &&
@@ -503,14 +503,15 @@ CLASS /z2ui5/cl_ui5f_devtools IMPLEMENTATION.
              `},` && |\n| &&
              `      "nsz2ui5/devtools/LiveEdit.js": function(){sap.ui.define(["nsz2ui5/core/actions/Slots","nsz2ui5/core/Lib","nsz2ui5/core/ViewSlots","nsz2ui5/devtools/Tabs"],(Slots,Lib,ViewSlots,Tabs)=>{"use stri` &&
              `ct";function slotOfTab(tabKey){const tab=Tabs.get(tabKey);return tab?.aspect==="XML"?tab.slot:undefined}function canApply(ctx,tabKey){const slotKey=slotOfTab(tabKey);if(!slotKey)return false;return Bo` &&
-             `olean(ViewSlots.getView(ctx,slotKey))}async function apply(ctx,tabKey,xml){const slotKey=slotOfTab(tabKey);if(!slotKey)return"This tab shows no view slot - nothing to apply.";if(!xml||!xml.trim())retu` &&
-             `rn"The editor is empty - nothing to apply.";const oldView=ViewSlots.getView(ctx,slotKey);if(!oldView)return``Slot ${slotKey} is not filled - nothing to apply.``;const oldModel=oldView.getModel?.();con` &&
-             `st modelData=oldModel?.getData?.();try{const options=slotKey==="MAIN"?ctx.state.lastMainDisplayOptions:ctx.state.lastSlotDisplayOptions?.[slotKey];await Slots.action(ctx,"display",slotKey,xml,options|` &&
-             `|{},undefined);if(!ViewSlots.getView(ctx,slotKey)){return``Slot ${slotKey} could not be displayed again and is empty now - ``+``see the Log tab. The next roundtrip that displays it brings it back.``}}` &&
-             `catch(e){Lib.logError("DevTools LiveEdit: applying the edited XML failed",e);return``Could not build the view: ${e?.message||e}``}try{const newView=ViewSlots.getView(ctx,slotKey);const newModel=newVie` &&
-             `w?.getModel?.();if(modelData&&newModel?.setData&&slotKey!=="MAIN"){newModel.setData(modelData)}}catch(e){Lib.logError("DevTools LiveEdit: restoring the model failed",e)}return``Applied to slot ${slotK` &&
-             `ey}. This is a LOCAL preview - the backend ``+``knows nothing about it, and the next roundtrip replaces it.``}function isBusy(ctx){return Boolean(ctx?.state?.isBusy)}return{apply,canApply,slotOfTab,is` &&
-             `Busy}});` && |\n| &&
+             `olean(ViewSlots.getView(ctx,slotKey))}function slotModel(view){return ViewSlots.trackedModel(view)??view?.getModel?.()}async function apply(ctx,tabKey,xml){const slotKey=slotOfTab(tabKey);if(!slotKey)` &&
+             `return"This tab shows no view slot - nothing to apply.";if(!xml||!xml.trim())return"The editor is empty - nothing to apply.";const oldView=ViewSlots.getView(ctx,slotKey);if(!oldView)return``Slot ${slo` &&
+             `tKey} is not filled - nothing to apply.``;const oldModel=slotModel(oldView);const modelData=oldModel?.getData?.();const unsent=Array.from(oldModel?._z2ui5ChangedPaths||[]);try{const options=slotKey===` &&
+             `"MAIN"?ctx.state.lastMainDisplayOptions:ctx.state.lastSlotDisplayOptions?.[slotKey];await Slots.action(ctx,"display",slotKey,xml,options||{},undefined);if(!ViewSlots.getView(ctx,slotKey)){return``Slot` &&
+             ` ${slotKey} could not be displayed again and is empty now - ``+``see the Log tab. The next roundtrip that displays it brings it back.``}}catch(e){Lib.logError("DevTools LiveEdit: applying the edited X` &&
+             `ML failed",e);return``Could not build the view: ${e?.message||e}``}try{const newModel=slotModel(ViewSlots.getView(ctx,slotKey));if(modelData&&newModel?.setData&&newModel!==oldModel){newModel.setData(m` &&
+             `odelData);for(const path of unsent)newModel._z2ui5ChangedPaths?.add(path);newModel._z2ui5ModelBase=oldModel._z2ui5ModelBase}}catch(e){Lib.logError("DevTools LiveEdit: restoring the model failed",e)}re` &&
+             `turn``Applied to slot ${slotKey}. This is a LOCAL preview - the backend ``+``knows nothing about it, and the next roundtrip replaces it.``}function isBusy(ctx){return Boolean(ctx?.state?.isBusy)}retur` &&
+             `n{apply,canApply,slotOfTab,isBusy}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "nsz2ui5/devtools/Log.js": function(){sap.ui.define(["nsz2ui5/core/Lib","nsz2ui5/devtools/Console","nsz2ui5/devtools/Recorder"],(Lib,Console,Recorder)=>{"use strict";const LEVEL_LABEL={error:"ER` &&
@@ -565,9 +566,9 @@ CLASS /z2ui5/cl_ui5f_devtools IMPLEMENTATION.
              `rt:ctx=>ctx?.devtools?.pickReport||"",_internals:{collectBindings,collectEvents,renderValue}}});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
-             `      "nsz2ui5/devtools/Report.js": function(){sap.ui.define(["nsz2ui5/core/Lib","nsz2ui5/devtools/Format","nsz2ui5/devtools/History","nsz2ui5/devtools/Tabs"],(Lib,Format,History,Tabs)=>{"use strict";` &&
-             `const MAX_SECTION=1e5;const ABAP_SOURCE_ORDER=55;const ABAP_SOURCE_TITLE="ABAP SOURCE";const{isSecretName,maskSecrets,secretValues,MASK}=Format;function redactJson(text){const trimmed=text.trim();if(!`.
+             `      "nsz2ui5/devtools/Report.js": function(){sap.ui.define(["nsz2ui5/core/Lib","nsz2ui5/devtools/Format","nsz2ui5/devtools/History","nsz2ui5/devtools/Tabs"],(Lib,Format,History,Tabs)=>{"use strict";`.
     result = result &&
+             `const MAX_SECTION=1e5;const ABAP_SOURCE_ORDER=55;const ABAP_SOURCE_TITLE="ABAP SOURCE";const{isSecretName,maskSecrets,secretValues,MASK}=Format;function redactJson(text){const trimmed=text.trim();if(!` &&
              `/^[{[]/.test(trimmed))return null;let value;try{value=JSON.parse(trimmed)}catch{return null}if(value===null||typeof value!=="object")return null;return Format.toJson(maskSecrets(value,{values:secretVa` &&
              `lues(value)}))}function redactForExport(text){const json=redactJson(String(text));if(json!==null)return json;return String(text).replace(/^(\s*sap-contextid\s+)(\S.*)$/gim,(_m,lead,value)=>value==="-"` &&
              `?lead+value:lead+MASK).replace(/"([^"\\]{1,120})"(\s*:\s*)("(?:[^"\\]|\\.)*"|-?\d[\d.eE+-]*)/g,(match,key,colon,raw)=>isSecretName(key,raw.charAt(0)==='"'?raw.slice(1,-1):Number(raw))?``"${key}"${colo` &&
@@ -639,9 +640,9 @@ CLASS /z2ui5/cl_ui5f_devtools IMPLEMENTATION.
              `ab=>tab.aspect===aspect);return(exact||aspects[0])?.key||""}function render(ctx,tabKey){const tab=get(tabKey);if(!tab)return"";try{return tab.produce(ctx)??""}catch(e){return``(${tab.label} could not ` &&
              `be rendered: ${e?.message||e})``}}function renderTemplated(ctx,tabKey){const tab=get(tabKey);if(!tab?.rendered)return"";try{return tab.rendered(ctx)||""}catch{return""}}function searchableTabs(ctx){re` &&
              `turn TABS.filter(tab=>tab.searchable!==false&&isEnabled(ctx,tab))}function exportTabs(ctx){return TABS.filter(tab=>{if(tab.exportOrder===undefined)return false;if(!isEnabled(ctx,tab))return false;try{` &&
-             `return tab.inExport?Boolean(tab.inExport(ctx)):true}catch{return false}}).sort((a,b)=>a.exportOrder-b.exportOrder)}function exportTitle(tab){return tab.exportTitle||tab.label.toUpperCase()}const MAX_H` &&
-             `ITS_PER_TAB=20;function searchLabel(tab){const group=GROUPS.find(entry=>entry.key===tab.group);const slot=SLOTS.find(entry=>entry.key===tab.slot);const parts=[group?.label||tab.group];if(slot)parts.pu`.
+             `return tab.inExport?Boolean(tab.inExport(ctx)):true}catch{return false}}).sort((a,b)=>a.exportOrder-b.exportOrder)}function exportTitle(tab){return tab.exportTitle||tab.label.toUpperCase()}const MAX_H`.
     result = result &&
+             `ITS_PER_TAB=20;function searchLabel(tab){const group=GROUPS.find(entry=>entry.key===tab.group);const slot=SLOTS.find(entry=>entry.key===tab.slot);const parts=[group?.label||tab.group];if(slot)parts.pu` &&
              `sh(slot.label);parts.push(tab.label);return parts.join(" > ")}function search(ctx,term){const needle=String(term||"").toLowerCase();if(!needle)return"(enter a search term)";const sections=[];let total` &&
              `Hits=0;for(const tab of searchableTabs(ctx)){const text=render(ctx,tab.key);if(!text)continue;const lines=String(text).split("\n");const hits=[];for(let i=0;i<lines.length;i+=1){if(!lines[i].toLowerCa` &&
              `se().includes(needle))continue;hits.push(``    ${String(i+1).padStart(5)}: ${lines[i].trim()}``);if(hits.length>=MAX_HITS_PER_TAB)break}if(!hits.length)continue;totalHits+=hits.length;sections.push(``` &&
