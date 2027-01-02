@@ -96,6 +96,22 @@ CLASS z2ui5_cl_ui5_action DEFINITION PUBLIC.
       RETURNING
         VALUE(result) TYPE z2ui5_if_ui5_types=>ty_t_queued_action.
 
+    "! the container an instance on the app stack ran in: this action's own,
+    "! or the one its draft holds - unbound when that does not restore
+    METHODS container_of
+      IMPORTING
+        val           TYPE REF TO z2ui5_if_app
+      RETURNING
+        VALUE(result) TYPE REF TO z2ui5_cl_ui5_app_cont.
+
+    "! what the app navigated to starts its new container with: its own
+    "! declarations (io_from, unbound for an app that has not run yet), and
+    "! the routing mode of the app it comes from where it has none
+    METHODS take_declarations
+      IMPORTING
+        io_from TYPE REF TO z2ui5_cl_ui5_app_cont
+        io_to   TYPE REF TO z2ui5_cl_ui5_app_cont.
+
     " set by prepare_app_stack on the action it builds: whether the target
     " came out of a persisted draft. Read by factory_stack_leave right
     " after, so it does not ask the database a third time for the same fact
@@ -484,6 +500,43 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD container_of.
+
+    IF val = mo_app->mo_app.
+      result = mo_app.
+      RETURN.
+    ENDIF.
+    TRY.
+        result = z2ui5_cl_ui5_app_cont=>db_load( val->id_draft ).
+      CATCH cx_root ##NO_HANDLER.
+        " not restorable - the instance goes on without its declarations
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD take_declarations.
+
+    " an instance that already ran does not run its init block again in its
+    " new container (prepare_app_stack, mv_check_initialized), so what it
+    " declared there once goes along: its routing mode, the app state that
+    " keeps its drafts from being pruned (z2ui5_cl_ui5_app_cont->db_save),
+    " and its timer, which is armed again (check_on_navigated). A
+    " declaration is otherwise the container's own, restored with its draft
+    IF io_from IS BOUND.
+      io_to->mv_nav_mode         = io_from->mv_nav_mode.
+      io_to->mv_app_state_active = io_from->mv_app_state_active.
+      io_to->ms_timer            = io_from->ms_timer.
+    ENDIF.
+
+    " routing is inherited by the app being navigated to, unless it already
+    " chose a mode of its own - so enabling it once in the entry app is enough
+    " for the whole app stack (see z2ui5_cl_ui5_app_cont->mv_nav_mode)
+    IF io_to->mv_nav_mode IS INITIAL.
+      io_to->mv_nav_mode = mo_app->mv_nav_mode.
+    ENDIF.
+
+  ENDMETHOD.
+
   METHOD prepare_app_stack.
 
     " The leaving app's declarative timer (client->timer_set) ends with the
@@ -508,7 +561,9 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " id back onto it
     DATA(lv_on_stack) = xsdbool( check_call = abap_true AND val->id_draft IS NOT INITIAL
                                  AND check_draft_on_stack( val->id_draft ) = abap_true ).
+    DATA lo_ran_in TYPE REF TO z2ui5_cl_ui5_app_cont.
     IF lv_on_stack = abap_true.
+      lo_ran_in = container_of( val ).
       CLEAR val->id_draft.
     ENDIF.
 
@@ -565,12 +620,8 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " overwrites it anyway.
     result->mo_app->ms_session = mo_app->ms_session.
 
-    " routing is inherited by the app being navigated to, unless it already
-    " chose a mode of its own - so enabling it once in the entry app is enough
-    " for the whole app stack (see z2ui5_cl_ui5_app_cont->mv_nav_mode)
-    IF result->mo_app->mv_nav_mode IS INITIAL.
-      result->mo_app->mv_nav_mode = mo_app->mv_nav_mode.
-    ENDIF.
+    take_declarations( io_from = lo_ran_in
+                       io_to   = result->mo_app ).
 
     result->mo_app->ms_draft-id          = val->id_draft.
 
@@ -595,14 +646,7 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     result->ms_next-s_stateful = ms_next-s_stateful.
     result->mv_check_sticky_start = mv_check_sticky_start.
     result->ms_next-check_timer_end = lv_timer_end.
-    " nav_app_call( me ) puts the SAME instance into a new container: the
-    " declaration belongs to the instance's screen, so it goes along (and is
-    " armed again, check_on_navigated) - a declaration is otherwise the
-    " container's own, restored with its draft
-    IF lv_minted = abap_true AND result->mo_app->mo_app = mo_app->mo_app.
-      result->mo_app->ms_timer = mo_app->ms_timer.
-    ENDIF.
-    " ... and an instance that already ran (nav_app_call( me ), a caller
+    " an instance that already ran (nav_app_call( me ), a caller
     " called back) is no first roundtrip in its new container either:
     " check_on_init( ) is true once per INSTANCE (z2ui5_if_client), and the
     " fresh container started with the latch down - the init block ran

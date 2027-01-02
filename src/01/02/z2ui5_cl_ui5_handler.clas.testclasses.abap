@@ -3532,6 +3532,38 @@ CLASS ltcl_app_count IMPLEMENTATION.
 
 ENDCLASS.
 
+" switches its app state on in the init block, and off again on request;
+" calls itself, a second instance, or its caller back
+CLASS ltcl_app_state DEFINITION FINAL.
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_app.
+    DATA mv_count TYPE i.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+CLASS ltcl_app_state IMPLEMENTATION.
+
+  METHOD z2ui5_if_app~main.
+    IF client->check_on_init( ).
+      client->app_state_set_active( ).
+    ENDIF.
+    CASE client->get_event( ).
+      WHEN `EV`.
+        mv_count = mv_count + 1.
+      WHEN `OFF`.
+        client->app_state_set_active( abap_false ).
+      WHEN `SELF`.
+        client->nav_app_call( me ).
+      WHEN `CALL`.
+        client->nav_app_call( NEW ltcl_app_state( ) ).
+      WHEN `CALL_BACK`.
+        client->nav_app_call( client->get_app_prev( ) ).
+    ENDCASE.
+  ENDMETHOD.
+
+ENDCLASS.
+
 " arms a REPEATING START_TIMER once (its fourth t_arg) and does nothing on
 " a tick - the shape of a polling app that does not re-arm the timer
 CLASS ltcl_app_poll DEFINITION FINAL.
@@ -3628,6 +3660,8 @@ CLASS ltcl_06_draft DEFINITION FINAL INHERITING FROM ltcl_00_base
     METHODS prune_default_two         FOR TESTING RAISING cx_static_check.
     METHODS prune_keeps_app_stack     FOR TESTING RAISING cx_static_check.
     METHODS prune_keeps_share_link    FOR TESTING RAISING cx_static_check.
+    METHODS prune_not_after_call_self FOR TESTING RAISING cx_static_check.
+    METHODS mode_kept_on_call_back    FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
 
@@ -3875,6 +3909,45 @@ CLASS ltcl_06_draft IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD prune_not_after_call_self.
+
+    " the app switched its app state on once, in its init block: every URL
+    " names a draft a bookmark may hold - also on the screen it reached with
+    " nav_app_call( me ), where the init block does not run again
+    DATA(lv_id) = started_with( NEW ltcl_app_state( ) )->ms_response-s_front-id.
+    DATA(lv_bookmark) = id_after( iv_id    = lv_id
+                                  iv_event = `SELF` ).
+    lv_bookmark = id_after( iv_id    = lv_bookmark
+                            iv_event = `EV` ).
+    lv_id = lv_bookmark.
+    DO 4 TIMES.
+      lv_id = id_after( iv_id    = lv_id
+                        iv_event = `EV` ).
+    ENDDO.
+
+    cl_abap_unit_assert=>assert_true( act = exists( lv_bookmark )
+                                      msg = `a draft the URL named was pruned after nav_app_call( me )` ).
+
+  ENDMETHOD.
+
+  METHOD mode_kept_on_call_back.
+
+    " the app in between switched its routing off - the caller it calls back
+    " keeps the mode it chose in the init block that does not run again
+    DATA(lv_id) = started_with( NEW ltcl_app_state( ) )->ms_response-s_front-id.
+    lv_id = id_after( iv_id    = lv_id
+                      iv_event = `CALL` ).
+    lv_id = id_after( iv_id    = lv_id
+                      iv_event = `OFF` ).
+    DATA(lo_back) = event_on( iv_id    = lv_id
+                              iv_event = `CALL_BACK` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_if_client=>cs_nav_mode-keep
+                                        act = lo_back->mo_action->mo_app->mv_nav_mode ).
+    cl_abap_unit_assert=>assert_true( lo_back->mo_action->mo_app->mv_app_state_active ).
+
+  ENDMETHOD.
+
 ENDCLASS.
 
 
@@ -3931,6 +4004,8 @@ CLASS ltcl_app_timer IMPLEMENTATION.
         client->nav_app_call( lo_quiet ).
       WHEN `CALL_SELF`.
         client->nav_app_call( me ).
+      WHEN `CALL_BACK`.
+        client->nav_app_call( client->get_app_prev( ) ).
       WHEN `LEAVE`.
         client->nav_app_leave( ).
     ENDCASE.
@@ -3962,6 +4037,8 @@ CLASS ltcl_07_timer DEFINITION FINAL INHERITING FROM ltcl_00_base
     METHODS stopped_for_same_class    FOR TESTING RAISING cx_static_check.
     " nav_app_call( me ) keeps the declaration of the instance
     METHODS kept_on_call_self         FOR TESTING RAISING cx_static_check.
+    " ... and so does a callee that calls its caller instead of leaving
+    METHODS kept_on_call_back         FOR TESTING RAISING cx_static_check.
     " a Back/Forward restore or an app-state link of the draft arms it
     METHODS rearmed_on_restore        FOR TESTING RAISING cx_static_check.
     " a START_TIMER the app queues itself takes the slot over
@@ -4131,6 +4208,22 @@ CLASS ltcl_07_timer IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 0
                                         act = count_in( iv_text = lo_self->mv_response
                                                         iv_sub  = c_stop ) ).
+
+  ENDMETHOD.
+
+  METHOD kept_on_call_back.
+
+    DATA(lo_start) = started_with( NEW ltcl_app_timer( ) ).
+    DATA(lo_quiet) = event_on( iv_id    = lo_start->ms_response-s_front-id
+                               iv_event = `CALL_QUIET` ).
+
+    " the caller gets the screen as a new stack entry. Its init block, the
+    " one place that declares the timer, does not run again
+    DATA(lo_back) = event_on( iv_id    = lo_quiet->ms_response-s_front-id
+                              iv_event = `CALL_BACK` ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = count_in( iv_text = lo_back->mv_response
+                                                        iv_sub  = c_armed ) ).
 
   ENDMETHOD.
 
