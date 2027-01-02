@@ -961,19 +961,22 @@ CLASS ltcl_test IMPLEMENTATION.
     " a caller that sets its own routing mode in the same roundtrip as the
     " hop must not leak the explicit set_nav_routing request into the called
     " app's response - main_end recomputes the mode to send from the CALLED
-    " app's mv_nav_mode (prepare_app_stack CLEARs exactly this one field) ...
+    " app's mv_nav_mode - and neither must its hash listener, which names an
+    " event of the CALLER (nav_intent_carry CLEARs these two fields) ...
     lo_http = NEW #( `` ).
     lo_action = NEW #( lo_http ).
     lo_action->mo_app->mo_app      = NEW ltcl_test_app( ).
     lo_action->mo_app->ms_draft-id = `ROUTING_REQ_DRAFT`.
 
-    lo_action->ms_next-s_nav-set_nav_routing = z2ui5_if_client=>cs_nav_mode-keep.
-    lo_action->ms_next-s_nav-set_push_state  = `/caller-state`.
-    lo_action->ms_next-o_app_call            = NEW ltcl_test_app( ).
+    lo_action->ms_next-s_nav-set_nav_routing   = z2ui5_if_client=>cs_nav_mode-keep.
+    lo_action->ms_next-s_nav-set_push_state    = `/caller-state`.
+    lo_action->ms_next-s_nav-set_hash_listener = `CALLER_HASH_CHANGED`.
+    lo_action->ms_next-o_app_call              = NEW ltcl_test_app( ).
 
     lo_called = lo_action->factory_stack_call( ).
 
     cl_abap_unit_assert=>assert_initial( lo_called->ms_next-s_nav-set_nav_routing ).
+    cl_abap_unit_assert=>assert_initial( lo_called->ms_next-s_nav-set_hash_listener ).
 
     " ... while the REST of the nav intent does carry over with the hop
     cl_abap_unit_assert=>assert_equals( exp = `/caller-state`

@@ -96,6 +96,12 @@ CLASS z2ui5_cl_ui5_action DEFINITION PUBLIC.
       RETURNING
         VALUE(result) TYPE z2ui5_if_ui5_types=>ty_t_queued_action.
 
+    "! the navigation intent of this roundtrip as a hop hands it on: without
+    "! the two entries that belong to the app that queued them
+    METHODS nav_intent_carry
+      RETURNING
+        VALUE(result) TYPE z2ui5_if_ui5_types=>ty_s_nav.
+
     " set by prepare_app_stack on the action it builds: whether the target
     " came out of a persisted draft. Read by factory_stack_leave right
     " after, so it does not ask the database a third time for the same fact
@@ -424,6 +430,26 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD nav_intent_carry.
+
+    result = ms_next-s_nav.
+
+    " not the explicit routing-mode request: that one belongs to the app that
+    " queued it. main_end recomputes the mode to send from the CALLED app's
+    " mv_nav_mode (check_on_navigated forces the re-send), so a caller that
+    " set its own mode in the same roundtrip as the hop must not leak it into
+    " the called app's response
+    CLEAR result-set_nav_routing.
+
+    " nor the hash listener: it names an event of the app that queued it and
+    " dies with the app switch (z2ui5_if_client, hash_attach_changed). The
+    " frontend drops the leaving app's listener before it reads the NAV
+    " section (View1), so a carried one was registered again - for the app
+    " navigated to
+    CLEAR result-set_hash_listener.
+
+  ENDMETHOD.
+
   METHOD messages_queued.
 
     LOOP AT ms_next-s_action-t_custom REFERENCE INTO DATA(lr_action).
@@ -594,13 +620,7 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " belongs to the app being navigated to, and the nav_app_call_prev_*
     " guard ( only the FIRST hop of a request records the caller ) can only
     " hold if the earlier hop's value is still here.
-    result->ms_next-s_nav      = ms_next-s_nav.
-    " ... except the explicit routing-mode request: that one belongs to the
-    " app that queued it. main_end recomputes the mode to send from the
-    " CALLED app's mv_nav_mode (check_on_navigated forces the re-send), so a
-    " caller that set its own mode in the same roundtrip as the hop must not
-    " leak it into the called app's response
-    CLEAR result->ms_next-s_nav-set_nav_routing.
+    result->ms_next-s_nav      = nav_intent_carry( ).
     result->ms_next-s_stateful = ms_next-s_stateful.
     result->mv_check_sticky_start = mv_check_sticky_start.
     result->ms_next-check_timer_end = lv_timer_end.
