@@ -276,6 +276,7 @@ sap.ui.define(
           // Ctrl+D bookmarks it) must not fire alongside the app command
           oEvent.preventDefault();
           const wasBusy = ctx.state.isBusy;
+          const wasHeld = ctx.state.oTickQueuedEvent;
           commitFocusedValue();
           // the commit fired the field's change - wired to the backend
           // (change=".eB(['CHG'])"), that started a roundtrip of its own,
@@ -299,6 +300,14 @@ sap.ui.define(
                 }
               }, 0),
             );
+            return;
+          }
+          // ... and a commit the START_TIMER tick in flight holds back (eB,
+          // oTickQueuedEvent - the first event only) took the place the
+          // shortcut's event would have had: it waits for the tick's
+          // response and then for the roundtrip of the change
+          if (ctx.state.oTickQueuedEvent !== wasHeld) {
+            Lib.dispatchWhenIdle(entry.controller, [aEvent]);
             return;
           }
           entry.controller.eB(aEvent);

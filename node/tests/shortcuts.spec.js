@@ -1,7 +1,7 @@
 // @ts-check
 const { test, expect } = require("@playwright/test");
 const { loadModule } = require("./loadModule");
-const { specContext } = require("./loadLibModule");
+const { loadLib, specContext } = require("./loadLibModule");
 
 // The pure halves of core/actions/Shortcuts.js, driven directly: the
 // registry's dispatch through the keydown listener is pinned by
@@ -549,6 +549,70 @@ test("a commit that starts a roundtrip makes the shortcut's event wait for it", 
   for (const fn of waiting) fn();
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(order).toEqual(["CHG", ["SAVE"]]);
+});
+
+// The same keystroke while a START_TIMER tick is in flight: the tick holds
+// back ONE user event (View1.eB, state.oTickQueuedEvent), and the commit's
+// change took that place - the shortcut's event met the busy guard as a
+// second click does and was lost. It waits for both roundtrips instead.
+test("a commit the running tick holds back takes the shortcut's event along", async () => {
+  const sent = [];
+  const doc = docStub();
+  const inputDom = {};
+  doc.document.activeElement = inputDom;
+  doc.document.body = {};
+  const { Lib, ctx, state } = loadLib({
+    state: { isBusy: true, ownsPage: true },
+  });
+  // View1.eB's busy guard during a tick, and what it does when idle
+  const oController = {
+    ctx,
+    eB: (args) => {
+      if (state.isBusy) {
+        if (!state.oTickQueuedEvent) state.oTickQueuedEvent = { args: [args] };
+        return;
+      }
+      state.isBusy = true;
+      sent.push(args[0]);
+    },
+  };
+  state.oController = oController;
+  // a response lands: the hooks run, busy ends, the held event goes out
+  const land = async () => {
+    Lib.runCallbacks([...state.onRoundtripEnd]);
+    state.isBusy = false;
+    const held = state.oTickQueuedEvent;
+    state.oTickQueuedEvent = null;
+    if (held) oController.eB(...held.args);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  };
+  const input = {
+    isA: (type) => type === "sap.m.InputBase",
+    onChange: () => oController.eB(["CHG"]),
+  };
+  const { module: Shortcuts } = loadModule("core/actions/Shortcuts.js", {
+    sandbox: { document: doc.document },
+    deps: {
+      "z2ui5/core/Lib": Lib,
+      "z2ui5/core/ViewSlots": { getView: () => null, resolveById: () => null },
+      "z2ui5/core/ScrollFocus": {
+        closestUi5Element: (dom) => (dom === inputDom ? input : null),
+        isInComponent: () => true,
+      },
+    },
+  });
+  Shortcuts.handlers.KEYBOARD_SHORTCUT(oController, [
+    "KEYBOARD_SHORTCUT",
+    "Ctrl+S",
+    "SAVE",
+  ]);
+
+  doc.press("s", { ctrlKey: true });
+  expect(sent).toEqual([]);
+  await land(); // the tick's response
+  expect(sent).toEqual(["CHG"]);
+  await land(); // CHG's response
+  expect(sent).toEqual(["CHG", "SAVE"]);
 });
 
 // On a host's page (state.ownsPage false) the listener still sits on the
