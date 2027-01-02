@@ -378,12 +378,19 @@ sap.ui.define(
       // Ignore the echo of our own hash write after rendering (not a user
       // navigation), so we do not loop. Match on the draft id when the route
       // carries one - that is the precise app state - otherwise on the class.
-      if (route.draft) {
-        if (route.draft === state.currentDraftId) return;
-      } else if (
-        route.app.toUpperCase() === String(state.currentApp).toUpperCase()
-      ) {
-        return;
+      // Never while a restore is on its way (navFromHash): no write of ours
+      // happens then (updateAppRoute), so a hash that names the app still on
+      // screen is the user going Forward again before the Back was answered.
+      // Taken for an echo, the restore went on and rendered the other app
+      // under this URL. It navigates again, which supersedes that restore.
+      if (!state.navFromHash) {
+        if (route.draft) {
+          if (route.draft === state.currentDraftId) return;
+        } else if (
+          route.app.toUpperCase() === String(state.currentApp).toUpperCase()
+        ) {
+          return;
+        }
       }
 
       // Under the fatal overlay (Server.responseError) nothing is restored -

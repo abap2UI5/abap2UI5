@@ -465,6 +465,46 @@ test.describe("sort preservation across a binding rebuild", () => {
     expect(col.state.sortIndex).toBe(0);
   });
 
+  // The view marks its default sort column (sorted="true") - and every
+  // rebuild brought that mark back beside the column the user sorted by.
+  test("a column the view marks as sorted loses the mark to the user's sort", () => {
+    const rebuild = (sorters, v2) => {
+      const env = load();
+      const ext = makeExt(env);
+      const column = (prop, state) => {
+        const col = makeColumn(prop);
+        Object.assign(col.state, state);
+        col.getSorted = () => Boolean(col.state.sorted);
+        col.getSortOrder = () => col.state.sortOrder;
+        if (v2) {
+          delete col.setSorted;
+          delete col.getSorted;
+        }
+        return col;
+      };
+      const view = () => [
+        column("NAME", { sorted: true, sortOrder: "Ascending" }),
+        column("AGE", { sortOrder: "None" }),
+      ];
+      env.setTable(makeTable(makeBinding({ sorters }), view()));
+      ext.readBackend();
+      const fresh = view();
+      env.setTable(makeTable(makeBinding(), fresh));
+      ext.applyBackend();
+      expect(env.errors).toEqual([]);
+      return fresh.map((col) =>
+        v2 ? col.state.sortOrder : Boolean(col.state.sorted),
+      );
+    };
+    const byAge = [{ sPath: "AGE", bDescending: true }];
+
+    expect(rebuild(byAge, false)).toEqual([false, true]);
+    expect(rebuild(byAge, true)).toEqual(["None", "Descending"]);
+    // no sorter on the binding: the rows are in the backend's order, and
+    // the mark in the view is the backend's too
+    expect(rebuild([], false)).toEqual([true, false]);
+  });
+
   // sap.ui.table.Column lost `sorted` with UI5 2.x
   test("restores the sort indicator of a column without setSorted", () => {
     const env = load();

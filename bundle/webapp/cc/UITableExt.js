@@ -382,6 +382,26 @@ sap.ui.define(
             }
           }
         }
+        if (aSorters.length) this._clearStaleSorted(columns, aSorters);
+      },
+
+      // A column the VIEW marks as sorted (its default order) got the
+      // indicator back with every rebuild, next to the one the user had
+      // sorted by instead: two columns with an arrow, the rows in the order
+      // of one. UI5 takes it off every column a sort leaves out
+      // (Column#sort), so does the re-apply. Not without a sorter: the
+      // mark of a table the BACKEND sorts has none on the binding.
+      _clearStaleSorted(columns, aSorters) {
+        const paths = new Set(aSorters.map((sorter) => sorter.sPath));
+        for (const oCol of columns) {
+          if (paths.has(oCol.getSortProperty?.())) continue;
+          if (oCol.setSorted) {
+            if (oCol.getSorted?.()) oCol.setSorted(false);
+          } else if ((oCol.getSortOrder?.() ?? "None") !== "None") {
+            // UI5 2.x: the indicator follows sortOrder alone (see above)
+            oCol.setSortOrder("None");
+          }
+        }
       },
 
       renderer: Lib.EMPTY_RENDERER,

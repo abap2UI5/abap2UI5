@@ -57,10 +57,15 @@ The `zcl_tst_*` test apps used by the browser tests - all copied into `node/down
 - `zcl_tst_focus` (the SET_FOCUS-after-re-render app behind `focus-after-enable.spec.js`)
 - `zcl_tst_msgbox` (a message box with details, behind `message-box-details.spec.js`)
 - `zcl_tst_stack_a` / `zcl_tst_stack_b` (the app-stack flow of samples 024/025, one hop with a `WAIT` in it, behind the unit spec `concurrency.spec.js`)
-- `zcl_tst_sticky` (a stateful app counting in its session, behind the unit spec `sessions.spec.js`)
+- `zcl_tst_sticky` / `zcl_tst_sticky_callee` (a stateful app counting in its session, and the app it calls from inside it, behind the unit spec `sessions.spec.js`)
 - `zcl_tst_popup_app` / `zcl_tst_popup_bind` (behind `popup-binding.spec.js`)
 - `zcl_tst_host` / `zcl_tst_sub_a` / `zcl_tst_sub_b` (behind `subapp-roundtrip.spec.js`)
-- `zcl_tst_layout`
+- `zcl_tst_layout` (the helper object the two sub-apps keep in an attribute)
+- `zcl_tst_delta` (the model delta of `roundtrip.spec.js`)
+- `zcl_tst_row_actions` (rows with the same title, behind `row-actions.spec.js`)
+- `zcl_tst_timer` (START_TIMER, behind `timer-no-busy.spec.js` and `timer-repeat.spec.js`)
+- `zcl_tst_timer_set` (`client->timer_set( )`, behind `timer-set.spec.js`)
+- `zcl_tst_cc` / `zcl_tst_cci` (custom and community controls, behind `cc-bundle.spec.js` and `cci-bundle.spec.js`)
 - `zcl_tst_table` (a view with one `sap.ui.table.Table`, behind `library-preload.spec.js`)
 - `zcl_tst_anim_*` (behind `page-transition.spec.js`; the same page-transition demo ships as `Z2UI5_CL_SMP_APP_531` in abap2UI5/samples)
 
@@ -82,6 +87,12 @@ Browser tests in `e2e/`, run via `node/playwright.config.js` against the dev ser
 - `library-preload.spec.js` the library a view names arriving as its preload bundle and not module by module (`zcl_tst_table`)
 - `devtools-bundle.spec.js` the developer tools loaded on the first Ctrl+F12 through `?z2ui5-bundle=devtools` and never on a plain start
 - `cc-bundle.spec.js` the custom controls loaded through `?z2ui5-bundle=cc` by the first view that names one - a popup, a nested view, the first MAIN view - exactly once and never on a page without one (`zcl_tst_cc`)
+- `cci-bundle.spec.js` the community controls (`z2ui5_cci`) loaded by control through `?z2ui5-bundle=cci`, each once (`zcl_tst_cci`)
+- `html-frame.spec.js` `cc/HTMLFrame.js` under the page's CSP: styles kept, inline scripts refused, `sapevent:` links and forms as the event
+- `renamed-installation.spec.js` an original and a renamed installation side by side on one page, each on its own modules
+- `start-failed.spec.js` a bundle that does not load leaves a message on the page instead of an empty one
+- `row-actions.spec.js` two rows with the same title, each opening its own dialog
+- `timer-no-busy.spec.js`, `timer-repeat.spec.js`, `timer-set.spec.js` START_TIMER without the busy indicator, a repeating timer, and a timer declared with `timer_set( )`
 - `message-box-details.spec.js` the details of a message box shown unfolded - their text on screen, on 1.144 and on 1.71
 - `future-fatal.spec.js` no `[FUTURE FATAL]` log entry (what the next major UI5 release turns into an exception) while the start app boots and an event roundtrip runs, on the pinned 1.144
 
@@ -139,8 +150,12 @@ UI5-release compatibility layer - every 1.71 fallback lives there),
 hooks, `BindingCall.js` with the `BINDING_CALL` filter/sorter whitelist, `Slots.js` with the view-slot display machinery and
 model tracking, `Browser.js`, `Launchpad.js`, `Variants.js`, `Shortcuts.js` and
 `ViewOps.js`),
-`Router.js` (hash routing — the only module allowed to touch the URL hash)
-and `ErrorView.js` (the fatal-error overlay).
+`Router.js` (hash routing — the only module allowed to touch the URL hash),
+`Embed.js` (how the frontend is put into a host: what the embed control's
+`create( )` ends in), `CustomControls.js` (loads the custom and community
+controls before the first view that names one), `RootSlot.js` (the place of
+the root control in `App.view.xml`) and `ErrorView.js` (the fatal-error
+overlay).
 
 **`devtools/` is a SIBLING of `core/`, not a part of it** — it holds the
 **entire** in-app developer tools, which are deliberately **not** part of the
@@ -159,16 +174,21 @@ the downloads), `AbapSource.js` (the running app's ABAP class — the ADT
 source endpoint, the deep link at the line of the last event, the source
 cache), `Console.js` (in-app capture of UI5's log, uncaught
 errors/rejections and every `console.*` call, so the browser's own devtools
-do not have to be open), `Recorder.js` (roundtrip history behind the History
-/ Model Diff / View Diff views; observes the framework only through the
+do not have to be open), `Recorder.js` (collects the roundtrip history that
+`History.js` renders as the History / Model Diff / View Diff views, with the
+two diff algorithms of `Diff.js`; observes the framework only through the
 `onAfterRendering` callback array and the Resource Timing API), `Journey.js`
 (the journey recorder behind the Journey view - a click-through as steps,
 exported as an ABAP Unit test class for `z2ui5_cl_frontend_sim` of
 [headless-frontend](https://github.com/abap2UI5/headless-frontend); the same
 callback array, only while a recording runs), `Inspect.js`
-(the read-only reports behind the Overview / Log / Environment / Registry /
-Actions / Bindings views — the Log merges the framework error log, the
-console capture and the backend messages into one timeline), `Picker.js`
+(the read-only reports behind the Overview / Environment /
+Registry / Actions / Error views), `Log.js` (the Log view: the
+framework error log, the console capture and the backend messages as one
+timeline), `Bindings.js` (the Bindings view and its checks, such as a bound
+path the model does not have), `SlotXml.js` (the view XML a slot holds),
+`Help.js` (the help text), `Persist.js` (the guarded `sessionStorage`
+access), `Picker.js`
 (the control picker) and `LiveEdit.js` (roundtrip-free re-render of an
 edited view XML, through the same `actions/Slots.action` entry point a
 response's `VIEWS` section is applied through). The tab **keys** (`VIEW`, `HISTORY`,

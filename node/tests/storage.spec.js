@@ -9,13 +9,13 @@ const { loadLib, classEnv } = require("./loadLibModule");
 // what it holds, so a structured payload comes back as a fresh object every
 // read and a reference comparison would fire on every render (round-trip
 // loop).
-function load({ stored = null, value = "", type = "local" } = {}) {
+function load({ stored = null, value = "", type = "local", read } = {}) {
   const errors = [];
   const built = [];
   // The REAL Lib for the type resolution the control shares with the
   // STORE_DATA action (Lib.resolveStorageType): its log lands in Lib's own
   // sandbox, which the errors below read together with the control's
-  const { Lib, state: libState } = loadLib();
+  const { Lib, state: libState, Context } = loadLib();
   const { module: StorageControl } = loadModule("cc/Storage.js", {
     deps: {
       "z2ui5/core/Env": classEnv,
@@ -23,15 +23,12 @@ function load({ stored = null, value = "", type = "local" } = {}) {
       "sap/ui/util/Storage": class {
         constructor(storageType, prefix) {
           built.push({ storageType, prefix });
-          this.get = () => stored;
+          this.get = read ?? (() => stored);
         }
         static Type = { local: "local", session: "session" };
       },
-      "z2ui5/core/Lib": {
-        resolveStorageType: Lib.resolveStorageType,
-        logError: (msg) => errors.push(msg),
-        renderInvisibleSpan() {},
-      },
+      "z2ui5/core/Lib": { ...Lib, logError: (msg) => errors.push(msg) },
+      "z2ui5/core/Context": Context,
     },
   });
   const libErrors = () =>
@@ -45,7 +42,7 @@ function load({ stored = null, value = "", type = "local" } = {}) {
   instance.setProperty = (name, v) => (instance._props[name] = v);
   instance.fireFinished = (payload) => fired.push(payload);
 
-  return { instance, fired, errors, libErrors, built };
+  return { instance, fired, errors, libErrors, built, state: libState };
 }
 
 test("a changed string value fires finished once", () => {
@@ -213,4 +210,56 @@ test("an unknown type is logged and read from the session store", () => {
   expect(libErrors().some((m) => m.includes("unknown type 'cookie'"))).toBe(
     true,
   );
+});
+
+// A Select bound to the control's `key` starts the app's roundtrip with the
+// same change that re-renders the control: `finished` met eB's busy guard
+// and was dropped, and with `value` already written no later render fired
+// it again - the stored value never reached the app.
+const land = async (state) => {
+  for (const fn of [...state.onRoundtripEnd]) fn();
+  state.isBusy = false;
+  await new Promise((r) => setTimeout(r, 0));
+};
+
+test("a render during a roundtrip reads and fires once it landed", async () => {
+  const stored = { k: "one", k2: "two", k3: "three" };
+  const { instance, fired, state } = load({ read: (key) => stored[key] });
+  instance._pendingRead = true;
+  instance._props.key = "k2";
+  state.isBusy = true;
+
+  instance.onAfterRendering();
+  expect(fired).toHaveLength(0);
+
+  // the response brings a key of its own - that one is read, once
+  instance._props.key = "k3";
+  instance._pendingRead = true;
+  instance.onAfterRendering();
+  await land(state);
+
+  expect(fired.map((p) => [p.key, p.value])).toEqual([["k3", "three"]]);
+  expect(instance.getProperty("value")).toBe("three");
+});
+
+test("a render while the response builds the view fires at once - eB keeps it", () => {
+  const { instance, fired, state } = load({ stored: "new" });
+  state.isBusy = true;
+  state.oResponse = { _processing: true };
+
+  instance.onAfterRendering();
+
+  expect(fired).toHaveLength(1);
+});
+
+test("exit() drops a read still waiting for a roundtrip", async () => {
+  const { instance, fired, state } = load({ stored: "new" });
+  state.isBusy = true;
+  instance.onAfterRendering();
+
+  instance.exit();
+  await land(state);
+
+  expect(fired).toHaveLength(0);
+  expect(instance.getProperty("value")).toBe("");
 });

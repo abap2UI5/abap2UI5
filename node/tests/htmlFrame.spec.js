@@ -152,6 +152,19 @@ test("a form posted to sapevent: fires its fields as postdata, the button includ
   ]);
 });
 
+// A textarea's `value` has LF alone; a browser submits CRLF. Sent as LF, an
+// app that splits the field at cr_lf got the whole text as one line.
+test("line breaks of a field are sent as CRLF, as a browser submits them", () => {
+  const { makeInstance } = load();
+  const inst = makeInstance();
+  const elements = [
+    { name: "text", value: "one\ntwo\r\nthree", type: "textarea", tagName: "TEXTAREA" },
+  ];
+
+  inst._onSubmit(domEvent(form({ action: "sapevent:save", elements })));
+  expect(inst.events[0].postdata).toBe("text=one%0D%0Atwo%0D%0Athree");
+});
+
 test("a form sent with get puts its fields into getdata", () => {
   const { makeInstance } = load();
   const inst = makeInstance();

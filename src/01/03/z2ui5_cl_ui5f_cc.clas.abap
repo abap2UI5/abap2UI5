@@ -141,21 +141,22 @@ CLASS z2ui5_cl_ui5f_cc IMPLEMENTATION.
              `      "z2ui5/cc/HTMLFrame.js": function(){sap.ui.define(["sap/ui/core/Control","z2ui5/core/Lib","z2ui5/core/Env"],(Control,Lib,Env)=>{"use strict";const SANDBOX="allow-same-origin allow-scripts allow-` &&
              `forms allow-popups allow-popups-to-escape-sandbox";const SCHEME="sapevent:";const wired=new WeakSet;function parseSapevent(href){const value=String(href||"").trim();if(value.slice(0,SCHEME.length).toL` &&
              `owerCase()!==SCHEME)return null;const rest=value.slice(SCHEME.length);const q=rest.indexOf("?");return q<0?{action:rest,getdata:""}:{action:rest.slice(0,q),getdata:rest.slice(q+1)}}function formData(f` &&
-             `orm,submitter){const params=new URLSearchParams;for(const el of Array.from(form.elements||[])){if(!el.name)continue;if(["FIELDSET","OUTPUT","OBJECT"].includes(el.tagName))continue;if(el.disabled||el.m` &&
-             `atches?.(":disabled"))continue;const type=String(el.type||"").toLowerCase();if(["submit","button","image","reset","file"].includes(type)){continue}if((type==="checkbox"||type==="radio")&&!el.checked)c` &&
-             `ontinue;if(el.tagName==="SELECT"){for(const opt of Array.from(el.options)){if(opt.selected&&!opt.disabled&&!opt.matches?.(":disabled")){params.append(el.name,opt.value)}}continue}params.append(el.name` &&
-             `,el.value)}if(submitter&&submitter.name){params.append(submitter.name,submitter.value||"")}return params.toString()}const HTMLFrame=Control.extend("z2ui5.cc.HTMLFrame",{metadata:{properties:{content:{` &&
-             `type:"string",defaultValue:""},width:{type:"sap.ui.core.CSSSize",defaultValue:"100%"},height:{type:"sap.ui.core.CSSSize",defaultValue:"30rem"},title:{type:"string",defaultValue:""}},events:{sapevent:{` &&
-             `parameters:{action:{type:"string"},getdata:{type:"string"},postdata:{type:"string"}}}}},onAfterRendering(){const frame=this.getDomRef();if(!frame)return;if(!wired.has(frame)){wired.add(frame);frame.ad` &&
-             `dEventListener("load",()=>this._wire(frame))}this._wire(frame)},_wire(frame){if(Lib.isDestroyed(this))return;let doc;try{doc=frame.contentDocument}catch(e){Lib.logError("HTMLFrame: the document of the` &&
-             ` frame is out of reach",e);return}if(!doc||wired.has(doc))return;wired.add(doc);doc.addEventListener("click",e=>this._onClick(e),true);doc.addEventListener("submit",e=>this._onSubmit(e),true)},_onClic` &&
-             `k(e){const link=e.target?.closest?.("a[href], area[href]");if(!link)return;const parsed=parseSapevent(link.getAttribute("href"));if(!parsed)return;e.preventDefault();this.fireSapevent({...parsed,postd` &&
-             `ata:""})},_onSubmit(e){const form=e.target;e.preventDefault();if(!form||form.tagName!=="FORM")return;const submitter=e.submitter;const action=submitter?.getAttribute?.("formaction")||form.getAttribute` &&
-             `("action");const method=submitter?.getAttribute?.("formmethod")||form.getAttribute("method");const parsed=parseSapevent(action);if(!parsed){Lib.logError(``HTMLFrame ${this.getId()}: a form to ${action` &&
-             `} is not sent - only sapevent: actions are``);return}const data=formData(form,submitter);const get=String(method||"").toLowerCase()==="get";this.fireSapevent({action:parsed.action,getdata:get?[parsed.` &&
-             `getdata,data].filter(Boolean).join("&"):parsed.getdata,postdata:get?"":data})},renderer:{apiVersion:2,render(oRm,oControl){oRm.openStart("iframe",oControl);oRm.attr("sandbox",SANDBOX);oRm.attr("srcdoc` &&
-             `",oControl.getContent());oRm.attr("title",oControl.getTitle());oRm.style("width",oControl.getWidth());oRm.style("height",oControl.getHeight());oRm.style("border","0");oRm.style("display","block");oRm.` &&
-             `openEnd();oRm.close("iframe")}}});HTMLFrame._parseSapevent=parseSapevent;HTMLFrame._formData=formData;return Env.ownClass(HTMLFrame)});` && |\n| &&
+             `orm,submitter){const params=new URLSearchParams;const append=(name,value)=>params.append(name,String(value).replace(/\r\n|\r|\n/g,"\r\n"));for(const el of Array.from(form.elements||[])){if(!el.name)co` &&
+             `ntinue;if(["FIELDSET","OUTPUT","OBJECT"].includes(el.tagName))continue;if(el.disabled||el.matches?.(":disabled"))continue;const type=String(el.type||"").toLowerCase();if(["submit","button","image","re` &&
+             `set","file"].includes(type)){continue}if((type==="checkbox"||type==="radio")&&!el.checked)continue;if(el.tagName==="SELECT"){for(const opt of Array.from(el.options)){if(opt.selected&&!opt.disabled&&!o` &&
+             `pt.matches?.(":disabled")){append(el.name,opt.value)}}continue}append(el.name,el.value)}if(submitter&&submitter.name){append(submitter.name,submitter.value||"")}return params.toString()}const HTMLFram` &&
+             `e=Control.extend("z2ui5.cc.HTMLFrame",{metadata:{properties:{content:{type:"string",defaultValue:""},width:{type:"sap.ui.core.CSSSize",defaultValue:"100%"},height:{type:"sap.ui.core.CSSSize",defaultVa` &&
+             `lue:"30rem"},title:{type:"string",defaultValue:""}},events:{sapevent:{parameters:{action:{type:"string"},getdata:{type:"string"},postdata:{type:"string"}}}}},onAfterRendering(){const frame=this.getDom` &&
+             `Ref();if(!frame)return;if(!wired.has(frame)){wired.add(frame);frame.addEventListener("load",()=>this._wire(frame))}this._wire(frame)},_wire(frame){if(Lib.isDestroyed(this))return;let doc;try{doc=frame` &&
+             `.contentDocument}catch(e){Lib.logError("HTMLFrame: the document of the frame is out of reach",e);return}if(!doc||wired.has(doc))return;wired.add(doc);doc.addEventListener("click",e=>this._onClick(e),t` &&
+             `rue);doc.addEventListener("submit",e=>this._onSubmit(e),true)},_onClick(e){const link=e.target?.closest?.("a[href], area[href]");if(!link)return;const parsed=parseSapevent(link.getAttribute("href"));i` &&
+             `f(!parsed)return;e.preventDefault();this.fireSapevent({...parsed,postdata:""})},_onSubmit(e){const form=e.target;e.preventDefault();if(!form||form.tagName!=="FORM")return;const submitter=e.submitter;c` &&
+             `onst action=submitter?.getAttribute?.("formaction")||form.getAttribute("action");const method=submitter?.getAttribute?.("formmethod")||form.getAttribute("method");const parsed=parseSapevent(action);if` &&
+             `(!parsed){Lib.logError(``HTMLFrame ${this.getId()}: a form to ${action} is not sent - only sapevent: actions are``);return}const data=formData(form,submitter);const get=String(method||"").toLowerCase(` &&
+             `)==="get";this.fireSapevent({action:parsed.action,getdata:get?[parsed.getdata,data].filter(Boolean).join("&"):parsed.getdata,postdata:get?"":data})},renderer:{apiVersion:2,render(oRm,oControl){oRm.ope` &&
+             `nStart("iframe",oControl);oRm.attr("sandbox",SANDBOX);oRm.attr("srcdoc",oControl.getContent());oRm.attr("title",oControl.getTitle());oRm.style("width",oControl.getWidth());oRm.style("height",oControl.` &&
+             `getHeight());oRm.style("border","0");oRm.style("display","block");oRm.openEnd();oRm.close("iframe")}}});HTMLFrame._parseSapevent=parseSapevent;HTMLFrame._formData=formData;return Env.ownClass(HTMLFram` &&
+             `e)});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/cc/InputExt.js": function(){sap.ui.define(["sap/m/Input","sap/m/InputRenderer","z2ui5/core/Lib","z2ui5/core/Env"],(Input,InputRenderer,Lib,Env)=>{"use strict";const HTML_MODES=new Set(["d` &&
@@ -222,16 +223,17 @@ CLASS z2ui5_cl_ui5f_cc IMPLEMENTATION.
              `aPendingInnerControlsCreated=[]}});return Env.ownClass(SmartMultiInputExt)});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
-             `      "z2ui5/cc/Storage.js": function(){sap.ui.define(["sap/ui/core/Control","sap/ui/util/Storage","z2ui5/core/Lib","z2ui5/core/Env","z2ui5/cc/lib"],(Control,Storage,Lib,Env,CcLib)=>{"use strict";func` &&
-             `tion isSameValue(a,b){if(a===b)return true;if(a===null||b===null)return false;if(typeof a!=="object"||typeof b!=="object")return false;if(Array.isArray(a)!==Array.isArray(b))return false;if(Array.isAr` &&
-             `ray(a)){return a.length===b.length&&a.every((v,i)=>isSameValue(v,b[i]))}const keys=Object.keys(a);if(keys.length!==Object.keys(b).length)return false;return keys.every(k=>Object.prototype.hasOwnProper` &&
-             `ty.call(b,k)&&isSameValue(a[k],b[k]))}const StorageControl=Control.extend("z2ui5.cc.Storage",{metadata:{properties:{type:{type:"string",defaultValue:"session"},prefix:{type:"string",defaultValue:""},k` &&
-             `ey:{type:"string",defaultValue:""},value:{type:"any",defaultValue:""}},events:{finished:{parameters:{type:{type:"string"},prefix:{type:"string"},key:{type:"string"},value:{type:"any"}}}}},onAfterRende` &&
-             `ring(){if(!this._pendingRead)return;this._pendingRead=false;const type=this.getProperty("type");const prefix=this.getProperty("prefix");const key=this.getProperty("key");const value=this.getProperty("` &&
-             `value");let stored;try{const storageType=Lib.resolveStorageType(Storage,type,"Storage","reading");if(this._storeType!==storageType||this._storePrefix!==prefix){this._store=new Storage(storageType,pref` &&
-             `ix);this._storeType=storageType;this._storePrefix=prefix}stored=this._store.get(key)}catch(e){Lib.logError(``Storage: read failed for key '${key}'``,e);return}if(stored==null)return;if(!isSameValue(st` &&
-             `ored,value)){this.setProperty("value",stored,true);this.fireFinished({type,prefix,key,value:stored})}},renderer:{apiVersion:2,render(oRm,oControl){CcLib.renderInvisibleSpan(oRm,oControl);oControl._pen` &&
-             `dingRead=true}}});return Env.ownClass(StorageControl)});` && |\n| &&
+             `      "z2ui5/cc/Storage.js": function(){sap.ui.define(["sap/ui/core/Control","sap/ui/util/Storage","z2ui5/core/Lib","z2ui5/core/Context","z2ui5/core/Env","z2ui5/cc/lib"],(Control,Storage,Lib,Context,E` &&
+             `nv,CcLib)=>{"use strict";function isSameValue(a,b){if(a===b)return true;if(a===null||b===null)return false;if(typeof a!=="object"||typeof b!=="object")return false;if(Array.isArray(a)!==Array.isArray(` &&
+             `b))return false;if(Array.isArray(a)){return a.length===b.length&&a.every((v,i)=>isSameValue(v,b[i]))}const keys=Object.keys(a);if(keys.length!==Object.keys(b).length)return false;return keys.every(k=>` &&
+             `Object.prototype.hasOwnProperty.call(b,k)&&isSameValue(a[k],b[k]))}const StorageControl=Control.extend("z2ui5.cc.Storage",{metadata:{properties:{type:{type:"string",defaultValue:"session"},prefix:{typ` &&
+             `e:"string",defaultValue:""},key:{type:"string",defaultValue:""},value:{type:"any",defaultValue:""}},events:{finished:{parameters:{type:{type:"string"},prefix:{type:"string"},key:{type:"string"},value:` &&
+             `{type:"any"}}}}},onAfterRendering(){if(!this._pendingRead)return;this._pendingRead=false;this._cancelRead?.();this._cancelRead=null;if(Context.of(this)?.state.oResponse?._processing){this._read()}else` &&
+             `{this._cancelRead=CcLib.fireWhenIdle(this,()=>this._read())}},exit(){this._cancelRead?.();this._cancelRead=null},_read(){const type=this.getProperty("type");const prefix=this.getProperty("prefix");con` &&
+             `st key=this.getProperty("key");const value=this.getProperty("value");let stored;try{const storageType=Lib.resolveStorageType(Storage,type,"Storage","reading");if(this._storeType!==storageType||this._s` &&
+             `torePrefix!==prefix){this._store=new Storage(storageType,prefix);this._storeType=storageType;this._storePrefix=prefix}stored=this._store.get(key)}catch(e){Lib.logError(``Storage: read failed for key '` &&
+             `${key}'``,e);return}if(stored==null)return;if(!isSameValue(stored,value)){this.setProperty("value",stored,true);this.fireFinished({type,prefix,key,value:stored})}},renderer:{apiVersion:2,render(oRm,oC` &&
+             `ontrol){CcLib.renderInvisibleSpan(oRm,oControl);oControl._pendingRead=true}}});return Env.ownClass(StorageControl)});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/cc/Tree.js": function(){sap.ui.define(["sap/ui/core/Control","z2ui5/core/Lib","z2ui5/core/ViewSlots","z2ui5/core/Context","z2ui5/core/Env","z2ui5/cc/lib"],(Control,Lib,ViewSlots,Context,E` &&
@@ -244,9 +246,9 @@ CLASS z2ui5_cl_ui5f_cc IMPLEMENTATION.
              `;try{const key=this._stateKey();if(!key)return;const snapshot=this._treeStates("onAfterRendering")?.[key];if(!snapshot)return;const binding=this._getTreeBinding();if(!binding)return;if(snapshot.path!=` &&
              `=binding.getPath?.())return;if(this._appliedSnapshot===snapshot&&this._appliedBinding===binding){return}this._appliedSnapshot=snapshot;this._appliedBinding=binding;binding.setTreeState(snapshot.treeSt` &&
              `ate);binding.refresh(true)}catch(e){Lib.logError(``Tree.onAfterRendering: setTreeState failed for tree_id '${this.getProperty("tree_id")}'``,e)}},renderer:{apiVersion:2,render:CcLib.renderInvisibleSpa` &&
-             `n}});return Env.ownClass(Tree)});` && |\n| &&
-             `` && |\n|.
+             `n}});return Env.ownClass(Tree)});` && |\n|.
     result = result &&
+             `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/cc/UITableExt.js": function(){sap.ui.define(["sap/ui/core/Control","z2ui5/core/Lib","z2ui5/core/Env","z2ui5/core/ViewSlots","z2ui5/core/Context","z2ui5/cc/lib"],(Control,Lib,Env,ViewSlots` &&
              `,Context,CcLib)=>{"use strict";const opSymbols={EQ:"=",NE:"!=",LT:"<",LE:"<=",GT:">",GE:">="};const filterDisplayFns={Contains:v=>``*${v??""}*``,StartsWith:v=>``${v??""}*``,EndsWith:v=>``*${v??""}``};` &&
@@ -273,7 +275,9 @@ CLASS z2ui5_cl_ui5f_cc IMPLEMENTATION.
              `ySorters(oTable,aSorters){if(!aSorters)return;const binding=oTable.getBinding();if(!binding)return;if(binding===this._sortBinding)return;binding.sort(aSorters);this._sortBinding=binding;const columns=` &&
              `oTable.getColumns();const byPath=columnIndex(columns,aSorters.length,col=>col.getSortProperty?.());for(const[index,sorter]of aSorters.entries()){for(const oCol of byPath?byPath.get(sorter.sPath)||[]:c` &&
              `olumns){if(byPath||oCol.getSortProperty?.()===sorter.sPath){if(oCol.setSorted)oCol.setSorted(true);oCol.setSortOrder(sorter.bDescending?"Descending":"Ascending");if(oCol.setSortIndex)oCol.setSortIndex` &&
-             `(index)}}}},renderer:Lib.EMPTY_RENDERER});return Env.ownClass(UITableExt)});` && |\n| &&
+             `(index)}}}if(aSorters.length)this._clearStaleSorted(columns,aSorters)},_clearStaleSorted(columns,aSorters){const paths=new Set(aSorters.map(sorter=>sorter.sPath));for(const oCol of columns){if(paths.h` &&
+             `as(oCol.getSortProperty?.()))continue;if(oCol.setSorted){if(oCol.getSorted?.())oCol.setSorted(false)}else if((oCol.getSortOrder?.()??"None")!=="None"){oCol.setSortOrder("None")}}},renderer:Lib.EMPTY_R` &&
+             `ENDERER});return Env.ownClass(UITableExt)});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/cc/UploadSetExt.js": function(){sap.ui.define(["sap/ui/core/Control","z2ui5/core/Lib","z2ui5/core/ViewSlots","z2ui5/core/Env","z2ui5/cc/lib"],(Control,Lib,ViewSlots,Env,CcLib)=>{"use stri` &&
@@ -285,12 +289,13 @@ CLASS z2ui5_cl_ui5f_cc IMPLEMENTATION.
              `ilesInTurn(this,"UploadSetExt",(f,result)=>{this.setProperty("fileData",result,true);this.setProperty("fileName",f.name,true);this.setProperty("mediaType",f.type,true);this.setProperty("fileSize",Stri` &&
              `ng(f.size),true);this.fireChange()})}this._reader.add([file])},onItemAdded(oEvent){const item=oEvent.getParameter("item");if(item&&typeof item.getFileObject!=="function"){Lib.logError("UploadSetExt: t` &&
              `his UI5 release's UploadSetItem has no getFileObject, the added file is not read");return}const file=item?.getFileObject();if(!file)return;const max=this._target?.getMaxFileSize?.()||0;if(!CcLib.withi` &&
-             `nFileSize([file],max).length)return;this._readFile(file)},onItemRemoved(oEvent){const name=oEvent.getParameter("item")?.getFileName?.()??"";this.setProperty("removedFileName",name,true);this.fireRemov` &&
-             `e()},_noInstantUpload(uploadSet){if(!uploadSet.getInstantUpload?.())return;if(uploadSet.getUploadUrl?.()||uploadSet.getUploader?.())return;uploadSet.setInstantUpload(false)},renderer:Lib.EMPTY_RENDERE` &&
-             `R,setControl(){if(this.getProperty("checkInit"))return;const uploadSet=ViewSlots.byIdOfOwner(this,this.getProperty("uploadSetId"));if(!CcLib.claimOnce(this,uploadSet))return;try{this._target=uploadSet` &&
-             `;this._onItemAdded=this.onItemAdded.bind(this);uploadSet.attachAfterItemAdded(this._onItemAdded);this._noInstantUpload(uploadSet);if(uploadSet.attachAfterItemRemoved){this._onItemRemoved=this.onItemRe` &&
-             `moved.bind(this);uploadSet.attachAfterItemRemoved(this._onItemRemoved)}else{Lib.logError("UploadSetExt: afterItemRemoved needs UI5 >= 1.83, removals will not be reported")}}catch(e){Lib.logError(``Upl` &&
-             `oadSetExt.setControl: setup failed for uploadSetId '${this.getProperty("uploadSetId")}'``,e)}}});return Env.ownClass(UploadSetExt)});` && |\n| &&
+             `nFileSize([file],max).length)return;if(item.isRestricted?.()){Lib.logError(``UploadSetExt: '${file.name}' breaks a restriction of the upload set - not read``);return}this._readFile(file)},onItemRemove` &&
+             `d(oEvent){const name=oEvent.getParameter("item")?.getFileName?.()??"";this.setProperty("removedFileName",name,true);this.fireRemove()},_noInstantUpload(uploadSet){if(!uploadSet.getInstantUpload?.())re` &&
+             `turn;if(uploadSet.getUploadUrl?.()||uploadSet.getUploader?.())return;uploadSet.setInstantUpload(false)},renderer:Lib.EMPTY_RENDERER,setControl(){if(this.getProperty("checkInit"))return;const uploadSet` &&
+             `=ViewSlots.byIdOfOwner(this,this.getProperty("uploadSetId"));if(!CcLib.claimOnce(this,uploadSet))return;try{this._target=uploadSet;this._onItemAdded=this.onItemAdded.bind(this);uploadSet.attachAfterIt` &&
+             `emAdded(this._onItemAdded);this._noInstantUpload(uploadSet);if(uploadSet.attachAfterItemRemoved){this._onItemRemoved=this.onItemRemoved.bind(this);uploadSet.attachAfterItemRemoved(this._onItemRemoved)` &&
+             `}else{Lib.logError("UploadSetExt: afterItemRemoved needs UI5 >= 1.83, removals will not be reported")}}catch(e){Lib.logError(``UploadSetExt.setControl: setup failed for uploadSetId '${this.getProperty` &&
+             `("uploadSetId")}'``,e)}}});return Env.ownClass(UploadSetExt)});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "z2ui5/cc/Websocket.js": function(){sap.ui.define(["sap/ui/core/Control","z2ui5/core/Lib","z2ui5/core/Context","z2ui5/core/Env","z2ui5/cc/lib"],(Control,Lib,Context,Env,CcLib)=>{"use strict";con` &&
@@ -313,13 +318,13 @@ CLASS z2ui5_cl_ui5f_cc IMPLEMENTATION.
              `url+" was closed":"Connection to "+url+" could not be established";const message=event.reason?cause+": "+event.reason:cause;Lib.logError("Websocket ("+event.code+"): "+message);if(this._opened&&Date.n` &&
              `ow()-this._openedAt>=CONNECT_STABLE_MS){this._resetBudget(url)}else{this._countFailure(url)}this._report({kind:"error",code:String(event.code),message});this._scheduleReconnect(url)}},_countFailure(ur` &&
              `l){const budget=this._budget(url);budget.failedAttempts+=1;budget.nextAllowedAt=Date.now()+Math.min(RECONNECT_MAX_MS,RECONNECT_BASE_MS*2**budget.failedAttempts);if(budget.failedAttempts>=MAX_CONNECT_A` &&
-             `TTEMPTS){Lib.logError("Websocket: "+MAX_CONNECT_ATTEMPTS+" failed connection attempts to "+url+" - giving up until the app changes the path or switches checkActive off and on again")}},_scheduleReconn` &&
+             `TTEMPTS){Lib.logError("Websocket: "+MAX_CONNECT_ATTEMPTS+" failed connection attempts to "+url+" - giving up until the app changes the path or switches checkActive off and on again")}},_scheduleReconn`.
+    result = result &&
              `ect(url){const budget=this._budget(url);if(budget.failedAttempts>=MAX_CONNECT_ATTEMPTS)return;this._scheduleConnect(Math.max(budget.nextAllowedAt-Date.now(),RECONNECT_BASE_MS))},_scheduleConnect(delay` &&
              `){clearTimeout(this._reconnectId);this._reconnectId=setTimeout(()=>{if(Lib.isDestroyed(this))return;if(!this.getProperty("checkActive"))return;this._connect(true)},delay)},_disconnect(){const ws=this.` &&
              `_ws;if(!ws)return;this._ws=null;ws.onopen=null;ws.onmessage=null;ws.onerror=null;ws.onclose=null;try{ws.close()}catch(err){Lib.logError("Websocket: close failed",err)}},_report(item){if(this._queue.le` &&
              `ngth>=MAX_QUEUE){this._dropped+=1;Lib.logError("Websocket: queue full ("+MAX_QUEUE+"), dropped "+this._dropped+" item(s) so far");return}this._queue.push(item);this._drain()},_drain(){if(!this._queue.` &&
-             `length)return;if(Context.of(this)?.state.isBusy){this._scheduleDrain();return}const item=this._queue.shift();if(item.kind==="error"){this.fireError({code:item.code,message:item.message})}else{this.set`.
-    result = result &&
+             `length)return;if(Context.of(this)?.state.isBusy){this._scheduleDrain();return}const item=this._queue.shift();if(item.kind==="error"){this.fireError({code:item.code,message:item.message})}else{this.set` &&
              `Property("value",item.value,true);this.fireReceived()}if(this._queue.length)this._scheduleDrain()},_scheduleDrain(){this._cancelWait?.();this._cancelWait=Lib.afterRoundtrip(this,()=>{this._cancelWait=` &&
              `null;clearTimeout(this._drainId);this._drainId=setTimeout(()=>{if(Lib.isDestroyed(this))return;this._drain()},0)})},renderer:{apiVersion:2,render:CcLib.renderInvisibleSpan}});return Env.ownClass(Webso` &&
              `cket)});` && |\n| &&

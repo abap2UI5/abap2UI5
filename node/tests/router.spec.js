@@ -398,6 +398,33 @@ test("a Back along the trail is a way back, a Forward a way forward", () => {
   expect(ctx.router.trailPos).toBe(2);
 });
 
+// Back, then Forward before the restore has answered: the hash is back at the
+// app on screen, but the restore in flight would still render the other one
+// under it. The Forward is a navigation, not the echo of our own write.
+for (const navMode of ["KEEP", "FRESH"]) {
+  test(`a Forward during the restore of a Back restores again (${navMode})`, () => {
+    const keep = navMode === "KEEP";
+    const { Router, state, ctx, restores } = threeApps({ navMode });
+
+    Router.onHashChanged(keep ? "app/B/D2" : "app/B");
+    expect(restores()).toBe(1);
+
+    // B has not rendered: C is still the current app
+    Router.onHashChanged(keep ? "app/C/D3" : "app/C");
+    expect(restores()).toBe(2);
+    expect(state.navFromHash).toBe(true);
+    expect(state.navDirection).toBe("forward");
+    expect(ctx.router.trailPos).toBe(2);
+
+    // the second restore renders and the guard is back to normal
+    state.oResponse = { APP: "C" };
+    Router.sync({ id: "D3" });
+    expect(state.navFromHash).toBe(false);
+    Router.onHashChanged(keep ? "app/C/D3" : "app/C");
+    expect(restores()).toBe(2);
+  });
+}
+
 test("a longer jump back - the history menu of the button - is still back", () => {
   const { Router, state, ctx } = threeApps();
   Router.onHashChanged("app/A/D1");

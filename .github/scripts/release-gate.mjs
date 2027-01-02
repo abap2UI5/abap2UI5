@@ -45,7 +45,12 @@ const changelog = readFileSync(join(ROOT, CHANGELOG), "utf8");
  * what separates a heading from a line of prose that happens to start with a
  * date. */
 const sections = [...changelog.matchAll(/^(\d{4}-\d{2}-\d{2}) v(\d+\.\d+\.\d+)\s*\n-{5,}\s*$/gm)]
-  .map((m) => ({ date: m[1], version: m[2] }));
+  .map((m) => ({
+    date: m[1],
+    version: m[2],
+    // everything up to the next heading - what release.yaml publishes
+    body: changelog.slice(m.index + m[0].length).split(/^\d{4}-\d{2}-\d{2} v\d+\.\d+\.\d+\s*$/m)[0].trim(),
+  }));
 const released = new Set(sections.map((s) => s.version));
 
 // `check:version` owns this comparison; repeated because a release must not be
@@ -99,6 +104,13 @@ if (!released.has(pkg)) {
     `${CHANGELOG} has no section for ${pkg}.\n`
     + `      The entries for it are still under \`unreleased\`. Give them a heading:\n`
     + `\n        <YYYY-MM-DD> v${pkg}\n        ${"-".repeat(19)}\n`,
+  );
+} else if (!sections.find((s) => s.version === pkg).body) {
+  // the heading alone is not a section: the release notes would be empty
+  problems.push(
+    `${CHANGELOG} has the heading for ${pkg}, but no entry under it.\n`
+    + `      The release notes are this section and would be empty - move the\n`
+    + `      entries of this release under the heading.`,
   );
 }
 

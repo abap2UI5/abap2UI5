@@ -184,7 +184,8 @@ test.describe("HTTP status outside 2xx", () => {
 
     expect(env.errors).toHaveLength(1);
     expect(env.errors[0].msg).toMatch(/^Session expired - restart the app\./);
-    expect(env.errors[0].options).toBeUndefined();
+    // with hidden error details the summary is all the user reads
+    expect(env.errors[0].options).toEqual({ summary: env.errors[0].msg });
     expect(env.successes).toEqual([]);
   });
 

@@ -85,10 +85,12 @@ look first.
   `z2ui5_if_app` can be started via URL parameter or hash route; the
   framework performs no `AUTHORITY-CHECK` of its own. An app that needs one
   performs it in its `main( )` method.
-- **The backend response is trusted by the frontend.** `follow_up_action`
-  deliberately lets the ABAP app hand the browser JavaScript to execute;
-  every bound attribute is writable from the client by design. Whoever can
-  change ABAP app code can run code in the user's browser - that is the
+- **The backend response is trusted by the frontend.** The views and the
+  frontend actions of `follow_up_action` come from the ABAP app and are
+  trusted input. An action is a name with arguments, not code: a raw
+  JavaScript expression is logged as an unknown action and not run. Every
+  bound attribute is writable from the client by design. Whoever can change
+  ABAP app code decides what the user's browser shows and does - that is the
   product, not a flaw.
 - **Error details are visible by default.** The 500 body renders the full
   exception chain (class names, source positions, kernel ids, and the

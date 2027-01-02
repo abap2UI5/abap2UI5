@@ -575,6 +575,11 @@ test.describe("_processAfterRendering (action-free responses)", () => {
         "sap/m/MessageBox": {},
         "z2ui5/core/Server": server,
         "z2ui5/core/Lib": withBusy({
+          cancelPendingTimers: (c) => {
+            for (const key of Object.keys(c.state.timers)) {
+              delete c.state.timers[key];
+            }
+          },
           isDestroyed: () => false,
           isControllerAlive: () => app.alive,
           runCallbacks: (arr) => (arr || []).forEach((f) => f()),
@@ -1016,6 +1021,79 @@ test.describe("_processAfterRendering (action-free responses)", () => {
       await ctrl._processAfterRendering(1);
 
       expect(customs).toEqual([]);
+    });
+  });
+
+  // A START_TIMER among the follow-up actions of a screen the user has left
+  // with a browser Back: Server.restoreFromRoute cancelled that screen's
+  // timers when the restore went out, and the actions ran only afterwards -
+  // they had waited for the page transition, or the views had still been
+  // loading. The timer, and the repeat it asked for, end with the screen.
+  test.describe("a timer armed after a Back/Forward restore went out", () => {
+    const startTimer = (state) => (item) => {
+      if (item[0] !== "START_TIMER") return;
+      state.timers.main = { armed: true };
+      state.timerRepeat = { event: "POLL", delay: 1000 };
+    };
+    const response = () => ({
+      ID: "D1",
+      VIEWS: { MAIN: { XML: "<View/>" } },
+      _pendingActions: [["START_TIMER", "POLL", "1000", "", "X"]],
+    });
+    // what restoreFromRoute does to the records this module reads
+    const restore = (ctx, state) => {
+      state.timers = {};
+      state.timerRepeat = null;
+      state.isBusy = true;
+      ctx.server.requestSeq = 2;
+      ctx.server.restoreSeq = 2;
+    };
+
+    test("while the page transition was still moving", async () => {
+      const { ctrl, ctx, state, hooks, customs } = loadForAfterRendering();
+      let endMove;
+      state.mainTransition = new Promise((resolve) => {
+        endMove = resolve;
+      });
+      state.oResponse = response();
+      hooks.onRunCustom = startTimer(state);
+
+      const done = ctrl._processAfterRendering(1);
+      for (let i = 0; i < 5; i += 1) await Promise.resolve();
+      restore(ctx, state);
+      endMove();
+      await done;
+
+      expect(customs[0][0]).toBe("START_TIMER");
+      expect(state.timers).toEqual({});
+      expect(state.timerRepeat).toBe(null);
+    });
+
+    test("while the views were still loading", async () => {
+      const { ctrl, ctx, state, hooks, customs } = loadForAfterRendering();
+      state.oResponse = response();
+      hooks.onRunSystem = () => restore(ctx, state);
+      hooks.onRunCustom = startTimer(state);
+
+      await ctrl._processAfterRendering(1);
+
+      expect(customs[0][0]).toBe("START_TIMER");
+      expect(state.timers).toEqual({});
+      expect(state.timerRepeat).toBe(null);
+    });
+
+    test("is kept when an ordinary event superseded the response", async () => {
+      const { ctrl, ctx, state, hooks } = loadForAfterRendering();
+      state.oResponse = response();
+      hooks.onRunSystem = () => {
+        ctx.server.requestSeq = 2;
+      };
+      hooks.onRunCustom = startTimer(state);
+
+      await ctrl._processAfterRendering(1);
+
+      expect(Object.keys(state.timers)).toEqual(["main"]);
+      expect(state.timerRepeat).toEqual({ event: "POLL", delay: 1000 });
     });
   });
 

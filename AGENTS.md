@@ -263,7 +263,7 @@ Each was proposed, measured and declined — reasoning and history in
 again:
 
 - **`Z2UI5_T_01` has no version column, no secondary index on `TIMESTAMPL`, and draft cleanup is not throttled.**
-- **No `componentPreload` declaration** in `manifest.json` / `index.html` — both delivery paths already bundle.
+- **No `componentPreload` declaration** in `bundle/webapp/manifest.json` — the backend already serves the frontend as bundles.
 - **No central app-start authorization hook.** Authorization belongs in the app's own `z2ui5_if_app~main`; the
   framework checks the *type*, not the user. Do not add one, and do not report its absence as a vulnerability.
 - **`_bind` writing back from the client model is by design** — do not bring back a display-only / editable split
