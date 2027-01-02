@@ -44,7 +44,7 @@ const declared = readFileSync(join(ROOT, DESCRIPTOR), "utf8")
 if (declared !== CONSTANT) {
   console.log(`version-sync: ${DESCRIPTOR} declares ${declared ? `VERSION_CONSTANT ${declared}` : "no VERSION_CONSTANT"}`);
   console.log("");
-  console.log(`abapGit shows the version of a repository from <VERSION_CONSTANT>${CONSTANT.replace(">", "&gt;")}</VERSION_CONSTANT>`);
+  console.log(`abapGit shows the version of a repository from <VERSION_CONSTANT>${CONSTANT.replace(/>/g, "&gt;")}</VERSION_CONSTANT>`);
   console.log(`in ${DESCRIPTOR} - without the entry an installation cannot tell which release it has.`);
   process.exit(1);
 }

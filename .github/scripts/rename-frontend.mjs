@@ -47,13 +47,20 @@ const { deriveUi5Namespace } = require("../../tools/app2abap/ui5-namespace.js");
 export const ORIGINAL_LEFT =
   /(?<![A-Za-z0-9_])(?:z2ui5\.Component|z2ui5\/core\/|z2ui5-display)|"id"\s*:\s*"z2ui5"|"semanticObject"\s*:\s*"z2ui5"/;
 
-// The original's name as a pattern, for what a rename must not leave behind.
-// A customer name may keep the prefix (z2ui5_v2): its own objects begin with
-// z2ui5_ as well and are not the original's.
-export function originalName(name) {
-  const rest = /^z2ui5(_[a-z0-9_]+)$/.exec(name)?.[1];
-  return rest ? `z2ui5(?!${rest}(?![a-z0-9]))` : "z2ui5";
+// Where a text still has the original's name, for what a rename must not leave
+// behind: the index of the first match of `pattern` (global, beginning with
+// z2ui5), or -1. A customer name may keep the prefix (z2ui5_v2): its own
+// objects begin with z2ui5_ as well and are not the original's.
+export function indexOfOriginal(text, name, pattern) {
+  for (const { index } of text.matchAll(pattern)) {
+    const at = text.slice(index, index + name.length + 1).toLowerCase();
+    const own = name.startsWith("z2ui5_") && at.startsWith(name) && !/[a-z0-9]/.test(at.slice(name.length));
+    if (!own) return index;
+  }
+  return -1;
 }
+/** a file named after the original: z2ui5.wapa.xml, z2ui5_cl_*.clas.abap */
+export const ORIGINAL_FILE = /(?<=^|[\\/])z2ui5[ ._]/gi;
 
 export function originalLeftIn(dir) {
   const found = [];
