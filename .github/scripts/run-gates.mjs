@@ -119,7 +119,10 @@ const NOT_A_VERIFY_GATE = {
 
 // One command, no && / | / ; - a chain (check:app2abap) is two runs and falls
 // out here on its own, which is the right answer for a different reason.
-const ONE_NODE_RUN = /^node \.github\/scripts\/[\w-]+\.mjs(?:\s+[^&|;<>]*)?$/;
+// The name may carry a dot: nine gates are `<name>.test.mjs`, and with
+// `[\w-]+` none of them was seen here - a tenth could have been added to
+// package.json and left out of GATES without a word.
+const ONE_NODE_RUN = /^node \.github\/scripts\/[\w.-]+\.mjs(?:\s+[^&|;<>]*)?$/;
 
 {
   const scripts = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")).scripts ?? {};

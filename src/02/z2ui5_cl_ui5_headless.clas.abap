@@ -159,9 +159,16 @@ CLASS z2ui5_cl_ui5_headless IMPLEMENTATION.
 
   METHOD draft_read.
 
+    " not from the buffer of the request before: the container that request
+    " loaded went on working for it and holds the state of the NEXT draft,
+    " while the buffer still names it by the id of this one
+    z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
     DATA(lo_cont) = z2ui5_cl_ui5_app_cont=>db_load( condense( CONV string( id ) ) ).
     result-app   = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( lo_cont->mo_app ).
-    result-model = lo_cont->model_json_stringify( ).
+    " the model leaves here past the response's one escape of raw control
+    " characters (z2ui5_cl_ui5_handler): the fast path of a flat table
+    " writes a U+000C as it is, and a JSON parser refuses the whole model
+    result-model = z2ui5_cl_ui5_util_json_fl=>escape_controls( lo_cont->model_json_stringify( ) ).
 
   ENDMETHOD.
 

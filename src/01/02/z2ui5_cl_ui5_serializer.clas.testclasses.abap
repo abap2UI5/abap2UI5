@@ -140,6 +140,27 @@ CLASS ltcl_ser_app_deep IMPLEMENTATION.
 ENDCLASS.
 
 
+" a host that keeps its sub-apps in INTERFACE-typed references: a dynamic
+" name does not look through one into the attributes of the class behind it
+CLASS ltcl_ser_app_host DEFINITION FINAL
+  FOR TESTING.
+
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_app.
+
+    DATA mi_sub  TYPE REF TO z2ui5_if_app.
+    DATA mi_deep TYPE REF TO z2ui5_if_app.
+ENDCLASS.
+
+
+CLASS ltcl_ser_app_host IMPLEMENTATION.
+
+  METHOD z2ui5_if_app~main ##NEEDED.
+  ENDMETHOD.
+
+ENDCLASS.
+
+
 " the shipped serializer whose transformation fails the first N times -
 " the seam the class is not FINAL for (see its class comment)
 CLASS ltcl_ser_failing DEFINITION INHERITING FROM z2ui5_cl_ui5_serializer
@@ -238,6 +259,9 @@ CLASS ltcl_test DEFINITION FINAL
     " the live instance after a stringify is the same instance with the
     " same data - nothing parsed, nothing copied
     METHODS live_instance_untouched    FOR TESTING RAISING cx_static_check.
+    " the references of a sub-app behind an interface-typed attribute are
+    " detached, put back and restored like those of the app itself
+    METHODS roundtrip_behind_interface FOR TESTING RAISING cx_static_check.
 
     METHODS load
       IMPORTING
@@ -468,6 +492,45 @@ CLASS ltcl_test IMPLEMENTATION.
                                         act = lo_deep->mr_alias_tab ).
     cl_abap_unit_assert=>assert_equals( exp = lt_head
                                         act = lo_deep->mt_head ).
+
+  ENDMETHOD.
+
+  METHOD roundtrip_behind_interface.
+
+    FIELD-SYMBOLS <tab>   TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <alias> TYPE ltcl_ser_app_deep=>ty_t_head.
+
+    DATA(lo_deep) = NEW ltcl_ser_app_deep( ).
+    lo_deep->fill( ).
+    DATA(lo_host) = NEW ltcl_ser_app_host( ).
+    lo_host->mi_sub  = mo_app.
+    lo_host->mi_deep = lo_deep.
+    DATA(lr_tab) = mo_app->mr_tab.
+    DATA(lo_cont) = NEW z2ui5_cl_ui5_app_cont( ).
+    lo_cont->mo_app      = lo_host.
+    lo_cont->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
+
+    DATA(lv_xml) = NEW z2ui5_cl_ui5_serializer( )->z2ui5_if_ui5_serializer~stringify( lo_cont ).
+
+    " the save detached the reference, so its payload is in the row
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_xml CS `RUNTIME_ONLY` )
+                                      msg = `no payload for the reference behind the interface` ).
+    cl_abap_unit_assert=>assert_equals( exp = lr_tab
+                                        act = mo_app->mr_tab ).
+
+    DATA(lo_app) = CAST ltcl_ser_app_host( load( lv_xml )->mo_app ).
+    DATA(lo_sub) = CAST ltcl_ser_app( lo_app->mi_sub ).
+    cl_abap_unit_assert=>assert_bound( lo_sub->mr_tab ).
+    ASSIGN lo_sub->mr_tab->* TO <tab>.
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( <tab> ) ).
+    " ...and the alias is one again: a row appended through it is in mt_head
+    DATA(lo_sub_deep) = CAST ltcl_ser_app_deep( lo_app->mi_deep ).
+    cl_abap_unit_assert=>assert_bound( lo_sub_deep->mr_alias_tab ).
+    ASSIGN lo_sub_deep->mr_alias_tab->* TO <alias>.
+    INSERT VALUE #( id = `H3` ) INTO TABLE <alias>.
+    cl_abap_unit_assert=>assert_equals( exp = 3
+                                        act = lines( lo_sub_deep->mt_head ) ).
 
   ENDMETHOD.
 

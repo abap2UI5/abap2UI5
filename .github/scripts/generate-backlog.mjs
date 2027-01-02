@@ -197,6 +197,11 @@ function parseItem(file) {
   return { id: path.basename(file, '.md'), file, meta, body: m[2] };
 }
 
+/* A key with nothing after it (`filed:`) is read as an empty list, and an
+ * empty list is truthy - so a field that has to say something is asked for as
+ * text, not with `!`. */
+const filled = (v) => typeof v === 'string' && v !== '';
+
 /* A skill section's `**Backlog:**` line. Section level, like the `**Linter:**`
  * and `**Gate:**` lines next to it — a marker per bullet would be unreadable
  * and the decision is per section anyway. */
@@ -253,7 +258,7 @@ const targets = new Map(TARGETS.map((t) => [t.key, t]));
 for (const item of items) {
   const where = `backlog/items/${item.id}.md`;
   for (const key of REQUIRED) {
-    if (!item.meta[key]) problems.push(`${where}: front matter is missing \`${key}\``);
+    if (!filled(item.meta[key])) problems.push(`${where}: front matter is missing \`${key}\``);
   }
   if (item.meta.target && !targets.has(item.meta.target)) {
     problems.push(
@@ -271,9 +276,9 @@ for (const item of items) {
    * to prevent: it reads as handled while nobody can check what happened to
    * it. A done one keeps the link too - it is what the ticked line in the
    * tracking issue points at - and says when it merged. */
-  if ((item.meta.state === 'filed' || item.meta.state === 'done') && !item.meta.filed) {
+  if ((item.meta.state === 'filed' || item.meta.state === 'done') && !/^https?:\/\/\S+$/.test(item.meta.filed ?? '')) {
     problems.push(
-      `${where}: state is \`${item.meta.state}\` but no \`filed:\` url\n`
+      `${where}: state is \`${item.meta.state}\` but \`filed:\` is no url\n`
       + '    name the issue or PR, or set the state back to `open`',
     );
   }
@@ -291,12 +296,12 @@ for (const item of items) {
    * the issue it produced, and a `deferred` one is not going to be filed. */
   if (
     item.meta.state === 'open'
-    && item.meta.first_seen
+    && filled(item.meta.first_seen)
     && ageInDays(item.meta.first_seen) > UPSTREAM_CHECK_DAYS
-    && !item.meta.checked_upstream
+    && !DATE.test(item.meta.checked_upstream ?? '')
   ) {
     problems.push(
-      `${where}: open for ${ageInDays(item.meta.first_seen)} days with no \`checked_upstream:\`\n`
+      `${where}: open for ${ageInDays(item.meta.first_seen)} days with no \`checked_upstream: YYYY-MM-DD\`\n`
       + `    an item this old is a standing claim that nothing exists upstream. Search\n`
       + `    ${item.meta.upstream || targets.get(item.meta.target)?.upstream || 'the upstream tracker'} and record the date, or file it and set \`state: filed\`\n`
       + `    after searching, add this line to the front matter:  checked_upstream: ${new Date().toISOString().slice(0, 10)}`,

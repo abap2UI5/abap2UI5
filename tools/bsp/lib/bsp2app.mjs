@@ -37,6 +37,16 @@ export function readBsp(dir, descriptor) {
   };
 }
 
+/**
+ * The page file of `page` among `files`, or undefined: abapGit's name for it,
+ * or that name in lower case - what abapGit before 1.130 wrote for a
+ * .properties page (pageFileName).
+ */
+export function findPageFile(files, prefix, page) {
+  const name = pageFileName(prefix, page);
+  return [name, name.toLowerCase()].find((file) => files.includes(file));
+}
+
 function findDescriptor(source, name) {
   const found = pageDirectories(source);
   if (name) {
@@ -68,6 +78,7 @@ export function bsp2app({ source, target, name, keepMapping = false, overwrite =
 
   const problems = [];
   const files = [];
+  const present = readdirSync(source);
   for (const page of bsp.pages) {
     if (!keepMapping && page.toLowerCase() === MAPPING_PAGE.toLowerCase()) continue;
     // a page name is a path below target - never let one leave it
@@ -76,12 +87,12 @@ export function bsp2app({ source, target, name, keepMapping = false, overwrite =
       problems.push(`${page}: not a page name this can write`);
       continue;
     }
-    const file = join(source, pageFileName(bsp.prefix, page));
-    if (!existsSync(file)) {
+    const file = findPageFile(present, bsp.prefix, page);
+    if (!file) {
       problems.push(`${page}: registered, but ${pageFileName(bsp.prefix, page)} is missing`);
       continue;
     }
-    files.push([out, toFile(readFileSync(file, "utf8")), page]);
+    files.push([out, toFile(readFileSync(join(source, file), "utf8")), page]);
   }
   if (problems.length) {
     const error = new Error(`${source} cannot be converted:\n  ${problems.join("\n  ")}`);
@@ -96,8 +107,8 @@ export function bsp2app({ source, target, name, keepMapping = false, overwrite =
 
   // files of this BSP that the directory does not register - the system
   // never received them, so they are no part of the app either
-  const registered = new Set(bsp.pages.map((page) => pageFileName(bsp.prefix, page)));
-  const unregistered = readdirSync(source).filter(
+  const registered = new Set(bsp.pages.map((page) => findPageFile(present, bsp.prefix, page)));
+  const unregistered = present.filter(
     (file) => file.startsWith(bsp.prefix) && file !== `${bsp.prefix}xml` && !registered.has(file),
   );
   return { name: bsp.name, text: bsp.text, pages: files.map(([, , page]) => page), unregistered };

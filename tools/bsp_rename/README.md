@@ -49,8 +49,9 @@ node tools/bsp_rename/rename-bsp.mjs /abapgit/         # rename into a registere
 | `-h`, `--help` | Show help. |
 
 The new name must start with a letter, contain only letters/digits/`_`, and be
-at most 15 characters (ICF service / BSP application name limit). A warning is
-printed if it does not start with `Z`/`Y` (SAP customer namespace).
+at most 11 characters: the handler class `<NEW>_CL_UI5_ICF_HANDLER` has to fit
+into the 30 of an ABAP class name. A warning is printed if it does not start
+with `Z`/`Y` (SAP customer namespace).
 
 After running, review with `git status` / `git diff`, then commit.
 
@@ -61,12 +62,13 @@ Instead of a plain name you can rename into a **registered SAP namespace**:
 | Input | BSP application | ICF handler class |
 | --- | --- | --- |
 | `/ABAPGIT/` | `/ABAPGIT/UI5` | `/ABAPGIT/CL_UI5_ICF_HANDLER` |
-| `/ABAPGIT/MYAPP` | `/ABAPGIT/MYAPP` | `/ABAPGIT/MYAPP_CL_UI5_ICF_HANDLER` |
+| `/ABAPGIT/V2` | `/ABAPGIT/V2` | `/ABAPGIT/V2_CL_UI5_ICF_HANDLER` |
 
-(The abapGit file-name spelling `#abapgit#myapp` is accepted as input too.)
+(The abapGit file-name spelling `#abapgit#v2` is accepted as input too.)
 
-Namespace max. 8 characters between the slashes, full BSP name max. 15
-characters including the slashes. What happens on top of a plain rename:
+Namespace max. 8 characters between the slashes. With a name behind it
+(`/ABAPGIT/V2`), both together max. 11 characters including the slashes - the
+class name limit again. What happens on top of a plain rename:
 
 - **File names** use the abapGit `#` escaping: `#abapgit#ui5.wapa.*`,
   `#abapgit#cl_ui5_icf_handler.clas.*`.

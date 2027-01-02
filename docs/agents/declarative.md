@@ -9,7 +9,7 @@ Write one flat JSON object per application. Always supply "classes" (array of re
 - "kind":"counter" needs "initial" (integer), "increment" and "reset" (button labels, reset sets zero). Optional "prefix".
 - "kind":"balance" needs "initial" (positive integer capacity), "id" (amount input), "subtract" and "reset" (button labels, reset restores capacity), "error" (toast for invalid amount), "prefix" (display before remaining count).
 - "kind":"table" needs "columns" (array of header strings), "rows" (array of arrays of strings or integers matching column order). Each row has an automatic unique internal key. All options below are optional. Column indexes start at ZERO.
-  - "search":0 filters by substring in column 0 on Enter. "sort":0 adds Sort by that column. "pick":0 adds row checkboxes and Pick to toast that column of selected rows comma-joined in visible order.
+  - "search":0 filters by substring in column 0 on Enter. "sort":0 adds Sort by that column, by value when every row has an integer there. "pick":0 adds row checkboxes and Pick to toast that column of selected rows comma-joined in visible order.
   - "link":0 makes the column clickable. It opens a details dialog with Close, or navigates to the second class if supplied (with Back). Alternatively "details":"Details" adds a dialog button per row. All fields are shown separately in details. "visible":[0,1] restricts the main table to these columns.
   - "delete":"confirmation text" adds per-row Delete with Yes/No. "undo":true adds Undo. "edit":"inputID" enables Edit of the first column with Save, Cancel and Add via an external input.
   - "quantity":2 makes column 2 editable integers and adds Clear and Save. Also supply "toast" with {total} for the sum. Can combine with details.

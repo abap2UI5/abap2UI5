@@ -727,18 +727,20 @@ export async function createApp({ bodyLimit = "10mb", compression = true, ...opt
   // every body: "*/*" matches no request without a Content-Type, and the
   // framework then answered a POST as if it had no body
   app.use(express.raw({ type: () => true, limit: bodyLimit }));
-  const handle = createHandler(options);
-  app.use((req, res, next) => {
-    handle(req, res).catch(next);
-  });
   // A body the parser refuses (too large, an encoding it cannot read) is
   // answered in the framework's own form: plain text, one line. express's
   // default is an HTML page with the stack and the server's paths in it,
   // which the frontend then shows as the error text. Only the parser's
-  // errors (they carry a `type`) - a failing handler stays the host's.
+  // errors - it is the one thing in front of this; a failing handler, behind
+  // it, stays the host's. Not told by their `type`: a gzip body that is none
+  // fails with zlib's error, which has no such field.
   app.use((err, req, res, next) => {
-    if (res.headersSent || !err?.type || !(err.status >= 400 && err.status < 500)) return next(err);
+    if (res.headersSent || !(err?.status >= 400 && err.status < 500)) return next(err);
     res.status(err.status).type("text/plain; charset=UTF-8").send(`abap2UI5: ${err.message}`);
+  });
+  const handle = createHandler(options);
+  app.use((req, res, next) => {
+    handle(req, res).catch(next);
   });
   return app;
 }

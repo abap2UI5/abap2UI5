@@ -204,7 +204,10 @@ export function exclusive<T>(fn: () => T | Promise<T>): Promise<T>;
  * per-request state of this one (`REQUEST_STATE`, `sy`, ABAP memory) is put
  * aside and back, and `outside()` resolves once the turn is this request's
  * again. Outside `exclusive()`, or while the runtime has a cursor or an update
- * task open, it only runs `fn`. `fn` must not call into the framework itself:
+ * task open, it only runs `fn`. Await it - a timeout belongs into `fn`, not
+ * around `outside()`: a request that goes on without waiting has no turn.
+ * Several side by side (`Promise.all`) are fine. `fn` must not call into the
+ * framework itself:
  * that would run on whichever request holds the turn - it is handed
  * `within(g)`, which runs `g` with the turn and this request's state, and
  * refuses once `outside()` has settled. The runtime's own database

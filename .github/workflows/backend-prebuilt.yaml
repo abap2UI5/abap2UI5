@@ -40,10 +40,14 @@ name: backend-prebuilt
 #     workflow's own GITHUB_TOKEN, which is why 1.144.1 had no asset until the
 #     dispatch above existed.
 #
-# Only the `X.Y.Z` release gets the asset, not `X.Y.Z-702`: that release is
-# the downported SOURCES for a 7.02 system, while the backend is built by
-# downporting the same commit anyway - one asset per version, on the release
-# the consumer resolves. RELEASING.md is the human half.
+# Only the `X.Y.Z` release gets the asset, not `X.Y.Z-702` or `X.Y.Z-cloud`:
+# those releases are the same SOURCES built for another system (downported for
+# 7.02, `cloud/src/03` in place of `src/03` for ABAP Cloud), while the backend
+# is built by downporting the same commit anyway - one asset and one npm
+# version per release, on the release the consumer resolves. Both jobs skip
+# the two suffixes: a `release: published` event fires for each of the three
+# releases a hand-made release publishes, and the `bsp` job has no tag check
+# of its own. RELEASING.md is the human half.
 
 on:
   release:
@@ -67,7 +71,7 @@ concurrency:
 
 jobs:
   attach:
-    if: github.repository == 'abap2UI5/abap2UI5' && !endsWith(github.event.release.tag_name || inputs.tag, '-702')
+    if: github.repository == 'abap2UI5/abap2UI5' && !endsWith(github.event.release.tag_name || inputs.tag, '-702') && !endsWith(github.event.release.tag_name || inputs.tag, '-cloud')
     # Publishes to npm and uploads to the release: the environment's
     # protection rules and its NPM_TOKEN (RELEASING.md, "One-time setup -
     # the release environment")
@@ -193,7 +197,7 @@ jobs:
   # is. It rides here because this is the workflow release.yaml dispatches
   # for a release, and trusted publishing names the workflow file.
   bsp:
-    if: github.repository == 'abap2UI5/abap2UI5' && !endsWith(github.event.release.tag_name || inputs.tag, '-702')
+    if: github.repository == 'abap2UI5/abap2UI5' && !endsWith(github.event.release.tag_name || inputs.tag, '-702') && !endsWith(github.event.release.tag_name || inputs.tag, '-cloud')
     # publishes to npm - the same environment as the job above
     environment: release
     permissions:

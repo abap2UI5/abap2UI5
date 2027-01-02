@@ -144,6 +144,10 @@ try {
     method: "POST", headers: { "content-type": "application/json" }, body: "x".repeat(2048),
   });
   out.tooLarge = { status: res.status, type: res.type, text: res.text };
+  const broken = await request(`http://127.0.0.1:${limited.address().port}`, "/", {
+    method: "POST", headers: { "content-type": "application/json", "content-encoding": "gzip" }, body: "no gzip",
+  });
+  out.brokenGzip = { status: broken.status, type: broken.type, text: broken.text };
 } finally {
   limited.close();
 }

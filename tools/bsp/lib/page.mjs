@@ -60,9 +60,16 @@ function withoutPadding(line) {
 }
 
 /**
- * The file name abapGit gives a page: `<bsp>.wapa.<page>`, the page name
- * lower-cased and every "/" written as "_-".
+ * The file name abapGit gives a page: `<bsp>.wapa.<page>`, every "/" written
+ * as "_-" and the page name lower-cased - with two exceptions, both of
+ * zcl_abapgit_filename_logic=>object_to_file. The import looks the file up
+ * under exactly this name, and stops the whole BSP when it is not there:
+ *   - a name whose part after the FIRST dot is "properties" keeps its case
+ *     (since abapGit 1.130): i18n/i18n_en_US.properties
+ *   - a leading dot is not doubled: .gitkeep is `<bsp>.wapa.gitkeep`
  */
 export function pageFileName(prefix, pageName) {
-  return prefix + pageName.replace(/\//g, "_-").toLowerCase();
+  const file = pageName.replace(/\//g, "_-");
+  const keepsCase = file.slice(file.indexOf(".") + 1) === "properties";
+  return prefix + (keepsCase ? file : file.toLowerCase()).replace(/^\./, "");
 }

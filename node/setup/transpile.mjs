@@ -245,14 +245,19 @@ function libOf(config, library) {
 
 /**
  * Empty the output folder for a transpile - only when it is one: missing,
- * empty, or holding the init.mjs a transpile writes. Anything else is a
- * folder the host keeps something else in, and it is refused.
+ * empty, or holding the init.mjs a transpile writes - read, not only named:
+ * an init.mjs of the host's own (srv/init.mjs) is no output, and its folder
+ * is removed whole. Anything else is a folder the host keeps something else
+ * in, and it is refused.
+ * @param {string} dir the transpile's output folder
  */
-function emptyOutput(dir) {
+export function emptyOutput(dir) {
   if (!fs.existsSync(dir)) return;
   const entries = fs.readdirSync(dir);
-  if (entries.length && !entries.includes("init.mjs")) {
-    throw new Error(`abap2ui5-transpile: ${dir} is not empty and holds no transpile output (no init.mjs) - name a folder of its own for the output, it is emptied before every transpile`);
+  const written = entries.includes("init.mjs")
+    && /^export async function initializeABAP\(/m.test(fs.readFileSync(path.join(dir, "init.mjs"), "utf8"));
+  if (entries.length && !written) {
+    throw new Error(`abap2ui5-transpile: ${dir} is not empty and holds no transpile output (no init.mjs of one) - name a folder of its own for the output, it is emptied before every transpile`);
   }
   fs.rmSync(dir, { recursive: true, force: true });
 }

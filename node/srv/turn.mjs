@@ -186,8 +186,52 @@ const release = () => {
   else held = false;
 };
 
-/** the turn the current request holds: { entry, holding } */
-const turns = new AsyncLocalStorage();
+// One request's turn, { entry, own, users, entering }: `own` is its state
+// while it is put aside, `users` how many parts of it are in the framework -
+// the request itself, and every within( ) of its outside( )s. The first one in
+// waits for the turn and the last one out gives it away, so two outside( )s
+// waiting side by side (Promise.all) never run on another request's state.
+const enter = (turn) => {
+  turn.users += 1;
+  if (turn.users === 1) turn.entering = acquire().then(() => restore(turn.own));
+  return turn.entering;
+};
+const leave = (turn) => {
+  turn.users -= 1;
+  if (turn.users > 0) return;
+  turn.own = capture();
+  restore(turn.entry);
+  release();
+};
+/** the request is over: what it left behind is the state between requests */
+const end = (turn) => {
+  turn.users -= 1;
+  if (turn.users === 0) release();
+};
+
+/** which part of which request runs: { turn, inside, over, back } */
+const seats = new AsyncLocalStorage();
+
+/** Run `fn` as a part of the request that is in the framework. */
+async function seated(turn, fn, done) {
+  const seat = { turn, inside: true, over: false };
+  try {
+    return await seats.run(seat, fn);
+  } finally {
+    // not inside: fn did not await an outside( ) - the turn is another
+    // request's by now, and nothing of this one's is there to give away
+    seat.over = true;
+    if (seat.inside) done(turn);
+  }
+}
+
+/** Bring a part that went outside( ) back in - unless it is over by then. */
+async function comeBack(seat) {
+  await enter(seat.turn);
+  seat.back = undefined;
+  if (seat.over) leave(seat.turn);
+  else seat.inside = true;
+}
 
 /**
  * Run `fn` once every request queued before it has left the framework (or
@@ -201,14 +245,16 @@ const turns = new AsyncLocalStorage();
  */
 export async function exclusive(fn) {
   await acquire();
+  const turn = { entry: null, own: null, users: 1, entering: Promise.resolve() };
   try {
     // what this request found - the state between requests, which is the
     // one the next request starts in while this one is outside( )
-    const entry = globalThis.abap?.builtin ? capture() : null;
-    return await turns.run({ entry, holding: true }, fn);
-  } finally {
+    if (globalThis.abap?.builtin) turn.entry = capture();
+  } catch (e) {
     release();
+    throw e;
   }
+  return seated(turn, fn, end);
 }
 
 /**
@@ -217,6 +263,10 @@ export async function exclusive(fn) {
  * framework runs other requests meanwhile; this one's state is put aside and
  * back, and it resumes once the turn is its own again. Outside exclusive( ),
  * or where the runtime has a cursor or an update task open, it just runs fn.
+ *
+ * Await it: a request that goes on without (a Promise.race( ) against a
+ * timer) runs on without the turn, in another request's state. A timeout
+ * belongs into fn. Several side by side (Promise.all( )) are fine.
  *
  * fn must not touch the framework directly: what it calls there would run on
  * whichever request holds the turn. It is handed `within(g)` for that, which
@@ -228,33 +278,24 @@ export async function exclusive(fn) {
  * @returns {Promise<T>}
  */
 export async function outside(fn) {
-  const turn = turns.getStore();
-  if (!turn?.holding || !turn.entry || !separable()) return fn((g) => Promise.resolve().then(g));
-  let own = capture();
+  const seat = seats.getStore();
+  if (!seat?.turn.entry || (seat.inside && !separable())) return fn((g) => Promise.resolve().then(g));
+  const { turn } = seat;
+  if (seat.inside) {
+    seat.inside = false;
+    leave(turn);
+  }
   let settled = false;
-  restore(turn.entry);
-  turn.holding = false;
-  release();
   const within = async (g) => {
     if (settled) throw new Error("abap2ui5: within( ) after its outside( ) settled - the request has its turn back, call the framework directly");
-    await acquire();
-    restore(own);
-    turn.holding = true;
-    try {
-      return await turns.run(turn, g);
-    } finally {
-      own = capture();
-      restore(turn.entry);
-      turn.holding = false;
-      release();
-    }
+    await enter(turn);
+    return seated(turn, g, leave);
   };
   try {
-    return await turns.run(null, () => fn(within));
+    // what fn starts is outside already, and stays there: `over`
+    return await seats.run({ turn, inside: false, over: true }, () => fn(within));
   } finally {
     settled = true;
-    await acquire();
-    restore(own);
-    turn.holding = true;
+    if (!seat.inside && !seat.over) await (seat.back ??= comeBack(seat));
   }
 }

@@ -20,7 +20,8 @@
 " keeps the asXML of the shipped serializer next to the live object, and
 " parse hands out the live object only the FIRST time an id is asked for,
 " and only while no later draft of the same container exists (its draft id
-" is still the one this entry recorded). Every other parse of the id - a
+" is still the one this entry recorded) - and never for a stateful app,
+" whose object stays with its session. Every other parse of the id - a
 " second one, or one after the container was saved again - builds the
 " container from the asXML, exactly as the shipped serializer does. A
 " roundtrip then costs one asXML stringify instead of a stringify and a
@@ -105,10 +106,13 @@ CLASS zcl_serializer_live IMPLEMENTATION.
     lo_cont ?= container.
 
     DATA(lv_id) = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
+    " a stateful app's object stays with its session: a link to this draft,
+    " opened in another browser, must not share it
     INSERT VALUE #( id         = lv_id
                     container  = container
                     draft_id   = lo_cont->ms_draft-id
                     xml        = lv_xml
+                    handed_out = lo_cont->mv_check_sticky
                     timestampl = z2ui5_cl_ui5_util_context=>time_get_timestampl( ) ) INTO TABLE gt_live.
     result = lv_id.
 

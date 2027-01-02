@@ -47,6 +47,21 @@ const { deriveUi5Namespace } = require("../../tools/app2abap/ui5-namespace.js");
 export const ORIGINAL_LEFT =
   /(?<![A-Za-z0-9_])(?:z2ui5\.Component|z2ui5\/core\/|z2ui5-display)|"id"\s*:\s*"z2ui5"|"semanticObject"\s*:\s*"z2ui5"/;
 
+// Where a text still has the original's name, for what a rename must not leave
+// behind: the index of the first match of `pattern` (global, beginning with
+// z2ui5), or -1. A customer name may keep the prefix (z2ui5_v2): its own
+// objects begin with z2ui5_ as well and are not the original's.
+export function indexOfOriginal(text, name, pattern) {
+  for (const { index } of text.matchAll(pattern)) {
+    const at = text.slice(index, index + name.length + 1).toLowerCase();
+    const own = name.startsWith("z2ui5_") && at.startsWith(name) && !/[a-z0-9]/.test(at.slice(name.length));
+    if (!own) return index;
+  }
+  return -1;
+}
+/** a file named after the original: z2ui5.wapa.xml, z2ui5_cl_*.clas.abap */
+export const ORIGINAL_FILE = /(?<=^|[\\/])z2ui5[ ._]/gi;
+
 export function originalLeftIn(dir) {
   const found = [];
   for (const file of readdirSync(dir, { recursive: true }).map(String)) {
@@ -92,7 +107,7 @@ async function main() {
   console.log(`rename-frontend: ${target} generated under the UI5 namespace ${ui5Namespace} (classes ${prefix}cl_ui5f_*) - OK`);
 }
 
-// CLI only: rename-service.mjs imports originalLeftIn( )
+// CLI only: rename-service.mjs and rename-cloud.mjs import from here
 if (invokedDirectly(import.meta.url)) {
   main().catch((e) => fail(e.message));
 }

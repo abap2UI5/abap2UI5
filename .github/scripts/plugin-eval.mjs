@@ -433,6 +433,8 @@ export function summarize(result, lint = {}, boot = {}) {
       const runs = c.arms?.[arm] ?? [];
       if (!runs.length) continue;
       const linted = (lint[c.name]?.[arm] ?? []).filter((l) => l && !l.failed);
+      // a run that left no class has no findings to count - no verdict, as for the boot, not a clean one
+      const withClass = linted.filter((l) => l.files > 0);
       const booted = (boot[c.name]?.[arm] ?? []).filter(Boolean);
       row[arm] = {
         runs: runs.length,
@@ -441,10 +443,9 @@ export function summarize(result, lint = {}, boot = {}) {
         // what one run of this arm cost, the judge's share included
         costUsd: mean(runs.map((r) => (r.costUsd ?? 0) + (r.judgeCostUsd ?? 0))),
         errored: runs.filter((r) => r.error || r.aborted).length,
-        lintErrors: linted.length ? mean(linted.map((l) => l.errors)) : null,
-        lintWarnings: linted.length ? mean(linted.map((l) => l.warnings)) : null,
+        lintErrors: withClass.length ? mean(withClass.map((l) => l.errors)) : null,
+        lintWarnings: withClass.length ? mean(withClass.map((l) => l.warnings)) : null,
         lintRules: [...new Set(linted.flatMap((l) => l.rules))].sort(),
-        // a plugin arm that never wrote a class is not "clean"
         lintFiles: linted.length ? mean(linted.map((l) => l.files)) : null,
         // the share of runs whose app started in the local backend; null when not booted at all
         boots: booted.length ? mean(booted.map((b) => (b.boots ? 1 : 0))) : null,
@@ -510,8 +511,8 @@ export function renderSummary(summary, meta) {
       + `${totals.partial ? ' - PARTIAL RUN (stopped early)' : ''}`,
     '',
     'Score: the share of a case\'s graders that passed, 0 to 1, mean over the runs. Lint: errors / warnings of the',
-    'abap2UI5 linter\'s static check (default rules) over the classes a run left behind, mean over the runs;',
-    '`-` when a run left no class. Boots: the share of runs whose app started in the local backend (verify_project,',
+    'abap2UI5 linter\'s static check (default rules) over the classes a run left behind, mean over the runs that left one;',
+    '`-` when none did. Boots: the share of runs whose app started in the local backend (verify_project,',
     'a UI5 module that failed to load counts as not started); `-` when the boot pass did not run. Turns and $: one',
     'run of the plugin arm, the judge\'s share included.',
     `The whole run cost $${num(totals.costUsd)} (the harness's list-price estimate).`,

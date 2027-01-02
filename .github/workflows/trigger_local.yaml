@@ -18,7 +18,10 @@ name: trigger_local
 # ACTION_KEY_FRONTEND for the frontend repository).
 
 # Scoped by paths: the sync copies nothing but src/ into abap2UI5-local, so
-# a push that does not touch src/ has nothing to deliver. workflow_dispatch
+# a push that does not touch src/ has nothing to deliver. The pinned hash is
+# the exception: every run fails until it follows a changed refresh script, and
+# the commit that moves it has the missed deliveries to make up for.
+# workflow_dispatch
 # stays as the manual override, and the monthly update_input cron over there
 # is the safety net either way. Not a required check, so a paths filter is
 # safe here.
@@ -27,6 +30,7 @@ on:
     branches: [main]
     paths:
       - 'src/**'
+      - '.github/pins/refresh_input.sha256'
       - '.github/workflows/trigger_local.yaml'
   workflow_dispatch:
 

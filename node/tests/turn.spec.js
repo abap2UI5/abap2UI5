@@ -53,6 +53,18 @@ test("within( ) runs in the waiting request's own state, and refuses once outsid
   expect(swap.lateWithin).toMatch(/^refused: .*has its turn back/);
 });
 
+test("two outside( ) side by side: the within( ) of either has the turn and its own request's state", () => {
+  const { beside } = framework();
+  expect(beside.within).toEqual({ path: "/first", otherInside: false });
+  expect(beside.after).toBe("/first");
+});
+
+test("a request that ends before its outside( ) settled does not take the turn with it", () => {
+  const { left } = framework();
+  expect(left.order).toEqual(["b in", "b out", "c in", "c out"]);
+  expect(left.next).toBe("answered");
+});
+
 test("requests enter the framework while others wait outside( ), and each gets its own data", () => {
   const run = framework();
   for (const flow of run.flows) expect(flow.errors, flow.name).toEqual([]);

@@ -35,13 +35,36 @@ const SKIP = [/^src\/00\/01\//, /^src\/00\/02\//, /^src\/99\//];
 /* What counts as making a claim. `assert_*` is the normal form; `abort( )` is
  * the same class and is used in this repository; RAISE/THROW in a test body is
  * a deliberate failure; and a test that delegates to a helper of its own test
- * class (`verify_*`, `assert_*`, `check_*`) asserts through it — the helper is
- * itself a method in the same file and is judged on its own. */
+ * class (`verify_*`, `assert_*`, `check_*`) asserts through it - as long as
+ * the helper, a method of the same file, makes a claim itself. It is no
+ * FOR TESTING method, so nothing else looks at its body: with the name alone
+ * counting, `expect_bind_error( )` of z2ui5_cl_ui5_srv_bind could lose its
+ * assertions and the nine tests that only call it stayed green. */
 /* The helper has to be the test class's OWN method - called bare or through
  * `me->`. Matched anywhere, `client->check_on_init( )` or
  * `z2ui5_cl_ui5_util_context=>check_abap_cloud( )` counted as an assertion,
  * so a test that only called such a method passed the gate. */
-const ASSERTS = /cl_abap_unit_assert|cl_aunit_assert|\bassert\b|\bRAISE\s+(EXCEPTION|SHORTDUMP)\b|(?:^|[^>\w])(?:me->)?(verify|assert|check|expect)_\w+\s*\(/im;
+const ASSERTS = /cl_abap_unit_assert|cl_aunit_assert|\bassert\b|\bRAISE\s+(EXCEPTION|SHORTDUMP)\b/i;
+const HELPER = /(?:^|[^>\w])(?:me->)?((?:verify|assert|check|expect)_\w+)\s*\(/gim;
+
+// comments and literals out: an assertion named in either is not one
+const codeOf = (body) => body
+  .split("\n")
+  .map((line) => (line.trimStart().startsWith("*") ? "" : stripNoise(line)))
+  .join("\n");
+
+// `seen` ends a helper that calls itself
+function asserts(body, bodies, seen = new Set()) {
+  const code = codeOf(body);
+  if (ASSERTS.test(code)) return true;
+  for (const [, raw] of code.matchAll(HELPER)) {
+    const name = raw.toLowerCase();
+    if (seen.has(name)) continue;
+    seen.add(name);
+    if ((bodies.get(name) ?? []).some((b) => asserts(b, bodies, seen))) return true;
+  }
+  return false;
+}
 
 /* A method is a test when its DECLARATION carries FOR TESTING. The
  * declaration and the implementation are in different parts of the file, so
@@ -95,13 +118,7 @@ for (const file of walk(ROOT, "src").filter((f) => f.endsWith(".testclasses.abap
     if (all === undefined) continue; // declared but not implemented - abaplint's job
     for (const body of all) {
       checked++;
-      // strip comments first: an assertion named in a comment is not one
-      // (nor is one named in a literal)
-      const code = body
-        .split("\n")
-        .map((line) => (line.trimStart().startsWith("*") ? "" : stripNoise(line)))
-        .join("\n");
-      if (!ASSERTS.test(code)) findings.push(`${file} :: ${name}`);
+      if (!asserts(body, bodies)) findings.push(`${file} :: ${name}`);
     }
   }
 }

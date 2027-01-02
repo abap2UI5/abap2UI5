@@ -51,6 +51,8 @@ CLASS ltcl_test DEFINITION FINAL
     METHODS test_stringify_unbound    FOR TESTING RAISING cx_static_check.
     " sweep drops what is older than the exit's expiry and keeps the rest
     METHODS test_sweep_expiry         FOR TESTING RAISING cx_static_check.
+    " a stateful app's object is its session's - the id answers a snapshot
+    METHODS test_sticky_is_snapshot   FOR TESTING RAISING cx_static_check.
     " installed through the seam, the container goes through this class
     METHODS test_through_the_seam     FOR TESTING RAISING cx_static_check.
 ENDCLASS.
@@ -123,6 +125,22 @@ CLASS ltcl_test IMPLEMENTATION.
       cl_abap_unit_assert=>assert_equals( exp = `DRAFT-one`
                                           act = lo_back->ms_draft-id ).
     ENDDO.
+
+  ENDMETHOD.
+
+  METHOD test_sticky_is_snapshot.
+
+    " the session goes on with the live object - nobody else gets it, not
+    " even the first time the id is asked for
+    DATA(lo_cont) = container( `one` ).
+    lo_cont->mv_check_sticky = abap_true.
+    DATA(lv_id) = mo_serializer->stringify( lo_cont ).
+
+    DATA lo_back TYPE REF TO z2ui5_cl_ui5_app_cont.
+    lo_back ?= mo_serializer->parse( lv_id ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lo_back = lo_cont ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `one`
+                                        act = CAST ltcl_app( lo_back->mo_app )->mv_value ).
 
   ENDMETHOD.
 

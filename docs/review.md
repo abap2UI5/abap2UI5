@@ -7,7 +7,7 @@ reviewer reads is the version they install.
 
 | Question | Where it is answered |
 |---|---|
-| What exactly goes into our system? | The bill of materials of the release, `abap2ui5-<version>.cdx.json` (CycloneDX 1.5) on its [release page](https://github.com/abap2UI5/abap2UI5/releases): the ABAP objects and the embedded frontend with a SHA-256 each, and UI5 as the one runtime dependency, never bundled. `npm run check:sbom` holds every merge to "nothing third-party is shipped" |
+| What exactly goes into our system? | The bill of materials of the release, `abap2ui5-<version>.cdx.json` (CycloneDX 1.5) on its [release page](https://github.com/abap2UI5/abap2UI5/releases): the ABAP objects and the embedded frontend with a SHA-256 each, the work of others copied into them (ajson, S-RTTI, abap-util - [LICENSES-THIRD-PARTY.txt](../LICENSES-THIRD-PARTY.txt)), and UI5 as the one runtime dependency, never bundled. `npm run check:sbom` holds every merge to "nothing third-party is shipped that the list does not name" |
 | What does the framework guarantee, and what is ours to do? | [security.md](security.md) — trust boundaries, the guarantees with the gate or test behind each, what the app and the operator have to do |
 | How are vulnerabilities reported and answered? | [SECURITY.md](../SECURITY.md) — the disclosure process, the response timeline, the deliberate design decisions |
 | Is it accessible? | [accessibility.md](accessibility.md) — what UI5 does, what the framework adds with a test for each, what the app has to do, and what is not claimed |

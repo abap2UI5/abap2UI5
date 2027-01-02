@@ -206,8 +206,7 @@ tab: same gates, same notes, no tag and no release.
 - **The rest of the ecosystem.** This workflow tags this repository and
   nothing else. The repositories `.github/ecosystem.json` marks `with-core`
   (the corpora, the template, the docs, the protocol, the extension, the
-  addons layout-management, popups, table-maintenance, custom-controls and
-  customer-frontend-extension, abap-util) get the same version from `npm run release:ecosystem`,
+  addons custom-controls and customer-frontend-extension, abap-util) get the same version from `npm run release:ecosystem`,
   by hand, after this release - see "Release order" below. The others are
   versioned on their own (`own`) or not at all (`none`).
 

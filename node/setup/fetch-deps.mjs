@@ -96,6 +96,19 @@ const restorePin = (dir) => {
   return run([...safe, "status", "--porcelain", "--ignored"], dir) === "";
 };
 
+// Whether `dir` is at the pin. A checkout git cannot answer for - an
+// interrupted fetch (an init without a commit), a left-over index.lock, a
+// partial cache restore - is not, and is fetched again below like a missing
+// one: thrown from here it was deleted and NOT fetched, so a run with the
+// network there failed in CI and linted against a floating clone locally.
+const atPin = (dir, sha) => {
+  try {
+    return fs.existsSync(path.join(dir, ".git")) && run(["rev-parse", "HEAD"], dir) === sha && restorePin(dir);
+  } catch {
+    return false;
+  }
+};
+
 if (process.argv.includes("--print-latest")) {
   for (const p of PINS) {
     const head = run(["ls-remote", p.url, "HEAD"]).split("\t")[0];
@@ -109,9 +122,7 @@ let failures = 0;
 for (const p of PINS) {
   const dir = path.join(p.dir ? path.join(ROOT, p.dir) : DEPS_DIR, p.name);
   try {
-    if (fs.existsSync(path.join(dir, ".git")) && run(["rev-parse", "HEAD"], dir) === p.sha && restorePin(dir)) {
-      continue; // already at the pin, and nothing but the pin
-    }
+    if (atPin(dir, p.sha)) continue; // already at the pin, and nothing but the pin
     fs.rmSync(dir, { recursive: true, force: true });
     fs.mkdirSync(dir, { recursive: true });
     run(["init", "--quiet"], dir);

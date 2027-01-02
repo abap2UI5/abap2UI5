@@ -57,6 +57,29 @@ const files = walk(ROOT, "src")
 
 const findings = [];
 
+// What is passed as `val`: from `val =` to the next parameter NAME of the same
+// call, or to the end of the statement. "The same call" is the point - the
+// value used to end at the first `word =` anywhere, so a get_text( ) handed
+// on through a named parameter was cut off before it was seen:
+//   val = zcl_fmt=>short( iv_text = x->get_text( ) )      ended at `iv_text =`
+//   val = |failed: { condense( val = x->get_text( ) ) }|  ended at `val =`
+// and a value that starts with a static call (`val = zcl_x=>...`) ended at
+// its own `=>`. Parentheses and a template's { } are counted, and `=>` is no
+// assignment.
+function valueOfVal(code) {
+  const start = /\bval\s*=(?!>)\s*/i.exec(code);
+  if (!start) return null;
+  const rest = code.slice(start.index + start[0].length);
+  let depth = 0;
+  for (let i = 0; i < rest.length; i++) {
+    const c = rest[i];
+    if (c === "(" || c === "{") depth++;
+    else if (c === ")" || c === "}") depth--;
+    else if (depth === 0 && /\s/.test(c) && /^\s+\w+\s*=(?!>)/.test(rest.slice(i))) return rest.slice(0, i);
+  }
+  return rest;
+}
+
 for (const file of files) {
   const stmts = statements(readFileSync(join(ROOT, file), "utf8"));
 
@@ -93,12 +116,12 @@ for (const file of files) {
     // `|failed, app = { x->get_text( ) }|` ended the value at "app =" and
     // the get_text( ) behind it went unseen.
     const code = stmt.text.split("\n").map(stripNoise).join(" ");
-    const cut = /\bval\s*=\s*(.*?)(?:\s+\w+\s*=|$)/is.exec(code);
-    if (!cut) continue;
+    const cut = valueOfVal(code);
+    if (cut === null) continue;
     // get_longtext( ) is the same flattening with a longer string
-    if (!/\bget_(?:long)?text\s*\(\s*\)/i.test(cut[1])) continue;
+    if (!/\bget_(?:long)?text\s*\(\s*\)/i.test(cut)) continue;
     // the report quotes the source as written
-    const val = /\bval\s*=\s*(.*)$/is.exec(flat) ?? cut;
+    const val = /\bval\s*=\s*(.*)$/is.exec(flat) ?? [null, cut];
 
     findings.push({ at: `${file}:${stmt.start}`, val: val[1].trim().replace(/\.$/, "") });
   }

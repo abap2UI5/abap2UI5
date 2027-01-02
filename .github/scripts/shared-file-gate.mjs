@@ -48,6 +48,7 @@ import {
 } from '../shared/app-guide-deviations.mjs';
 import { read as ecoRead, REPOS } from './lib-ecosystem.mjs';
 import { parseJsonc } from '../shared/rename.mjs';
+import { pinActions } from '../shared/update-deps.mjs';
 
 /* A consumer is named `repo` (an abap2UI5 repository, how every entry was
  * written before the addons became consumers) or `owner/repo` - the
@@ -100,6 +101,22 @@ function appRulesSection(text, side) {
   return out;
 }
 const appRulesMine = (text) => parseJsonc(text).rules;
+
+/* A shared WORKFLOW is compared without its action pins. `uses: owner/repo@<sha>
+ * # vX.Y.Z` is not part of what is shared: every repository's own monthly
+ * update moves the pins of its own `.github/` (update-deps.mjs --actions), each
+ * on its own day, and the copies are `sync: false` - no pull carries a workflow.
+ * So the first repository to run its update made this gate red for everybody
+ * until the last one had followed (samples-stack at create-pull-request v8.1.5,
+ * the source here at v8.1.4, 2026-12), and a gate that is red for a month for
+ * a reason nobody can act on is a gate nobody reads.
+ *
+ * pinActions( ) itself writes the comparison form, so what is ignored is
+ * exactly what the update moves and nothing else: the ACTION a step uses, its
+ * inputs and everything around it are still compared, and a `uses:` without a
+ * full SHA and a tag - which the update does not touch - is compared as it is. */
+const ANY_PIN = { tag: 'v999999', sha: '0'.repeat(40) };
+const withoutActionPins = (text) => pinActions(text, () => ANY_PIN).text;
 
 const SHARED = [
   {
@@ -312,6 +329,8 @@ const SHARED = [
       'protocol', 'abap2UI5-local', 'abap2UI5-ext', 'app-template'],
     consumerFile: '.github/workflows/sync-shared.yaml',
     sync: false,
+    section: withoutActionPins,
+    mine: withoutActionPins,
     why: 'the workflow each consumer runs to pull its copies from here — and the'
       + ' one file the pull it opens could never carry, being a workflow itself',
   },
@@ -407,6 +426,8 @@ const SHARED = [
     consumers: ['samples', 'samples-controls', 'samples-stack'],
     consumerFile: '.github/workflows/check-app-rules.yaml',
     sync: false,
+    section: withoutActionPins,
+    mine: withoutActionPins,
     why: 'the workflow that runs the shared app-rules checker',
   },
   {
@@ -416,6 +437,8 @@ const SHARED = [
     consumers: ['samples', 'samples-stack'],
     consumerFile: '.github/workflows/check-framework-pin.yaml',
     sync: false,
+    section: withoutActionPins,
+    mine: withoutActionPins,
     why: 'the workflow that runs the shared framework-pin checker',
   },
   {

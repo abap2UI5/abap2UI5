@@ -196,7 +196,7 @@ The project uses comprehensive automated testing:
 
 Look for issues labeled:
 - `good first issue`
-- `help wanted`
+- `PRs welcome`
 - `documentation`
 
 ### Development Workflow

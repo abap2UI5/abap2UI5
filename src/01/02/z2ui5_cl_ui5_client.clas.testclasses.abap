@@ -124,6 +124,8 @@ CLASS ltcl_test_client DEFINITION FINAL
     " startupParameters, then the query of the launchpad intent in the hash
     METHODS test_start_param_order    FOR TESTING RAISING cx_static_check.
     METHODS test_start_param_sources  FOR TESTING RAISING cx_static_check.
+    " a parameter name with a slash - a namespaced field
+    METHODS test_start_param_slash    FOR TESTING RAISING cx_static_check.
     METHODS test_get_nav_flags_live   FOR TESTING RAISING cx_static_check.
     METHODS test_check_nav_pending    FOR TESTING RAISING cx_static_check.
     " a platform without a stateful session: the switch-on does nothing
@@ -1222,6 +1224,25 @@ CLASS ltcl_test_client IMPLEMENTATION.
                                         act = li_client->get_start_param( `WP` ) ).
     mo_action->mo_handler->ms_request-s_front-hash = `#/app/ZCL_X?wp=W1`.
     cl_abap_unit_assert=>assert_initial( li_client->get_start_param( `wp` ) ).
+
+  ENDMETHOD.
+
+
+  METHOD test_start_param_slash.
+
+    DATA li_client TYPE REF TO z2ui5_if_client.
+    li_client ?= mo_client.
+
+    DATA(lo_comp) = z2ui5_cl_ui5_ajs=>parse( `{"startupParameters":{"/CWM/XCWMAT":["4711"],"vc":["CL"]}}` ).
+
+    " the first roundtrip: the component data is part of the request
+    mo_action->mo_handler->ms_request-s_front-o_comp_data = lo_comp.
+    DATA(lt_param) = li_client->get( )-t_comp_params.
+    cl_abap_unit_assert=>assert_equals(
+        exp = `4711`
+        act = VALUE #( lt_param[ n = `/CWM/XCWMAT` ]-v OPTIONAL ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `4711`
+                                        act = li_client->get_start_param( `/cwm/xcwmat` ) ).
 
   ENDMETHOD.
 

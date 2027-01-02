@@ -142,6 +142,22 @@ test.describe("Bindings diagnostics", () => {
     expect(scrapeBindingAttributes(xml)).toEqual(["TITLE"]);
   });
 
+  // z2ui5_cl_ui5_srv_bind keeps the `~` of an attribute an interface
+  // declares - cut off there, /ZIF_STATE was reported as missing
+  test("an interface attribute is found in the model under its full name", () => {
+    const { Bindings, ctx } = loadBindings({
+      views: {
+        MAIN: fakeView({
+          xml: `<Input value="{/ZIF_STATE~MV_VALUE}"/>`,
+          data: { "ZIF_STATE~MV_VALUE": "x" },
+        }),
+      },
+    });
+    const out = Bindings.formatBindings(ctx, "MAIN");
+    expect(out).not.toContain("NOT IN THE MODEL");
+    expect(out).not.toContain("not bound in this view");
+  });
+
   test("mentions the model attributes the view does not bind", () => {
     const { Bindings, ctx } = loadBindings({
       views: {

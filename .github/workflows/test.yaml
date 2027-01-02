@@ -77,7 +77,9 @@ jobs:
       run: |
         code=true
         if [ -n "$BASE" ] && git cat-file -e "$BASE" 2>/dev/null; then
-          files=$(git diff --name-only "$BASE" "$HEAD")
+          # --no-renames: a detected rename lists its new name only, so a
+          # build input moved into docs/ would read as a doc-only change
+          files=$(git diff --name-only --no-renames "$BASE" "$HEAD")
           echo "changed files:"
           echo "$files"
           if [ -n "$files" ] && ! echo "$files" | grep -qvE '^(docs/|backlog/|\.claude/|skills/|\.github/ISSUE_TEMPLATE/|LICENSE$|changelog\.txt$|llms\.txt$)|^[^/]+\.md$' && ! echo "$files" | grep -qE '^docs/agents/[^/]+\.json$'; then

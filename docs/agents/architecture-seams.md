@@ -180,10 +180,11 @@ load. The draft row in `Z2UI5_T_01` carries the id, so a draft lives as long
 as the process, which the in-memory SQLite of that host had already decided.
 A draft is still a snapshot (abap2UI5/protocol, `spec/sessions.md`, "Drafts
 are snapshots"): the live object answers an id only the first time it is
-asked for, and only while the container was not saved again; every other
-parse of the id - the retry of a lost response, a Back/Forward or a bookmark
-into an earlier roundtrip - builds the container from the asXML, so it
-continues from the state the id named. A roundtrip costs one asXML stringify
+asked for, only while the container was not saved again, and never for a
+stateful app, whose object stays with its session; every other parse of the
+id - the retry of a lost response, a Back/Forward or a bookmark into an
+earlier roundtrip - builds the container from the asXML, so it continues
+from the state the id named. A roundtrip costs one asXML stringify
 instead of a stringify and a parse; the id chain (`id_prev`, `id_prev_app`)
 is kept as before. An id the table no longer holds - swept,
 or written by an earlier process - answers

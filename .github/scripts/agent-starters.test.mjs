@@ -155,6 +155,11 @@ test("declarative specs keep values separate from ABAP identifiers and expressio
   assert.throws(() => compile({ ...table, rows: [["A", "3"]] }));
   assert.throws(() => compile({ ...table, quantity: 0, link: 0 }));
   assert.match(compile(table).zcl_sample, /stored->c1 = shown-c1/);
+  const prices = { ...table, columns: ["Item", "Price"], rows: [["Pen", 10], ["Ink", 9]], sort: 1 };
+  delete prices.quantity;
+  delete prices.toast;
+  assert.match(compile(prices).zcl_sample, /rank = 9\n[\s\S]*SORT rows STABLE BY rank\./);
+  assert.match(compile({ ...prices, rows: [["Pen", 10], ["Ink", "n/a"]] }).zcl_sample, /SORT rows STABLE BY c1\./);
   const toggle = compile({ classes: form.classes, kind: "table", columns: ["Stage"],
     rows: [["New"]], toggle: [0, "New", "Old", "Advance", "Remaining "] }).zcl_sample;
   assert.match(toggle, /WHERE id = key/);
