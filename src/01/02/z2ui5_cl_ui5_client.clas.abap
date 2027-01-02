@@ -231,14 +231,19 @@ CLASS z2ui5_cl_ui5_client IMPLEMENTATION.
         " each parameter's first value (the FLP convention; further array
         " entries of a multi-value parameter are deliberately dropped). The
         " element's path is `/foo/` - the parameter name between two slashes,
-        " which the two shifts below strip off.
+        " which the two shifts below strip off. AJSON writes a `/` INSIDE a
+        " name as a tab in the path (`/CWM/XCWMAT`, a namespaced field) - it
+        " is turned back, or the parameter is found under no name at all.
         LOOP AT lo_params->mt_json_tree                 "#EC CI_SORTSEQ
              REFERENCE INTO DATA(lr_comp)
              WHERE name = `1`.
 
-          INSERT VALUE #( n = shift_left( val = shift_right( val = lr_comp->path
-                                                             sub = `/` )
-                                          sub = `/` )
+          INSERT VALUE #( n = replace( val  = shift_left( val = shift_right( val = lr_comp->path
+                                                                             sub = `/` )
+                                                          sub = `/` )
+                                       sub  = z2ui5_cl_ui5_util_context=>cv_char_util_horizontal_tab
+                                       with = `/`
+                                       occ  = 0 )
                           v = lr_comp->value ) INTO TABLE mt_comp_params.
         ENDLOOP.
       CATCH cx_root ##NO_HANDLER.

@@ -24,6 +24,12 @@ unreleased
 * Navigation: a value an app writes into its caller before nav_app_leave( ) reaches the browser when the caller does not display anything itself (a value help closing its popup)
 * Model: a TIMESTAMP inside a structure or a table sent whole takes a value with a fraction (what toISOString( ) writes) instead of refusing the whole value; a date or a time that does not exist is refused and traced, in a cell too
 * Model: a numeric text (NUMC) cell of blanks is the initial value, as in a structure
+* Model: a time of 24:00:00 or a date that does not exist, held by a field of a structure, no longer refuses the edit of the field next to it
+* Model: a TIMESTAMPL keeps the seventh digit of its fraction when its structure comes back from the browser
+* Model: a sorted or hashed table with a namespaced unique key (/ABC/KEY) below a structure or a namespaced component takes edits instead of refusing each
+* Draft: an app behind an attribute typed with an interface (REF TO z2ui5_if_app) may hold data references - the draft failed with APP_SERIALIZATION_ERROR
+* Draft: references that share one anonymous object: a binding finds it also when another reference lies five objects deep, and a called app that gives one of them an object of its own keeps it
+* get_start_param: a start parameter with a slash in its name (/CWM/XCWMAT) is found at the app start (a later roundtrip still does not find it)
 * Releases: the release job cuts the X.Y.Z-cloud tag as well
 * Node host: serve( ) with an empty or null host binds loopback only, like one without a host; a POST without a Content-Type is read; `npm run express:live` leaves the community controls to the backend
 * Agent tools: the .clas.xml of a generated app starts with the byte order mark abapGit writes

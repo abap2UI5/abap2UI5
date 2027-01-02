@@ -1119,7 +1119,7 @@ INTERFACE z2ui5_if_client
   "! has bound - is passed as its expression binding,
   "! ``|${ client->_bind( ms_data ) }|``, and the action receives the CURRENT
   "! value from both places: on a view wire UI5 evaluates the binding when the
-  "! view is built, and from a handler the frontend reads the model path when
+  "! event fires, and from a handler the frontend reads the model path when
   "! the action runs (nothing bound there is logged, and the argument stays
   "! the text it was). Only that ``${`` spelling is read for every action; a
   "! bare ``{/X}`` or ``/X`` is read as a path only where the entry below
@@ -1317,7 +1317,7 @@ INTERFACE z2ui5_if_client
   "! the frontend takes the current value:
   "! ``client->follow_up_action( val = client->cs_event-store_data t_arg = VALUE #( ( |${ client->_bind( ms_storage ) }| ) ) )``.
   "! It works from a view wire and from a handler alike: on a wire UI5 resolves
-  "! the binding when the view is built, and a follow-up action queued in a
+  "! the binding when the event fires, and a follow-up action queued in a
   "! handler carries the model PATH, which the frontend resolves when it runs.
   "! The ``$`` is what makes the wire form work: a bare ``{/MS_STORAGE}``
   "! travels raw into the handler expression, where UI5 reads it as an
@@ -1423,10 +1423,14 @@ INTERFACE z2ui5_if_client
   "! hash_replace and app_state_set_active are the methods of the same name.
   "!
   "! @parameter val | the frontend event - a cs_event-* constant.
-  "! @parameter view | the view slot the action's control id is resolved in:
-  "!                  cs_view-main, the default, searches every open view;
-  "!                  cs_view-popup, -popover, -nested, -nested2 scope the
-  "!                  lookup to that slot.
+  "! @parameter view | read by two events only. cs_event-control_by_id: the
+  "!                  slot the control id is resolved in - cs_view-main, the
+  "!                  default, searches every open view; cs_view-popup,
+  "!                  -popover, -nested, -nested2 scope the lookup to that
+  "!                  slot. cs_event-bind_element: the slot to bind. Every
+  "!                  other event ignores it: set_focus, scroll_to,
+  "!                  scroll_into_view and binding_call search every open
+  "!                  view, main first - give the control an id of its own.
   "! @parameter t_arg | the positional arguments of the event - each family
   "!                  above says what they are; an empty argument between
   "!                  filled ones keeps its slot as ``.
