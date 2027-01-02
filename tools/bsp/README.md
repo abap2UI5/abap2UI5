@@ -27,7 +27,7 @@ Writes an abapGit repository into `--out` (default `bsp`): `.abapgit.xml`
 | File | |
 |---|---|
 | `zmyapp.wapa.xml` | the BSP `ZMYAPP` and its page directory - every file of the app is registered as a page |
-| `zmyapp.wapa.<path>` | one per file, in the format abapGit reads: lines space-padded to 255 characters |
+| `zmyapp.wapa.<path>` | one per file, in the format and under the name abapGit reads: lines space-padded to 255 characters, the name in lower case - except a `.properties` file, which keeps its case since abapGit 1.130 (an older one does not find `i18n_en_US.properties`) |
 | `zmyapp.wapa.ui5repositorypathmapping.xml` | the UI5 repository's path mapping, as its upload writes it |
 | `zmyapp          <hash>.sicf.xml` | the ICF nodes `/sap/bc/bsp/sap/zmyapp` and `/sap/bc/ui5_ui5/sap/zmyapp` |
 | `package.devc.xml` | the package's description |
