@@ -12,6 +12,7 @@ CLASS ltcl_app_startup_test DEFINITION FINAL
     METHODS test_check_precheck_hidden FOR TESTING RAISING cx_static_check.
     METHODS test_check_absolute_name FOR TESTING RAISING cx_static_check.
     METHODS test_error_text_hidden FOR TESTING RAISING cx_static_check.
+    METHODS test_config_app_text_hidden FOR TESTING RAISING cx_static_check.
     METHODS test_popup_user_exit_row FOR TESTING RAISING cx_static_check.
 
 ENDCLASS.
@@ -205,6 +206,33 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
                                        msg = `nothing is logged - the sentence must not point at a log` ).
     cl_abap_unit_assert=>assert_false( act = xsdbool( lv_hidden CS `CX_SY_CREATE_OBJECT_ERROR` )
                                        msg = `the hidden detail must not leak into the sentence` ).
+
+  ENDMETHOD.
+
+  METHOD test_config_app_text_hidden.
+
+    " an installed configuration app that fails to start: its exception text
+    " is system text like any other, so the message box shows it only while
+    " the exit does not hide error details
+    DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
+    lo_handler = NEW #( `` ).
+    DATA(lo_app) = z2ui5_cl_ui5_app_start=>factory( ).
+    lo_app->client = NEW z2ui5_cl_ui5_client( lo_handler->mo_action ).
+    DATA(lx) = NEW z2ui5_cx_ui5_util_error( `SECRET_TABLE detail` ).
+
+    lo_app->config_app_failed( ix           = lx
+                               hide_details = abap_true ).
+    DATA(lv_hidden) = lo_handler->mo_action->ms_next-s_action-t_custom[ 1 ]-o_json->stringify( ).
+    cl_abap_unit_assert=>assert_false( act = xsdbool( lv_hidden CS `SECRET_TABLE` )
+                                       msg = lv_hidden ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_hidden CS `check_hide_error_details` )
+                                      msg = lv_hidden ).
+
+    lo_app->config_app_failed( ix           = lx
+                               hide_details = abap_false ).
+    DATA(lv_shown) = lo_handler->mo_action->ms_next-s_action-t_custom[ 2 ]-o_json->stringify( ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_shown CS `SECRET_TABLE detail` )
+                                      msg = lv_shown ).
 
   ENDMETHOD.
 

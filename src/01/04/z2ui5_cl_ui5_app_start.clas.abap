@@ -74,6 +74,13 @@ CLASS z2ui5_cl_ui5_app_start DEFINITION PUBLIC.
       IMPORTING
         text TYPE string.
 
+    " the message of a configuration app that is installed and could not be
+    " started - under the same switch as every other exception text
+    METHODS config_app_failed
+      IMPORTING
+        ix           TYPE REF TO cx_root
+        hide_details TYPE abap_bool.
+
     " check_hide_error_details of the exit's POST config. An exit that raises
     " leaves the switch at its default (details shown), the way the draft
     " cleanup asks it
@@ -282,9 +289,8 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
           CATCH cx_root INTO DATA(lx_config).
             " installed, and its start failed: that failure's own text, and
             " not the claim that the class is missing
-            client->message_box_display(
-                text = lx_config->get_text( )
-                type = `error` ).
+            config_app_failed( ix           = lx_config
+                               hide_details = exit_hides_error_details( ) ).
         ENDTRY.
 
       WHEN c_event_system.
@@ -383,6 +389,14 @@ CLASS z2ui5_cl_ui5_app_start IMPLEMENTATION.
     ms_home-class_value_state_text = text.
     ms_home-class_value_state      = `Warning`.
     client->message_box_display( text = text
+                                 type = `error` ).
+
+  ENDMETHOD.
+
+  METHOD config_app_failed.
+
+    client->message_box_display( text = error_text_for_user( ix           = ix
+                                                             hide_details = hide_details )
                                  type = `error` ).
 
   ENDMETHOD.
