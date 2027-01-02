@@ -823,7 +823,7 @@
           "type": "clike",
           "mode": "IMPORTING",
           "byValue": false,
-          "description": "the view slot the action's control id is resolved in: cs_view-main, the default, searches every open view; cs_view-popup, -popover, -nested, -nested2 scope the lookup to that slot.",
+          "description": "read by two events only. cs_event-control_by_id: the slot the control id is resolved in - cs_view-main, the default, searches every open view; cs_view-popup, -popover, -nested, -nested2 scope the lookup to that slot. cs_event-bind_element: the slot to bind. Every other event ignores it: set_focus, scroll_to, scroll_into_view and binding_call search every open view, main first - give the control an id of its own.",
           "optional": true,
           "default": "cs_view-main"
         },

@@ -112,3 +112,18 @@ test("only the BSP's own files are renamed, not a class with the same prefix", a
     expect(renamedBasename(name, N)).toBe(name);
   }
 });
+
+// The checks of rename-service.mjs / rename-cloud.mjs for what a rename left
+// behind: a customer name that keeps the prefix is not the original's.
+test("what is named after the original, for a name that keeps the prefix", async () => {
+  const file = path.join(__dirname, "..", "..", ".github", "scripts", "rename-frontend.mjs");
+  const { ORIGINAL_FILE, indexOfOriginal } = await import(pathToFileURL(file).href);
+  const left = (name, text) => indexOfOriginal(text, name, ORIGINAL_FILE) >= 0;
+  for (const text of ["z2ui5.wapa.xml", "z2ui5          aba643b1.sicf.xml", "Z2UI5_CL_UI5_ICF_HANDLER", "z2ui5_v20.http.xml"]) {
+    for (const name of ["zmyui5", "/z2ui5/", "z2ui5_v2"]) expect(left(name, text)).toBe(true);
+  }
+  for (const text of ["z2ui5_v2.wapa.xml", "z2ui5_v2       aba643b1.sicf.xml", "Z2UI5_V2_CL_UI5_ICF_HANDLER"]) {
+    expect(left("z2ui5_v2", text)).toBe(false);
+    expect(left("zmyui5", text)).toBe(true);
+  }
+});

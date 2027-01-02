@@ -93,6 +93,94 @@ CLASS ltcl_app_sticky IMPLEMENTATION.
 ENDCLASS.
 
 
+" binds a flat table with a form feed in a cell - the model's fast path
+" writes the cell itself and leaves that character raw
+CLASS ltcl_app_controls DEFINITION FINAL.
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_app.
+    TYPES:
+      BEGIN OF ty_s_row,
+        name TYPE string,
+      END OF ty_s_row.
+    DATA mt_rows TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+CLASS ltcl_app_controls IMPLEMENTATION.
+
+  METHOD z2ui5_if_app~main.
+
+    IF client->check_on_init( ) = abap_true.
+      INSERT VALUE #( name = `a` && z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( CONV xstring( `0C` ) ) && `b` )
+             INTO TABLE mt_rows.
+      client->view_display(
+          |<mvc:View xmlns:mvc="sap.ui.core.mvc" xmlns="sap.m"><List items="{ client->_bind( mt_rows ) }">| &&
+          |<StandardListItem title="\{NAME\}"/></List></mvc:View>| ).
+    ENDIF.
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+
+" asks for hash routing with its first render and leaves on the event BACK
+CLASS ltcl_app_routed DEFINITION FINAL.
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_app.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+CLASS ltcl_app_routed IMPLEMENTATION.
+
+  METHOD z2ui5_if_app~main.
+
+    IF client->check_on_init( ) = abap_true.
+      client->follow_up_action( val   = client->cs_event-hash_routing
+                                t_arg = VALUE #( ( client->cs_nav_mode-keep ) ) ).
+      client->view_display(
+          `<mvc:View xmlns:mvc="sap.ui.core.mvc" xmlns="sap.m"><Text text="routed"/></mvc:View>` ).
+      RETURN.
+    ENDIF.
+    IF client->get( )-event = `BACK`.
+      client->nav_app_leave( ).
+    ENDIF.
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+
+" never asks for routing itself; calls the routed app on the event GO
+CLASS ltcl_app_plain DEFINITION FINAL.
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_app.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+CLASS ltcl_app_plain IMPLEMENTATION.
+
+  METHOD z2ui5_if_app~main.
+
+    IF client->check_on_init( ) = abap_true OR client->check_on_navigated( ) = abap_true.
+      client->view_display(
+          `<mvc:View xmlns:mvc="sap.ui.core.mvc" xmlns="sap.m"><Text text="plain"/></mvc:View>` ).
+      RETURN.
+    ENDIF.
+    IF client->get( )-event = `GO`.
+      client->nav_app_call( NEW ltcl_app_routed( ) ).
+    ENDIF.
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+
 CLASS ltcl_test DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
@@ -105,6 +193,14 @@ CLASS ltcl_test DEFINITION FINAL
     METHODS test_nothing_yet     FOR TESTING RAISING cx_static_check.
     METHODS test_start_and_draft FOR TESTING RAISING cx_static_check.
     METHODS test_event_on_draft  FOR TESTING RAISING cx_static_check.
+    " the draft a request continued is read as it was stored, not as the
+    " request left the app
+    METHODS test_draft_read_continued FOR TESTING RAISING cx_static_check.
+    " a routed app that leaves back to a plain one does not hand it its mode
+    METHODS test_leave_to_plain_app FOR TESTING RAISING cx_static_check.
+    " the model draft_read( ) hands out is JSON a parser takes, also with a
+    " control character in a bound value
+    METHODS test_draft_model_controls FOR TESTING RAISING cx_static_check.
     " a stateful session survives the failure of the roundtrip right
     " after the one that switched it on
     METHODS test_sticky_after_failure FOR TESTING RAISING cx_static_check.
@@ -218,6 +314,77 @@ CLASS ltcl_test IMPLEMENTATION.
                                       msg = lv_response ).
     cl_abap_unit_assert=>assert_differs( exp = lv_id
                                          act = id_of( lv_response ) ).
+
+  ENDMETHOD.
+
+  METHOD test_draft_read_continued.
+
+    DATA(lv_id) = id_of( NEW z2ui5_cl_ui5_headless( )->request(
+        body = `{"value":{"S_FRONT":{"ORIGIN":"https://localhost","PATHNAME":"/sap/bc/z2ui5"}}}`
+        app  = NEW z2ui5_cl_ui5_app_hi_world( ) ) ).
+    DATA(lv_next) = id_of( NEW z2ui5_cl_ui5_headless( )->request(
+        |\{"value":\{"S_FRONT":\{"ID":"{ lv_id }","EVENT":"BUTTON_POST"\},"MODEL":\{"NAME":"Ada"\}\}\}| ) ).
+
+    " The request loaded the draft it continued and went on working with
+    " that very container - which the request buffer still holds under the
+    " OLD id. A second tab, a Back step or the retry of a lost response
+    " reads that draft: it is what the store holds, without the name
+    DATA(lv_before) = z2ui5_cl_ui5_headless=>draft_read( lv_id )-model.
+    cl_abap_unit_assert=>assert_false( act = xsdbool( lv_before CS `Ada` )
+                                       msg = lv_before ).
+    DATA(lv_after) = z2ui5_cl_ui5_headless=>draft_read( lv_next )-model.
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_after CS `Ada` )
+                                      msg = lv_after ).
+
+  ENDMETHOD.
+
+  METHOD test_leave_to_plain_app.
+
+    " the whole flow, draft by draft: the mode is inherited where the hop is
+    " built (z2ui5_cl_ui5_action=>prepare_app_stack), which a handler set
+    " up by hand never runs through
+    DATA(lo_tab) = NEW z2ui5_cl_ui5_headless( ).
+    DATA(lv_id) = id_of( lo_tab->request(
+        body = `{"value":{"S_FRONT":{"ORIGIN":"https://localhost","PATHNAME":"/sap/bc/z2ui5"}}}`
+        app  = NEW ltcl_app_plain( ) ) ).
+
+    DATA(lv_called) = lo_tab->request( |\{"value":\{"S_FRONT":\{"ID":"{ lv_id }","EVENT":"GO"\}\}\}| ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_called CS `"setNavRouting":"KEEP"` )
+                                      msg = lv_called ).
+
+    " back on the app that never asked for routing: the hop switches it
+    " off. It used to take the leaving app's KEEP, keep its draft route in
+    " the address bar and hand the mode on with every later nav_app_call( )
+    DATA(lv_left) = lo_tab->request(
+        |\{"value":\{"S_FRONT":\{"ID":"{ id_of( lv_called ) }","EVENT":"BACK"\}\}\}| ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_left CS `"APP":"LTCL_APP_PLAIN"` )
+                                      msg = lv_left ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_left CS `"setNavRouting":"DEFAULT"` )
+                                      msg = lv_left ).
+
+    " and it stays off: a plain event of that app names no mode
+    DATA(lv_next) = lo_tab->request(
+        |\{"value":\{"S_FRONT":\{"ID":"{ id_of( lv_left ) }","EVENT":"NOP"\}\}\}| ).
+    cl_abap_unit_assert=>assert_false( act = xsdbool( lv_next CS `setNavRouting` )
+                                       msg = lv_next ).
+
+  ENDMETHOD.
+
+  METHOD test_draft_model_controls.
+
+    DATA(lv_id) = id_of( NEW z2ui5_cl_ui5_headless( )->request(
+        body = `{"value":{"S_FRONT":{"ORIGIN":"https://localhost","PATHNAME":"/sap/bc/z2ui5"}}}`
+        app  = NEW ltcl_app_controls( ) ) ).
+
+    " the response escapes a raw control character at its one door
+    " (z2ui5_cl_ui5_handler); the model read off the draft goes past that
+    " door and is "the view model, as JSON" all the same
+    DATA(lv_model) = z2ui5_cl_ui5_headless=>draft_read( lv_id )-model.
+    DATA(lv_ctrl) = z2ui5_cl_ui5_util_context=>conv_get_string_by_xstring( CONV xstring( `0C` ) ).
+
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_model CS `a\u000Cb` )
+                                      msg = lv_model ).
+    cl_abap_unit_assert=>assert_false( xsdbool( lv_model CA lv_ctrl ) ).
 
   ENDMETHOD.
 

@@ -194,10 +194,16 @@ function table(o, files) {
   const f = i => "c" + i;
   for (const i of o.columns.keys()) fields.push("         " + f(i) + " TYPE " + (i === o.quantity ? "i" : "string") + ",");
   if (own(o, "pick")) fields.push("         marked TYPE abap_bool,");
+  // A column of integers is text in the class and would sort 10 before 9.
+  // Column 0 of an editable table can take any text, so it stays text.
+  const ranked = own(o, "sort") && o.sort !== o.quantity && !(o.edit && o.sort === 0) &&
+    o.rows.every(row => integer(row[o.sort]));
+  if (ranked) fields.push("         rank TYPE i,");
   fields.push("       END OF ty_row.", "DATA rows TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.");
   for (const [i, row] of o.rows.entries()) {
     init.push("APPEND VALUE #( id = " + literal(String(i + 1)),
-      ...row.map((v, j) => "                " + f(j) + " = " + (j === o.quantity ? v : literal(String(v)))), "              ) TO catalog.");
+      ...row.map((v, j) => "                " + f(j) + " = " + (j === o.quantity ? v : literal(String(v)))),
+      ...(ranked ? ["                rank = " + row[o.sort]] : []), "              ) TO catalog.");
   }
   init.push("refresh( ).");
   const refresh = ["rows = catalog."];
@@ -214,7 +220,7 @@ function table(o, files) {
     state.push("DATA sorted TYPE abap_bool.");
     body.push(button("Sort", event("SORT")));
     events.SORT = "sorted = abap_true.\nrefresh( ).";
-    refresh.push("IF sorted = abap_true.", "  SORT rows STABLE BY " + f(o.sort) + ".", "ENDIF.");
+    refresh.push("IF sorted = abap_true.", "  SORT rows STABLE BY " + (ranked ? "rank" : f(o.sort)) + ".", "ENDIF.");
   }
   const sync = [];
   if (own(o, "pick")) {

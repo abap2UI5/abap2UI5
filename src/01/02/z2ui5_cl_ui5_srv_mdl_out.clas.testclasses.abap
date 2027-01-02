@@ -146,6 +146,9 @@ CLASS ltcl_app_ns DEFINITION FINAL CREATE PUBLIC.
     DATA mr_deep TYPE REF TO data.
     " the flat rows again, in a SORTED table keyed by MATNR
     DATA mr_sorted TYPE REF TO data.
+    " rows with a table of them keyed by a NAMESPACED column - as a
+    " namespaced component and below a structure
+    DATA mr_ns_key TYPE REF TO data.
     METHODS build.
     " one cell of a row, by component name
     CLASS-METHODS cell
@@ -236,6 +239,30 @@ CLASS ltcl_app_ns IMPLEMENTATION.
     ASSIGN COMPONENT `/ABC/ITEMS` OF STRUCTURE <row> TO <cell>.
     cl_abap_unit_assert=>assert_subrc( ).
     <cell> = <tab>.
+
+    DATA(lo_keyed) = cl_abap_tabledescr=>create( p_line_type  = lo_row
+                                                 p_table_kind = cl_abap_tabledescr=>tablekind_sorted
+                                                 p_unique     = abap_true
+                                                 p_key        = VALUE #( ( name = `/CWM/XCWMAT` ) )
+                                                 p_key_kind   = cl_abap_tabledescr=>keydefkind_user ).
+    lt_comp = VALUE #( ( name = `NOTE`  type = CAST #( cl_abap_typedescr=>describe_by_data( lv_text ) ) )
+                       ( name = `ITEMS` type = lo_keyed ) ).
+    DATA(lo_form) = cl_abap_structdescr=>create( lt_comp ).
+    lt_comp = VALUE #( ( name = `S_FORM`     type = lo_form )
+                       ( name = `/ABC/ITEMS` type = lo_keyed ) ).
+    DATA(lo_ns_row) = cl_abap_structdescr=>create( lt_comp ).
+    DATA(lo_ns_key) = cl_abap_tabledescr=>create( lo_ns_row ).
+    CREATE DATA mr_ns_key TYPE HANDLE lo_ns_key.
+    ASSIGN mr_ns_key->* TO <deep>.
+    INSERT INITIAL LINE INTO TABLE <deep> ASSIGNING <row>.
+    ASSIGN COMPONENT `/ABC/ITEMS` OF STRUCTURE <row> TO <sorted>.
+    cl_abap_unit_assert=>assert_subrc( ).
+    <sorted> = <tab>.
+    ASSIGN COMPONENT `S_FORM` OF STRUCTURE <row> TO FIELD-SYMBOL(<form>).
+    cl_abap_unit_assert=>assert_subrc( ).
+    ASSIGN COMPONENT `ITEMS` OF STRUCTURE <form> TO <sorted>.
+    cl_abap_unit_assert=>assert_subrc( ).
+    <sorted> = <tab>.
 
   ENDMETHOD.
 
@@ -400,6 +427,8 @@ CLASS ltcl_fast_json DEFINITION FINAL
     METHODS ns_deep_whole_applied    FOR TESTING RAISING cx_static_check.
     " a SORTED table sent whole keeps and takes its namespaced columns
     METHODS ns_sorted_whole_applied  FOR TESTING RAISING cx_static_check.
+    " ...and so does one whose unique KEY is a namespaced column
+    METHODS ns_keyed_whole_applied   FOR TESTING RAISING cx_static_check.
     METHODS ns_cell_bind_path        FOR TESTING RAISING cx_static_check.
 
     " the app of the ns_* tests with its three values bound
@@ -1539,6 +1568,70 @@ CLASS ltcl_fast_json IMPLEMENTATION.
                                         act = ltcl_app_ns=>cell( is_row  = <item_1>
                                                                  iv_name = `/VSO/R_TILT` ) ).
     cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
+
+  ENDMETHOD.
+
+  METHOD ns_keyed_whole_applied.
+
+    " an edit below a namespaced table, and one in a structure a table is
+    " part of: both come back whole, and no row of the table has its key yet
+    " when to_abap( ) is through
+    DATA(lo_app) = NEW ltcl_app_ns( ).
+    lo_app->build( ).
+    DATA(lo_cont) = NEW z2ui5_cl_ui5_app_cont( ).
+    lo_cont->mo_app = lo_app.
+    DATA(lv_path) = NEW z2ui5_cl_ui5_srv_bind( lo_cont )->main( val    = lo_app->mr_ns_key
+                                                                config = VALUE #( path_only = abap_true ) ).
+    DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = lo_cont->mt_attri
+                                                 app   = lo_app ).
+    DATA(li_out) = z2ui5_cl_ui5_ajs=>parse( NEW z2ui5_cl_ui5_srv_mdl_out( lo_model )->main_json_stringify( ) ).
+    DATA(li_front) = CAST z2ui5_if_ui5_ajs( z2ui5_cl_ui5_ajs=>create_empty( ) ).
+    DATA(lv_delta) = |{ lv_path }/__delta/0|.
+    li_front->set( iv_path = |{ lv_delta }/ABC|
+                   iv_val  = li_out->slice( |{ lv_path }/1/ABC| ) ).
+    li_front->set( iv_path = |{ lv_delta }/ABC/ITEMS/2/VSO/R_TILT|
+                   iv_val  = `edited` ).
+    li_front->set( iv_path = |{ lv_delta }/S_FORM|
+                   iv_val  = li_out->slice( |{ lv_path }/1/S_FORM| ) ).
+    li_front->set( iv_path = |{ lv_delta }/S_FORM/NOTE|
+                   iv_val  = `edited` ).
+    NEW z2ui5_cl_ui5_srv_model_in( lo_model )->main_json_to_attri( li_front ).
+    cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
+
+    FIELD-SYMBOLS <tab>   TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <items> TYPE SORTED TABLE.
+    ASSIGN lo_app->mr_ns_key->* TO <tab>.
+    ASSIGN <tab>[ 1 ] TO FIELD-SYMBOL(<row>).
+    ASSIGN COMPONENT `/ABC/ITEMS` OF STRUCTURE <row> TO <items>.
+    cl_abap_unit_assert=>assert_subrc( ).
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( <items> ) ).
+    LOOP AT <items> ASSIGNING FIELD-SYMBOL(<item>).
+      cl_abap_unit_assert=>assert_equals( exp = |X{ sy-tabix }|
+                                          act = ltcl_app_ns=>cell( is_row  = <item>
+                                                                   iv_name = `/CWM/XCWMAT` ) ).
+      cl_abap_unit_assert=>assert_equals( exp = COND string( WHEN sy-tabix = 2 THEN `edited` ELSE `T1` )
+                                          act = ltcl_app_ns=>cell( is_row  = <item>
+                                                                   iv_name = `/VSO/R_TILT` ) ).
+    ENDLOOP.
+    ASSIGN COMPONENT `S_FORM` OF STRUCTURE <row> TO FIELD-SYMBOL(<form>).
+    cl_abap_unit_assert=>assert_subrc( ).
+    cl_abap_unit_assert=>assert_equals( exp = `edited`
+                                        act = ltcl_app_ns=>cell( is_row  = <form>
+                                                                 iv_name = `NOTE` ) ).
+    ASSIGN COMPONENT `ITEMS` OF STRUCTURE <form> TO <items>.
+    cl_abap_unit_assert=>assert_subrc( ).
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( <items> ) ).
+
+    " two rows of one key are still refused, and the table stays
+    li_front->set( iv_path = |{ lv_delta }/S_FORM/ITEMS/1/CWM/XCWMAT|
+                   iv_val  = `X2` ).
+    NEW z2ui5_cl_ui5_srv_model_in( lo_model )->main_json_to_attri( li_front ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lo_model->mt_skipped ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( <items> ) ).
 
   ENDMETHOD.
 

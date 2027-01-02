@@ -302,7 +302,7 @@ ENDCLASS.
 " The shape catalogue: one attribute per FORM an app attribute can take, and
 " the same invariants run over every row of mt_attri after every lifecycle
 " step. A new form is one more attribute here - every test below picks it
-" up. The forms and the numbering follow the test plan (S01-S30).
+" up. The forms and the numbering follow the test plan (S01-S32).
 " ---------------------------------------------------------------------------
 
 " a class that does NOT implement if_serializable_object: the view builder,
@@ -463,6 +463,13 @@ CLASS ltcl_app_shapes DEFINITION FINAL
     " S30 a string with markup, quotes and a line break - what has to pass
     " the JSON writer, the asXML of the draft and the way back unchanged
     DATA mv_markup TYPE string.
+    " S31 three drefs on ONE anonymous STRUCTURE - the third sits in the
+    " helper's helper (mo_inner->mo_deeper) - and S32 two drefs on ONE
+    " anonymous elementary value: S12 without a table to pair on
+    DATA mr_shared_struc_a TYPE REF TO data.
+    DATA mr_shared_struc_b TYPE REF TO data.
+    DATA mr_shared_elem_a  TYPE REF TO data.
+    DATA mr_shared_elem_b  TYPE REF TO data.
 
     METHODS fill.
     METHODS get_protected
@@ -604,6 +611,26 @@ CLASS ltcl_app_shapes IMPLEMENTATION.
     IF sy-subrc = 0.
       <tab> = mt_std.
     ENDIF.
+
+    " one anonymous structure, three references - two here, one in the
+    " helper's helper - and one anonymous value, two references
+    CREATE DATA mr_shared_struc_a TYPE HANDLE lo_nested.
+    ASSIGN mr_shared_struc_a->* TO <row>.
+    ASSIGN COMPONENT `ID` OF STRUCTURE <row> TO <elem>.
+    IF sy-subrc = 0.
+      <elem> = `shared-struc`.
+    ENDIF.
+    ASSIGN COMPONENT `T_ITEMS` OF STRUCTURE <row> TO <tab>.
+    IF sy-subrc = 0.
+      <tab> = mt_std.
+    ENDIF.
+    mr_shared_struc_b = mr_shared_struc_a.
+    mo_inner->mo_deeper->mr_shared = mr_shared_struc_a.
+
+    CREATE DATA mr_shared_elem_a TYPE string.
+    ASSIGN mr_shared_elem_a->* TO <elem>.
+    <elem> = `shared-elem`.
+    mr_shared_elem_b = mr_shared_elem_a.
 
     ms_with_oref-text  = `with-oref`.
     ms_with_oref-o_obj = NEW #( ).
@@ -1005,6 +1032,10 @@ CLASS ltcl_00_base IMPLEMENTATION.
     bind( REF #( mo_app->ms_with_oref-o_obj->mv_inner ) ).
     ASSIGN mo_app->ms_with_dref-r_tab->* TO <tab>.
     bind( REF #( <tab> ) ).
+    " S31/S32 - the shared structure and the shared value, each through a
+    " reference that does not own it
+    bind( mo_model->attri_get_val_ref( `MR_SHARED_STRUC_A->ID` ) ).
+    bind( mo_app->mr_shared_elem_a ).
 
   ENDMETHOD.
 
@@ -1129,6 +1160,18 @@ CLASS ltcl_00_base IMPLEMENTATION.
                                       msg = `I4: mr_alias_tab detached from mt_std` ).
     cl_abap_unit_assert=>assert_true( act = xsdbool( mo_app->mo_inner_2->mr_shared = lr_std )
                                       msg = `I4: the helper's alias of mt_std is a copy` ).
+    " ...and an anonymous STRUCTURE and an anonymous elementary value are
+    " shared like the anonymous table (S31, S32)
+    cl_abap_unit_assert=>assert_bound( act = mo_app->mr_shared_struc_a
+                                       msg = `I4: mr_shared_struc_a lost` ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( mo_app->mr_shared_struc_a = mo_app->mr_shared_struc_b )
+                                      msg = `I4: mr_shared_struc_a and mr_shared_struc_b are two objects now` ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( mo_app->mr_shared_struc_a = mo_app->mo_inner->mo_deeper->mr_shared )
+                                      msg = `I4: the helper's reference at the shared structure is a copy` ).
+    cl_abap_unit_assert=>assert_bound( act = mo_app->mr_shared_elem_a
+                                       msg = `I4: mr_shared_elem_a lost` ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( mo_app->mr_shared_elem_a = mo_app->mr_shared_elem_b )
+                                      msg = `I4: mr_shared_elem_a and mr_shared_elem_b are two objects now` ).
 
   ENDMETHOD.
 
@@ -1202,6 +1245,9 @@ CLASS ltcl_01_dissolve DEFINITION INHERITING FROM ltcl_00_base FINAL
     METHODS aliases_know_owner       FOR TESTING RAISING cx_static_check.
     " of several references to one data object exactly one row is canonical
     METHODS shared_one_canonical     FOR TESTING RAISING cx_static_check.
+    " the same for an anonymous structure and an anonymous elementary value:
+    " one reference owns the object, the others name it
+    METHODS shared_object_one_owner  FOR TESTING RAISING cx_static_check.
     " a structure is followed to its last level, however deep
     METHODS deep_struct_every_level  FOR TESTING RAISING cx_static_check.
     " an object graph that points back at itself ends at the hop limit
@@ -1330,6 +1376,39 @@ CLASS ltcl_01_dissolve IMPLEMENTATION.
                                         act = row( `MR_SHARED_A->*` )-name_ref ).
     cl_abap_unit_assert=>assert_equals( exp = `MR_SHARED_B->*`
                                         act = row( `MO_INNER->MR_SHARED->*` )-name_ref ).
+
+  ENDMETHOD.
+
+  METHOD shared_object_one_owner.
+
+    mo_model->main_attri_refresh( ).
+
+    " the reference that sorts last owns the structure; the others name the
+    " object behind it, and their rows the owner's rows
+    cl_abap_unit_assert=>assert_initial( row( `MR_SHARED_STRUC_B` )-name_ref ).
+    cl_abap_unit_assert=>assert_equals( exp = `MR_SHARED_STRUC_B->*`
+                                        act = row( `MR_SHARED_STRUC_A` )-name_ref ).
+    cl_abap_unit_assert=>assert_equals( exp = `MR_SHARED_STRUC_B->*`
+                                        act = row( `MO_INNER->MO_DEEPER->MR_SHARED` )-name_ref ).
+    cl_abap_unit_assert=>assert_initial( row( `MR_SHARED_STRUC_B->ID` )-name_ref ).
+    cl_abap_unit_assert=>assert_equals( exp = `MR_SHARED_STRUC_B->ID`
+                                        act = row( `MR_SHARED_STRUC_A->ID` )-name_ref ).
+    cl_abap_unit_assert=>assert_equals( exp = `MR_SHARED_STRUC_B->T_ITEMS`
+                                        act = row( `MO_INNER->MO_DEEPER->MR_SHARED->T_ITEMS` )-name_ref ).
+    " the elementary value
+    cl_abap_unit_assert=>assert_initial( row( `MR_SHARED_ELEM_B` )-name_ref ).
+    cl_abap_unit_assert=>assert_initial( row( `MR_SHARED_ELEM_B->*` )-name_ref ).
+    cl_abap_unit_assert=>assert_equals( exp = `MR_SHARED_ELEM_B->*`
+                                        act = row( `MR_SHARED_ELEM_A` )-name_ref ).
+    cl_abap_unit_assert=>assert_equals( exp = `MR_SHARED_ELEM_B->*`
+                                        act = row( `MR_SHARED_ELEM_A->*` )-name_ref ).
+    " a reference at an object of its own owns it...
+    cl_abap_unit_assert=>assert_initial( row( `MR_HANDLE_STRUC` )-name_ref ).
+    cl_abap_unit_assert=>assert_initial( row( `MR_ELEM` )-name_ref ).
+    " ...and the references at a shared TABLE stay with the table pairing:
+    " the alias is their `->*` row, not the reference
+    cl_abap_unit_assert=>assert_initial( row( `MR_SHARED_A` )-name_ref ).
+    cl_abap_unit_assert=>assert_initial( row( `MR_ALIAS_TAB` )-name_ref ).
 
   ENDMETHOD.
 
@@ -1500,6 +1579,7 @@ CLASS ltcl_02_search DEFINITION INHERITING FROM ltcl_00_base FINAL
     METHODS alias_binds_as_owner      FOR TESTING RAISING cx_static_check.
     " three references to one table bind to the one canonical row
     METHODS shared_binds_canonical    FOR TESTING RAISING cx_static_check.
+    METHODS shared_object_binds_owner FOR TESTING RAISING cx_static_check.
     " a reference itself is refused (sample 343)
     METHODS reference_itself_refused  FOR TESTING RAISING cx_static_check.
     " a leaf deeper than one dissolve pass reaches (sample 138)
@@ -1553,7 +1633,7 @@ CLASS ltcl_02_search IMPLEMENTATION.
     bind_all( ).
 
     " every form landed on a row of its own, and each is found again
-    cl_abap_unit_assert=>assert_equals( exp = 27
+    cl_abap_unit_assert=>assert_equals( exp = 29
                                         act = lines( mt_bound ) ).
     LOOP AT mt_bound INTO DATA(lv_name).
       cl_abap_unit_assert=>assert_equals( exp = abap_true
@@ -1608,6 +1688,21 @@ CLASS ltcl_02_search IMPLEMENTATION.
                                         act = lr_b->name ).
     cl_abap_unit_assert=>assert_equals( exp = lr_a->name
                                         act = lr_i->name ).
+
+  ENDMETHOD.
+
+  METHOD shared_object_binds_owner.
+
+    " whichever reference the view dereferences, the row is the owner's
+    DATA(lr_a) = mo_model->main_attri_search( mo_model->attri_get_val_ref( `MR_SHARED_STRUC_A->ID` ) ).
+    DATA(lr_i) = mo_model->main_attri_search( mo_model->attri_get_val_ref( `MO_INNER->MO_DEEPER->MR_SHARED->ID` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `MR_SHARED_STRUC_B->ID`
+                                        act = lr_a->name ).
+    cl_abap_unit_assert=>assert_equals( exp = lr_a->name
+                                        act = lr_i->name ).
+    DATA(lr_e) = mo_model->main_attri_search( mo_app->mr_shared_elem_a ).
+    cl_abap_unit_assert=>assert_equals( exp = `MR_SHARED_ELEM_B->*`
+                                        act = lr_e->name ).
 
   ENDMETHOD.
 
@@ -2224,6 +2319,8 @@ CLASS ltcl_04_model_in DEFINITION INHERITING FROM ltcl_00_base FINAL
     " a date or time in a spelling that is neither ISO nor plain digits is
     " refused and traced, never cut to its first characters
     METHODS calendar_limits          FOR TESTING RAISING cx_static_check.
+    " a date or a time the field already holds refuses no sibling's edit
+    METHODS date_time_held_kept      FOR TESTING RAISING cx_static_check.
     METHODS date_time_text_refused   FOR TESTING RAISING cx_static_check.
     " a structure, a structure cell and a table written as one value read
     " an emptied date or time as initial and plain digits like the ISO form
@@ -2248,9 +2345,13 @@ CLASS ltcl_04_model_in DEFINITION INHERITING FROM ltcl_00_base FINAL
     " a text longer than its character field is refused, not cut
     METHODS char_overflow_refused    FOR TESTING RAISING cx_static_check.
     METHODS numc_whole_refused       FOR TESTING RAISING cx_static_check.
+    " a number JSON.stringify( ) wrote with an exponent, into a packed field
+    METHODS packed_exponent_number   FOR TESTING RAISING cx_static_check.
     " an instant with a fraction, and one that does not exist
     METHODS instant_whole_value      FOR TESTING RAISING cx_static_check.
     METHODS instant_refused          FOR TESTING RAISING cx_static_check.
+    " every digit of a TIMESTAMPL comes back
+    METHODS instant_seven_digits     FOR TESTING RAISING cx_static_check.
     " a member name is a column name - no selector, no offset, no position
     METHODS member_name_selectors    FOR TESTING RAISING cx_static_check.
 
@@ -3539,6 +3640,42 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD date_time_held_kept.
+
+    " 24:00:00 (the end of a day) and a date without a day come from the
+    " database as they are. An Input bound to the field next to them sends
+    " the structure whole, and its edit has to arrive
+    DATA lv_date TYPE d.
+    DATA lv_time TYPE t VALUE '240000'.
+    lv_date = |20240100|.
+    DATA(lo_app) = NEW ltcl_app_edge( ).
+    lo_app->ms_form = VALUE #( name = `old`
+                               dt   = lv_date
+                               tm   = lv_time ).
+    DATA(lo_model) = edge_model( lo_app ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->ms_form )
+               iv_name  = `/MS_FORM` ).
+    model_in( lo_model )->main_json_to_attri(
+        delta( `{"MS_FORM":{"NAME":"new","DT":"2024-01-00","TM":"24:00:00"}}` ) ).
+    cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
+    cl_abap_unit_assert=>assert_equals( exp = `new`
+                                        act = lo_app->ms_form-name ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_date
+                                        act = lo_app->ms_form-dt ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_time
+                                        act = lo_app->ms_form-tm ).
+
+    " another one that does not exist is an edit, and refused
+    model_in( lo_model )->main_json_to_attri(
+        delta( `{"MS_FORM":{"NAME":"x","DT":"2024-01-00","TM":"25:00:00"}}` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lo_model->mt_skipped ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `new`
+                                        act = lo_app->ms_form-name ).
+
+  ENDMETHOD.
+
   METHOD date_time_text_refused.
 
     DATA lv_date TYPE d VALUE '20240115'.
@@ -4192,6 +4329,44 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD instant_seven_digits.
+
+    " the seventh digit of a fraction: in a structure sent whole for the
+    " edit of another field, in a table sent whole and in a cell. Only a
+    " system shows the digit - the transpiled runtime holds the number as a
+    " double, which has no room for it
+    DATA lv_tsl TYPE timestampl VALUE '20240115123045.1234567'.
+    DATA(lo_app) = NEW ltcl_app_conv( ).
+    lo_app->ms_row-tsl = lv_tsl.
+    DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
+    CREATE DATA lr_attri.
+    DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = lr_attri
+                                                 app   = lo_app ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->ms_row )
+               iv_name  = `/MS_ROW` ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->mt_row )
+               iv_name  = `/MT_ROW` ).
+    model_in( lo_model )->main_json_to_attri(
+        delta( `{"MS_ROW":{"TSL":"2024-01-15T12:30:45.1234567Z","TEXT":"new"},` &&
+               `"MT_ROW":[{"TSL":"2024-01-15T12:30:45.1234567Z"},{"TSL":"2024-01-15T12:30:45.5Z"}]}` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `new`
+                                        act = lo_app->ms_row-text ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_tsl
+                                        act = lo_app->ms_row-tsl ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_tsl
+                                        act = lo_app->mt_row[ 1 ]-tsl ).
+
+    model_in( lo_model )->delta_apply_to_table(
+        io_val_front = delta( `{"__delta":{"1":{"TSL":"2024-01-15T12:30:45.1234567Z"}}}` )
+        iv_name      = `MT_ROW` ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_tsl
+                                        act = lo_app->mt_row[ 2 ]-tsl ).
+    cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
+
+  ENDMETHOD.
+
   METHOD instant_refused.
 
     " a date or a time that does not exist: ajson converts it unchecked, on
@@ -4229,6 +4404,54 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
                                           act = lines( lo_model->mt_skipped )
                                           msg = lv_value ).
     ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD packed_exponent_number.
+
+    " Below 1e-6 and from 1e21 on JSON.stringify( ) writes a number with an
+    " exponent. In a cell and in a whole value it is that number - rounded
+    " to the decimals the field has - and no refusal
+    DATA(lo_app) = NEW ltcl_app_conv( ).
+    lo_app->ms_row = VALUE #( price = '1.50'
+                              text  = `old` ).
+    lo_app->mt_row = VALUE #( ( price = '1.50' ) ).
+    DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
+    CREATE DATA lr_attri.
+    DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = lr_attri
+                                                 app   = lo_app ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->ms_row )
+               iv_name  = `/MS_ROW` ).
+    DATA lv_big TYPE p LENGTH 16 DECIMALS 0 VALUE '1000000000000000000000'.
+    DATA lv_price TYPE p LENGTH 9 DECIMALS 2.
+
+    model_in( lo_model )->delta_apply_to_table(
+        io_val_front = delta( `{"__delta":{"0":{"PRICE":5e-7,"BIG":1e+21}}}` )
+        iv_name      = `MT_ROW` ).
+    cl_abap_unit_assert=>assert_initial( lo_app->mt_row[ 1 ]-price ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_big
+                                        act = lo_app->mt_row[ 1 ]-big ).
+
+    " the whole value, which is the road a form field of a structure takes
+    model_in( lo_model )->main_json_to_attri(
+        delta( `{"MS_ROW":{"PRICE":1.25E-1,"BIG":1e+21,"TEXT":"new"}}` ) ).
+    lv_price = '0.13'.
+    cl_abap_unit_assert=>assert_equals( exp = lv_price
+                                        act = lo_app->ms_row-price ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_big
+                                        act = lo_app->ms_row-big ).
+    cl_abap_unit_assert=>assert_equals( exp = `new`
+                                        act = lo_app->ms_row-text ).
+    cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
+
+    " a number the field has no room for is refused, and the value kept
+    model_in( lo_model )->delta_apply_to_table(
+        io_val_front = delta( `{"__delta":{"0":{"PRICE":1e+30}}}` )
+        iv_name      = `MT_ROW` ).
+    cl_abap_unit_assert=>assert_initial( lo_app->mt_row[ 1 ]-price ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lo_model->mt_skipped ) ).
 
   ENDMETHOD.
 
@@ -4380,6 +4603,21 @@ CLASS ltcl_05_draft DEFINITION INHERITING FROM ltcl_00_base FINAL
     " and the save still stores a payload for it - without one the detach
     " would leave the draft without the table
     METHODS late_table_survives_draft FOR TESTING RAISING cx_static_check.
+    " S31/S32 - an anonymous structure and an anonymous value behind several
+    " references: the draft carries each ONCE, on the reference that owns it
+    METHODS shared_object_one_payload FOR TESTING RAISING cx_static_check.
+    " ...references that part between two roundtrips come back as two
+    " objects - the owner's and the one that named it
+    METHODS shared_object_parted      FOR TESTING RAISING cx_static_check.
+    " ...the OWNER cleared: the others go on sharing the object, and the
+    " cleared one stays cleared
+    METHODS shared_object_owner_cleared FOR TESTING RAISING cx_static_check.
+    " ...and a reference that joins after the rows were dissolved, and
+    " sorts last: the object is shared, the row bound before still served
+    METHODS shared_object_joined_late FOR TESTING RAISING cx_static_check.
+    " ...and the owner's payload unreadable while a row of another
+    " reference at that object is bound: as loud as for the owner itself
+    METHODS shared_object_broken_loud FOR TESTING RAISING cx_static_check.
 
     " the legacy payload shape: the S-RTTI descriptor graph and the data
     " in ONE asXML document. The framework only reads it
@@ -5046,6 +5284,205 @@ CLASS ltcl_05_draft IMPLEMENTATION.
     lt_exp = VALUE #( ( col1 = `late` col2 = 7 ) ).
     cl_abap_unit_assert=>assert_equals( exp = lt_exp
                                         act = <tab> ).
+
+  ENDMETHOD.
+
+  METHOD shared_object_one_payload.
+
+    bind_all( ).
+    NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_db_save_srtti( ).
+
+    cl_abap_unit_assert=>assert_not_initial( row( `MR_SHARED_STRUC_B` )-srtti_data ).
+    cl_abap_unit_assert=>assert_initial( row( `MR_SHARED_STRUC_A` )-srtti_data ).
+    cl_abap_unit_assert=>assert_initial( row( `MO_INNER->MO_DEEPER->MR_SHARED` )-srtti_data ).
+    cl_abap_unit_assert=>assert_not_initial( row( `MR_SHARED_ELEM_B` )-srtti_data ).
+    cl_abap_unit_assert=>assert_initial( row( `MR_SHARED_ELEM_A` )-srtti_data ).
+    " every one of them is detached, the owner or not
+    cl_abap_unit_assert=>assert_not_bound( mo_app->mr_shared_struc_a ).
+    cl_abap_unit_assert=>assert_not_bound( mo_app->mr_shared_struc_b ).
+    cl_abap_unit_assert=>assert_not_bound( mo_app->mo_inner->mo_deeper->mr_shared ).
+    cl_abap_unit_assert=>assert_not_bound( mo_app->mr_shared_elem_a ).
+
+    " the rows the draft stores keep the alias and the payload
+    DATA(lt_rows) = NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_db_rows( ).
+    cl_abap_unit_assert=>assert_equals( exp = `MR_SHARED_STRUC_B->*`
+                                        act = lt_rows[ name = `MR_SHARED_STRUC_A` ]-name_ref ).
+    cl_abap_unit_assert=>assert_equals( exp = `MR_SHARED_ELEM_B->*`
+                                        act = lt_rows[ name = `MR_SHARED_ELEM_A` ]-name_ref ).
+
+    NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_reattach( ).
+    inv_identity_shared( ).
+
+  ENDMETHOD.
+
+  METHOD shared_object_parted.
+
+    FIELD-SYMBOLS <elem>  TYPE any.
+    FIELD-SYMBOLS <struc> TYPE any.
+    FIELD-SYMBOLS <id>    TYPE any.
+    DATA lr_own TYPE REF TO data.
+
+    " roundtrip 1: the references share, as the fixture has them
+    bind_all( ).
+    NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_db_save_srtti( ).
+    NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_reattach( ).
+    cl_abap_unit_assert=>assert_equals( exp = `MR_SHARED_STRUC_B->*`
+                                        act = row( `MR_SHARED_STRUC_A` )-name_ref ).
+
+    " main( ) of roundtrip 2: the first reference at the structure gets an
+    " object of its own - and so does the OWNER of the value
+    DATA(lo_struc) = CAST cl_abap_structdescr( z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data_ref( mo_app->mr_shared_struc_b ) ).
+    CREATE DATA lr_own TYPE HANDLE lo_struc.
+    ASSIGN lr_own->* TO <struc>.
+    ASSIGN COMPONENT `ID` OF STRUCTURE <struc> TO <id>.
+    cl_abap_unit_assert=>assert_subrc( ).
+    <id> = `own-struc`.
+    mo_app->mr_shared_struc_a = lr_own.
+    CREATE DATA mo_app->mr_shared_elem_b TYPE string.
+    ASSIGN mo_app->mr_shared_elem_b->* TO <elem>.
+    <elem> = `own-elem`.
+
+    " the save: the parted reference owns its object and carries a payload
+    " of its own, and so does the one the owner left behind; the helper's
+    " reference stays with the structure it still shares
+    NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_db_save_srtti( ).
+    cl_abap_unit_assert=>assert_initial( row( `MR_SHARED_STRUC_A` )-name_ref ).
+    cl_abap_unit_assert=>assert_initial( row( `MR_SHARED_STRUC_A->ID` )-name_ref ).
+    cl_abap_unit_assert=>assert_not_initial( row( `MR_SHARED_STRUC_A` )-srtti_data ).
+    cl_abap_unit_assert=>assert_not_initial( row( `MR_SHARED_STRUC_B` )-srtti_data ).
+    cl_abap_unit_assert=>assert_equals( exp = `MR_SHARED_STRUC_B->*`
+                                        act = row( `MO_INNER->MO_DEEPER->MR_SHARED` )-name_ref ).
+    cl_abap_unit_assert=>assert_initial( row( `MR_SHARED_ELEM_A` )-name_ref ).
+    cl_abap_unit_assert=>assert_not_initial( row( `MR_SHARED_ELEM_A` )-srtti_data ).
+    cl_abap_unit_assert=>assert_not_initial( row( `MR_SHARED_ELEM_B` )-srtti_data ).
+    NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_reattach( ).
+
+    " ...and the draft read into a new instance follows
+    roundtrip( ).
+    cl_abap_unit_assert=>assert_bound( mo_app->mr_shared_struc_a ).
+    cl_abap_unit_assert=>assert_false( xsdbool( mo_app->mr_shared_struc_a = mo_app->mr_shared_struc_b ) ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_app->mr_shared_struc_b = mo_app->mo_inner->mo_deeper->mr_shared ) ).
+    ASSIGN mo_app->mr_shared_struc_a->* TO <struc>.
+    ASSIGN COMPONENT `ID` OF STRUCTURE <struc> TO <id>.
+    cl_abap_unit_assert=>assert_subrc( ).
+    cl_abap_unit_assert=>assert_equals( exp = `own-struc`
+                                        act = <id> ).
+    ASSIGN mo_app->mr_shared_struc_b->* TO <struc>.
+    ASSIGN COMPONENT `ID` OF STRUCTURE <struc> TO <id>.
+    cl_abap_unit_assert=>assert_subrc( ).
+    cl_abap_unit_assert=>assert_equals( exp = `shared-struc`
+                                        act = <id> ).
+    cl_abap_unit_assert=>assert_bound( mo_app->mr_shared_elem_a ).
+    cl_abap_unit_assert=>assert_false( xsdbool( mo_app->mr_shared_elem_a = mo_app->mr_shared_elem_b ) ).
+    ASSIGN mo_app->mr_shared_elem_a->* TO <elem>.
+    cl_abap_unit_assert=>assert_equals( exp = `shared-elem`
+                                        act = <elem> ).
+    ASSIGN mo_app->mr_shared_elem_b->* TO <elem>.
+    cl_abap_unit_assert=>assert_equals( exp = `own-elem`
+                                        act = <elem> ).
+
+  ENDMETHOD.
+
+  METHOD shared_object_owner_cleared.
+
+    FIELD-SYMBOLS <struc> TYPE any.
+    FIELD-SYMBOLS <id>    TYPE any.
+
+    " roundtrip 1: the references share, as the fixture has them
+    bind_all( ).
+    NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_db_save_srtti( ).
+    NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_reattach( ).
+
+    " main( ) of roundtrip 2: the app lets go of the reference that owns
+    " the structure
+    CLEAR mo_app->mr_shared_struc_b.
+
+    " the save: the payload moves to the next owner, the third reference
+    " names that one
+    NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_db_save_srtti( ).
+    cl_abap_unit_assert=>assert_initial( row( `MR_SHARED_STRUC_A` )-name_ref ).
+    cl_abap_unit_assert=>assert_not_initial( row( `MR_SHARED_STRUC_A` )-srtti_data ).
+    cl_abap_unit_assert=>assert_initial( row( `MR_SHARED_STRUC_B` )-srtti_data ).
+    cl_abap_unit_assert=>assert_equals( exp = `MR_SHARED_STRUC_A->*`
+                                        act = row( `MO_INNER->MO_DEEPER->MR_SHARED` )-name_ref ).
+    NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_reattach( ).
+    cl_abap_unit_assert=>assert_not_bound( mo_app->mr_shared_struc_b ).
+
+    " ...and the draft read into a new instance: the cleared reference
+    " stays cleared, the other two share the structure
+    roundtrip( ).
+    cl_abap_unit_assert=>assert_not_bound( act = mo_app->mr_shared_struc_b
+                                           msg = `the restore pointed the cleared reference at the shared structure again` ).
+    cl_abap_unit_assert=>assert_bound( act = mo_app->mr_shared_struc_a
+                                       msg = `the structure went with the reference that owned it` ).
+    cl_abap_unit_assert=>assert_true( xsdbool( mo_app->mr_shared_struc_a = mo_app->mo_inner->mo_deeper->mr_shared ) ).
+    ASSIGN mo_app->mr_shared_struc_a->* TO <struc>.
+    ASSIGN COMPONENT `ID` OF STRUCTURE <struc> TO <id>.
+    cl_abap_unit_assert=>assert_subrc( ).
+    cl_abap_unit_assert=>assert_equals( exp = `shared-struc`
+                                        act = <id> ).
+
+  ENDMETHOD.
+
+  METHOD shared_object_joined_late.
+
+    FIELD-SYMBOLS <elem> TYPE any.
+
+    " roundtrip 1: mr_elem alone at its value, bound; mr_ref_ref initial
+    bind_all( ).
+    DATA(lv_before) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
+    NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_db_save_srtti( ).
+    NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_reattach( ).
+    cl_abap_unit_assert=>assert_initial( row( `MR_ELEM` )-name_ref ).
+
+    " main( ) of roundtrip 2: a second reference at the same value - one
+    " that sorts after the first, so it is the owner from now on
+    mo_app->mr_ref_ref = mo_app->mr_elem.
+
+    NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_db_save_srtti( ).
+    cl_abap_unit_assert=>assert_equals( exp = `MR_REF_REF->*`
+                                        act = row( `MR_ELEM` )-name_ref ).
+    cl_abap_unit_assert=>assert_initial( row( `MR_ELEM` )-srtti_data ).
+    cl_abap_unit_assert=>assert_not_initial( row( `MR_REF_REF` )-srtti_data ).
+    NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_reattach( ).
+
+    " the draft read into a new instance: one object, and the row that was
+    " bound before the second reference came is read and written as before
+    roundtrip( ).
+    cl_abap_unit_assert=>assert_bound( mo_app->mr_elem ).
+    cl_abap_unit_assert=>assert_true( act = xsdbool( mo_app->mr_elem = mo_app->mr_ref_ref )
+                                      msg = `mr_ref_ref is a copy` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true
+                                        act = row( `MR_ELEM->*` )-bind ).
+    inv_json_unchanged( lv_before ).
+    ASSIGN mo_app->mr_ref_ref->* TO <elem>.
+    <elem> = `written through the late reference`.
+    DATA(lv_after) = NEW z2ui5_cl_ui5_srv_mdl_out( mo_model )->main_json_stringify( ).
+    cl_abap_unit_assert=>assert_true( xsdbool( lv_after CS `"written through the late reference"` ) ).
+
+  ENDMETHOD.
+
+  METHOD shared_object_broken_loud.
+
+    " the bound row is MR_ELEM->*, the payload sits on the reference that
+    " owns the object since the second roundtrip, MR_REF_REF
+    bind( mo_app->mr_elem ).
+    NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_db_save_srtti( ).
+    NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_reattach( ).
+    mo_app->mr_ref_ref = mo_app->mr_elem.
+    NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_db_save_srtti( ).
+    cl_abap_unit_assert=>assert_equals( exp = `MR_REF_REF->*`
+                                        act = row( `MR_ELEM` )-name_ref ).
+    DATA(lr_payload) = row_ref( `MR_REF_REF` ).
+    lr_payload->srtti_data = `this is not the serialized type`.
+
+    TRY.
+        NEW z2ui5_cl_ui5_srv_model_db( mo_model )->main_attri_db_load( ).
+        cl_abap_unit_assert=>fail( `a failed restore of BOUND data must not pass silently` ).
+      CATCH z2ui5_cx_ui5_util_error INTO DATA(lx).
+        cl_abap_unit_assert=>assert_true( xsdbool( lx->get_text( ) CS `APP_STATE_RESTORE_ERROR` ) ).
+        cl_abap_unit_assert=>assert_true( xsdbool( lx->get_text( ) CS `MR_REF_REF` ) ).
+    ENDTRY.
 
   ENDMETHOD.
 

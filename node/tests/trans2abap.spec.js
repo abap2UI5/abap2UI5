@@ -358,6 +358,19 @@ test.describe("which files of the folder are the frontend", () => {
         "i18n/i18n.properties",
         "view/App.view.xml",
       ]);
+      // the BSP is made of a copy of the same files
+      const copy = path.join(root, "copy");
+      GEN.copyFrontendFiles(dir, copy, root);
+      expect(fs.readdirSync(copy, { recursive: true }).map((f) => f.split(path.sep).join("/")).sort()).toEqual([
+        "Component.js",
+        "core",
+        "core/Lib.js",
+        "core/New.js",
+        "i18n",
+        "i18n/i18n.properties",
+        "view",
+        "view/App.view.xml",
+      ]);
       // committed, a file of another kind is a decision the list has to make
       git(root, "add", "webapp/notes.txt");
       expect(() => GEN.frontendFiles(dir, root)).toThrow(

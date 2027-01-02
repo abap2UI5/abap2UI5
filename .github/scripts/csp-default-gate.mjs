@@ -109,6 +109,17 @@ function statementLines(anchor) {
   return out;
 }
 
+/* Both strings are read from ONE statement. A second assignment further down
+ * (`gv_csp_default = gv_csp_default && ...`) would widen the policy outside
+ * what is read here. */
+for (const name of ["lv_ui5_hosts", "gv_csp_default"]) {
+  const writes = lines.filter((l) => new RegExp(`^\\s*(?:DATA\\()?${name}\\)?\\s*(?:&&)?=`, "i").test(l));
+  if (writes.length > 1) {
+    problems.push(`${name} is assigned ${writes.length} times - this gate reads the first statement only\n`
+      + "    build it in one statement, so that all of it is reviewed");
+  }
+}
+
 // --- 1. the host list ------------------------------------------------------
 
 const hostStmt = statementLines("DATA(lv_ui5_hosts) =");
@@ -171,8 +182,10 @@ if (!cspStmt) {
   console.log("an anchor that matches nothing would let the policy drift silently.");
   process.exit(1);
 }
+// every literal of the statement, the backtick form included: a piece written
+// as `...` used to be skipped, and its directive was never looked at
 const template = cspStmt
-  .map((l) => l.match(/\|(.*)\|/)?.[1] ?? "")
+  .flatMap((l) => [...l.matchAll(/`([^`]*)`|\|([^|]*)\|/g)].map((m) => m[1] ?? m[2]))
   .join("")
   .replace(/\{\s*lv_ui5_hosts\s*\}/g, "@UI5_HOSTS@");
 const content = template.match(/content="([^"]*)"/)?.[1];

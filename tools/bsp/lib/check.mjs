@@ -11,16 +11,17 @@
 //   parse         a .js page has to be valid JavaScript as stored, padding
 //                 included
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { Script } from "node:vm";
-import { LINE_WIDTH, VALID_PAGE_NAME, pageFileName } from "./page.mjs";
-import { pageDirectories, readBsp } from "./bsp2app.mjs";
+import { LINE_WIDTH, VALID_PAGE_NAME } from "./page.mjs";
+import { findPageFile, pageDirectories, readBsp } from "./bsp2app.mjs";
 
 /** The problems of every BSP in `dir` (not below it). */
 export function checkBspFolder(dir) {
   const problems = [];
   let pages = 0;
+  const files = readdirSync(dir);
   for (const descriptor of pageDirectories(dir)) {
     const bsp = readBsp(dir, descriptor);
     const note = (message) => problems.push(`${bsp.name || descriptor}: ${message}`);
@@ -29,12 +30,12 @@ export function checkBspFolder(dir) {
       if (!VALID_PAGE_NAME.test(page)) {
         note(`page name "${page}" carries a character CREATE_NEW_PAGE rejects (invalid_name)`);
       }
-      const file = join(dir, pageFileName(bsp.prefix, page));
-      if (!existsSync(file)) {
+      const file = findPageFile(files, bsp.prefix, page);
+      if (!file) {
         note(`page "${page}" is registered but has no content file`);
         continue;
       }
-      const content = readFileSync(file, "utf8");
+      const content = readFileSync(join(dir, file), "utf8");
       // any line ending: the "\r" of a CRLF checkout is no character of the line
       content.split(/\r\n|\r|\n/).forEach((line, index) => {
         if (line.length > LINE_WIDTH) {
@@ -49,8 +50,8 @@ export function checkBspFolder(dir) {
         }
       }
     }
-    const registered = new Set(bsp.pages.map((page) => pageFileName(bsp.prefix, page)));
-    for (const file of readdirSync(dir)) {
+    const registered = new Set(bsp.pages.map((page) => findPageFile(files, bsp.prefix, page)));
+    for (const file of files) {
       if (file.startsWith(bsp.prefix) && file !== descriptor && !registered.has(file)) {
         note(`${file} is not registered in ${descriptor}`);
       }

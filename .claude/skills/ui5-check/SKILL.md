@@ -74,16 +74,17 @@ Five separate holes, worth knowing precisely:
 - **abaplint parses ABAP.** A view built by string concatenation or by a
   builder chain is, to abaplint, a set of valid string literals. There is no
   UI5 in its model at all.
-- **ui5lint only reads `bundle/webapp/`, and `manifest.json` is excluded** — which
-  is where `minUI5Version: 1.71` lives. It never sees a view the backend
+- **ui5lint only reads `bundle/webapp/` and `app_source/webapp/`, and
+  `manifest.json` is excluded** — which is where `minUI5Version: 1.71` lives. It never sees a view the backend
   builds, which is where nearly every abap2UI5 view comes from.
 - **The abap2UI5 linter only reads what it recognizes.** It now has an icon gate
   and one layout rule as well as the 1.71 property gate (sections 1.1 and 2.1
   moved into it), but it recognizes only app classes that call
   `z2ui5_cl_ui5_view_builder=>factory` — plus raw `*.view.xml` / `*.fragment.xml`.
-  The samples repository builds with `z2ui5_cl_xml_view`, so `npx abap2ui5lint`
-  there reports *"no checkable files"* and its CI job is green **without
-  checking anything**. This is the hole that does not close by adding rules:
+  A repository still on the legacy `z2ui5_cl_xml_view` gets *"no checkable app
+  classes"* from `npx abap2ui5lint` and a green CI job **without checking
+  anything**, as `abap2UI5/samples` did until it moved to the builder. This is
+  the hole that does not close by adding rules:
   a gate that scanned nothing looks exactly like a gate that found nothing.
   **Check what it actually scanned before trusting it.**
 - **The browser says nothing.** This is the important one. UI5 logs an unknown
@@ -125,9 +126,8 @@ Where it bit us: the developer tools' help button and the legacy popups in
 **Linter:** **moved — `unknown-icon`, `icon-too-new`, `icon-removed`** (2026-08).
 Still *also* gated in this repository by `npm run check:icons`
 (`.github/scripts/ui5-icon-gate.mjs`), which stays because it covers the
-framework's own `src/00`–`src/02` and `bundle/webapp/` — files the linter does
-not read (`src/99` is exempt as the frozen package; its two known bad icons
-are only printed). It no longer keeps a list
+framework's own `src/`, `bundle/webapp/` and `app_source/webapp/` — files the
+linter does not read. It no longer keeps a list
 of its own: the 655 names are **derived** from the linter's `data/icons.json`
 (`since <= 1.71`, minus what the font removed by then) and came out
 byte-for-byte equal to the hand-kept snapshot they replaced. The linter's data goes further than the snapshot this entry proposed:

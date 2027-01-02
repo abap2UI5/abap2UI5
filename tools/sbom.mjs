@@ -22,12 +22,15 @@
 //     (z2ui5.embed.Container) is copied in by the generator from
 //     abap2UI5-addons/embed-ui5-control, the same project's own repository and MIT
 //     licence, at the commit node/setup/fetch-deps.mjs pins
+//   - the work of others inside src/, copied in and renamed: ajson, S-RTTI and
+//     the utility classes of abap-util - the sections of
+//     LICENSES-THIRD-PARTY.txt, each a component of its own (VENDORED below)
 //
-// and nothing else, because nothing else is shipped: no third-party library is
-// copied into src/ or bundle/webapp/. `.github/scripts/sbom-gate.mjs` holds the
-// tree to that sentence on every pull request (a foreign licence header, a
-// vendored minified file), so the list stays complete by construction rather
-// than by somebody remembering it. The npm packages behind the CI and the
+// and nothing else, because nothing else is shipped.
+// `.github/scripts/sbom-gate.mjs` holds the tree to that sentence on every pull
+// request (a section of LICENSES-THIRD-PARTY.txt without a component, a foreign
+// licence header, a vendored minified file), so the list stays complete by
+// construction rather than by somebody remembering it. The npm packages behind the CI and the
 // generators are not in a system and not in this list; the npm package
 // @abap2ui5/node-runtime has its own dependency list in its package.json.
 //
@@ -42,6 +45,20 @@ import { fileURLToPath } from "node:url";
 import { invokedDirectly } from "../.github/scripts/lib/invoked-directly.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+/* The work of others in src/: one entry per section of LICENSES-THIRD-PARTY.txt,
+ * with the files it is in. No version - the copy is renamed and, for abap-util,
+ * trimmed, so the hash is what identifies it. */
+export const VENDORED = [
+  { repo: "sbcgua/ajson", name: "ajson", description: "JSON parser and serializer", files: /^src\/00\/01\/z/ },
+  { repo: "sandraros/S-RTTI", name: "S-RTTI", description: "Serialization of runtime type descriptions", files: /^src\/00\/02\/z/ },
+  {
+    repo: "abap-util/technical-api",
+    name: "abap-util technical-api",
+    description: "Utility classes",
+    files: /^src\/00\/03\/z\w+_util_(context|http|error)\./,
+  },
+];
 
 /** Every file under a directory, relative to ROOT, sorted. */
 export function filesUnder(dir) {
@@ -110,6 +127,25 @@ export function sbom() {
     ],
   });
 
+  const vendored = VENDORED.map((v) => {
+    const files = abap.filter((f) => v.files.test(f));
+    if (!files.length) throw new Error(`tools/sbom.mjs: VENDORED names ${v.repo}, and no file of src/ is its copy`);
+    return {
+      type: "library",
+      "bom-ref": `pkg:github/${v.repo}`,
+      name: v.name,
+      description: `${v.description} - copied into ${path.posix.dirname(files[0])} and renamed`,
+      licenses: [{ license: { id: "MIT" } }],
+      purl: `pkg:github/${v.repo}`,
+      hashes: [{ alg: "SHA-256", content: treeHash(files) }],
+      externalReferences: [{ type: "vcs", url: `https://github.com/${v.repo}` }],
+      properties: [
+        { name: "abap2ui5:path", value: path.posix.dirname(files[0]) },
+        { name: "abap2ui5:files", value: String(files.length) },
+      ],
+    };
+  });
+
   return {
     bomFormat: "CycloneDX",
     specVersion: "1.5",
@@ -145,6 +181,7 @@ export function sbom() {
         page,
         "app_source/webapp",
       ),
+      ...vendored,
       {
         type: "framework",
         "bom-ref": "ui5",
@@ -164,7 +201,8 @@ export function sbom() {
     ],
     dependencies: [
       { ref, dependsOn: [`${ref}#src`, `${ref}#bundle/webapp`, `${ref}#app_source/webapp`, "ui5"] },
-      { ref: `${ref}#src`, dependsOn: [`${ref}#bundle/webapp`, `${ref}#app_source/webapp`] },
+      { ref: `${ref}#src`, dependsOn: [`${ref}#bundle/webapp`, `${ref}#app_source/webapp`, ...vendored.map((v) => v["bom-ref"])] },
+      ...vendored.map((v) => ({ ref: v["bom-ref"], dependsOn: [] })),
       { ref: `${ref}#app_source/webapp`, dependsOn: [`${ref}#bundle/webapp`, "ui5"] },
       { ref: `${ref}#bundle/webapp`, dependsOn: ["ui5"] },
       { ref: "ui5", dependsOn: [] },

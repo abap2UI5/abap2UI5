@@ -99,19 +99,31 @@ const MODES = {
   "abaplint-path": () => {
     const file = join(ROOT, "abaplint.jsonc");
     const before = readFileSync(file, "utf8");
-    const after = before.replaceAll('"files": "/../../src/**/*.*"', '"files": "/src/**/*.*"');
+    const glob = before.replaceAll('"files": "/../../src/**/*.*"', '"files": "/src/**/*.*"');
+    // ...and so has the folder of a dependency. abaplint resolves it from
+    // the config's directory; left at /../../node/deps it pointed two levels
+    // above the repository, found nothing and CLONED the dependency at its
+    // HEAD - so the lint of the tree about to be published (auto_downport,
+    // release, build-rename) ran against whatever open-abap-core was that
+    // day and not against the commit fetch-deps.mjs pins.
+    const after = glob.replaceAll('"folder": "/../../node/deps/', '"folder": "/node/deps/');
     // Loud, never a silent pass: this mode runs right after abap_702.jsonc
     // was copied over abaplint.jsonc, so the glob IS there or the copy (or
     // the glob string in abap_702.jsonc) changed. "Nothing to do" here once
     // meant the 702 branch kept a config pointing at /../../src, over which
     // abaplint lints zero files and reports green.
-    if (after === before) {
+    if (glob === before) {
       console.error("abaplint-path: abaplint.jsonc carries no \"/../../src/**/*.*\" glob to rewrite");
       console.error("  expected the copy of .github/abaplint/abap_702.jsonc - did its \"files\" glob change? Then change the string here too.");
       process.exit(1);
     }
+    if (after === glob || after.includes("/../")) {
+      console.error("abaplint-path: the dependency folders of abaplint.jsonc are not all \"/../../node/deps/...\"");
+      console.error("  a folder left pointing above the repository is not found, and abaplint clones the dependency at HEAD instead of the pin.");
+      process.exit(1);
+    }
     writeFileSync(file, after);
-    console.log("abaplint-path: abaplint.jsonc glob rewritten to /src/**/*.*");
+    console.log("abaplint-path: abaplint.jsonc glob rewritten to /src/**/*.*, dependency folders to /node/deps/");
   },
 
   /* The branch 702 carries no BSP: `auto_downport` drops src/03/02 from the

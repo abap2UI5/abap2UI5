@@ -10,7 +10,8 @@
  *
  * Which repositories: every active entry of `.github/ecosystem.json` whose
  * release.mode is "with-core". The core itself is not among them - its own
- * release.yaml cuts X.Y.Z and X.Y.Z-702 from one tag push (RELEASING.md) - and
+ * release.yaml cuts X.Y.Z, X.Y.Z-702 and X.Y.Z-cloud from one tag push
+ * (RELEASING.md) - and
  * neither are the repositories with a version line of their own (the linter,
  * mcp-server, the embed control: release.mode "own").
  *

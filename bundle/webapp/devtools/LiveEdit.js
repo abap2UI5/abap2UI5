@@ -46,15 +46,22 @@ sap.ui.define(
       return Boolean(ViewSlots.getView(ctx, slotKey));
     }
 
+    // The framework's own model of a slot - in switch mode MAIN's default
+    // model is the app's OData client (ViewSlots.trackedModel).
+    function slotModel(view) {
+      return ViewSlots.trackedModel(view) ?? view?.getModel?.();
+    }
+
     // Re-render `tabKey`'s slot with `xml`. Returns a short result message
     // for the dialog to show. Never throws: a typo in the edited XML is the
     // expected case, and it must leave the app alive.
     //
-    // The model is carried over explicitly for the standalone slots: a
-    // display builds a FRESH JSONModel from the response's model data, so
-    // without this a popup re-rendered from the editor would come back
-    // bound to whatever the last response carried rather than to what the
-    // user currently sees.
+    // The model is carried over explicitly: a display builds a FRESH
+    // JSONModel from the last response's model data, and that is not what
+    // the user currently sees - a response that changed nothing bound
+    // carries no model at all (the view came back empty), one of a popup
+    // app carries the popup's. The edits not sent yet go along, or the
+    // next event would not ship what still stands in the fields.
     async function apply(ctx, tabKey, xml) {
       const slotKey = slotOfTab(tabKey);
       if (!slotKey) return "This tab shows no view slot - nothing to apply.";
@@ -62,8 +69,9 @@ sap.ui.define(
 
       const oldView = ViewSlots.getView(ctx, slotKey);
       if (!oldView) return `Slot ${slotKey} is not filled - nothing to apply.`;
-      const oldModel = oldView.getModel?.();
+      const oldModel = slotModel(oldView);
       const modelData = oldModel?.getData?.();
+      const unsent = Array.from(oldModel?._z2ui5ChangedPaths || []);
 
       try {
         // seq undefined: this display belongs to no roundtrip, so the
@@ -95,14 +103,16 @@ sap.ui.define(
         return `Could not build the view: ${e?.message || e}`;
       }
 
-      // Restore what the user was looking at. Only for the slots that own
-      // their model - MAIN's rebuild already reads the current model data,
-      // and the nested slots inherit MAIN's by propagation.
+      // Restore what the user was looking at. The nested slots inherit
+      // MAIN's model by propagation - the same model before and after, with
+      // nothing to restore.
       try {
-        const newView = ViewSlots.getView(ctx, slotKey);
-        const newModel = newView?.getModel?.();
-        if (modelData && newModel?.setData && slotKey !== "MAIN") {
+        const newModel = slotModel(ViewSlots.getView(ctx, slotKey));
+        if (modelData && newModel?.setData && newModel !== oldModel) {
           newModel.setData(modelData);
+          for (const path of unsent) newModel._z2ui5ChangedPaths?.add(path);
+          // the draft this data belongs to - what a MODEL_PATCH is built on
+          newModel._z2ui5ModelBase = oldModel._z2ui5ModelBase;
         }
       } catch (e) {
         Lib.logError("DevTools LiveEdit: restoring the model failed", e);

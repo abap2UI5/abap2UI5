@@ -343,6 +343,10 @@ test('summarize: means over the runs, the linter beside the score, indicators ap
   assert.deepEqual(one.with.indicators, { fired: 0.5 });
   assert.equal(one.without.errored, 1);
   assert.equal(one.without.lintErrors, null, 'a linter that gave no report is not "clean"');
+  assert.equal(two.with.lintErrors, null, 'a run that left no class is not "clean"');
+  const mixed = summarize({ cases: [{ name: 'm', arms: { with: [{}, {}] } }] },
+    { m: { with: [{ files: 1, errors: 2, warnings: 0, rules: [] }, { files: 0, errors: 0, warnings: 0, rules: [] }] } });
+  assert.equal(mixed.rows[0].with.lintErrors, 2, 'and does not halve what the other run has');
   assert.equal(one.delta, 0.5);
   assert.ok(Math.abs(one.with.costUsd - 0.45) < 1e-9, 'the mean of one run, the judge included');
   assert.ok(Math.abs(one.without.costUsd - 0.1) < 1e-9);
@@ -363,8 +367,8 @@ test('summarize: means over the runs, the linter beside the score, indicators ap
 test('renderSummary: a table per case with both arms, and what failed below it', () => {
   const text = renderSummary(summarize(RESULT, LINT, BOOT), { when: '2026-01-01T00:00:00Z', model: 'm', claudeVersion: '9.9.9', server: 'published' });
   assert.match(text, /\| one \| 0\.75 \| 0\.25 \| 0\.50 \| 50% \| 0% \| 1\.0 \/ 0\.5 \| - \| 15 \| 0\.45 \|/);
-  assert.match(text, /\| two \| 1\.00 \| - \| - \| - \| - \| 0\.0 \/ 0\.0 \| - \| 3 \| 0\.20 \|/);
-  assert.match(text, /\| \*\*mean\*\* \| 0\.88 \| 0\.25 \| 0\.25 \| 50% \| 0% \| 0\.5 \/ 0\.3 \| - \/ - \| 9 \| 0\.33 \|/);
+  assert.match(text, /\| two \| 1\.00 \| - \| - \| - \| - \| - \| - \| 3 \| 0\.20 \|/);
+  assert.match(text, /\| \*\*mean\*\* \| 0\.88 \| 0\.25 \| 0\.25 \| 50% \| 0% \| 1\.0 \/ 0\.5 \| - \/ - \| 9 \| 0\.33 \|/);
   assert.match(text, /The whole run cost \$1\.50/);
   assert.match(text, /## one\n\n- with: graders not passed - a\n- with: linter - b-rule, unknown-control\n- with: did not boot - boot: UI5 has no sap\/m\/Buton\.js\n- with: fired 50%\n- without: graders not passed - a\n- without: did not boot - unit: x\n- without: the run's own unit tests failed in 1 run\(s\)\n- without: 1 of 1 run\(s\) ended in an error/);
   assert.doesNotMatch(text, /PARTIAL/);

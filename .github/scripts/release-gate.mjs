@@ -124,7 +124,7 @@ for (const { version } of sections) {
 
 if (argTag !== null) {
   if (!/^\d+\.\d+\.\d+$/.test(argTag)) {
-    problems.push(`the tag ${argTag} is not X.Y.Z - the 702 variant is tagged X.Y.Z-702 by the release job`);
+    problems.push(`the tag ${argTag} is not X.Y.Z - the variants are tagged X.Y.Z-702 and X.Y.Z-cloud by the release job`);
   } else if (argTag !== pkg) {
     problems.push(`the tag says ${argTag}, package.json says ${pkg}`);
   }

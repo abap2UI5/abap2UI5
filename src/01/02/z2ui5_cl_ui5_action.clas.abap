@@ -104,13 +104,18 @@ CLASS z2ui5_cl_ui5_action DEFINITION PUBLIC.
       RETURNING
         VALUE(result) TYPE REF TO z2ui5_cl_ui5_app_cont.
 
-    "! what the app navigated to starts its new container with: its own
-    "! declarations (io_from, unbound for an app that has not run yet), and
-    "! the routing mode of the app it comes from where it has none
+    "! what an app that already ran starts its new container with: its own
+    "! declarations (io_from, unbound for an app that has not run yet)
     METHODS take_declarations
       IMPORTING
         io_from TYPE REF TO z2ui5_cl_ui5_app_cont
         io_to   TYPE REF TO z2ui5_cl_ui5_app_cont.
+
+    "! the navigation intent of this roundtrip as a hop hands it on: without
+    "! the two entries that belong to the app that queued them
+    METHODS nav_intent_carry
+      RETURNING
+        VALUE(result) TYPE z2ui5_if_ui5_types=>ty_s_nav.
 
     " set by prepare_app_stack on the action it builds: whether the target
     " came out of a persisted draft. Read by factory_stack_leave right
@@ -440,6 +445,26 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD nav_intent_carry.
+
+    result = ms_next-s_nav.
+
+    " not the explicit routing-mode request: that one belongs to the app that
+    " queued it. main_end recomputes the mode to send from the CALLED app's
+    " mv_nav_mode (check_on_navigated forces the re-send), so a caller that
+    " set its own mode in the same roundtrip as the hop must not leak it into
+    " the called app's response
+    CLEAR result-set_nav_routing.
+
+    " nor the hash listener: it names an event of the app that queued it and
+    " dies with the app switch (z2ui5_if_client, hash_attach_changed). The
+    " frontend drops the leaving app's listener before it reads the NAV
+    " section (View1), so a carried one was registered again - for the app
+    " navigated to
+    CLEAR result-set_hash_listener.
+
+  ENDMETHOD.
+
   METHOD messages_queued.
 
     LOOP AT ms_next-s_action-t_custom REFERENCE INTO DATA(lr_action).
@@ -526,13 +551,6 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
       io_to->mv_nav_mode         = io_from->mv_nav_mode.
       io_to->mv_app_state_active = io_from->mv_app_state_active.
       io_to->ms_timer            = io_from->ms_timer.
-    ENDIF.
-
-    " routing is inherited by the app being navigated to, unless it already
-    " chose a mode of its own - so enabling it once in the entry app is enough
-    " for the whole app stack (see z2ui5_cl_ui5_app_cont->mv_nav_mode)
-    IF io_to->mv_nav_mode IS INITIAL.
-      io_to->mv_nav_mode = mo_app->mv_nav_mode.
     ENDIF.
 
   ENDMETHOD.
@@ -623,6 +641,22 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     take_declarations( io_from = lo_ran_in
                        io_to   = result->mo_app ).
 
+    " routing is inherited by the app being navigated to, unless it already
+    " chose a mode of its own - so enabling it once in the entry app is enough
+    " for the whole app stack (see z2ui5_cl_ui5_app_cont->mv_nav_mode).
+    " Forward only: a call, or a leave to an instance that has no draft and
+    " takes the leaving app's place. An app RETURNED to comes back with the
+    " mode its own draft holds - an initial one means it never asked, and the
+    " hop switches routing off for it (z2ui5_cl_ui5_handler=>main_end_nav).
+    " Inherited on the way back as well, a plain caller took the KEEP of the
+    " routed app it had called, kept that app's draft route in the address
+    " bar, saved the mode with its draft and handed it on with every later
+    " nav_app_call( )
+    IF result->mo_app->mv_nav_mode IS INITIAL
+        AND ( check_call = abap_true OR result->mv_stack_loaded = abap_false ).
+      result->mo_app->mv_nav_mode = mo_app->mv_nav_mode.
+    ENDIF.
+
     result->mo_app->ms_draft-id          = val->id_draft.
 
     result->mo_app->ms_draft-id_prev     = mo_app->ms_draft-id.
@@ -636,13 +670,7 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " belongs to the app being navigated to, and the nav_app_call_prev_*
     " guard ( only the FIRST hop of a request records the caller ) can only
     " hold if the earlier hop's value is still here.
-    result->ms_next-s_nav      = ms_next-s_nav.
-    " ... except the explicit routing-mode request: that one belongs to the
-    " app that queued it. main_end recomputes the mode to send from the
-    " CALLED app's mv_nav_mode (check_on_navigated forces the re-send), so a
-    " caller that set its own mode in the same roundtrip as the hop must not
-    " leak it into the called app's response
-    CLEAR result->ms_next-s_nav-set_nav_routing.
+    result->ms_next-s_nav      = nav_intent_carry( ).
     result->ms_next-s_stateful = ms_next-s_stateful.
     result->mv_check_sticky_start = mv_check_sticky_start.
     result->ms_next-check_timer_end = lv_timer_end.

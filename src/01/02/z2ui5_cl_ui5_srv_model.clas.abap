@@ -236,6 +236,58 @@ CLASS z2ui5_cl_ui5_srv_model DEFINITION PUBLIC CREATE PUBLIC.
       IMPORTING
         ir_res      TYPE REF TO ty_s_resolved
         it_resolved TYPE ty_t_resolved.
+
+    " Several references at ONE data object that no attribute owns - an
+    " anonymous structure or an anonymous elementary value (CREATE DATA,
+    " then `mr_b = mr_a`, or a helper object that keeps the app's
+    " reference). One of them OWNS the object: its row carries the payload
+    " in the draft. Every other one names `<owner>->*` - the object the
+    " owner points at - and is pointed at it again on the restore
+    " (z2ui5_cl_ui5_srv_model_db=>main_attri_db_load); its rows name the
+    " owner's rows, so a binding through any of the references lands on
+    " ONE row. Without the pairing each reference stores a payload of its
+    " own and comes back with an object of its own: what the app writes
+    " through one of them after the restore, the others no longer read.
+    " The owner is the row the others name already, else the one with the
+    " FEWEST hops, of those the LAST in name order - a binding lands on the
+    " owner's rows, and a reference max_dissolve_depth hops down has none.
+    " It names no owner itself, the restore follows ONE step. A table is not paired
+    " here (its `->*` rows are, above), and neither is a `<name>->*` row,
+    " the reference behind a reference
+    METHODS entry_refs_pair_shared
+      IMPORTING
+        ir_res      TYPE REF TO ty_s_resolved
+        it_resolved TYPE ty_t_resolved.
+
+    " the owner of the object ir_res points at, by name - empty when no
+    " other reference points at it, and when ir_res is the owner itself
+    METHODS entry_refs_shared_owner
+      IMPORTING
+        ir_res        TYPE REF TO ty_s_resolved
+        it_resolved   TYPE ty_t_resolved
+      RETURNING
+        VALUE(result) TYPE string.
+
+    " does the alias entry_refs_pair_shared wrote still hold: the owner
+    " still the owner, and no structure attribute owns the object by now
+    " (entry_refs_pair_dref comes first)
+    METHODS entry_refs_check_shared
+      IMPORTING
+        ir_res        TYPE REF TO ty_s_resolved
+        it_resolved   TYPE ty_t_resolved
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    " can the row iv_owner own the object ir_res points at - another
+    " reference VARIABLE at the same object that names no owner itself,
+    " and no leaf of the dissolve when ir_res has rows of its own
+    METHODS check_shared_owner
+      IMPORTING
+        ir_res        TYPE REF TO ty_s_resolved
+        iv_owner      TYPE string
+        it_resolved   TYPE ty_t_resolved
+      RETURNING
+        VALUE(result) TYPE abap_bool.
     METHODS attri_walk_hops
       IMPORTING
         iv_path       TYPE string
@@ -707,10 +759,11 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
     " stored reference is no answer) - and the pairing runs over the
     " resolved list: the same O(n^2) compare as before, on references
     " instead of on ASSIGNs. Tables and structures are owners, the deref
-    " of a reference an alias, the reference itself a struct alias; an
-    " elementary row is none of these, and the name_ref a struct alias's
-    " elementary children carry is written and dropped with the parent
-    " (attri_update_refs_children, entry_refs_recheck)
+    " of a reference an alias, the reference itself a struct alias - or
+    " the alias of another reference at the same anonymous object
+    " (entry_refs_pair_shared); an elementary row is none of these, and
+    " the name_ref an alias's elementary children carry is written and
+    " dropped with the parent (refs_below_set, entry_refs_recheck)
     DATA lt_resolved TYPE ty_t_resolved.
     DATA lt_structs  TYPE ty_t_resolved.
     FIELD-SYMBOLS <ref> TYPE any.
@@ -767,6 +820,9 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
             entry_refs_pair_dref( ir_res      = lr_res
                                   it_resolved = lt_structs ).
           ENDIF.
+          " no attribute owns the object: another reference at it may
+          entry_refs_pair_shared( ir_res      = lr_res
+                                  it_resolved = lt_resolved ).
       ENDCASE.
     ENDLOOP.
 
@@ -805,15 +861,23 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
 
     DATA lv_holds TYPE abap_bool.
 
-    READ TABLE it_resolved REFERENCE INTO DATA(lr_owner)
-         WITH TABLE KEY name = ir_res->attri->name_ref.
-    IF sy-subrc = 0.
-      " a table row points at the owner's object; a data reference (the
-      " struct alias) dereferences to it
-      IF ir_res->type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref.
-        lv_holds = xsdbool( ir_res->deref IS BOUND AND ir_res->deref = lr_owner->ref ).
-      ELSE.
-        lv_holds = xsdbool( ir_res->ref = lr_owner->ref ).
+    IF ir_res->type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
+        AND check_alias_capable( ir_res->attri->name_ref ) = abap_true.
+      " a reference that names `<owner>->*`: the object another reference
+      " points at, which no row stands for
+      lv_holds = entry_refs_check_shared( ir_res      = ir_res
+                                          it_resolved = it_resolved ).
+    ELSE.
+      READ TABLE it_resolved REFERENCE INTO DATA(lr_owner)
+           WITH TABLE KEY name = ir_res->attri->name_ref.
+      IF sy-subrc = 0.
+        " a table row points at the owner's object; a data reference (the
+        " struct alias) dereferences to it
+        IF ir_res->type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref.
+          lv_holds = xsdbool( ir_res->deref IS BOUND AND ir_res->deref = lr_owner->ref ).
+        ELSE.
+          lv_holds = xsdbool( ir_res->ref = lr_owner->ref ).
+        ENDIF.
       ENDIF.
     ENDIF.
     IF lv_holds = abap_true.
@@ -821,8 +885,9 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
     ENDIF.
 
     CLEAR ir_res->attri->name_ref.
-    " the rows below a struct alias carry `<owner>-<path>` - gone with the
-    " owner; a new owner rewrites them (attri_update_refs_children)
+    " the rows below an alias carry the owner's path - gone with the
+    " owner; a new owner rewrites them (attri_update_refs_children,
+    " entry_refs_pair_shared)
     refs_below_set( iv_parent = ir_res->name
                     iv_from   = |{ ir_res->name }->|
                     iv_to     = `` ).
@@ -875,6 +940,144 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
       ir_res->attri->name_ref = lr_other->name.
       attri_update_refs_children( ir_res->attri ).
     ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD entry_refs_pair_shared.
+
+    FIELD-SYMBOLS <target> TYPE any.
+
+    IF ir_res->attri->name_ref IS NOT INITIAL OR ir_res->deref IS NOT BOUND
+        OR check_alias_capable( ir_res->name ) = abap_true.
+      RETURN.
+    ENDIF.
+
+    DATA(lv_owner) = entry_refs_shared_owner( ir_res      = ir_res
+                                              it_resolved = it_resolved ).
+    IF lv_owner IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    " asked only once a second reference is found: a table is paired over
+    " its `->*` rows, and a reference behind the reference has no payload
+    " an owner could carry (main_attri_db_save_srtti)
+    DATA(lr_target) = ir_res->deref.
+    ASSIGN lr_target->* TO <target>.
+    DATA(lv_kind) = z2ui5_cl_ui5_util_context=>rtti_get_typedescr_by_data( <target> )->kind.
+    IF lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_kind_struct
+        AND lv_kind <> z2ui5_cl_ui5_util_context=>cv_typedescr_kind_elem.
+      RETURN.
+    ENDIF.
+
+    ir_res->attri->name_ref = |{ lv_owner }->*|.
+    refs_below_set( iv_parent = ir_res->name
+                    iv_from   = |{ ir_res->name }->|
+                    iv_to     = |{ lv_owner }->| ).
+
+  ENDMETHOD.
+
+  METHOD entry_refs_shared_owner.
+
+    DATA lv_last TYPE string.
+
+    DATA(lv_me) = |{ ir_res->name }->*|.
+    DATA(lv_least) = count( val = ir_res->name
+                            sub = `->` ).
+    LOOP AT it_resolved REFERENCE INTO DATA(lr_other) "#EC CI_SORTSEQ
+         WHERE type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
+               AND deref = ir_res->deref
+               AND name <> ir_res->name.
+      " the same VARIABLE under a second name is no second reference - a
+      " component reached through a struct alias (`MR_ALIAS->R_VAL`) and
+      " through its owner (`MS_DATA-R_VAL`)
+      IF lr_other->ref = ir_res->ref.
+        CONTINUE.
+      ENDIF.
+      DATA(lv_named) = lr_other->attri->name_ref.
+      IF lv_named IS INITIAL.
+        " without an owner so far: the fewest hops, then the last in name
+        " order. One further down than this row names this row instead
+        DATA(lv_hops) = count( val = lr_other->name
+                               sub = `->` ).
+        IF lv_hops <= lv_least AND check_alias_capable( lr_other->name ) = abap_false.
+          lv_least = lv_hops.
+          lv_last  = lr_other->name.
+        ENDIF.
+        CONTINUE.
+      ENDIF.
+      " the object has an owner already: this row, which therefore names
+      " no other - or the row this one has to name as well
+      IF lv_named = lv_me.
+        CLEAR result.
+        RETURN.
+      ENDIF.
+      IF result IS INITIAL AND check_alias_capable( lv_named ) = abap_true.
+        DATA(lv_candidate) = substring( val = lv_named
+                                        len = strlen( lv_named ) - 3 ).
+        IF check_shared_owner( ir_res      = ir_res
+                               iv_owner    = lv_candidate
+                               it_resolved = it_resolved ) = abap_true.
+          result = lv_candidate.
+        ENDIF.
+      ENDIF.
+    ENDLOOP.
+
+    IF result IS INITIAL.
+      result = lv_last.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD entry_refs_check_shared.
+
+    IF ir_res->deref IS NOT BOUND OR check_alias_capable( ir_res->name ) = abap_true.
+      RETURN.
+    ENDIF.
+
+    " `<owner>->*` without its tail
+    DATA(lv_named) = ir_res->attri->name_ref.
+    DATA(lv_owner) = substring( val = lv_named
+                                len = strlen( lv_named ) - 3 ).
+    IF check_shared_owner( ir_res      = ir_res
+                           iv_owner    = lv_owner
+                           it_resolved = it_resolved ) = abap_false.
+      RETURN.
+    ENDIF.
+
+    LOOP AT it_resolved REFERENCE INTO DATA(lr_struct) "#EC CI_SORTSEQ
+         WHERE ref = ir_res->deref
+               AND (    type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct1
+                     OR type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_struct2 ).
+      IF lr_struct->attri->name_ref IS INITIAL.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+
+    result = abap_true.
+
+  ENDMETHOD.
+
+  METHOD check_shared_owner.
+
+    IF check_alias_capable( iv_owner ) = abap_true.
+      RETURN.
+    ENDIF.
+    DATA(lv_hops) = count( val = iv_owner
+                           sub = `->` ).
+    DATA(lv_own) = count( val = ir_res->name
+                          sub = `->` ).
+    IF lv_hops >= max_dissolve_depth AND lv_hops > lv_own.
+      RETURN.
+    ENDIF.
+    READ TABLE it_resolved REFERENCE INTO DATA(lr_owner)
+         WITH TABLE KEY name = iv_owner.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+    result = xsdbool( lr_owner->type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
+                      AND lr_owner->attri->name_ref IS INITIAL
+                      AND lr_owner->deref = ir_res->deref
+                      AND lr_owner->ref <> ir_res->ref ).
 
   ENDMETHOD.
 

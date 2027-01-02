@@ -16,7 +16,7 @@
 //     serves them back with newlines in between, which breaks a JavaScript
 //     token, a JSON string or an XML attribute
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { LINE_WIDTH, VALID_PAGE_NAME, pageFileName, toPage } from "./page.mjs";
 import { bspName, sicfFileName } from "./names.mjs";
@@ -30,10 +30,13 @@ const escapeXml = (value) =>
 
 function filesIn(dir, base = dir) {
   const files = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...filesIn(path, base));
-    else if (entry.isFile()) files.push(relative(base, path).split(sep).join("/"));
+  for (const entry of readdirSync(dir)) {
+    const path = join(dir, entry);
+    // statSync follows a symbolic link: a linked file or folder is part of the
+    // app, and its directory entry says neither isFile nor isDirectory
+    const stat = statSync(path);
+    if (stat.isDirectory()) files.push(...filesIn(path, base));
+    else if (stat.isFile()) files.push(relative(base, path).split(sep).join("/"));
   }
   return files;
 }
@@ -208,7 +211,9 @@ export function readApp(webapp) {
         `${file}: a BSP page name has only letters, digits, "_", "." and "/" - the system rejects this one, and with it the whole BSP`,
       );
     }
-    const target = pageFileName("", file);
+    // lower-cased: the page key is the name in upper case, so two .properties
+    // files that differ in case only are one page, too
+    const target = pageFileName("", file).toLowerCase();
     if (targets.has(target)) {
       problems.push(`${file} and ${targets.get(target)} would be the same page file ("${target}")`);
     }

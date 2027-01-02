@@ -57,12 +57,17 @@ CLASS z2ui5_cl_ui5_util_json_fl DEFINITION
         VALUE(result) TYPE abap_bool.
 
     "! A JSON text with every raw control character below U+0020 other
-    "! than tab, LF and CR written as a \u00XX escape. ajson's
-    "! escape_string handles only those three plus the quote and the
-    "! backslash, so a string value carrying U+0001 or a form feed (a legacy
-    "! long text, a value out of a file) left the backend raw, and the
-    "! browser's JSON.parse refuses the WHOLE response over one such byte.
-    "! Correct on any compact ajson output: outside a string JSON allows no
+    "! than tab, LF and CR written as a \u00XX escape. ajson escapes
+    "! every one of them itself; the model's own serializers do not - the
+    "! fast path of a flat table and the namespaced road
+    "! (z2ui5_cl_ui5_srv_mdl_out) escape through
+    "! z2ui5_cl_ui5_util_context=>c_escape_json, which handles only those
+    "! three plus the quote and the backslash. So a string value carrying
+    "! U+0001 or a form feed (a legacy long text, a value out of a file)
+    "! left the backend raw, and a JSON.parse refuses the WHOLE text over
+    "! one such byte: the response's (z2ui5_cl_ui5_handler) and the model a
+    "! draft is read with (z2ui5_cl_ui5_headless=>draft_read) go through here.
+    "! Correct on any compact JSON output: outside a string JSON allows no
     "! character of this set at all, so every one found is inside a string
     "! literal, and the escape stands for exactly that character there
     CLASS-METHODS escape_controls

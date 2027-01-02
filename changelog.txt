@@ -27,6 +27,12 @@ unreleased
 * Navigation: a value an app writes into its caller before nav_app_leave( ) reaches the browser when the caller does not display anything itself (a value help closing its popup)
 * Model: a TIMESTAMP inside a structure or a table sent whole takes a value with a fraction (what toISOString( ) writes) instead of refusing the whole value; a date or a time that does not exist is refused and traced, in a cell too
 * Model: a numeric text (NUMC) cell of blanks is the initial value, as in a structure
+* Model: a time of 24:00:00 or a date that does not exist, held by a field of a structure, no longer refuses the edit of the field next to it
+* Model: a TIMESTAMPL keeps the seventh digit of its fraction when its structure comes back from the browser
+* Model: a sorted or hashed table with a namespaced unique key (/ABC/KEY) below a structure or a namespaced component takes edits instead of refusing each
+* Draft: an app behind an attribute typed with an interface (REF TO z2ui5_if_app) may hold data references - the draft failed with APP_SERIALIZATION_ERROR
+* Draft: references that share one anonymous object: a binding finds it also when another reference lies five objects deep, and a called app that gives one of them an object of its own keeps it
+* get_start_param: a start parameter with a slash in its name (/CWM/XCWMAT) is found at the app start (a later roundtrip still does not find it)
 * Releases: the release job cuts the X.Y.Z-cloud tag as well
 * Node host: serve( ) with an empty or null host binds loopback only, like one without a host; a POST without a Content-Type is read; `npm run express:live` leaves the community controls to the backend
 * Agent tools: the .clas.xml of a generated app starts with the byte order mark abapGit writes
@@ -94,6 +100,20 @@ unreleased
 * Websocket: changing the channel discards messages, errors and retries still waiting for the previous endpoint
 + Agent tools: generate app starters and focused examples, preflight app classes and repeat browser benchmarks
 * Renamed installations: the unit tests of the HTTP handler expect the UI5 namespace the frontend was generated for
+* Routing: an app that never asked for routing no longer takes the mode of a routed app that leaves back to it - the hop switches the hash tracking off again, and the mode is not handed on with its next nav_app_call( )
+* Keyboard shortcuts: a shortcut pressed in a field whose change starts a roundtrip is no longer lost when the response to that one starts another at once (a render event, a queued keystroke, a parked app hash)
+* z2ui5_cl_ui5_headless=>draft_read( ): the model is JSON a parser takes also with a control character (a form feed, U+0001) in a cell of a bound flat table
+* Developer tools: Apply to App keeps the data and the edits not sent yet (the main view came back empty after a response without a model); the history no longer lists requests of another component or an earlier launch as failed; Bindings knows the attributes of an interface
+* hash_attach_changed: the registration no longer moves to the app called in the same roundtrip
+* control_by_id, control_global, binding_call: a text that reads as JSON ({"a":1}, [1]) queued from a handler reaches the control, the message and the filter as that text
+* @abap2ui5/bsp: a page file has the name abapGit looks it up under (i18n_en_US.properties keeps its case, a leading dot is not doubled) - the import stopped with "File not found"; linked files and folders of the app are packed
+* build-rename: a name that keeps the prefix (z2ui5_v2) works
+* @abap2ui5/node-runtime: an outside( ) a request did not wait for no longer blocks every later request, and several side by side (Promise.all) each run in their own request's state; the link of a stateful app opened in another browser no longer shares the app object of the running session (live serializer); a broken gzip body is refused in plain text; abap2ui5-transpile no longer empties a folder that holds an init.mjs of the host's own
+* Releases: the prebuilt backend and the npm packages are built for the X.Y.Z release only - a release made by hand started both jobs for X.Y.Z-cloud as well; the renamed cloud branch carries the descriptor of the cloud tree (ABAP_LANGUAGE_VERSION)
+* Model: two references (REF TO data) of an app that point at ONE anonymous structure or value - also one of them in a helper object - are one object again after the draft, as for an anonymous table; they came back as two copies, and a change through one no longer reached the other
+* abapGit shows the version of an installation again: .abapgit.xml names the version constant (z2ui5_if_app=>version), which was missing since 1.151.0
+* Model: a number the browser writes with an exponent (5e-7 - every number below 0.000001 - or 1e+21) is read into a packed field as that number, in a table cell and in a structure; by the conversion rules a packed field takes no exponent from a text, so the edit was refused on a system
+* z2ui5_cl_ui5_headless=>draft_read( ) answers what the draft stores: in the session of the request that continued it, it returned the model as that request had left it
 * Storage: a stored value read while a roundtrip runs (a Select bound to key) reaches the app; its finished event was dropped
 * UploadSetExt: a file the upload set restricts (fileTypes, mediaTypes, maxFileNameLength) is not read and sent any more (UI5 1.98 and newer)
 * HTMLFrame: the line breaks of a form field are sent as CRLF, as a browser does

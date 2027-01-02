@@ -33,7 +33,9 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load as yamlLoad } from 'js-yaml';
@@ -198,4 +200,24 @@ test('the MCP config parses and registers the server the Claude plugin registers
   assert.ok(claude, `plugin/.claude-plugin/plugin.json registers no server "${name}"`);
   assert.deepEqual([s.command, ...s.args], [claude.command, ...claude.args], `${rel}: not the command the Claude manifest runs`);
   parseJson('.claude-plugin/marketplace.json');
+});
+
+test('generate-plugin removes a generated leftover and never an undeclared hand-written file', () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-formats-'));
+  try {
+    for (const rel of ['.github/scripts/generate-plugin.mjs', '.claude/skills', 'docs/agents', 'plugin', COPILOT, 'skills']) {
+      fs.cpSync(path.join(ROOT, rel), path.join(tmp, rel), { recursive: true });
+    }
+    const mine = path.join(tmp, 'plugin', 'commands', 'my-command.md');
+    const leftover = path.join(tmp, COPILOT, 'commands', 'abap2ui5-gone.md');
+    fs.writeFileSync(mine, '---\ndescription: x\n---\nhand-written\n');
+    fs.copyFileSync(path.join(tmp, COPILOT, 'commands', 'abap2ui5-check.md'), leftover);
+    const run = spawnSync(process.execPath, [path.join(tmp, '.github/scripts/generate-plugin.mjs')], { encoding: 'utf8' });
+    assert.equal(run.status, 1, run.stdout);
+    assert.match(run.stdout, /plugin\/commands\/my-command\.md is neither generated nor declared/);
+    assert.ok(fs.existsSync(mine), 'the hand-written file is still there');
+    assert.ok(!fs.existsSync(leftover), 'the generated leftover is gone');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 });

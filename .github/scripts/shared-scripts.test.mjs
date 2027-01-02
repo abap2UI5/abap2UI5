@@ -350,6 +350,22 @@ test("update-deps: an action pin never moves down, and not to a tag that is no v
   assert.equal(moved("release-a", "release-b"), true);
 });
 
+test("update-deps: one far release for every action makes two copies differ in nothing but what is shared", () => {
+  // how shared-file-gate.mjs compares a shared workflow: each repository's
+  // own update moves its pins, so they are no part of the comparison
+  const same = (a, b) => {
+    const any = () => ({ tag: "v999999", sha: "0".repeat(40) });
+    return pinActions(a, any).text === pinActions(b, any).text;
+  };
+  const here = `    - uses: peter-evans/create-pull-request@${"a".repeat(40)} # v8.1.4\n      with:\n        branch: sync\n`;
+  const there = here.replace(`${"a".repeat(40)} # v8.1.4`, `${"b".repeat(40)} # v8.1.5`);
+  assert.equal(same(here, there), true);
+  assert.equal(same(here, there.replace("peter-evans/", "someone-else/")), false);
+  assert.equal(same(here, there.replace("branch: sync", "branch: other")), false);
+  // not a full pin, so not what the update moves: compared as written
+  assert.equal(same("uses: actions/checkout@v6\n", "uses: actions/checkout@v7\n"), false);
+});
+
 test("update-deps: npm never sees a credential", () => {
   const env = withoutSecrets({
     PATH: "/bin", HOME: "/h", GH_TOKEN: "x", DEPS_TOKEN: "x", GITHUB_TOKEN: "x",

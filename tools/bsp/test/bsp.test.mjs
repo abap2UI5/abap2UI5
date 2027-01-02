@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -156,12 +156,51 @@ test("app2bsp refuses what the system cannot take, naming every case", () => {
   }
 });
 
+test("a page file has the name abapGit looks it up under", () => {
+  const files = { "index.html": "<html/>\n", "i18n/i18n_en_US.properties": "a=b\n", ".gitkeep": "\n" };
+  const webapp = app(files);
+  const work = scratch();
+  try {
+    const bsp = join(work, "bsp");
+    app2bsp({ webapp, target: bsp, name: "ZX" });
+    const written = readdirSync(bsp);
+    assert.ok(written.includes("zx.wapa.i18n_-i18n_en_US.properties"), written.join("\n"));
+    assert.ok(written.includes("zx.wapa.gitkeep"), written.join("\n"));
+    assert.deepEqual(checkBspFolder(bsp).problems, []);
+
+    // abapGit before 1.130 wrote the .properties page in lower case
+    const page = readFileSync(join(bsp, "zx.wapa.i18n_-i18n_en_US.properties"), "utf8");
+    rmSync(join(bsp, "zx.wapa.i18n_-i18n_en_US.properties"));
+    writeFileSync(join(bsp, "zx.wapa.i18n_-i18n_en_us.properties"), page);
+    assert.deepEqual(checkBspFolder(bsp).problems, []);
+    const back = join(work, "back");
+    assert.deepEqual(bsp2app({ source: bsp, target: back }).unregistered, []);
+    for (const [file, content] of Object.entries(files)) assert.equal(readFileSync(join(back, file), "utf8"), content, file);
+  } finally {
+    rmSync(webapp, { recursive: true, force: true });
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
 test("app2bsp writes only into an empty folder", () => {
   const webapp = app({ "index.html": "<html/>" });
   try {
     assert.throws(() => app2bsp({ webapp, target: webapp, name: "ZX" }), /is not empty/);
   } finally {
     rmSync(webapp, { recursive: true, force: true });
+  }
+});
+
+test("app2bsp follows a linked folder of the app", () => {
+  const webapp = app({ "index.html": "<html/>" });
+  const shared = app({ "util.js": "var a = 1;" });
+  const work = scratch();
+  try {
+    symlinkSync(shared, join(webapp, "lib"), "junction");
+    const { pages } = app2bsp({ webapp, target: join(work, "bsp"), name: "ZX", mapping: false });
+    assert.deepEqual(pages, ["index.html", "lib/util.js"]);
+  } finally {
+    for (const dir of [webapp, shared, work]) rmSync(dir, { recursive: true, force: true });
   }
 });
 
