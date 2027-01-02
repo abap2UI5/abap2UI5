@@ -2319,6 +2319,8 @@ CLASS ltcl_04_model_in DEFINITION INHERITING FROM ltcl_00_base FINAL
     " a date or time in a spelling that is neither ISO nor plain digits is
     " refused and traced, never cut to its first characters
     METHODS calendar_limits          FOR TESTING RAISING cx_static_check.
+    " a date or a time the field already holds refuses no sibling's edit
+    METHODS date_time_held_kept      FOR TESTING RAISING cx_static_check.
     METHODS date_time_text_refused   FOR TESTING RAISING cx_static_check.
     " a structure, a structure cell and a table written as one value read
     " an emptied date or time as initial and plain digits like the ISO form
@@ -2348,6 +2350,8 @@ CLASS ltcl_04_model_in DEFINITION INHERITING FROM ltcl_00_base FINAL
     " an instant with a fraction, and one that does not exist
     METHODS instant_whole_value      FOR TESTING RAISING cx_static_check.
     METHODS instant_refused          FOR TESTING RAISING cx_static_check.
+    " every digit of a TIMESTAMPL comes back
+    METHODS instant_seven_digits     FOR TESTING RAISING cx_static_check.
     " a member name is a column name - no selector, no offset, no position
     METHODS member_name_selectors    FOR TESTING RAISING cx_static_check.
 
@@ -3636,6 +3640,42 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD date_time_held_kept.
+
+    " 24:00:00 (the end of a day) and a date without a day come from the
+    " database as they are. An Input bound to the field next to them sends
+    " the structure whole, and its edit has to arrive
+    DATA lv_date TYPE d.
+    DATA lv_time TYPE t VALUE '240000'.
+    lv_date = |20240100|.
+    DATA(lo_app) = NEW ltcl_app_edge( ).
+    lo_app->ms_form = VALUE #( name = `old`
+                               dt   = lv_date
+                               tm   = lv_time ).
+    DATA(lo_model) = edge_model( lo_app ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->ms_form )
+               iv_name  = `/MS_FORM` ).
+    model_in( lo_model )->main_json_to_attri(
+        delta( `{"MS_FORM":{"NAME":"new","DT":"2024-01-00","TM":"24:00:00"}}` ) ).
+    cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
+    cl_abap_unit_assert=>assert_equals( exp = `new`
+                                        act = lo_app->ms_form-name ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_date
+                                        act = lo_app->ms_form-dt ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_time
+                                        act = lo_app->ms_form-tm ).
+
+    " another one that does not exist is an edit, and refused
+    model_in( lo_model )->main_json_to_attri(
+        delta( `{"MS_FORM":{"NAME":"x","DT":"2024-01-00","TM":"25:00:00"}}` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lo_model->mt_skipped ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `new`
+                                        act = lo_app->ms_form-name ).
+
+  ENDMETHOD.
+
   METHOD date_time_text_refused.
 
     DATA lv_date TYPE d VALUE '20240115'.
@@ -4286,6 +4326,44 @@ CLASS ltcl_04_model_in IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = lv_ts
                                         act = lo_app->mt_row[ 2 ]-ts ).
     cl_abap_unit_assert=>assert_initial( lo_app->mt_row[ 3 ]-ts ).
+
+  ENDMETHOD.
+
+  METHOD instant_seven_digits.
+
+    " the seventh digit of a fraction: in a structure sent whole for the
+    " edit of another field, in a table sent whole and in a cell. Only a
+    " system shows the digit - the transpiled runtime holds the number as a
+    " double, which has no room for it
+    DATA lv_tsl TYPE timestampl VALUE '20240115123045.1234567'.
+    DATA(lo_app) = NEW ltcl_app_conv( ).
+    lo_app->ms_row-tsl = lv_tsl.
+    DATA lr_attri TYPE REF TO z2ui5_if_ui5_types=>ty_t_attri.
+    CREATE DATA lr_attri.
+    DATA(lo_model) = NEW z2ui5_cl_ui5_srv_model( attri = lr_attri
+                                                 app   = lo_app ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->ms_row )
+               iv_name  = `/MS_ROW` ).
+    edge_bind( io_model = lo_model
+               ir_val   = REF #( lo_app->mt_row )
+               iv_name  = `/MT_ROW` ).
+    model_in( lo_model )->main_json_to_attri(
+        delta( `{"MS_ROW":{"TSL":"2024-01-15T12:30:45.1234567Z","TEXT":"new"},` &&
+               `"MT_ROW":[{"TSL":"2024-01-15T12:30:45.1234567Z"},{"TSL":"2024-01-15T12:30:45.5Z"}]}` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `new`
+                                        act = lo_app->ms_row-text ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_tsl
+                                        act = lo_app->ms_row-tsl ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_tsl
+                                        act = lo_app->mt_row[ 1 ]-tsl ).
+
+    model_in( lo_model )->delta_apply_to_table(
+        io_val_front = delta( `{"__delta":{"1":{"TSL":"2024-01-15T12:30:45.1234567Z"}}}` )
+        iv_name      = `MT_ROW` ).
+    cl_abap_unit_assert=>assert_equals( exp = lv_tsl
+                                        act = lo_app->mt_row[ 2 ]-tsl ).
+    cl_abap_unit_assert=>assert_initial( lo_model->mt_skipped ).
 
   ENDMETHOD.
 
