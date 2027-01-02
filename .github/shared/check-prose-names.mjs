@@ -92,7 +92,8 @@ const HISTORY = /(^|\/)history\.md$/i;
 
 /* The other half of the prose, and in a sample repository the bigger half.
  * Every port carries a `meta/<class>.json` whose `deviations[].what`,
- * `audit.note` and `checked.note` are long-form sentences — samples-controls'
+ * `audit.note` and the note of a recorded check - `evidence.<kind>.note`, or
+ * `checked.note` in the older schema - are long-form sentences — samples-controls'
  * own AGENTS.md calls a deviation "a log entry about a process" and puts it
  * there BECAUSE it is prose — and those sentences cite sibling ports
  * constantly. They were out of scope until 2026-08-24, which is how
@@ -115,7 +116,9 @@ const SIDECAR_PROSE = (file) => {
   (doc.deviations ?? []).forEach((d, i) => {
     if (typeof d?.what === 'string') out.push({ label: `${at} deviations[${i}].what`, text: d.what });
   });
-  for (const [key, holder] of [['audit', doc.audit], ['checked', doc.checked]]) {
+  const holders = [['audit', doc.audit], ['checked', doc.checked],
+    ...Object.entries(doc.evidence ?? {}).map(([kind, entry]) => [`evidence.${kind}`, entry])];
+  for (const [key, holder] of holders) {
     if (typeof holder?.note === 'string') out.push({ label: `${at} ${key}.note`, text: holder.note });
   }
   return out;
