@@ -248,9 +248,10 @@ CLASS z2ui5_cl_ui5_srv_model DEFINITION PUBLIC CREATE PUBLIC.
     " ONE row. Without the pairing each reference stores a payload of its
     " own and comes back with an object of its own: what the app writes
     " through one of them after the restore, the others no longer read.
-    " The owner is the row the others name already, else the LAST in name
-    " order (as for a shared table, entry_refs_pair_table) - and it names
-    " no owner itself, the restore follows ONE step. A table is not paired
+    " The owner is the row the others name already, else the one with the
+    " FEWEST hops, of those the LAST in name order - a binding lands on the
+    " owner's rows, and a reference max_dissolve_depth hops down has none.
+    " It names no owner itself, the restore follows ONE step. A table is not paired
     " here (its `->*` rows are, above), and neither is a `<name>->*` row,
     " the reference behind a reference
     METHODS entry_refs_pair_shared
@@ -278,7 +279,8 @@ CLASS z2ui5_cl_ui5_srv_model DEFINITION PUBLIC CREATE PUBLIC.
         VALUE(result) TYPE abap_bool.
 
     " can the row iv_owner own the object ir_res points at - another
-    " reference VARIABLE at the same object that names no owner itself
+    " reference VARIABLE at the same object that names no owner itself,
+    " and no leaf of the dissolve when ir_res has rows of its own
     METHODS check_shared_owner
       IMPORTING
         ir_res        TYPE REF TO ty_s_resolved
@@ -979,6 +981,8 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
     DATA lv_last TYPE string.
 
     DATA(lv_me) = |{ ir_res->name }->*|.
+    DATA(lv_least) = count( val = ir_res->name
+                            sub = `->` ).
     LOOP AT it_resolved REFERENCE INTO DATA(lr_other) "#EC CI_SORTSEQ
          WHERE type_kind = z2ui5_cl_ui5_util_context=>cv_typedescr_typekind_dref
                AND deref = ir_res->deref
@@ -991,9 +995,13 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
       ENDIF.
       DATA(lv_named) = lr_other->attri->name_ref.
       IF lv_named IS INITIAL.
-        " without an owner so far: the last in name order is kept
-        IF check_alias_capable( lr_other->name ) = abap_false.
-          lv_last = lr_other->name.
+        " without an owner so far: the fewest hops, then the last in name
+        " order. One further down than this row names this row instead
+        DATA(lv_hops) = count( val = lr_other->name
+                               sub = `->` ).
+        IF lv_hops <= lv_least AND check_alias_capable( lr_other->name ) = abap_false.
+          lv_least = lv_hops.
+          lv_last  = lr_other->name.
         ENDIF.
         CONTINUE.
       ENDIF.
@@ -1052,6 +1060,13 @@ CLASS z2ui5_cl_ui5_srv_model IMPLEMENTATION.
   METHOD check_shared_owner.
 
     IF check_alias_capable( iv_owner ) = abap_true.
+      RETURN.
+    ENDIF.
+    DATA(lv_hops) = count( val = iv_owner
+                           sub = `->` ).
+    DATA(lv_own) = count( val = ir_res->name
+                          sub = `->` ).
+    IF lv_hops >= max_dissolve_depth AND lv_hops > lv_own.
       RETURN.
     ENDIF.
     READ TABLE it_resolved REFERENCE INTO DATA(lr_owner)

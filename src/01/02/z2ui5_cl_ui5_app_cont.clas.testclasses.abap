@@ -154,6 +154,21 @@ CLASS ltcl_cont_app IMPLEMENTATION.
 ENDCLASS.
 
 
+" one link of a chain of objects, the last of which holds a reference
+CLASS ltcl_cont_node DEFINITION FINAL
+  FOR TESTING.
+
+  PUBLIC SECTION.
+    INTERFACES if_serializable_object.
+    DATA mo_next TYPE REF TO ltcl_cont_node.
+    DATA mr_row  TYPE REF TO data.
+ENDCLASS.
+
+
+CLASS ltcl_cont_node IMPLEMENTATION.
+ENDCLASS.
+
+
 " ONE anonymous structure and ONE anonymous elementary value, each behind
 " several generic references: two attributes of the app and, for the
 " structure, a third inside a helper object. A fixture of its own - the one
@@ -170,11 +185,13 @@ CLASS ltcl_cont_shared_app DEFINITION FINAL
         count TYPE i,
       END OF ty_s_data.
 
+    DATA gr_row     TYPE REF TO data.
     DATA mr_struc_a TYPE REF TO data.
     DATA mr_struc_b TYPE REF TO data.
     DATA mr_elem_a  TYPE REF TO data.
     DATA mr_elem_b  TYPE REF TO data.
     DATA mo_helper  TYPE REF TO ltcl_cont_inner.
+    DATA mo_node    TYPE REF TO ltcl_cont_node.
 
     METHODS fill.
 ENDCLASS.
@@ -534,11 +551,17 @@ CLASS ltcl_02_db DEFINITION FINAL INHERITING FROM ltcl_00_base
     " a load by another instance of a buffered id takes the buffer over: the
     " next load of the id - by app or by id - answers that container
     METHODS load_by_app_replaces_buffer FOR TESTING RAISING cx_static_check.
+    " the callee gave one of them an object of its own on the live instance:
+    " the load by app keeps both where they point
+    METHODS shared_object_parted_live FOR TESTING RAISING cx_static_check.
     " one anonymous structure and one anonymous value behind several
     " references: the draft stores each once and every reference is pointed
     " at it again - what is written through one of them after the restore is
     " read through the others, and is what the next model and draft carry
     METHODS shared_object_across_drafts FOR TESTING RAISING cx_static_check.
+    " the last in name order sits behind five objects, where the dissolve
+    " ends: a binding through the other reference must still find a row
+    METHODS shared_object_deep_helper FOR TESTING RAISING cx_static_check.
 
     " one object behind every reference of that fixture, on any instance
     METHODS check_shared
@@ -699,6 +722,34 @@ CLASS ltcl_02_db IMPLEMENTATION.
     cl_abap_unit_assert=>assert_false( xsdbool( lo_other = lo_loaded ) ).
     cl_abap_unit_assert=>assert_true( xsdbool( lo_other->mo_app = mo_user ) ).
     check_restored( mo_user ).
+
+  ENDMETHOD.
+
+  METHOD shared_object_parted_live.
+
+    FIELD-SYMBOLS <struc> TYPE ltcl_cont_shared_app=>ty_s_data.
+
+    DATA(lo_user) = NEW ltcl_cont_shared_app( ).
+    lo_user->fill( ).
+    DATA(lo_cont) = NEW z2ui5_cl_ui5_app_cont( ).
+    lo_cont->mo_app      = lo_user.
+    lo_cont->ms_draft-id = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
+    lo_cont->db_save( ).
+
+    DATA ls_data TYPE ltcl_cont_shared_app=>ty_s_data.
+    CREATE DATA lo_user->mr_struc_a LIKE ls_data.
+    ASSIGN lo_user->mr_struc_a->* TO <struc>.
+    <struc>-name = `by the callee`.
+
+    z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
+    z2ui5_cl_ui5_app_cont=>db_load_by_app( lo_user ).
+
+    ASSIGN lo_user->mr_struc_a->* TO <struc>.
+    cl_abap_unit_assert=>assert_equals( exp = `by the callee`
+                                        act = <struc>-name ).
+    ASSIGN lo_user->mr_struc_b->* TO <struc>.
+    cl_abap_unit_assert=>assert_equals( exp = `shared`
+                                        act = <struc>-name ).
 
   ENDMETHOD.
 
@@ -907,6 +958,32 @@ CLASS ltcl_02_db IMPLEMENTATION.
                                        msg = `the shared value was lost` ).
     cl_abap_unit_assert=>assert_true( act = xsdbool( io_app->mr_elem_a = io_app->mr_elem_b )
                                       msg = `mr_elem_b is a copy` ).
+
+  ENDMETHOD.
+
+  METHOD shared_object_deep_helper.
+
+    FIELD-SYMBOLS <struc> TYPE ltcl_cont_shared_app=>ty_s_data.
+
+    DATA(lo_user) = NEW ltcl_cont_shared_app( ).
+    DATA(lo_cont) = NEW z2ui5_cl_ui5_app_cont( ).
+    lo_cont->mo_app = lo_user.
+
+    lo_user->mo_node = NEW #( ).
+    DATA(lo_node) = lo_user->mo_node.
+    DO 4 TIMES.
+      lo_node->mo_next = NEW #( ).
+      lo_node = lo_node->mo_next.
+    ENDDO.
+    DATA ls_data TYPE ltcl_cont_shared_app=>ty_s_data.
+    CREATE DATA lo_node->mr_row LIKE ls_data.
+    lo_user->gr_row = lo_node->mr_row.
+
+    ASSIGN lo_user->gr_row->* TO <struc>.
+    cl_abap_unit_assert=>assert_equals( exp = `GR_ROW->NAME`
+                                        act = bind( io_cont = lo_cont
+                                                    ir_val  = REF #( <struc>-name )
+                                                    iv_path = `/NAME` ) ).
 
   ENDMETHOD.
 
