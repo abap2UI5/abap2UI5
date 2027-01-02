@@ -104,11 +104,15 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
   METHOD delete_response_cookie.
 
-    DATA(lv_val) = CONV string( val ).
+    DATA temp14 TYPE string.
+    DATA lv_val LIKE temp14.
+      DATA object TYPE REF TO object.
+    temp14 = val.
+    lv_val = temp14.
 
     IF mo_server_onprem IS BOUND.
 
-      DATA(object) = get_response_onprem( ).
+      object = get_response_onprem( ).
 
       CALL METHOD object->(`DELETE_COOKIE`)
         EXPORTING
@@ -120,11 +124,15 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
   METHOD get_response_cookie.
 
-    DATA(lv_val) = CONV string( val ).
+    DATA temp15 TYPE string.
+    DATA lv_val LIKE temp15.
+      DATA object TYPE REF TO object.
+    temp15 = val.
+    lv_val = temp15.
 
     IF mo_server_onprem IS BOUND.
 
-      DATA(object) = get_response_onprem( ).
+      object = get_response_onprem( ).
 
       CALL METHOD object->(`GET_COOKIE`)
         EXPORTING
@@ -138,11 +146,15 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
   METHOD get_header_field.
 
-    DATA(lv_val) = CONV string( val ).
+    DATA temp16 TYPE string.
+    DATA lv_val LIKE temp16.
+      DATA object TYPE REF TO object.
+    temp16 = val.
+    lv_val = temp16.
 
     IF mo_server_onprem IS BOUND.
 
-      DATA(object) = get_request_onprem( ).
+      object = get_request_onprem( ).
 
       CALL METHOD object->(`GET_HEADER_FIELD`)
         EXPORTING
@@ -164,8 +176,19 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
   METHOD set_header_field.
 
-    DATA(lv_n) = CONV string( n ).
-    DATA(lv_v) = CONV string( v ).
+    DATA temp17 TYPE string.
+    DATA lv_n LIKE temp17.
+    DATA temp18 TYPE string.
+    DATA lv_v LIKE temp18.
+      DATA temp19 TYPE string.
+      DATA lv_cr LIKE temp19.
+      DATA temp20 TYPE string.
+      DATA lv_lf LIKE temp20.
+      DATA object TYPE REF TO object.
+    temp17 = n.
+    lv_n = temp17.
+    temp18 = v.
+    lv_v = temp18.
 
     " strip CR/LF from both halves before they reach the stack: header names
     " and values are exit-suppliable (t_security_header), and an exit that
@@ -175,8 +198,10 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     " may reject embedded CRLF itself, but nothing here should depend on it
     IF lv_n CA z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf
         OR lv_v CA z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf.
-      DATA(lv_cr) = CONV string( z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf(1) ).
-      DATA(lv_lf) = CONV string( z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf+1(1) ).
+      temp19 = z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf(1).
+      lv_cr = temp19.
+      temp20 = z2ui5_cl_ui5_util_context=>cv_char_util_cr_lf+1(1).
+      lv_lf = temp20.
       lv_n = replace( val  = lv_n
                       sub  = lv_cr
                       with = ``
@@ -197,7 +222,7 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
     IF mo_server_onprem IS BOUND.
 
-      DATA(object) = get_response_onprem( ).
+      object = get_response_onprem( ).
 
       CALL METHOD object->(`SET_HEADER_FIELD`)
         EXPORTING
@@ -217,24 +242,25 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
   METHOD factory.
 
-    result = NEW #( ).
+    CREATE OBJECT result.
     result->mo_server_onprem = server.
 
   ENDMETHOD.
 
   METHOD factory_cloud.
 
-    result = NEW #( ).
+    CREATE OBJECT result.
     result->mo_request_cloud  = req.
     result->mo_response_cloud = res.
 
   ENDMETHOD.
 
   METHOD get_cdata.
+      DATA object TYPE REF TO object.
 
     IF mo_server_onprem IS BOUND.
 
-      DATA(object) = get_request_onprem( ).
+      object = get_request_onprem( ).
 
       CALL METHOD object->(`GET_CDATA`)
         RECEIVING
@@ -251,10 +277,11 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD get_method.
+      DATA object TYPE REF TO object.
 
     IF mo_server_onprem IS BOUND.
 
-      DATA(object) = get_request_onprem( ).
+      object = get_request_onprem( ).
 
       CALL METHOD object->(`IF_HTTP_REQUEST~GET_METHOD`)
         RECEIVING
@@ -278,11 +305,15 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     " call would have converted. Converted ONCE, above the branch, so both
     " halves get a string - passing the generic value through makes a CHAR
     " caller work on-prem and fail on cloud only
-    DATA(lv_data) = CONV string( val ).
+    DATA temp21 TYPE string.
+    DATA lv_data LIKE temp21.
+      DATA object TYPE REF TO object.
+    temp21 = val.
+    lv_data = temp21.
 
     IF mo_server_onprem IS BOUND.
 
-      DATA(object) = get_response_onprem( ).
+      object = get_response_onprem( ).
 
       CALL METHOD object->(`SET_CDATA`)
         EXPORTING
@@ -300,11 +331,15 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
   METHOD set_status.
 
-    DATA(lv_reason) = CONV string( reason ).
+    DATA temp22 TYPE string.
+    DATA lv_reason LIKE temp22.
+      DATA object TYPE REF TO object.
+    temp22 = reason.
+    lv_reason = temp22.
 
     IF mo_server_onprem IS BOUND.
 
-      DATA(object) = get_response_onprem( ).
+      object = get_response_onprem( ).
 
       CALL METHOD object->(`IF_HTTP_RESPONSE~SET_STATUS`)
         EXPORTING
@@ -336,9 +371,9 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD get_request_onprem.
+      FIELD-SYMBOLS <any> TYPE any.
 
     IF mo_request_onprem IS NOT BOUND.
-      FIELD-SYMBOLS <any> TYPE any.
       " IS ASSIGNED, not sy-subrc, and a RAISE rather than an ASSERT - see
       " the note at get_response_onprem below, which both share
       ASSIGN mo_server_onprem->(`REQUEST`) TO <any>.
@@ -354,9 +389,9 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD get_response_onprem.
+      FIELD-SYMBOLS <any> TYPE any.
 
     IF mo_response_onprem IS NOT BOUND.
-      FIELD-SYMBOLS <any> TYPE any.
       " Both halves of this guard changed together, and both matter on the
       " path every single request takes (get_cdata / get_method /
       " get_header_field all come through here):
@@ -393,7 +428,8 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
     " header read is a dynamic call into the request object, and this
     " method runs on every request. get_query( ) reads the header itself
     " and stays for a caller that wants the query alone
-    DATA(lv_uri) = get_header_field( `~request_uri` ).
+    DATA lv_uri TYPE string.
+    lv_uri = get_header_field( `~request_uri` ).
 
     result-body     = get_cdata( ).
     result-method   = get_method( ).
@@ -412,7 +448,8 @@ CLASS z2ui5_cl_ui5_util_http IMPLEMENTATION.
 
   METHOD get_query.
 
-    DATA(lv_uri) = get_header_field( `~request_uri` ).
+    DATA lv_uri TYPE string.
+    lv_uri = get_header_field( `~request_uri` ).
     IF lv_uri CS `?`.
       result = substring_after( val = lv_uri
                                 sub = `?` ).

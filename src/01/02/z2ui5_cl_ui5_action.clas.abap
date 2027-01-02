@@ -130,13 +130,13 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
   METHOD constructor.
 
     mo_handler = val.
-    mo_app = NEW #( ).
+    CREATE OBJECT mo_app.
 
   ENDMETHOD.
 
   METHOD factory_by_frontend.
 
-    result = NEW #( mo_handler ).
+    CREATE OBJECT result EXPORTING VAL = mo_handler.
 
     IF mo_handler->mo_action->mo_app->mo_app IS BOUND.
       result->mo_app = mo_handler->mo_action->mo_app.
@@ -178,8 +178,11 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD factory_first_start.
+    DATA lo_frontend TYPE REF TO z2ui5_cl_ui5_frontend.
+          DATA lx_restore TYPE REF TO cx_root.
+    DATA li_app TYPE REF TO z2ui5_if_app.
 
-    result = NEW #( mo_handler ).
+    CREATE OBJECT result EXPORTING VAL = mo_handler.
 
     " An app start is an app switch as well when the page already runs one -
     " Back/Forward restoring a route, a hash edited by hand - and the
@@ -187,7 +190,7 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " prepare_app_stack). On a page that has just loaded the two teardowns
     " find nothing; an app that opens a popup in its first main( ) replaces
     " the teardown through slot_reset( ).
-    DATA(lo_frontend) = NEW z2ui5_cl_ui5_frontend( result ).
+    CREATE OBJECT lo_frontend TYPE z2ui5_cl_ui5_frontend EXPORTING ACTION = result.
     lo_frontend->slot_destroy( z2ui5_if_client=>cs_view-popup ).
     lo_frontend->slot_destroy( z2ui5_if_client=>cs_view-popover ).
 
@@ -223,7 +226,7 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
           " (draft_keep_per_chain) must stop there, not delete it
           result->mo_app->draft_keep( mo_handler->ms_request-s_control-app_start_draft ).
           RETURN.
-        CATCH cx_root INTO DATA(lx_restore).
+        CATCH cx_root INTO lx_restore.
           " A draft that is there, is the user's and still could not be
           " restored is a broken restore, not an expired bookmark: an
           " attribute the view reads came back unparseable
@@ -268,7 +271,6 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " start page (factory_system_startup), with the toast above
     " ... or, under z2ui5_cl_ui5_headless, the instance a test prepared (see
     " mo_app_start on the handler)
-    DATA li_app TYPE REF TO z2ui5_if_app.
     IF mo_handler->mo_app_start IS BOUND.
       li_app = mo_handler->mo_app_start.
     ELSEIF mo_handler->ms_request-s_control-app_start IS INITIAL.
@@ -285,7 +287,11 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
 
   METHOD app_create.
 
-    DATA(lv_app_start) = mo_handler->ms_request-s_control-app_start.
+    DATA lv_app_start LIKE mo_handler->ms_request-s_control-app_start.
+    DATA li_app_type TYPE REF TO z2ui5_if_app.
+    DATA lv_app_intf TYPE string.
+        DATA x TYPE REF TO cx_root.
+    lv_app_start = mo_handler->ms_request-s_control-app_start.
 
     " asked BEFORE the CREATE OBJECT, not answered by it. The name is
     " client-controlled (URL parameter, hash route, launchpad startup
@@ -310,8 +316,7 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " `\PROGRAM=ZREPORT\CLASS=LCL_APP` would start a local class of any
     " program that implements the interface: a quick test in a report, a
     " helper never meant to be an entry point. Refused like an unknown class.
-    DATA li_app_type TYPE REF TO z2ui5_if_app.
-    DATA(lv_app_intf) = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_app_type ).
+    lv_app_intf = z2ui5_cl_ui5_util_context=>rtti_get_ref_type_name( li_app_type ).
     IF lv_app_start CN c_class_name_chars
         OR z2ui5_cl_ui5_util_context=>rtti_check_class_impl_intf( class = lv_app_start
                                                                   intf  = lv_app_intf ) = abap_false.
@@ -324,7 +329,7 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     TRY.
         CREATE OBJECT result TYPE (lv_app_start).
 
-      CATCH cx_root INTO DATA(x).
+      CATCH cx_root INTO x.
         " the class exists and is an app, and still could not be created -
         " abstract, CREATE PRIVATE, a constructor that raised. Reported as
         " "does not exist" it would send whoever reads the 500 to check a
@@ -432,8 +437,9 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD factory_system_startup.
+    DATA temp49 TYPE REF TO z2ui5_if_app.
 
-    result = NEW #( mo_handler ).
+    CREATE OBJECT result EXPORTING VAL = mo_handler.
 
     result->mo_app->ms_draft-id          = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
     result->ms_actual-check_on_navigated = abap_true.
@@ -441,7 +447,8 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " the request's start state is the session's - see factory_first_start
     result->mv_check_sticky_start        = mo_handler->mv_session_sticky.
 
-    CAST z2ui5_if_app( result->mo_app->mo_app )->id_draft = result->mo_app->ms_draft-id.
+    temp49 ?= result->mo_app->mo_app.
+    temp49->id_draft = result->mo_app->ms_draft-id.
 
   ENDMETHOD.
 
@@ -467,11 +474,14 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
 
   METHOD messages_queued.
 
-    LOOP AT ms_next-s_action-t_custom REFERENCE INTO DATA(lr_action).
+    DATA temp50 LIKE LINE OF ms_next-s_action-t_custom.
+    DATA lr_action LIKE REF TO temp50.
+          DATA lv_name TYPE string.
+    LOOP AT ms_next-s_action-t_custom REFERENCE INTO lr_action.
       TRY.
           " ["MESSAGE_TOAST","show",...] as the client's own methods queue
           " it, ["CONTROL_GLOBAL","MESSAGE_BOX",...] as follow_up_action
-          DATA(lv_name) = lr_action->o_json->get_string( `/1` ).
+          lv_name = lr_action->o_json->get_string( `/1` ).
           IF lv_name = z2ui5_if_client=>cs_event-control_global.
             lv_name = lr_action->o_json->get_string( `/2` ).
           ENDIF.
@@ -487,6 +497,9 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD check_draft_on_stack.
+    DATA lv_next LIKE mo_app->ms_draft-id_prev_app_stack.
+    DATA lv_count TYPE i.
+    DATA li_store TYPE REF TO z2ui5_if_ui5_draft_store.
 
     IF id = mo_app->ms_draft-id.
       result = abap_true.
@@ -494,9 +507,9 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     ENDIF.
 
     " bounded like any walk of a chain that a broken draft could close
-    DATA(lv_next) = mo_app->ms_draft-id_prev_app_stack.
-    DATA(lv_count) = 0.
-    DATA(li_store) = z2ui5_cl_ui5_srv_draft=>get_instance( ).
+    lv_next = mo_app->ms_draft-id_prev_app_stack.
+    lv_count = 0.
+    li_store = z2ui5_cl_ui5_srv_draft=>get_instance( ).
     WHILE lv_next IS NOT INITIAL AND lv_count < 50.
       IF lv_next = id.
         result = abap_true.
@@ -516,9 +529,11 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD check_sticky_at_end.
+      DATA temp2 TYPE xsdboolean.
 
     IF ms_next-s_stateful-switched = abap_true.
-      result = xsdbool( ms_next-s_stateful-active = 1 ).
+      temp2 = boolc( ms_next-s_stateful-active = 1 ).
+      result = temp2.
       RETURN.
     ENDIF.
     result = mo_handler->mv_session_sticky.
@@ -563,8 +578,19 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " main_end_timer), and the response of the app navigated to stops it
     " unless that app declares one of its own (check_timer_end, carried
     " across every hop of the request)
-    DATA(lv_timer_end) = xsdbool( ms_next-check_timer_end = abap_true
-                                  OR mo_app->ms_timer_sent IS NOT INITIAL ).
+    DATA lv_timer_end TYPE abap_bool.
+    DATA temp3 TYPE xsdboolean.
+    DATA lv_on_stack TYPE abap_bool.
+    DATA temp4 TYPE xsdboolean.
+    DATA lo_ran_in TYPE REF TO z2ui5_cl_ui5_app_cont.
+    DATA lv_minted LIKE abap_false.
+    DATA temp5 TYPE xsdboolean.
+    DATA temp51 TYPE z2ui5_if_ui5_types=>ty_t_system_action.
+    DATA ls_front LIKE LINE OF ms_next-t_action_front.
+    DATA lo_frontend TYPE REF TO z2ui5_cl_ui5_frontend.
+    temp3 = boolc( ms_next-check_timer_end = abap_true
+OR mo_app->ms_timer_sent IS NOT INITIAL ).
+    lv_timer_end = temp3.
     CLEAR mo_app->ms_timer_sent.
 
     mo_app->db_save( ).
@@ -577,9 +603,9 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " reached the root again. After the save on purpose: for a call of
     " itself the instance IS the caller's, and the save writes the caller's
     " id back onto it
-    DATA(lv_on_stack) = xsdbool( check_call = abap_true AND val->id_draft IS NOT INITIAL
-                                 AND check_draft_on_stack( val->id_draft ) = abap_true ).
-    DATA lo_ran_in TYPE REF TO z2ui5_cl_ui5_app_cont.
+    temp4 = boolc( check_call = abap_true AND val->id_draft IS NOT INITIAL
+AND check_draft_on_stack( val->id_draft ) = abap_true ).
+    lv_on_stack = temp4.
     IF lv_on_stack = abap_true.
       lo_ran_in = container_of( val ).
       CLEAR val->id_draft.
@@ -591,13 +617,13 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " it: the load below is skipped for it - it would be a guaranteed miss
     " that ends in a NO_DRAFT_ENTRY exception on every nav_app_call of a
     " fresh app
-    DATA(lv_minted) = abap_false.
+    lv_minted = abap_false.
     IF val->id_draft IS INITIAL.
       val->id_draft = z2ui5_cl_ui5_util_context=>uuid_get_c32( ).
       lv_minted = abap_true.
     ENDIF.
 
-    result = NEW #( mo_handler ).
+    CREATE OBJECT result EXPORTING VAL = mo_handler.
     IF lv_minted = abap_true.
       result->mo_app->mo_app = val.
     ELSE.
@@ -679,8 +705,9 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " check_on_init( ) is true once per INSTANCE (z2ui5_if_client), and the
     " fresh container started with the latch down - the init block ran
     " again and reset the app's data and the user's input
-    result->mo_app->mv_check_initialized = xsdbool( result->mo_app->mv_check_initialized = abap_true
-                                                    OR lv_on_stack = abap_true ).
+    temp5 = boolc( result->mo_app->mv_check_initialized = abap_true
+OR lv_on_stack = abap_true ).
+    result->mo_app->mv_check_initialized = temp5.
 
     " ... unless the app asked to keep its MESSAGES (nav_app_call/
     " nav_app_leave with keep_messages): a "Saved." toast or an error box
@@ -705,10 +732,11 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " view of its own (a popup-as-app). Its DISPLAYS do not: they describe
     " the screen being replaced. The called app's own displays still win
     " over a carried destroy through slot_reset( ).
-    result->ms_next-t_action_front = VALUE #(
-        FOR ls_front IN ms_next-t_action_front
-        WHERE ( method = z2ui5_if_ui5_types=>cs_slot_action-destroy )
-        ( ls_front ) ).
+    CLEAR temp51.
+    LOOP AT ms_next-t_action_front INTO ls_front WHERE method = z2ui5_if_ui5_types=>cs_slot_action-destroy.
+      INSERT ls_front INTO TABLE temp51.
+    ENDLOOP.
+    result->ms_next-t_action_front = temp51.
 
     " The two standalone slots (POPUP/POPOVER) die on every app switch - they
     " live OUTSIDE the MAIN control tree, so they do not fall with the page
@@ -721,7 +749,7 @@ CLASS z2ui5_cl_ui5_action IMPLEMENTATION.
     " Until protocol 3 the frontend took the two slots down itself whenever
     " a response named another class, and this method covered only the hop
     " it could not see.
-    DATA(lo_frontend) = NEW z2ui5_cl_ui5_frontend( result ).
+    CREATE OBJECT lo_frontend TYPE z2ui5_cl_ui5_frontend EXPORTING ACTION = result.
     lo_frontend->slot_destroy( z2ui5_if_client=>cs_view-popup ).
     lo_frontend->slot_destroy( z2ui5_if_client=>cs_view-popover ).
 

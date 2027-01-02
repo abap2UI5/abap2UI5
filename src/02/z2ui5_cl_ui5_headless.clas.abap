@@ -89,23 +89,28 @@ CLASS z2ui5_cl_ui5_headless IMPLEMENTATION.
     " a stateful session answers from the handler it kept, as
     " z2ui5_cl_ui5_http_handler=>_http_post does - read the reasoning there
     DATA lo_handler TYPE REF TO z2ui5_cl_ui5_handler.
+      DATA temp9 TYPE string.
+    DATA temp3 TYPE xsdboolean.
+    DATA lo_action_before LIKE lo_handler->mo_action.
     IF mo_handler IS BOUND.
       lo_handler = mo_handler.
       lo_handler->mv_request_json = body.
     ELSE.
-      lo_handler = NEW #( CONV string( body ) ).
+      temp9 = body.
+      CREATE OBJECT lo_handler EXPORTING VAL = temp9.
       " a stateless request starts in a new internal session: no container
       " of an earlier request is buffered there, the app comes back from
       " the draft store
       z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
     ENDIF.
-    lo_handler->mv_session_sticky = xsdbool( mo_handler IS BOUND ).
+    temp3 = boolc( mo_handler IS BOUND ).
+    lo_handler->mv_session_sticky = temp3.
     lo_handler->mo_app_start = app.
     mo_last = lo_handler.
 
     " a held handler that fails puts back the action it started with
     " (z2ui5_cl_ui5_handler->session_roll_back)
-    DATA(lo_action_before) = lo_handler->mo_action.
+    lo_action_before = lo_handler->mo_action.
     TRY.
         result = lo_handler->main( )-body.
       CLEANUP.
@@ -126,12 +131,14 @@ CLASS z2ui5_cl_ui5_headless IMPLEMENTATION.
 
 
   METHOD get_app.
+        DATA temp10 TYPE REF TO z2ui5_if_app.
 
     IF mo_last IS NOT BOUND.
       RETURN.
     ENDIF.
     TRY.
-        result = CAST #( mo_last->mo_action->mo_app->mo_app ).
+        temp10 ?= mo_last->mo_action->mo_app->mo_app.
+        result = temp10.
       CATCH cx_root ##NO_HANDLER.
         " a request that failed before an app was there
     ENDTRY.
@@ -141,14 +148,19 @@ CLASS z2ui5_cl_ui5_headless IMPLEMENTATION.
 
   METHOD check_sticky.
 
-    result = xsdbool( mo_handler IS BOUND ).
+    DATA temp4 TYPE xsdboolean.
+    temp4 = boolc( mo_handler IS BOUND ).
+    result = temp4.
 
   ENDMETHOD.
 
 
   METHOD draft_check.
 
-    DATA(lv_id) = condense( CONV string( id ) ).
+    DATA temp11 TYPE string.
+    DATA lv_id TYPE string.
+    temp11 = id.
+    lv_id = condense( temp11 ).
     IF lv_id IS INITIAL.
       RETURN.
     ENDIF.
@@ -158,12 +170,15 @@ CLASS z2ui5_cl_ui5_headless IMPLEMENTATION.
 
 
   METHOD draft_read.
+    DATA temp12 TYPE string.
+    DATA lo_cont TYPE REF TO z2ui5_cl_ui5_app_cont.
 
     " not from the buffer of the request before: the container that request
     " loaded went on working for it and holds the state of the NEXT draft,
     " while the buffer still names it by the id of this one
     z2ui5_cl_ui5_app_cont=>db_load_buffer_clear( ).
-    DATA(lo_cont) = z2ui5_cl_ui5_app_cont=>db_load( condense( CONV string( id ) ) ).
+    temp12 = id.
+    lo_cont = z2ui5_cl_ui5_app_cont=>db_load( condense( temp12 ) ).
     result-app   = z2ui5_cl_ui5_util_context=>rtti_get_classname_by_ref( lo_cont->mo_app ).
     " the model leaves here past the response's one escape of raw control
     " characters (z2ui5_cl_ui5_handler): the fast path of a flat table
