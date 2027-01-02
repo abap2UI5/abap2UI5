@@ -252,7 +252,6 @@ is a change to that file; the table below is the prose for people.
 | `z2ui5_cl_ui5_http_handler` | A facade: request, CSRF, dispatch, POST and response. What it serves on a GET is `z2ui5_cl_ui5_http_get` in Layer 1 |
 | `z2ui5_cl_ui5_view_builder` | The generic XML view builder |
 | `z2ui5_cl_ui5_headless` | One POST roundtrip without HTTP - request JSON in, response JSON out, a stateful app kept per instance. What plays the browser in ABAP builds on it: abap2UI5/headless-frontend |
-| `z2ui5_cl_ui5_test` | The app test harness - a global `FOR TESTING` class (test code only) that inherits the roundtrip and starts the app it is handed through `mo_app_start`. **Deprecated** (#3185): test tooling lives in abap2UI5/headless-frontend, do not extend it |
 
 `src/03` on `main` is Standard ABAP: the ICF node, its handler on `if_http_extension`, and the BSP for the
 launchpad. The branch `cloud` is generated from `main` with `cloud/src/03` in its place - an HTTP service, the same

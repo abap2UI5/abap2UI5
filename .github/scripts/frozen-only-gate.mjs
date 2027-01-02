@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
- * Gate: every public method of z2ui5_cl_ui5_util_context has a caller in
- * src/00 - src/02.
+ * Gate: every public method of z2ui5_cl_ui5_util_context and of
+ * z2ui5_cl_ui5_util_http has a caller in src/00 - src/02.
  *
  * `z2ui5_cl_ui5_util_context` is the single door to every system and platform
  * call (AGENTS.md, "Utilities"), a vendored copy trimmed to what this
@@ -23,6 +23,14 @@
  * class itself. A test class is coverage, not a caller. Without one: remove
  * the method, or move it into the test class that uses it.
  *
+ * z2ui5_cl_ui5_util_http is the second class since its outbound half
+ * (client_create, client_call, client_request - abap2UI5/abap2UI5#3202) was
+ * removed for having no caller in the core: the copy is trimmed to the server
+ * half, and a method nothing here calls must not come back with a sync. Its
+ * methods are instance methods, so a caller there is `->name(` as well - a
+ * looser reading, any object's method of that name counts. `kept` names the
+ * methods that stay without a caller in the core, each with its decision.
+ *
  * Run: node .github/scripts/frozen-only-gate.mjs   (npm run check:frozen-only)
  */
 import { fileURLToPath } from "url";
@@ -33,7 +41,16 @@ import { stripNoise } from "./lib/abap-statements.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SCOPE = [/^src\/00\//, /^src\/01\//, /^src\/02\//];
-const OWNER = "src/00/03/z2ui5_cl_ui5_util_context.clas.abap";
+const OWNERS = [
+  { file: "src/00/03/z2ui5_cl_ui5_util_context.clas.abap", instance: false, kept: {} },
+  {
+    file: "src/00/03/z2ui5_cl_ui5_util_http.clas.abap",
+    instance: true,
+    kept: {
+      get_query: "the raw query for the connector addons, which read their requests through this class (maintainer decision 2026-09-30, docs/agents/decisions.md)",
+    },
+  },
+];
 
 const files = walk(ROOT, "src")
   .filter((f) => f.endsWith(".abap"))
@@ -46,9 +63,11 @@ const SETUP_METHOD = "class_constructor";
 const sources = new Map();
 for (const file of files) sources.set(file, readFileSync(ROOT + file, "utf8"));
 
-if (!sources.has(OWNER)) {
-  console.error(`frozen-only: ${OWNER} not found - the gate guards nothing`);
-  process.exit(1);
+for (const { file } of OWNERS) {
+  if (!sources.has(file)) {
+    console.error(`frozen-only: ${file} not found - the gate guards nothing`);
+    process.exit(1);
+  }
 }
 
 /* Code only: a name inside a comment or a string literal is not a call.
@@ -93,56 +112,70 @@ for (const [name, line, expected] of SELF_TEST) {
 // a trailing comment after the period is still the same statement
 const METHOD_START = /^\s*METHOD\s+([a-z_0-9~]+)\s*\.\s*(?:".*)?$/i;
 
-const cls = basename(OWNER).replace(/\.clas\..*$/, "");
-const lines = sources.get(OWNER).split("\n");
-
-// the PUBLIC SECTION of the definition part, method declarations only
-const publicMethods = [];
-let section = null;
-for (let i = 0; i < lines.length; i++) {
-  const line = lines[i];
-  if (/^\s*PUBLIC SECTION\b/i.test(line)) section = "public";
-  else if (/^\s*(PROTECTED|PRIVATE) SECTION\b/i.test(line)) section = "other";
-  else if (/^\s*ENDCLASS\b/i.test(line)) break;
-  const m = /^\s*(?:CLASS-METHODS|METHODS)\s+([a-z_0-9]+)/i.exec(line);
-  if (m && section === "public") publicMethods.push({ name: m[1].toLowerCase(), line: i + 1 });
-}
-
 const orphans = [];
+const counted = [];
 
-for (const method of publicMethods) {
-  if (method.name === "constructor" || method.name === SETUP_METHOD) continue;
-  const bare = new RegExp(`\\b${method.name}\\b`, "i");
-  const qualified = new RegExp(`\\b${cls}=>${method.name}\\b`, "i");
-  let live = false;
+for (const { file: OWNER, instance, kept } of OWNERS) {
+  const cls = basename(OWNER).replace(/\.clas\..*$/, "");
+  const lines = sources.get(OWNER).split("\n");
 
-  for (const other of files) {
-    if (live) break;
-    if (isTestClass(other)) continue;
-    const own = other === OWNER;
-    let inMethod = null;
-    for (const raw of sources.get(other).split("\n")) {
-      const start = METHOD_START.exec(raw);
-      if (start) inMethod = start[1].toLowerCase();
-      else if (/^\s*ENDMETHOD\b/i.test(raw)) inMethod = null;
-      const code = codeOf(raw);
-      if (!code) continue;
-      if (own) {
-        // a body of another method of the class
-        if (!inMethod || start || inMethod === method.name) continue;
-        if (bare.test(code)) { live = true; break; }
-      } else if (qualified.test(code)) {
-        live = true;
-        break;
-      }
+  // the PUBLIC SECTION of the definition part, method declarations only
+  const publicMethods = [];
+  let section = null;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (/^\s*PUBLIC SECTION\b/i.test(line)) section = "public";
+    else if (/^\s*(PROTECTED|PRIVATE) SECTION\b/i.test(line)) section = "other";
+    else if (/^\s*ENDCLASS\b/i.test(line)) break;
+    const m = /^\s*(?:CLASS-METHODS|METHODS)\s+([a-z_0-9]+)/i.exec(line);
+    if (m && section === "public") publicMethods.push({ name: m[1].toLowerCase(), line: i + 1 });
+  }
+  counted.push(`${publicMethods.length} of ${cls}`);
+
+  // an exception that names no method is a leftover of a removal
+  for (const name of Object.keys(kept)) {
+    if (!publicMethods.some((m) => m.name === name)) {
+      console.error(`frozen-only: the kept method \`${cls}=>${name}\` is not a public method of the class - remove the entry`);
+      process.exit(1);
     }
   }
 
-  if (!live) orphans.push({ line: method.line, name: method.name });
+  for (const method of publicMethods) {
+    if (method.name === "constructor" || method.name === SETUP_METHOD) continue;
+    if (kept[method.name]) continue;
+    const bare = new RegExp(`\\b${method.name}\\b`, "i");
+    const qualified = new RegExp(
+      instance ? `(?:\\b${cls}=>|->)${method.name}\\b` : `\\b${cls}=>${method.name}\\b`, "i");
+    let live = false;
+
+    for (const other of files) {
+      if (live) break;
+      if (isTestClass(other)) continue;
+      const own = other === OWNER;
+      let inMethod = null;
+      for (const raw of sources.get(other).split("\n")) {
+        const start = METHOD_START.exec(raw);
+        if (start) inMethod = start[1].toLowerCase();
+        else if (/^\s*ENDMETHOD\b/i.test(raw)) inMethod = null;
+        const code = codeOf(raw);
+        if (!code) continue;
+        if (own) {
+          // a body of another method of the class
+          if (!inMethod || start || inMethod === method.name) continue;
+          if (bare.test(code)) { live = true; break; }
+        } else if (qualified.test(code)) {
+          live = true;
+          break;
+        }
+      }
+    }
+
+    if (!live) orphans.push({ file: OWNER, cls, line: method.line, name: method.name });
+  }
 }
 
 console.log(
-  `frozen-only: ${publicMethods.length} public method(s) of ${cls}, ${files.length} file(s) in `
+  `frozen-only: ${counted.join(" and ")} public method(s), ${files.length} file(s) in `
   + `src/00 - src/02 checked, ${SELF_TEST.length} self-test case(s) passed`,
 );
 
@@ -152,12 +185,12 @@ if (orphans.length === 0) {
 }
 
 console.error(`\n${orphans.length} public method(s) without a live caller:`);
-for (const o of orphans) console.error(`  ${OWNER}:${o.line}: \`${cls}=>${o.name}\``);
+for (const o of orphans) console.error(`  ${o.file}:${o.line}: \`${o.cls}=>${o.name}\``);
 console.error(
-  "\nA public method of the context class is part of the framework's utility"
+  "\nA public method of the two utility classes is part of the framework's utility"
   + "\nsurface - then something in src/00 - src/02 calls it. Remove it, or move it"
-  + "\ninto the test class that uses it (the abap-util sync harvests this class"
-  + "\ninto a catalog). The legacy classes of the extension repository call"
-  + "\nz2ui5_cl_util there, not this class.",
+  + "\ninto the test class that uses it (the abap-util sync harvests the context"
+  + "\nclass into a catalog). The legacy classes of the extension repository call"
+  + "\nz2ui5_cl_util there, not these classes.",
 );
 process.exit(1);

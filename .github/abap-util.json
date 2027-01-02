@@ -25,7 +25,8 @@
     },
     {
       "copy": "src/00/03/z2ui5_cl_ui5_util_http.clas.abap",
-      "master": "src/zabaputil_cl_util_util_http.clas.abap"
+      "master": "src/zabaputil_cl_util_util_http.clas.abap",
+      "trimmed": true
     },
     {
       "copy": "src/00/03/z2ui5_cx_ui5_util_error.clas.abap",

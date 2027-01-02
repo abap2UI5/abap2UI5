@@ -307,9 +307,10 @@ sap.ui.define(
             });
           }
           oControl._oButton.setWidth(toCssSize(oControl.getWidth()));
-          // a DOM root of its own around the inner button - see
-          // cc/NativeBridgeScan: without one a model change of visible or
-          // width never re-rendered the control
+          // a DOM root of its own around the inner button (which is no
+          // aggregation): without one, UI5 could not find this control
+          // again to re-render it - a model change of visible or width
+          // never reached the screen
           oRm.openStart("span", oControl);
           oRm.openEnd();
           oRm.renderControl(oControl._oButton);

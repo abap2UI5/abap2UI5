@@ -79,9 +79,10 @@ jobs:
 
       # the context class is trimmed to what src/00 - src/02 call: a public
       # method without a caller is a leftover the abap-util sync would harvest
-      # into the catalog. (Until 2026-11-28 the same gate guarded the symbols
+      # into the catalog. The HTTP class is held to the same since its outbound
+      # half went (#3202). (Until 2026-11-28 the same gate guarded the symbols
       # marked FROZEN-ONLY for the extension's legacy classes; they are gone.)
-      - name: every public method of the context class has a caller
+      - name: every public method of the utility classes has a caller
         if: ${{ !cancelled() }}
         run: node .github/scripts/frozen-only-gate.mjs # npm run check:frozen-only
 

@@ -935,72 +935,77 @@ reasoning:
   in [samples-stack](https://github.com/abap2UI5/samples-stack). What abap2UI5
   can express at all is answered in samples-controls' `CAPABILITIES.md`, each
   claim naming the port that proves it.
-- **Unit-test the app class with `z2ui5_cl_ui5_test`** - the framework's
-  own test harness, a global `FOR TESTING` class (usable in test code only).
-  It drives the app through the REAL framework, one roundtrip per call, the
-  way the browser drives it: the handler, the client, `_bind( )` and
+- **Unit-test the app class with `z2ui5_cl_frontend_sim`** of
+  [abap2UI5/headless-frontend](https://github.com/abap2UI5/headless-frontend),
+  installed with abapGit next to abap2UI5 (1.152.0 or later) - the core
+  carries no test tooling of its own (its harness `z2ui5_cl_ui5_test` was
+  removed after 1.153.0, abap2UI5/abap2UI5#3185). The simulator plays the
+  browser's side of the protocol and drives the app through the REAL
+  framework, one roundtrip per call: the handler, the client, `_bind( )` and
   `_event( )`, the draft. No test double of `z2ui5_if_client`, no framework
-  internals. `start( )` is the first roundtrip (`check_on_init( )` and
-  `check_on_navigated( )` true), `set_model( )` is what the user types into a
-  bound control (it travels as the model delta of the next request and is in
-  the attribute when `main( )` runs), `event( )` is a press of a control wired
-  with `_event( )`:
+  internals. `start_instance( )` is the first roundtrip (`check_on_init( )`
+  and `check_on_navigated( )` true), `set_value( )` is what the user types
+  into a bound control (it travels as the model delta of the next request and
+  is in the attribute when `main( )` runs), `click( )` is a press of a control
+  wired with `_event( )`:
 
   ```abap
-  CLASS ltcl_app DEFINITION FINAL FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  CLASS ltcl_app DEFINITION FINAL FOR TESTING RISK LEVEL DANGEROUS DURATION SHORT.
     PRIVATE SECTION.
       METHODS post_names_the_input FOR TESTING RAISING cx_static_check.
   ENDCLASS.
 
   CLASS ltcl_app IMPLEMENTATION.
     METHOD post_names_the_input.
-      DATA(test) = z2ui5_cl_ui5_test=>start( NEW zcl_my_app( ) ).
-      cl_abap_unit_assert=>assert_true( xsdbool( test->view_xml( ) CS `POST` ) ).
+      DATA(sim) = z2ui5_cl_frontend_sim=>start_instance( NEW zcl_my_app( ) ).
 
-      test->set_model( path = `/NAME`
-                       val  = `World` )->event( `POST` ).
+      sim->set_value( name  = `NAME`
+                      value = `World` ).
+      sim->click( `POST` ).
 
-      DATA(messages) = test->messages( ).
+      DATA(messages) = sim->get_messages( ).
       cl_abap_unit_assert=>assert_equals( exp = `Hello World`
                                           act = messages[ 1 ]-text ).
       cl_abap_unit_assert=>assert_equals( exp = `World`
-                                          act = CAST zcl_my_app( test->app( ) )->name ).
+                                          act = CAST zcl_my_app( sim->get_app_instance( ) )->name ).
     ENDMETHOD.
   ENDCLASS.
   ```
 
-  What else it does: `event( val t_arg )` with event arguments, `leave( )`
-  (a press wired with `_event_nav_app_leave( )`), `timer( )` (the tick of a timer
-  declared with `timer_set( )` or armed with `cs_event-start_timer`), `restore( )` (a reload from the last draft:
+  What else it does: `leave( )` (a press wired with
+  `_event_nav_app_leave( )`), `tick( )` (the tick of a timer declared with
+  `timer_set( )` or armed with `cs_event-start_timer`; `get_timer( )-event`
+  names its event), `resume( )` (a reload from a draft:
   `check_on_navigated( )` without `check_on_init( )`), and
   `start_called( app )` - the app as the target of a `nav_app_call( )`, the
   way a popup app or a value help is reached, so its `nav_app_leave( )` goes
-  back and `nav_left( )` hands you the instance that left, to read its
-  result. Readers: `view_xml( )`, `nest_xml( )`, `nest2_xml( )`,
-  `popup_xml( )`, `popover_xml( )` (what each slot shows NOW - a slot keeps its
-  view until a roundtrip replaces or destroys it), `model( path )` (the
-  browser's model, your edits included), `actions( )` and `messages( )` (what
-  the LAST roundtrip asked the browser to do), `nav_called( )`, `app( )`,
-  `response( )` (the raw JSON). Model paths are written as in a binding, table
-  rows from 0: `/MT_TAB/0/NAME` is the first row.
+  back and `get_nav_left( )` hands you the instance that left, to read its
+  result. Readers: `get_view( )`, `get_popup( )`, `get_popover( )` and
+  `get_layers( )` (what each slot shows NOW - a slot keeps its view until a
+  roundtrip replaces or destroys it), `get_model( )` and `get_value( )` (the
+  browser's model, your edits included), `get_actions( )` and
+  `get_messages( )` (what the LAST roundtrip asked the browser to do),
+  `get_nav_called( )`, `get_app_instance( )`. `set_json( )`, `set_bool( )`,
+  `set_cell( )` and `set_row( )` write a value that is not text; table rows
+  count from 1 there and in `get_value( )` (`MT_TAB/1/NAME` is the first row).
+  Its README has every method.
 
   Two things follow from the draft and are worth knowing: every event
   restores the app from the draft the previous roundtrip saved, so **read
-  `app( )` again after every step** (an older reference is a dead instance)
-  and change a bound value with `set_model( )`, not on the instance; and an
-  attribute the draft cannot carry fails in the test as it fails in the
-  browser. The drafts are kept in memory - no row reaches `Z2UI5_T_01` - and
-  an app that calls `set_session_stateful( )` keeps its instance, as on a
-  system. The LUW is the system's too: the framework runs `ROLLBACK WORK`
-  before and after `main( )` of an app that is not stateful, so data a test
-  inserts in `setup` without `COMMIT WORK` is gone when `main( )` reads it -
-  seed the data the app SELECTs through a test double that survives a
-  rollback, or commit it and delete it in `teardown`. The harness runs on a system, on ABAP Cloud, on 7.02 and in the
-  transpiled backend (`run_unit_tests` of the MCP server, `npm run test:unit`
-  in an app-template project). It ships with the release after 1.150.0; on an older
-  installation a hand-written `ltd_client` with `INTERFACES z2ui5_if_client
-  PARTIALLY IMPLEMENTED.` is the fallback. What only the browser does - a
-  frontend event, rendering - is not covered; that is the linter's render check.
+  `get_app_instance( )` again after every step** (an older reference is a
+  dead instance) and change a bound value with `set_value( )`, not on the
+  instance; and an attribute the draft cannot carry fails in the test as it
+  fails in the browser. The simulator's roundtrips write their drafts into
+  `Z2UI5_T_01`, as a browser session does - hence `RISK LEVEL DANGEROUS` on
+  the test class. The LUW is the system's too: the framework runs
+  `ROLLBACK WORK` before and after `main( )` of an app that is not stateful,
+  so data a test inserts in `setup` without `COMMIT WORK` is gone when
+  `main( )` reads it - seed the data the app SELECTs through a test double
+  that survives a rollback, or commit it and delete it in `teardown`. Without
+  the simulator installed, a hand-written `ltd_client` with
+  `INTERFACES z2ui5_if_client PARTIALLY IMPLEMENTED.` is the fallback. What
+  only the browser does - a frontend event, rendering - is not covered; that
+  is the linter's render check.
 - **Getting the class into a system.** An app is delivered as abapGit files —
   `zcl_my_app.clas.abap` and its `zcl_my_app.clas.xml` sidecar, in a
   repository the system pulls with abapGit — or its source is pasted into the

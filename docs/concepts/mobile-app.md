@@ -6,8 +6,10 @@
 proof of concept: a generic native app for iOS and Android that knows one
 URL, shows the regular frontend in a webview and offers a small bridge
 (`window.abap2ui5Native`) to the barcode scanner, push notifications and a
-biometric confirmation. The framework ships `z2ui5.cc.NativeBridgeScan` for
-its scanner. It has no releases; onboarding through the SAP BTP SDK and push
+biometric confirmation. The control for its scanner is
+`z2ui5_cci.cc.NativeBridgeScan` of
+[abap2UI5-addons/custom-controls](https://github.com/abap2UI5-addons/custom-controls)
+(the core shipped it as `z2ui5.cc.NativeBridgeScan` until #3201). It has no releases; onboarding through the SAP BTP SDK and push
 need accounts with SAP, Google and Apple. Its `PLAN.md` has the state of
 every phase.
 
