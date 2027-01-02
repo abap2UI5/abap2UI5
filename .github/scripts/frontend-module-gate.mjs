@@ -120,7 +120,8 @@ function jsFiles(dir, out = []) {
  * So the ids here are checked against a REVIEWED list too, exactly like the
  * array - a new one costs a line and a look, which is all this gate ever does. */
 const DEFINE = /sap\.ui\.define\s*\(\s*(?:["'][^"']*["']\s*,\s*)?\[([^\]]*)\]/g;
-const REQUIRE = /sap\.ui\.require\s*\(\s*["']([^"']+)["']\s*\)/g;
+// `?.(` is the same probe: the one in core/Context.js was reviewed by nothing
+const REQUIRE = /sap\.ui\.require\s*(?:\?\.)?\s*\(\s*["']([^"']+)["']\s*\)/g;
 
 /* `sap.ui.require` has a SECOND form - the asynchronous one, taking an array
  * and a callback - and it was matched by neither regex above: not by REQUIRE,
@@ -133,7 +134,7 @@ const REQUIRE = /sap\.ui\.require\s*\(\s*["']([^"']+)["']\s*\)/g;
  * Deliberately not folded into DEFINE - a missing dependency there kills the
  * whole component, while these resolve to undefined, and the two findings read
  * differently. */
-const REQUIRE_ARRAY = /sap\.ui\.require\s*\(\s*\[([^\]]*)\]/g;
+const REQUIRE_ARRAY = /sap\.ui\.require\s*(?:\?\.)?\s*\(\s*\[([^\]]*)\]/g;
 
 /* Module ids reached through the probing `sap.ui.require("…")` form. These are
  * allowed to be NEWER than the floor (that is what the form is for) - what is
@@ -149,6 +150,7 @@ const ALLOWED_REQUIRE = new Set([
   'sap/m/Button',
   'sap/m/Dialog',
   'sap/m/Text',
+  'sap/ui/core/Component',         // every supported release - core/Context.js
   'sap/ui/core/Icon',              // every supported release; the error
                                    // dialog leaves its large icon out when
                                    // the module is not loaded (ErrorView)
@@ -183,10 +185,11 @@ const seen = new Set();
 
 for (const file of SCAN.flatMap((dir) => jsFiles(dir))) {
   const rel = path.relative(ROOT, file).split(path.sep).join('/');
-  // without the comments: one between `(` and `[` hid the whole array
+  // without the comments: one between `(` and `[` hid the whole array, and a
+  // `]` in one behind an entry ended the array there
   const text = fs.readFileSync(file, 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/^\s*\/\/.*$/gm, '');
+    .replace(/(^|[\s,[(])\/\/.*$/gm, '$1');
   let hit = false;
   for (const m of text.matchAll(DEFINE)) {
     for (const dep of m[1].matchAll(/["']([^"']+)["']/g)) {

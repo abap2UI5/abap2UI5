@@ -89,6 +89,16 @@ const add = (file, rule, message) => findings.push({ file, rule, message });
 const BSP_PAGE = /\.wapa\.(?!xml$)/;
 const files = [...walk(ROOT, "src"), ...walk(ROOT, "cloud/src")].filter(f => !BSP_PAGE.test(f)).sort();
 const dirs = [...new Set(files.map(f => f.slice(0, f.lastIndexOf("/"))))];
+// A folder holding nothing but subfolders (src, src/00, src/01, src/03) is a
+// package too, and its package.devc.xml is the only file that puts it in
+// `dirs` - without these, deleting that file took the folder out of the check
+// that would have reported it. Not cloud/src itself: it is laid over src/, and
+// the root package comes from there.
+for (const dir of dirs) { // the loop reaches what it appends
+  if (!dir.includes("/")) continue;
+  const parent = dir.slice(0, dir.lastIndexOf("/"));
+  if (parent !== "cloud/src" && !dirs.includes(parent)) dirs.push(parent);
+}
 
 // The repository's master language, as abapGit records it. Every serialized
 // object must carry the same one - an object created in a system logged on in
