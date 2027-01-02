@@ -15,7 +15,12 @@
 //            outside( ); request B, which runs meanwhile, starts from the
 //            state between requests and leaves its own; A gets its own back.
 //
-// stdout: JSON { unclassified, stale, swap, flows: [{ name, errors }], maxInside }
+//   beside   two outside( ) at once: the within( ) of the second waits for the
+//            turn and runs in its own request's state, as the first's does.
+//   left     a request that ends while its outside( ) still waits: the queue
+//            goes on, one request at a time.
+//
+// stdout: JSON { unclassified, stale, swap, beside, left, flows: [{ name, errors }], maxInside }
 import http from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
 import { cl_express_icf_shim } from "../../output/express-icf-shim/cl_express_icf_shim.clas.mjs";
@@ -84,6 +89,43 @@ const b = exclusive(async () => {
 await Promise.all([a, b]);
 swap.end = look();
 swap.lateWithin = await kept(() => "ran").catch((e) => `refused: ${e.message}`);
+
+// --- two outside( ) side by side, and one nobody awaited
+EXIT.gs_context.clear();
+const beside = {};
+let cInside = false;
+const first = exclusive(async () => {
+  EXIT.gs_context.get().path.set("/first");
+  await Promise.all([
+    outside(() => sleep(60)),
+    outside(async (within) => {
+      await sleep(10);
+      beside.within = await within(() => ({ path: look().path, otherInside: cInside }));
+    }),
+  ]);
+  beside.after = look().path;
+});
+const second = exclusive(async () => {
+  EXIT.gs_context.get().path.set("/second");
+  cInside = true;
+  await sleep(30);
+  cInside = false;
+});
+await Promise.all([first, second]);
+
+const left = { order: [] };
+const visit = (name, ms) => exclusive(async () => {
+  left.order.push(`${name} in`);
+  await sleep(ms);
+  left.order.push(`${name} out`);
+});
+await Promise.all([
+  exclusive(() => Promise.race([outside(() => sleep(60)), sleep(10)])),
+  visit("b", 30),
+  visit("c", 5),
+]);
+await sleep(60);
+left.next = await Promise.race([exclusive(() => "answered"), sleep(2000).then(() => "hangs")]);
 
 // --- a store that waits outside the framework before every call
 const SRV = abap.Classes["Z2UI5_CL_UI5_SRV_DRAFT"];
@@ -162,5 +204,5 @@ try {
   server.closeAllConnections?.();
   server.close();
 }
-process.stdout.write(JSON.stringify({ unclassified, stale, swap, flows, maxInside }));
+process.stdout.write(JSON.stringify({ unclassified, stale, swap, beside, left, flows, maxInside }));
 process.exit(0);

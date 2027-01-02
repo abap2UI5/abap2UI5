@@ -294,6 +294,14 @@ test.describe("in front of the framework", () => {
     expect(tooLarge.text).not.toMatch(/\n|<|node_modules/);
   });
 
+  test("a gzip body that is none is refused in plain text, without a stack", () => {
+    const { brokenGzip } = framework();
+    expect(brokenGzip.status).toBe(400);
+    expect(brokenGzip.type).toMatch(/^text\/plain/);
+    expect(brokenGzip.text).toMatch(/^abap2UI5: /);
+    expect(brokenGzip.text).not.toMatch(/\n|<|node_modules/);
+  });
+
   test("createApp({ compression: false }) leaves the responses as they are", () => {
     const { off } = framework();
     expect(off.status).toBe(200);

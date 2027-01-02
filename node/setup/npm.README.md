@@ -443,7 +443,9 @@ holds the turn) - it is handed `within(g)`, which runs `g` with the turn and
 this request's state - and the runtime's own database connections are one transaction
 each for the process - a request with uncommitted writes there must not give
 its turn away. With a cursor or an update task open, `outside()` keeps the
-turn and only runs `fn`.
+turn and only runs `fn`. And await it: several side by side (`Promise.all`)
+are fine, but a timeout belongs into `fn`, not around `outside()` - a request
+that goes on without waiting has no turn.
 
 ### JavaScript beside the framework
 
