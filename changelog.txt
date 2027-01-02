@@ -94,6 +94,17 @@ unreleased
 * Websocket: changing the channel discards messages, errors and retries still waiting for the previous endpoint
 + Agent tools: generate app starters and focused examples, preflight app classes and repeat browser benchmarks
 * Renamed installations: the unit tests of the HTTP handler expect the UI5 namespace the frontend was generated for
+* Storage: a stored value read while a roundtrip runs (a Select bound to key) reaches the app; its finished event was dropped
+* UploadSetExt: a file the upload set restricts (fileTypes, mediaTypes, maxFileNameLength) is not read and sent any more (UI5 1.98 and newer)
+* HTMLFrame: the line breaks of a form field are sent as CRLF, as a browser does
+* UITableExt: a column the view marks as sorted loses the mark when the user sorted by another one and the view is rebuilt
+* Routing: a browser Forward pressed while a Back is still loading no longer leaves the URL and the screen on different apps
+* Timer: a timer of a screen left with the browser's Back no longer fires into the restored screen
+* Keyboard shortcuts: a shortcut pressed while a timer roundtrip runs is no longer lost when the focused field has a change event
+* Navigation: nav_app_call( me ) and calling the caller back keep the app's routing mode, its app state and its declared timer
+* Start page: a configuration app that fails to start no longer shows its exception text when the user exit hides the error details (check_hide_error_details)
+* Error dialog: an expired session says so when the user exit hides the error details, instead of "Something went wrong"
+* Releases: a version heading without entries in changelog.txt fails the release check instead of publishing empty release notes
 
 
 2026-12-21 v1.153.0
