@@ -35,7 +35,7 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { originalLeftIn } from "./rename-frontend.mjs";
+import { originalLeftIn, originalName } from "./rename-frontend.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const OUTPUT = join(ROOT, ".github/abaplint/output");
@@ -103,9 +103,10 @@ const ownNode = (file) => {
   const url = /<URL>([^<]+)<\/URL>/.exec(readFileSync(join(target, file), "utf8"))?.[1];
   return ownNodes.has(url);
 };
+const original = new RegExp(`(^|[\\\\/])${originalName(name)}[ ._]`, "i");
 const kept = readdirSync(target, { recursive: true })
   .map(String)
-  .filter((file) => /(^|[\\/])z2ui5[ ._]/i.test(file) && !ownNode(file));
+  .filter((file) => original.test(file) && !ownNode(file));
 if (kept.length) {
   console.error("rename-service: still named after the original:\n  " + kept.join("\n  "));
   process.exit(1);

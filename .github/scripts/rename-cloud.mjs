@@ -37,6 +37,7 @@ import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "no
 import { join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseJsonc } from "../shared/rename.mjs";
+import { originalName } from "./rename-frontend.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const TREE = join(ROOT, "tools/out/cloud");
@@ -141,14 +142,15 @@ for (const file of files) {
     if (!body.toLowerCase().includes(value.toLowerCase())) fail(`src/03/01/${file}: ${value} not found`);
   }
   // what is left may name the product (abap2UI5), never an object
-  const left = /(?<![A-Za-z0-9_/#])z2ui5/i.exec(body);
+  const left = new RegExp(`(?<![A-Za-z0-9_/#])${originalName(name)}`, "i").exec(body);
   if (left) fail(`src/03/01/${file}: still names ${body.slice(left.index, left.index + 40).split("\n")[0]}`);
   writeFileSync(path, body);
 }
 // the frontend under the installation's own UI5 namespace (rename-frontend.mjs)
 const frontend = spawnSync(process.execPath, [join(ROOT, ".github/scripts/rename-frontend.mjs"), name, src], { cwd: ROOT, stdio: "inherit" });
 if (frontend.status !== 0) fail("the frontend could not be generated under the installation's UI5 namespace");
-const kept = readdirSync(src, { recursive: true }).map(String).filter((f) => /(^|[\\/])z2ui5[ ._]/i.test(f));
+const original = new RegExp(`(^|[\\\\/])${originalName(name)}[ ._]`, "i");
+const kept = readdirSync(src, { recursive: true }).map(String).filter((f) => original.test(f));
 if (kept.length) fail(`still named after the original:\n  ${kept.join("\n  ")}`);
 console.log(`rename-cloud: tools/out/cloud renamed to ${name} - HTTP service ${S}, handler ${handler.toLowerCase()} - OK`);
 console.log("rename-cloud: not carried: the SUSH, the launchpad integration (src/03/02)");
