@@ -206,6 +206,23 @@ test.describe("the bin", () => {
   });
 });
 
+test.describe("emptyOutput", () => {
+  test("empties an earlier output, and refuses a folder with an init.mjs of the host's own", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "a2ui5-output-"));
+    const srv = path.join(dir, "srv");
+    fs.mkdirSync(srv);
+    fs.writeFileSync(path.join(srv, "init.mjs"), 'import "./server.mjs";\n');
+    fs.writeFileSync(path.join(srv, "server.mjs"), "// the host's server\n");
+    expect(() => mod.emptyOutput(srv)).toThrow(/holds no transpile output/);
+    expect(fs.readdirSync(srv).sort()).toEqual(["init.mjs", "server.mjs"]);
+
+    fs.writeFileSync(path.join(srv, "init.mjs"), "export async function initializeABAP() {\n}\n");
+    mod.emptyOutput(srv);
+    expect(fs.existsSync(srv)).toBe(false);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+});
+
 test.describe("writeEntry", () => {
   test("writes host.mjs, its claim.mjs and host.d.ts into the output", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "a2ui5-entry-"));

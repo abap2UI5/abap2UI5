@@ -72,7 +72,9 @@ const DEV_BOOTSTRAP_HASHES = [
  */
 async function pinUi5(page, { ui5Src, ui5Theme } = {}, origin = "http://localhost:3000") {
   if (ui5Src) {
-    const localResources = process.env.UI5_PINNED_RESOURCES;
+    // resolved: the escape guard below compares against the absolute path, so
+    // a relative one answered every file with a 404
+    const localResources = process.env.UI5_PINNED_RESOURCES && path.resolve(process.env.UI5_PINNED_RESOURCES);
     if (localResources) {
       const resourceBase = ui5Src.replace(/sap-ui-core\.js$/, "");
       await page.route(
@@ -87,7 +89,7 @@ async function pinUi5(page, { ui5Src, ui5Theme } = {}, origin = "http://localhos
           // a source-only tree) with a plain 404 so the ui5loader falls
           // back instead of waiting on the unreachable network.
           if (
-            file.startsWith(path.resolve(localResources) + path.sep) &&
+            file.startsWith(localResources + path.sep) &&
             fs.existsSync(file)
           ) {
             return route.fulfill({ path: file });
