@@ -724,8 +724,27 @@ sap.ui.define(
       return resolveControl(raw, view, ctx) || null;
     }
 
+    // A text argument as text. The backend embeds every argument that parses
+    // as a JSON object or array (srv_event get_event_client_ajson) without
+    // knowing what it is for, so a text like `["A"]` or `{"a":1}` arrives
+    // parsed: UI5 then cast it to a string itself and the field showed "A"
+    // or "[object Object]". Written back as JSON text, as CLIPBOARD_COPY
+    // does. Only an array or a plain object - a Date or a control an
+    // expression of a view wire hands over stays what it is.
+    function textArg(raw) {
+      if (raw === null || typeof raw !== "object") return raw;
+      const proto = Object.getPrototypeOf(raw);
+      const isData =
+        Array.isArray(raw) ||
+        proto === null ||
+        Object.getPrototypeOf(proto) === null;
+      return isData ? JSON.stringify(raw) : raw;
+    }
+
     function castArg(kind, raw, view, ctx) {
       switch (kind) {
+        case "string":
+          return textArg(raw);
         case "int":
           return Number(raw);
         case "bool":
@@ -868,7 +887,7 @@ sap.ui.define(
         // declared property type can speak for
         const keepString = setsStringProperty(target?.control, target?.method);
         return rawArgs.map((raw, i) =>
-          i === 0 && keepString ? raw : castArgAuto(raw),
+          i === 0 && keepString ? textArg(raw) : castArgAuto(raw),
         );
       }
       // only cast args the caller actually sent - padding missing trailing
@@ -1285,14 +1304,17 @@ sap.ui.define(
       // needs no marker to be told apart from the template values below: the
       // backend embeds a JSON object argument as real JSON
       // (get_event_client_ajson), so it arrives here already parsed, while
-      // every positional and template value is a string.
+      // every positional and template value is a string - unless it reads as
+      // JSON itself (textArg): the FIRST argument is the text and an array is
+      // no options object, so neither is taken for one.
       let mOptions;
       if (target.display) {
-        const last = raw[raw.length - 1];
-        if (last && typeof last === "object") {
+        const last = raw.length > 1 ? raw[raw.length - 1] : undefined;
+        if (last && typeof last === "object" && !Array.isArray(last)) {
           mOptions = last;
           raw = raw.slice(0, -1);
         }
+        raw = raw.map(textArg);
       }
       // a single-string method (MessageToast.show, MessageBox.*) may receive
       // extra positional values: the first arg is then a template and its

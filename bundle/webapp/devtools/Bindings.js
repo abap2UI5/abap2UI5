@@ -35,9 +35,10 @@ sap.ui.define(
     // an expression, path:'/A', parts:['/A','/B'] (the comma continues a
     // parts list). Any quote followed by "/" used to count, which read
     // src="/sap/public/..." and href="/some/page" as bindings of /sap and
-    // /some and reported them as missing from the model
+    // /some and reported them as missing from the model. A name may carry a
+    // `~`: the attribute of an interface, /ZIF_STATE~MV_VALUE
     const BINDING_PATH =
-      /(?:\{\s*|\$\{\s*|path\s*:\s*['"]|parts\s*:\s*\[\s*['"]|,\s*['"])(http>)?\/([A-Za-z_][A-Za-z0-9_]*)/g;
+      /(?:\{\s*|\$\{\s*|path\s*:\s*['"]|parts\s*:\s*\[\s*['"]|,\s*['"])(http>)?\/([A-Za-z_][A-Za-z0-9_~]*)/g;
 
     // The typed description of a model attribute: "string  Miller AG",
     // "table, 12 row(s)" - see Format.describeValue. A scalar under a

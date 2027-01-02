@@ -83,6 +83,14 @@ sap.ui.define(["z2ui5/core/Lib", "z2ui5/devtools/Persist"], (Lib, Persist) => {
   // cannot grow a record without bound.
   const MAX_MESSAGE_CHARS = 500;
 
+  // Start marks of the requests a render was paired with, page-wide: the
+  // browser's Resource Timing names no component. A second component on the
+  // same endpoint observes the requests of the first, and a recorder
+  // installed after a re-launch in the launchpad gets the ones of the app
+  // before replayed (`buffered`) - each of them read as a roundtrip that
+  // "never rendered", and pushed real records out of the ring.
+  const renderedStarts = new Set();
+
   // The per-context record, `ctx.devtools.recorder` - null until
   // install(ctx) created it, null again after uninstall(ctx):
   //   records           the history, oldest first (see the entry shape
@@ -259,7 +267,10 @@ sap.ui.define(["z2ui5/core/Lib", "z2ui5/devtools/Persist"], (Lib, Persist) => {
     const unpaired = rec.unpaired;
     let index = -1;
     for (let i = unpaired.length - 1; i >= 0; i--) {
-      if (unpaired[i].end <= tRendered) {
+      if (
+        unpaired[i].end <= tRendered &&
+        !renderedStarts.has(unpaired[i].start)
+      ) {
         index = i;
         break;
       }
@@ -268,6 +279,7 @@ sap.ui.define(["z2ui5/core/Lib", "z2ui5/devtools/Persist"], (Lib, Persist) => {
     const stale = unpaired.slice(0, index);
     const match = unpaired[index];
     rec.unpaired = unpaired.slice(index + 1);
+    renderedStarts.add(match.start);
     for (const entry of stale) pushUnrendered(rec, entry);
     return match;
   }
@@ -289,6 +301,8 @@ sap.ui.define(["z2ui5/core/Lib", "z2ui5/devtools/Persist"], (Lib, Persist) => {
   // result was discarded as stale. Worth a record of its own - these are
   // exactly the roundtrips a developer is looking for.
   function pushUnrendered(rec, entry) {
+    // it did render - in another component (see renderedStarts)
+    if (renderedStarts.has(entry.start)) return;
     pushRecord(rec, {
       // the time the REQUEST went out, not the time of this flush: the
       // flush runs on the next render or when the history is read, at

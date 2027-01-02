@@ -665,6 +665,56 @@ test.describe("lifecycle", () => {
     expect(h.Recorder.getRecords(h.ctx).length).toBe(1);
   });
 
+  // Resource Timing is page-wide and both components talk to one endpoint:
+  // the roundtrip of the one is no failed roundtrip of the other.
+  test("a request another context rendered is no unrendered roundtrip", () => {
+    const h = loadRecorder();
+    const other = loadLib({
+      state: { responseData: null, oBody: null, url: BACKEND_PATH },
+    });
+    h.Recorder.install(h.ctx);
+    h.Recorder.install(other.ctx);
+    const roundtrip = (state, start) => {
+      h.addEntry({ start, end: start + 100 });
+      h.clock.value = start + 150;
+      state.oBody = fakeRequest();
+      state.responseData = fakeResponse();
+      for (const fn of state.onAfterRendering) fn();
+    };
+    roundtrip(h.state, 1000);
+    roundtrip(h.state, 2000);
+    roundtrip(other.state, 3000);
+    h.clock.value = 20000;
+    h.deliverToObserver();
+    expect(h.Recorder.getRecords(h.ctx).map((r) => r.rendered)).toEqual([
+      true,
+      true,
+    ]);
+    const [own, ...rest] = h.Recorder.getRecords(other.ctx);
+    expect(rest).toEqual([]);
+    expect(own.rendered).toBe(true);
+    expect(own.backendMs).toBe(100);
+  });
+
+  test("a re-launch does not replay the rendered requests of the app before", () => {
+    const h = loadRecorder();
+    h.Recorder.install(h.ctx);
+    h.addEntry({ start: 1000, end: 1100 });
+    h.clock.value = 1150;
+    h.state.oBody = fakeRequest();
+    h.state.responseData = fakeResponse();
+    h.fireAfterRendering();
+    h.Recorder.uninstall(h.ctx);
+
+    h.Recorder.install(h.ctx);
+    // what `buffered: true` hands the new observer
+    h.deliverToObserver();
+    h.addEntry({ start: 9000, end: 9100 });
+    h.clock.value = 9150;
+    h.fireAfterRendering();
+    expect(h.Recorder.getRecords(h.ctx).map((r) => r.rendered)).toEqual([true]);
+  });
+
   test("a throwing state never propagates out of the hook", () => {
     const h = loadRecorder();
     h.Recorder.install(h.ctx);

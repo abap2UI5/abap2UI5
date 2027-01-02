@@ -291,6 +291,24 @@ test.describe("CONTROL_GLOBAL (global objects)", () => {
     expect(calls).toEqual([["toast.show", "Saved!", { duration: 250 }]]);
   });
 
+  // the backend embeds an argument that parses as JSON as an object or array
+  // (get_event_client_ajson) - a text that happens to do so is still the text
+  test("a text that reads as JSON is shown as the text", () => {
+    const { FrontendAction, calls } = load();
+    const toast = (...a) =>
+      FrontendAction.execute(null, ["MESSAGE_TOAST", "show", ...a]);
+    toast(["A", "B"]);
+    toast({ a: 1 });
+    toast({ a: 1 }, { duration: 250 });
+    toast("Selected: {0}", ["A"]);
+    expect(calls).toEqual([
+      ["toast.show", '["A","B"]'],
+      ["toast.show", '{"a":1}'],
+      ["toast.show", '{"a":1}', { duration: 250 }],
+      ["toast.show", 'Selected: ["A"]'],
+    ]);
+  });
+
   test("a template and an options object survive each other", () => {
     const { FrontendAction, calls } = load();
     FrontendAction.execute(null, [
@@ -1121,6 +1139,19 @@ test.describe("CONTROL_BY_ID", () => {
       labelled(calls, controls, "string");
       FrontendAction.execute(null, ["CONTROL_BY_ID", "lbl", "", "setText", ""]);
       expect(calls).toEqual([["setText", ""]]);
+    });
+
+    test("a text that reads as JSON reaches a string property as the text", () => {
+      const { FrontendAction, calls, controls } = load();
+      labelled(calls, controls, "string");
+      const setText = (v) =>
+        FrontendAction.execute(null, ["CONTROL_BY_ID", "lbl", "", "setText", v]);
+      setText({ a: 1 });
+      setText(["A"]);
+      expect(calls).toEqual([
+        ["setText", '{"a":1}'],
+        ["setText", '["A"]'],
+      ]);
     });
 
     /* The PRIMITIVE type decides, not the declared name: ManagedObject casts
@@ -1995,6 +2026,21 @@ test.describe("BINDING_CALL", () => {
       operator: "Contains",
       value1: "Pro",
     });
+  });
+
+  test("a searched text that reads as JSON filters by the text", () => {
+    const { FrontendAction, calls, controls } = load();
+    withListBinding(controls, calls);
+    FrontendAction.execute(null, [
+      "BINDING_CALL",
+      "idList",
+      "items",
+      "filter",
+      "NAME",
+      "Contains",
+      [1],
+    ]);
+    expect(calls[0][1][0]).toMatchObject({ value1: "[1]" });
   });
 
   test("no filter values clears the filter (emptied search field)", () => {

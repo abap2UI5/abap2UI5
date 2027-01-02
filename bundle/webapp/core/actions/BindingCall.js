@@ -104,7 +104,11 @@ sap.ui.define(
 
     const BINDING_METHODS = {
       filter(binding, params) {
-        const [path, operator, value1, value2] = params;
+        const [path, operator] = params;
+        // a searched text that reads as JSON (`[1]`) arrives parsed
+        const [value1, value2] = params
+          .slice(2, 4)
+          .map((value) => ControlCall.castArg("string", value));
         // A single param that starts with '[' is the compound groups JSON -
         // a model path can never start with '[', so the sniff is
         // unambiguous and the positional single-filter form stays as-is. It

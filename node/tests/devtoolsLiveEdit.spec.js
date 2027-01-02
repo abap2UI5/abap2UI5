@@ -57,6 +57,10 @@ function loadLiveEdit({ views = {}, slotXml = {}, isBusy = false, onAction } = {
       "z2ui5/core/ViewSlots": {
         getView: (_ctx, key) => views[key],
         getViewXml: (_ctx, key) => slotXml[key],
+        trackedModel: (view) =>
+          [view?.getModel?.(), view?.getModel?.("http")].find(
+            (model) => model?._z2ui5Tracked,
+          ),
         destroy: (_ctx, key) => destroyed.push(key),
       },
       "z2ui5/devtools/Tabs": realTabs(),
@@ -171,6 +175,42 @@ test.describe("apply", () => {
     // data is observable on it
     expect(view._read()).toEqual({ A: 1 });
   });
+
+  // The display builds a fresh model from the last RESPONSE, and a response
+  // that changed nothing bound carries no model: MAIN came back empty, and
+  // what the user had typed was no longer in the delta of the next event.
+  for (const [slotKey, tabKey] of [
+    ["MAIN", "VIEW"],
+    ["POPUP", "POPUP"],
+  ]) {
+    test(`keeps the data and the unsent edits of ${slotKey}`, async () => {
+      const model = (data, paths = []) => ({
+        _z2ui5Tracked: true,
+        _z2ui5ChangedPaths: new Set(paths),
+        getData: () => data,
+        setData: (next) => {
+          data = next;
+        },
+      });
+      const before = model({ NAME: "typed" }, ["/NAME"]);
+      before._z2ui5ModelBase = "DRAFT1";
+      const after = model({});
+      after._z2ui5ModelBase = "DRAFT2";
+      const odata = {};
+      const views = { [slotKey]: { getModel: () => before } };
+      const h = loadLiveEdit({
+        views,
+        // in switch mode the framework model is the named one
+        onAction: () => {
+          views[slotKey] = { getModel: (name) => (name ? after : odata) };
+        },
+      });
+      await h.LiveEdit.apply(h.ctx, tabKey, "<x/>");
+      expect(after.getData()).toEqual({ NAME: "typed" });
+      expect([...after._z2ui5ChangedPaths]).toEqual(["/NAME"]);
+      expect(after._z2ui5ModelBase).toBe("DRAFT1");
+    });
+  }
 
   test("refuses an empty editor and a tab without a slot", async () => {
     const h = loadLiveEdit({ views: { MAIN: fakeView() } });

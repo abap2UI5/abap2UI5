@@ -96,6 +96,12 @@ unreleased
 * Routing: an app that never asked for routing no longer takes the mode of a routed app that leaves back to it - the hop switches the hash tracking off again, and the mode is not handed on with its next nav_app_call( )
 * Keyboard shortcuts: a shortcut pressed in a field whose change starts a roundtrip is no longer lost when the response to that one starts another at once (a render event, a queued keystroke, a parked app hash)
 * z2ui5_cl_ui5_headless=>draft_read( ): the model is JSON a parser takes also with a control character (a form feed, U+0001) in a cell of a bound flat table
+* Developer tools: Apply to App keeps the data and the edits not sent yet (the main view came back empty after a response without a model); the history no longer lists requests of another component or an earlier launch as failed; Bindings knows the attributes of an interface
+* hash_attach_changed: the registration no longer moves to the app called in the same roundtrip
+* control_by_id, control_global, binding_call: a text that reads as JSON ({"a":1}, [1]) queued from a handler reaches the control, the message and the filter as that text
+* @abap2ui5/bsp: a page file has the name abapGit looks it up under (i18n_en_US.properties keeps its case, a leading dot is not doubled) - the import stopped with "File not found"; linked files and folders of the app are packed
+* build-rename: a name that keeps the prefix (z2ui5_v2) works
+* @abap2ui5/node-runtime: an outside( ) a request did not wait for no longer blocks every later request, and several side by side (Promise.all) each run in their own request's state; the link of a stateful app opened in another browser no longer shares the app object of the running session (live serializer); a broken gzip body is refused in plain text; abap2ui5-transpile no longer empties a folder that holds an init.mjs of the host's own
 * Releases: the prebuilt backend and the npm packages are built for the X.Y.Z release only - a release made by hand started both jobs for X.Y.Z-cloud as well; the renamed cloud branch carries the descriptor of the cloud tree (ABAP_LANGUAGE_VERSION)
 * Model: two references (REF TO data) of an app that point at ONE anonymous structure or value - also one of them in a helper object - are one object again after the draft, as for an anonymous table; they came back as two copies, and a change through one no longer reached the other
 * abapGit shows the version of an installation again: .abapgit.xml names the version constant (z2ui5_if_app=>version), which was missing since 1.151.0
