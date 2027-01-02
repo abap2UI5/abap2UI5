@@ -7,10 +7,11 @@ sap.ui.define(
     "sap/ui/core/Control",
     "sap/ui/util/Storage",
     "z2ui5/core/Lib",
+    "z2ui5/core/Context",
     "z2ui5/core/Env",
     "z2ui5/cc/lib",
   ],
-  (Control, Storage, Lib, Env, CcLib) => {
+  (Control, Storage, Lib, Context, Env, CcLib) => {
     "use strict";
 
     // Value equality for the stored payload. `value` is typed `any`: a plain
@@ -83,10 +84,34 @@ sap.ui.define(
       // Follows the shared rendering pattern (see core/Lib.js): the renderer
       // only marks the work, onAfterRendering reads the storage and fires
       // the event.
+      //
+      // Not while a roundtrip is in flight: a Select whose selectedKey is
+      // bound to this control's `key` changes the key AND starts the app's
+      // own roundtrip, so the re-render falls into that one - `finished`
+      // met the busy guard (View1.eB) and was dropped, and as `value` held
+      // the stored value from then on, no later render fired it again. The
+      // READ waits, not only the event: what the response brings (another
+      // key, its own `value`) is what the comparison has to be made with.
+      // A view the response is building right now is the exception - eB
+      // keeps what a control fires from there itself (aRenderEvents).
       onAfterRendering() {
         if (!this._pendingRead) return;
         this._pendingRead = false;
+        this._cancelRead?.();
+        this._cancelRead = null;
+        if (Context.of(this)?.state.oResponse?._processing) {
+          this._read();
+        } else {
+          this._cancelRead = CcLib.fireWhenIdle(this, () => this._read());
+        }
+      },
 
+      exit() {
+        this._cancelRead?.();
+        this._cancelRead = null;
+      },
+
+      _read() {
         const type = this.getProperty("type");
         const prefix = this.getProperty("prefix");
         const key = this.getProperty("key");
