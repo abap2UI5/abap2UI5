@@ -1,12 +1,14 @@
 #!/usr/bin/env node
-// Gate: the release's bill of materials (tools/sbom.mjs) is complete because
-// nothing third-party is shipped - and stays so.
+// Gate: the release's bill of materials (tools/sbom.mjs) names everything
+// third-party that is shipped - and stays so.
 //
-// The SBOM lists three parts of abap2UI5 and UI5, and nothing else. That is true
-// only while no library is copied into what reaches a system: src/ (what
-// abapGit imports), bundle/webapp/ (embedded into src/01/03) and
-// app_source/webapp/ (the page app). A vendored file is the one change that would make the list silently incomplete, so this
-// gate looks for the two traces a vendored file leaves:
+// The SBOM lists three parts of abap2UI5, UI5 and the projects of
+// LICENSES-THIRD-PARTY.txt, so every section of that file has to be a component
+// (until 2027-01 ajson, S-RTTI and abap-util were not, and the list said nothing
+// third-party is shipped). Any other library copied into what reaches a system -
+// src/ (what abapGit imports), bundle/webapp/ (embedded into src/01/03) and
+// app_source/webapp/ (the page app) - would make the list silently incomplete,
+// so this gate also looks for the two traces a vendored file leaves:
 //
 //   1. a licence header of somebody else - a copyright line with a year or a
 //      (c), an @license tag, an SPDX identifier, "licensed under the"
@@ -18,7 +20,8 @@
 // UI5 is not bundled, and is the same bytes on a second run.
 //
 // A library that is to be shipped after all is a decision, not a fix for this
-// gate: it goes into the SBOM as a component of its own, with its licence, in
+// gate: it goes into LICENSES-THIRD-PARTY.txt and into the SBOM as a component
+// of its own (VENDORED in tools/sbom.mjs), with its licence, in
 // the same pull request that adds it - and its files into ALLOWED below.
 //
 //   node .github/scripts/sbom-gate.mjs        (npm run check:sbom)
@@ -69,8 +72,16 @@ for (const d of doc.dependencies) {
   for (const r of [d.ref, ...d.dependsOn]) if (!refs.has(r)) problems.push(`tools/sbom.mjs: dependency on ${r}, which is no component`);
 }
 
+// the sections of LICENSES-THIRD-PARTY.txt: `<name>  -  <licence>`, its URL below
+const notices = [...fs.readFileSync(path.join(ROOT, "LICENSES-THIRD-PARTY.txt"), "utf8")
+  .matchAll(/^={20,}\n.+ {2}- {2}.+\n(https:\/\/\S+)\n={20,}$/gm)].map((m) => m[1]);
+if (!notices.length) problems.push("LICENSES-THIRD-PARTY.txt: no section found - the file changed shape, fix the reader here");
+const listed = doc.components.filter((c) => c.purl).map((c) => c.externalReferences[0].url);
+for (const url of notices) if (!listed.includes(url)) problems.push(`tools/sbom.mjs: ${url} is in LICENSES-THIRD-PARTY.txt and no component - add it to VENDORED`);
+for (const url of listed) if (!notices.includes(url)) problems.push(`LICENSES-THIRD-PARTY.txt: no section for ${url}, a component of tools/sbom.mjs`);
+
 if (problems.length) {
   console.error(`sbom-gate: ${problems.length} problem(s)\n${problems.map((p) => `  ${p}`).join("\n")}`);
   process.exit(1);
 }
-console.log(`sbom-gate: ok - no third-party file in src/, bundle/webapp/ or app_source/webapp/; the SBOM of ${pkg.version} lists ${doc.components.length} components`);
+console.log(`sbom-gate: ok - no unlisted third-party file in src/, bundle/webapp/ or app_source/webapp/; the SBOM of ${pkg.version} lists ${doc.components.length} components`);

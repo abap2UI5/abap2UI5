@@ -15,7 +15,7 @@ whether a pull request may merge.
 | `bsp/` | **`@abap2ui5/bsp`**, published to npm: any UI5 app folder → an abapGit BSP with its ICF nodes (`app2bsp`), a serialized BSP → an app folder (`bsp2app`), the page rules (`check`). What `app2abap` writes the BSP with. Its own README is the usage; `npm run test:bsp` its tests |
 | `build-cloud.mjs` | the tree of the branch `cloud` → the git-ignored `tools/out/cloud` (`npm run cloud:build`); its header says what the branch carries and why |
 | `bsp_rename/` | rewrites the deployment identity of `src/03` (BSP, SICF, handler) for a parallel install - the second half of `build-rename` (`.github/scripts/rename-service.mjs`) |
-| `sbom.mjs` | the software bill of materials of a release, CycloneDX 1.5 (`npm run sbom`); `release.yaml` attaches it to every release, `check:sbom` holds the tree to "nothing third-party is shipped" |
+| `sbom.mjs` | the software bill of materials of a release, CycloneDX 1.5 (`npm run sbom`); `release.yaml` attaches it to every release, `check:sbom` holds the list to `LICENSES-THIRD-PARTY.txt` |
 | `agent.mjs` | the offline lookup and generation CLI AGENTS.md opens with (`node tools/agent.mjs guide`, `api`, `compile`, `scaffold`, `context`, `recipe`, `component`) |
 | `agent-data.mjs` | the same data as JSON, for a program (`api`, `control`, `migrate`, `recipe`, `source`, `lint`) |
 | `agent/` | what both are built from, and the `npm run agent:*` checks over generated apps |

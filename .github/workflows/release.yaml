@@ -133,9 +133,10 @@ jobs:
         cat release-notes.md
 
     # What goes into a system with this release, as CycloneDX 1.5: the ABAP
-    # objects, the frontend embedded in them, and UI5 as the one runtime
-    # dependency it does not carry (tools/sbom.mjs; sbom-gate.mjs, part of the
-    # verify above, holds the tree to "nothing third-party is shipped"). Built
+    # objects, the frontend embedded in them, the third-party work copied into
+    # them, and UI5 as the one runtime dependency it does not carry
+    # (tools/sbom.mjs; sbom-gate.mjs, part of the verify above, holds the list
+    # to LICENSES-THIRD-PARTY.txt). Built
     # on the rehearsal too, so a broken generator shows before a tag does.
     - name: Bill of materials
       env:
