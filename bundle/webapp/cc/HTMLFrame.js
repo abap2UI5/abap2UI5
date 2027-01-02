@@ -71,6 +71,11 @@ sap.ui.define(
     // button that submitted it included, as the browser does
     function formData(form, submitter) {
       const params = new URLSearchParams();
+      // a line break goes out as CRLF, as the HTML standard has a browser
+      // submit it: `value` of a textarea has LF alone, and an app that splits
+      // the field at cl_abap_char_utilities=>cr_lf got one line
+      const append = (name, value) =>
+        params.append(name, String(value).replace(/\r\n|\r|\n/g, "\r\n"));
       for (const el of Array.from(form.elements || [])) {
         if (!el.name) continue;
         // listed in form.elements, and never part of a submission - their
@@ -90,15 +95,15 @@ sap.ui.define(
         if (el.tagName === "SELECT") {
           for (const opt of Array.from(el.options)) {
             if (opt.selected && !opt.disabled && !opt.matches?.(":disabled")) {
-              params.append(el.name, opt.value);
+              append(el.name, opt.value);
             }
           }
           continue;
         }
-        params.append(el.name, el.value);
+        append(el.name, el.value);
       }
       if (submitter && submitter.name) {
-        params.append(submitter.name, submitter.value || "");
+        append(submitter.name, submitter.value || "");
       }
       return params.toString();
     }
