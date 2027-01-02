@@ -59,11 +59,11 @@ const OWNER = [
   { re: /^z2ui5_/i, repo: 'abap2UI5', byFile: true },
 ];
 
-/* Prose only. src/ is ABAP and belongs to abaplint; the generated catalogue is
- * written FROM the classes, so checking it would only ever confirm itself. */
+/* Prose only. The ABAP under src/ belongs to abaplint; the generated catalogue
+ * is written FROM the classes, so checking it would only ever confirm itself. */
 const PROSE = ['README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'CLAUDE.md', 'TRAINING.md', 'STATUS.md', 'CAPABILITIES.md', 'E2E.md'];
 
-/* And every markdown file under docs/, recursively.
+/* And every markdown file under docs/ and src/, recursively.
  *
  * The root list above is a closed set of file names, which is why `docs/` was
  * outside the gate entirely: a page moved into that folder left the check
@@ -76,8 +76,12 @@ const PROSE = ['README.md', 'CONTRIBUTING.md', 'AGENTS.md', 'CLAUDE.md', 'TRAINI
  * A directory rather than more file names on purpose: the failure this fixes
  * is a page being ADDED or MOVED, and a closed list cannot notice either. A
  * repository without a `docs/` folder contributes nothing, so this is inert
- * in the consumers that do not have one. */
-const PROSE_DIRS = ['docs'];
+ * in the consumers that do not have one.
+ *
+ * `src/` is there for samples-stack, whose packages each carry a README: 14
+ * files that name its samples in every table, far more names than its root
+ * files do. The other consumers keep no markdown under `src/`. */
+const PROSE_DIRS = ['docs', 'src'];
 
 /* A journal records what a class was called when the entry was written; that
  * is history, not drift. Same reasoning as abap2UI5's changelog cut-off.
@@ -264,6 +268,7 @@ const rel = (at) => path.relative(ROOT, at).split(path.sep).join('/');
 const markdownUnder = (dir, out = []) => {
   if (!fs.existsSync(dir)) return out;
   for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => BY_NAME.compare(a.name, b.name))) {
+    if (e.isDirectory() && SKIPPED_DIRS.has(e.name)) continue;
     const at = path.join(dir, e.name);
     if (e.isDirectory()) markdownUnder(at, out);
     else if (e.name.endsWith('.md')) out.push(at);
