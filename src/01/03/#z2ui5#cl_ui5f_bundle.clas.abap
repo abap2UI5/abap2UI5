@@ -1122,7 +1122,7 @@ CLASS /z2ui5/cl_ui5f_bundle IMPLEMENTATION.
              `  });` && |\n| &&
              `})();` && |\n| &&
              `(function(){"use strict";var bundleScript=document.currentScript;var bundleUrl=bundleScript&&bundleScript.src||"";sap.ui.define("nsz2ui5/embed",function(){var installation={componentName:"nsz2ui5.embe` &&
-             `d.frontend",ccBundle:"e9cccd04b6ded0a6",bundleUrl,componentData:{nodePath:"@z2ui5-node-path@",ccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_cci",cccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_ccc"},create:fun` &&
+             `d.frontend",ccBundle:"2dae5344e6dbe144",bundleUrl,componentData:{nodePath:"@z2ui5-node-path@",ccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_cci",cccResourceRoot:"/sap/bc/ui5_ui5/sap/z2ui5_ccc"},create:fun` &&
              `ction(settings){return new Promise(function(resolve,reject){sap.ui.require(["nsz2ui5/core/Embed"],function(Embed){try{resolve(Embed.create(settings,installation))}catch(e){reject(e)}},reject)})}};retu` &&
              `rn installation})})();` && |\n| &&
              `` && |\n|.
