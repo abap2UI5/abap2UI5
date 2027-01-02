@@ -292,16 +292,20 @@ sap.ui.define(
           // response is a Back/Forward restore: the restore cancelled the
           // timers of the screen it leaves when it went out - before these
           // actions ran - and a START_TIMER armed here would tick this
-          // screen's event into the app the restore brings up. A response
-          // an ordinary event superseded keeps them (the first roundtrip's
-          // poll above is exactly that case).
+          // screen's event into the app the restore brings up; a repeating
+          // one would be armed again after the restore's response, too. A
+          // response an ordinary event superseded keeps them (the first
+          // roundtrip's poll above is exactly that case). Asked now, not
+          // read off `superseded`: the Back may have come after that was
+          // decided, while the page transition or an async action was
+          // awaited above.
           if (
-            superseded &&
             !replaced &&
             this.ctx.server.restoreSeq === this.ctx.server.requestSeq &&
             seq !== this.ctx.server.requestSeq
           ) {
             Lib.cancelPendingTimers(this.ctx);
+            this.ctx.state.timerRepeat = null;
           }
           if (!superseded && !failed) {
             // The event a check_queue_last wire kept while this roundtrip ran
