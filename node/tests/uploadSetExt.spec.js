@@ -212,6 +212,28 @@ test("an added file lands in the bindable properties and fires change", () => {
   expect(inst.changes).toBe(1);
 });
 
+// UploadSet adds a dropped file whatever its type: it marks the item (the
+// restrictions are checked before afterItemAdded, 1.71 to 1.154), fires
+// fileTypeMismatch and never uploads it - the companion read it all the same.
+test("a file the upload set restricts is not read", () => {
+  const { makeInstance, readers, errors } = load();
+  const inst = makeInstance();
+  const added = (name, restricted) =>
+    inst.onItemAdded(
+      itemEvent({
+        getFileObject: () => ({ name, type: "", size: 1 }),
+        isRestricted: () => restricted,
+      }),
+    );
+
+  added("setup.exe", true);
+  expect(readers).toHaveLength(0);
+  expect(errors.some((m) => m.includes("'setup.exe'"))).toBe(true);
+
+  added("report.pdf", false);
+  expect(readers.map((r) => r.file.name)).toEqual(["report.pdf"]);
+});
+
 test("several files picked at once reach the backend one after the other", () => {
   const { makeInstance, readers, state } = load();
   const inst = makeInstance();

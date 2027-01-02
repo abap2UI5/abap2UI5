@@ -136,6 +136,19 @@ sap.ui.define(
         if (!file) return;
         const max = this._target?.getMaxFileSize?.() || 0;
         if (!CcLib.withinFileSize([file], max).length) return;
+        // ... and so is a file the upload set refuses for another of its
+        // restrictions (fileTypes, mediaTypes, maxFileNameLength). Its Upload
+        // button filters by file type, a file DROPPED on the set comes
+        // through: the set marks the item, fires fileTypeMismatch and never
+        // uploads it - read here all the same, an .exe dropped on a set for
+        // PDFs reached the backend. isRestricted is public from 1.98 on;
+        // below that only the size is checked.
+        if (item.isRestricted?.()) {
+          Lib.logError(
+            `UploadSetExt: '${file.name}' breaks a restriction of the upload set - not read`,
+          );
+          return;
+        }
         this._readFile(file);
       },
 
