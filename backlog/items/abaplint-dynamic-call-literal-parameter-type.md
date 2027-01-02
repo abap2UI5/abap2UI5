@@ -13,6 +13,7 @@ evidence:
   - 'probed 2026-12-10 against abaplint 2.120.125 with every default rule on (`abaplint -d`, 245 rules) on an isolated class with `lv_c TYPE c LENGTH 10` and `take_string IMPORTING iv TYPE string`: the static call `take_string( lv_c )` is reported (check_syntax, "Method parameter type not compatible"); `CALL METHOD (''ZCL_PROBE'')=>(''TAKE_STRING'') EXPORTING iv = lv_c` only by no_dynamic_stuff, as every dynamic call is'
   - 'abaplint/abaplint#5081 opened 2026-12-11: rule dynamic_call_parameter_type, main merged; full core suite 19976 passing'
   - 'checked 2026-12-14: abaplint/abaplint#5081 (dynamic_call_parameter_type) still open'
+  - '2026-12-31: reworked after the review, the check is in the rule now and 5_syntax is unchanged; 41 tests, waiting for the next review'
 ---
 
 # Check the actual parameters of a dynamic call whose names are literals

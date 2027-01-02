@@ -3,13 +3,16 @@ target: open-abap
 title: 'WHERE on a component whose name starts with NOT is negated'
 summary: 'LOOP AT t WHERE notif = p and DELETE t WHERE note = p take the first letters of the component for the operator NOT - the condition is inverted, silently: the wrong rows are read or deleted'
 priority: high
-state: open
+state: done
+filed: https://github.com/abaplint/transpiler/pull/2390
+done: 2026-12-31
 first_seen: 2026-12-26
 upstream: abaplint/transpiler
 evidence:
   - 'a downstream app avoids WHERE on a field of that name for this reason'
   - 'reproduced 2026-12-26 with transpiler-cli 2.15.6, 2.14.41 and 2.14.35: the emitted condition is `!abap.compare.eq(I.notif, p)`'
   - 'the upstream tracker was not searched (not reachable from the session that found it) - search before filing'
+  - 'merged 2026-12-31 as abaplint/transpiler#2390, reproduced on main before it'
 ---
 
 # `WHERE notif = p` is negated
