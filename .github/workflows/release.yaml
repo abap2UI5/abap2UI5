@@ -148,6 +148,14 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         VERSION: ${{ steps.notes.outputs.version }}
       run: |
+        # A re-run after a later step failed finds this release out already,
+        # and `gh release create` refuses an existing one - which would keep
+        # the re-run from ever reaching the step that failed. The two tag
+        # steps below ask the same.
+        if gh release view "$VERSION" > /dev/null 2>&1; then
+          echo "::notice::release $VERSION exists already - nothing to publish"
+          exit 0
+        fi
         gh release create "$VERSION" \
           --title "$VERSION" \
           --notes-file release-notes.md \
@@ -195,6 +203,10 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         VERSION: ${{ steps.notes.outputs.version }}
       run: |
+        if gh release view "$VERSION-702" > /dev/null 2>&1; then
+          echo "::notice::release $VERSION-702 exists already - nothing to tag"
+          exit 0
+        fi
         git fetch origin 702:702
         echo "702 head: $(git log -1 --format='%h %s' 702)"
         TARGET=702
@@ -246,6 +258,10 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         VERSION: ${{ steps.notes.outputs.version }}
       run: |
+        if gh release view "$VERSION-cloud" > /dev/null 2>&1; then
+          echo "::notice::release $VERSION-cloud exists already - nothing to tag"
+          exit 0
+        fi
         git fetch origin cloud:cloud
         echo "cloud head: $(git log -1 --format='%h %s' cloud)"
         TARGET=cloud
