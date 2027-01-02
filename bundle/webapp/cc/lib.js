@@ -198,7 +198,7 @@ sap.ui.define(["z2ui5/core/Lib", "z2ui5/core/Context"], (Lib, Context) => {
   // one macrotask after that roundtrip landed - asked again then, so a
   // roundtrip that started meanwhile is waited for too. For an event a
   // control fires at an arbitrary time after an async API answered (a
-  // native scan, an Excel selection, a captured photo): fired straight
+  // position fix, a captured photo): fired straight
   // into a roundtrip in flight, eB dropped it on its busy guard. The
   // macrotask is the one Websocket._scheduleDrain explains - the
   // roundtrip-end hooks run before View1 clears the busy flag. `owner`
@@ -223,8 +223,7 @@ sap.ui.define(["z2ui5/core/Lib", "z2ui5/core/Context"], (Lib, Context) => {
   }
 
   // Render the invisible <span> placeholder shared by every marker custom
-  // control (Tree, Geolocation, Storage, Websocket, NativeBridgeScan,
-  // ExcelBridge): the
+  // control (Tree, Geolocation, Storage, Websocket): the
   // real work happens in onAfterRendering (see the module header), so the
   // renderer only needs a cheap hidden DOM anchor. apiVersion-2 renderer.
   function renderInvisibleSpan(oRm, oControl) {

@@ -26,6 +26,22 @@ later one, the deprecation issue linked from the `BREAKING:` line - is
 
 ## 0. Already done (do not re-litigate)
 
+- [x] **`z2ui5_cl_ui5_test` removed** on 2027-01-01 (maintainer decision),
+      one release after its deprecation in 1.153.0 (#3185, api-snapshot
+      exception 21, `- BREAKING:` line in `changelog.txt`). With it went
+      section 08 of the handler's tests (`ltcl_08_harness`), which tested
+      the harness itself. Replacement: `z2ui5_cl_frontend_sim` of
+      abap2UI5/headless-frontend; the issue and the docs Deprecations page
+      map every method. Callers counted that day with a code search over
+      both organisations - **not zero**: test classes of
+      abap2UI5-addons/app-interface-monitor (3), app-json-schema (1) and
+      app-dmn (1) started their app with it. Each has a pull request that
+      moves them to the simulator; an installation of one of them from
+      before it does not compile its tests next to this release. One
+      answer of the
+      simulator still differs (headless-frontend `ROADMAP.md`):
+      `get_nav_left( )` after a leave back to an app of the test's own
+      returns the leaving app as of its previous roundtrip.
 - [x] **The view rules of `z2ui5_cl_ui5_test` moved out** on 2026-12-10
       (maintainer decision: the core carries no test tooling).
       `check_view( )`, `check_xml( )`, `parse_xml( )` and the types
@@ -389,7 +405,8 @@ a `- BREAKING:` line in `changelog.txt`, and a note in the docs
       and the two assertions that tested the mirror all went; `id_draft` and
       `id_app` stayed, for the reason below.
 
-- [ ] **`z2ui5_cl_ui5_test`** — the app test harness, deprecated on
+- [x] **`z2ui5_cl_ui5_test`** — removed on 2027-01-01, see §0. What the
+      entry said before: the app test harness, deprecated on
       2026-12-10 (#3185, marked at the class declaration, `!` line in
       `changelog.txt`), released in 1.151.0. Replacement:
       `z2ui5_cl_frontend_sim` of abap2UI5/headless-frontend (the issue maps
@@ -593,7 +610,13 @@ controls a public contract, so these break hand-written view XML. Regenerate
       handler (`press=".destroyPopup"`) - close a popup from the backend
       (`popup_destroy( )`) or with the frontend action `cs_event-popup_close`.
 
-- [ ] **`z2ui5.cc.ExcelBridge` and `z2ui5.cc.NativeBridgeScan`** -
+- [x] **`z2ui5.cc.ExcelBridge` and `z2ui5.cc.NativeBridgeScan`** -
+      removed on 2027-01-01 (maintainer decision), one release after the
+      deprecation in 1.153.0 (#3201, `- BREAKING:` line in `changelog.txt`).
+      Callers counted that day with a code search over both organisations:
+      0 - the demo apps of abap2UI5-addons/embed-excel and embed-mobile name
+      `z2ui5_cci.cc.*`, and the copy in custom-controls carries the changes
+      `ExcelBridge.js` got here after 1.153.0. What the entry said before:
       deprecated on 2026-12-12 (#3201, `// OBSOLETE:` header in both
       files, `!` line in `changelog.txt`). They work only next to one addon
       each (abap2UI5-addons/embed-excel, abap2UI5-addons/embed-mobile), and
@@ -646,8 +669,15 @@ Not part of any public contract; removable whenever.
       with them four `ASSIGN COMPONENT` runtime guards that the syntax check
       now covers instead.
 
-- [ ] **The outbound half of `z2ui5_cl_ui5_util_http`** (`client_create`,
+- [x] **The outbound half of `z2ui5_cl_ui5_util_http`** (`client_create`,
       `client_call`, `client_request` and their helpers, about 560 lines) -
+      removed on 2027-01-01 (maintainer decision), one release after the
+      deprecation in 1.153.0 (#3202, `- BREAKING:` line in `changelog.txt`).
+      Callers counted that day with a code search over both organisations,
+      by name and as a literal: 0. The copy is `"trimmed": true` in
+      `.github/abap-util.json`, and `check:frozen-only` covers the class
+      (`get_query` is its one recorded exception, kept for the connector
+      addons). What the entry said before:
       deprecated on 2026-12-12 (#3202, at the declaration, `!` line in
       `changelog.txt`). Not part of `src/02`, but the class comment offered it
       to app code, so it goes through the deprecation release anyway. The

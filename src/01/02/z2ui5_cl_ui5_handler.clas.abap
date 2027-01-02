@@ -35,12 +35,12 @@ CLASS z2ui5_cl_ui5_handler DEFINITION PUBLIC.
 
     " the app INSTANCE a first start runs, in place of a new instance of
     " the class the request names - set by z2ui5_cl_ui5_headless->request(
-    " app ) only (the core's tests and the harness z2ui5_cl_ui5_test go
-    " through it), which hands in an app its test has prepared. Never set
+    " app ) only (the core's tests go through it), which hands in an app
+    " its test has prepared. Never set
     " from a request: a request names a class, and app_create checks that
     " name before anything is created. Bound, it
     " makes a request without a draft id a first start (main_begin) whether
-    " or not the request names an app - the harness names none, a local test
+    " or not the request names an app - a test names none, a local test
     " class has no name a URL could carry
     DATA mo_app_start TYPE REF TO z2ui5_if_app.
 

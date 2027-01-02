@@ -1,9 +1,3 @@
-" client_target( ) is PRIVATE - the URL arithmetic it does is what the
-" tests below assert on, so the test class needs friendship (checked by
-" npm run check_visibility).
-CLASS ltcl_test DEFINITION DEFERRED.
-CLASS z2ui5_cl_ui5_util_http DEFINITION LOCAL FRIENDS ltcl_test.
-
 " a server object that carries neither REQUEST nor RESPONSE - what the
 " wrapper meets when a host hands it the wrong object
 CLASS ltcl_fake_bare_server DEFINITION FINAL.
@@ -152,55 +146,6 @@ CLASS ltcl_fake_server IMPLEMENTATION.
 ENDCLASS.
 
 
-" A transport with the dynamic methods client_send_std uses. Nothing
-" leaves the test process and the timeout default is deliberately distinct.
-CLASS ltcl_transport DEFINITION FINAL.
-  PUBLIC SECTION.
-    DATA request TYPE REF TO ltcl_transport.
-    DATA mv_method TYPE string.
-    DATA mv_body TYPE string.
-    DATA mt_headers TYPE z2ui5_cl_ui5_util_context=>ty_t_name_value.
-    DATA mv_timeout TYPE i.
-    DATA mv_received TYPE abap_bool.
-    METHODS set_method IMPORTING !method TYPE string.
-    METHODS set_cdata IMPORTING !data TYPE string.
-    METHODS set_header_field IMPORTING !name  TYPE string
-                                       !value TYPE string.
-    " the classic exceptions client_send_std names in its dynamic calls, as
-    " IF_HTTP_CLIENT declares them: a real kernel refuses a dynamic call that
-    " names one the method does not declare (DYN_CALL_METH_EXCP_NOT_FOUND)
-    METHODS send IMPORTING  timeout TYPE i DEFAULT -1
-                 EXCEPTIONS http_communication_failure
-                            http_invalid_state
-                            http_processing_failed
-                            http_invalid_timeout.
-    METHODS receive EXCEPTIONS http_communication_failure
-                               http_invalid_state
-                               http_processing_failed.
-ENDCLASS.
-
-CLASS ltcl_transport IMPLEMENTATION.
-  METHOD set_method.
-    mv_method = method.
-  ENDMETHOD.
-
-  METHOD set_cdata.
-    mv_body = data.
-  ENDMETHOD.
-
-  METHOD set_header_field.
-    INSERT VALUE #( n = name v = value ) INTO TABLE mt_headers.
-  ENDMETHOD.
-
-  METHOD send.
-    mv_timeout = timeout.
-  ENDMETHOD.
-
-  METHOD receive.
-    mv_received = abap_true.
-  ENDMETHOD.
-ENDCLASS.
-
 CLASS ltcl_test DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
 
@@ -210,9 +155,6 @@ CLASS ltcl_test DEFINITION FINAL
 
     METHODS setup.
 
-    METHODS send_with_timeout FOR TESTING RAISING cx_static_check.
-    METHODS send_default_timeout FOR TESTING RAISING cx_static_check.
-    METHODS send_missing_request FOR TESTING RAISING cx_static_check.
     METHODS response_and_session FOR TESTING RAISING cx_static_check.
     METHODS test_factory              FOR TESTING RAISING cx_static_check.
     METHODS test_factory_cloud        FOR TESTING RAISING cx_static_check.
@@ -226,12 +168,6 @@ CLASS ltcl_test DEFINITION FINAL
     METHODS test_request_cached       FOR TESTING RAISING cx_static_check.
     METHODS test_get_query            FOR TESTING RAISING cx_static_check.
     METHODS test_get_query_none       FOR TESTING RAISING cx_static_check.
-    METHODS test_target_no_query      FOR TESTING RAISING cx_static_check.
-    METHODS test_target_destination   FOR TESTING RAISING cx_static_check.
-    METHODS test_target_url_query     FOR TESTING RAISING cx_static_check.
-    METHODS test_target_url_has_query FOR TESTING RAISING cx_static_check.
-    METHODS test_target_none_is_url   FOR TESTING RAISING cx_static_check.
-    METHODS test_client_create_url    FOR TESTING RAISING cx_static_check.
     METHODS test_request_missing      FOR TESTING RAISING cx_static_check.
     METHODS test_response_missing     FOR TESTING RAISING cx_static_check.
     METHODS test_header_strips_crlf   FOR TESTING RAISING cx_static_check.
@@ -245,59 +181,6 @@ CLASS ltcl_test IMPLEMENTATION.
 
     mo_server = NEW #( ).
     mo_cut = z2ui5_cl_ui5_util_http=>factory( mo_server ).
-
-  ENDMETHOD.
-
-  METHOD send_with_timeout.
-
-    DATA(lo_client) = NEW ltcl_transport( ).
-    lo_client->request = NEW #( ).
-    z2ui5_cl_ui5_util_http=>client_send_std(
-        io_client   = lo_client
-        request_uri = `/items?q=a%20b`
-        is_req      = VALUE #( method   = `post`
-                               body     = `{"ok":true}`
-                               timeout  = 17
-                               t_header = VALUE #( ( n = `Accept` v = `application/json` ) ) ) ).
-    cl_abap_unit_assert=>assert_equals( exp = `POST`
-                                        act = lo_client->request->mv_method ).
-    cl_abap_unit_assert=>assert_equals( exp = `{"ok":true}`
-                                        act = lo_client->request->mv_body ).
-    cl_abap_unit_assert=>assert_equals( exp = `/items?q=a%20b`
-                                        act = lo_client->request->mt_headers[ n = `~request_uri` ]-v ).
-    cl_abap_unit_assert=>assert_equals( exp = `application/json`
-                                        act = lo_client->request->mt_headers[ n = `Accept` ]-v ).
-    cl_abap_unit_assert=>assert_equals( exp = 17
-                                        act = lo_client->mv_timeout ).
-    cl_abap_unit_assert=>assert_true( lo_client->mv_received ).
-
-  ENDMETHOD.
-
-  METHOD send_default_timeout.
-
-    DATA(lo_client) = NEW ltcl_transport( ).
-    lo_client->request = NEW #( ).
-    z2ui5_cl_ui5_util_http=>client_send_std( io_client   = lo_client
-                                             request_uri = ``
-                                             is_req      = VALUE #( method = `get` ) ).
-    cl_abap_unit_assert=>assert_equals( exp = -1
-                                        act = lo_client->mv_timeout ).
-    cl_abap_unit_assert=>assert_initial( lo_client->request->mt_headers ).
-    cl_abap_unit_assert=>assert_true( lo_client->mv_received ).
-
-  ENDMETHOD.
-
-  METHOD send_missing_request.
-
-    TRY.
-        z2ui5_cl_ui5_util_http=>client_send_std( io_client   = NEW ltcl_fake_bare_server( )
-                                                 request_uri = ``
-                                                 is_req      = VALUE #( ) ).
-        cl_abap_unit_assert=>fail( `missing REQUEST must raise` ).
-      CATCH z2ui5_cx_ui5_util_error INTO DATA(lx).
-        cl_abap_unit_assert=>assert_char_cp( exp = `*HTTP_CLIENT_REQUEST_NOT_FOUND*`
-                                             act = lx->get_text( ) ).
-    ENDTRY.
 
   ENDMETHOD.
 
@@ -440,109 +323,6 @@ CLASS ltcl_test IMPLEMENTATION.
                     v = `/sap/bc/z2ui5` ) INTO TABLE mo_server->request->mt_header.
 
     cl_abap_unit_assert=>assert_initial( mo_cut->get_query( ) ).
-
-  ENDMETHOD.
-
-  METHOD test_target_no_query.
-
-    " no query: the url as given, no request_uri to override
-    DATA(ls_target) = z2ui5_cl_ui5_util_http=>client_target( destination = ``
-                                                           url           = `https://host/path`
-                                                           query         = `` ).
-
-    cl_abap_unit_assert=>assert_equals( exp = `https://host/path`
-                                        act = ls_target-url ).
-    cl_abap_unit_assert=>assert_initial( ls_target-request_uri ).
-
-  ENDMETHOD.
-
-  METHOD test_target_destination.
-
-    " through an RFC destination the url is the destination's: the query
-    " travels as the ~request_uri header, with the leading ? the caller may
-    " or may not have written
-    DATA(ls_target) = z2ui5_cl_ui5_util_http=>client_target( destination = `MY_DEST`
-                                                           url           = ``
-                                                           query         = `?a=1&b=2` ).
-
-    cl_abap_unit_assert=>assert_initial( ls_target-url ).
-    cl_abap_unit_assert=>assert_equals( exp = `?a=1&b=2`
-                                        act = ls_target-request_uri ).
-
-    ls_target = z2ui5_cl_ui5_util_http=>client_target( destination = `MY_DEST`
-                                                     url           = ``
-                                                     query         = `a=1` ).
-
-    cl_abap_unit_assert=>assert_equals( exp = `?a=1`
-                                        act = ls_target-request_uri ).
-
-  ENDMETHOD.
-
-  METHOD test_target_url_query.
-
-    " by url the query is appended to the url itself
-    DATA(ls_target) = z2ui5_cl_ui5_util_http=>client_target( destination = ``
-                                                           url           = `https://host/path`
-                                                           query         = `?a=1` ).
-
-    cl_abap_unit_assert=>assert_equals( exp = `https://host/path?a=1`
-                                        act = ls_target-url ).
-    cl_abap_unit_assert=>assert_initial( ls_target-request_uri ).
-
-  ENDMETHOD.
-
-  METHOD test_target_url_has_query.
-
-    " a url that already carries a query takes the next one with &
-    DATA(ls_target) = z2ui5_cl_ui5_util_http=>client_target( destination = ``
-                                                           url           = `https://host/path?x=0`
-                                                           query         = `a=1` ).
-
-    cl_abap_unit_assert=>assert_equals( exp = `https://host/path?x=0&a=1`
-                                        act = ls_target-url ).
-
-  ENDMETHOD.
-
-  METHOD test_target_none_is_url.
-
-    " the destination NONE means "by url", like no destination at all
-    DATA(ls_target) = z2ui5_cl_ui5_util_http=>client_target( destination = `NONE`
-                                                           url           = `https://host/path`
-                                                           query         = `a=1` ).
-
-    cl_abap_unit_assert=>assert_equals( exp = `https://host/path?a=1`
-                                        act = ls_target-url ).
-    cl_abap_unit_assert=>assert_initial( ls_target-request_uri ).
-
-  ENDMETHOD.
-
-  METHOD test_client_create_url.
-
-    " client_create is the Standard half (client_request decides between the
-    " two): ABAP Cloud has no CL_HTTP_CLIENT, so there the method can only
-    " raise, and a unit run reported that as an error of this test
-    IF z2ui5_cl_ui5_util_context=>check_abap_cloud( ) = abap_true.
-      RETURN.
-    ENDIF.
-
-    " by url: a client comes back without the call going anywhere - the
-    " dynamic CL_HTTP_CLIENT=>create_by_url only builds the object
-    DATA(lo_client) = z2ui5_cl_ui5_util_http=>client_create( url = `https://localhost/never-called` ).
-
-    cl_abap_unit_assert=>assert_bound( lo_client ).
-
-    " and without a logon popup (0 = IF_HTTP_CLIENT=>CO_DISABLED): a 401 of
-    " the remote has to come back as a 401, not as a communication error of
-    " a work process that has no dialog to show the popup in
-    FIELD-SYMBOLS <popup> TYPE any.
-    ASSIGN lo_client->(`PROPERTYTYPE_LOGON_POPUP`) TO <popup>.
-    IF <popup> IS NOT ASSIGNED.
-      ASSIGN lo_client->(`IF_HTTP_CLIENT~PROPERTYTYPE_LOGON_POPUP`) TO <popup>.
-    ENDIF.
-    IF <popup> IS ASSIGNED.
-      cl_abap_unit_assert=>assert_equals( exp = 0
-                                          act = <popup> ).
-    ENDIF.
 
   ENDMETHOD.
 

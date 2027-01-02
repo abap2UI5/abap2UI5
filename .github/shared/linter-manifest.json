@@ -90,31 +90,6 @@
       "base": "sap/ui/core/Control",
       "obsolete": null
     },
-    "ExcelBridge": {
-      "properties": [
-        "rows",
-        "columns",
-        "numberFormats",
-        "target",
-        "sheetName",
-        "asTable",
-        "header",
-        "maxCells",
-        "selection",
-        "selectionAddress",
-        "readText",
-        "selectionChange",
-        "available"
-      ],
-      "events": [
-        "OnWritten",
-        "OnRead",
-        "OnSelectionChange",
-        "OnError"
-      ],
-      "base": "sap/ui/core/Control",
-      "obsolete": "replaced by z2ui5_cci.cc.ExcelBridge of abap2UI5-addons/custom-controls (same properties and events, change the namespace; #3201) - kept for backward compatibility, leaves the core in a later release."
-    },
     "FileUploader": {
       "properties": [
         "value",
@@ -206,21 +181,6 @@
       ],
       "base": "sap/ui/core/Control",
       "obsolete": null
-    },
-    "NativeBridgeScan": {
-      "properties": [
-        "value",
-        "text",
-        "icon",
-        "enabled",
-        "showInBrowser"
-      ],
-      "events": [
-        "OnScan",
-        "OnError"
-      ],
-      "base": "sap/ui/core/Control",
-      "obsolete": "replaced by z2ui5_cci.cc.NativeBridgeScan of abap2UI5-addons/custom-controls (same properties and events, change the namespace; #3201) - kept for backward compatibility, leaves the core in a later release."
     },
     "SmartMultiInputExt": {
       "properties": [
@@ -373,7 +333,6 @@
     "src/02": [
       "z2ui5_cl_ui5_headless",
       "z2ui5_cl_ui5_http_handler",
-      "z2ui5_cl_ui5_test",
       "z2ui5_cl_ui5_view_builder",
       "z2ui5_if_app",
       "z2ui5_if_client",

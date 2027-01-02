@@ -4,8 +4,8 @@
 "! a browser: request( ) takes the body the frontend sends and answers the
 "! body it would receive - the wire protocol as abap2UI5/protocol specifies
 "! it (z2ui5_if_ui5_types=&gt;c_protocol in the core, S_FRONT.PROTOCOL of
-"! every response). For code that plays the browser's side in ABAP: the test
-"! harness z2ui5_cl_ui5_test, the headless frontend of abap2UI5/
+"! every response). For code that plays the browser's side in ABAP: the
+"! headless frontend and the app test simulator of abap2UI5/
 "! headless-frontend, an agent that drives apps over MCP.
 "!
 "! One instance is one browser tab. A stateful app (set_session_stateful) is
@@ -75,7 +75,7 @@ CLASS z2ui5_cl_ui5_headless DEFINITION PUBLIC CREATE PUBLIC.
     " the app is stateless
     DATA mo_handler TYPE REF TO z2ui5_cl_ui5_handler.
     " the handler of the last request, stateful or not - what a subclass
-    " reads the navigation of that request off (z2ui5_cl_ui5_test)
+    " reads the navigation of that request off
     DATA mo_last    TYPE REF TO z2ui5_cl_ui5_handler.
 
   PRIVATE SECTION.
