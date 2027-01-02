@@ -35,8 +35,10 @@ later one, the deprecation issue linked from the `BREAKING:` line - is
       map every method. Callers counted that day with a code search over
       both organisations - **not zero**: test classes of
       abap2UI5-addons/app-interface-monitor (3), app-json-schema (1) and
-      app-dmn (1) still start their app with it and have to move to the
-      simulator before they install next to this release. One answer of the
+      app-dmn (1) started their app with it. Each has a pull request that
+      moves them to the simulator; an installation of one of them from
+      before it does not compile its tests next to this release. One
+      answer of the
       simulator still differs (headless-frontend `ROADMAP.md`):
       `get_nav_left( )` after a leave back to an app of the test's own
       returns the leaving app as of its previous roundtrip.
