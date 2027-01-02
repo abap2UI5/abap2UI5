@@ -2,12 +2,11 @@
 * GENERATED FILE - DO NOT EDIT (AGENTS.md rule 2)
 * The custom controls bundle - what GET <node>?z2ui5-bundle=cc answers
 * with. Source: bundle/webapp/cc/, loaded when a view names a control.
-* 18 files: nsz2ui5/cc/CameraPicture.js, nsz2ui5/cc/CameraSelector.js,
-* nsz2ui5/cc/Dirty.js, nsz2ui5/cc/ExcelBridge.js,
-* nsz2ui5/cc/FileUploader.js, nsz2ui5/cc/Geolocation.js,
-* nsz2ui5/cc/HTMLFrame.js, nsz2ui5/cc/InputExt.js,
-* nsz2ui5/cc/MessageManager.js, nsz2ui5/cc/MultiInputExt.js,
-* nsz2ui5/cc/NativeBridgeScan.js, nsz2ui5/cc/SmartMultiInputExt.js,
+* 16 files: nsz2ui5/cc/CameraPicture.js, nsz2ui5/cc/CameraSelector.js,
+* nsz2ui5/cc/Dirty.js, nsz2ui5/cc/FileUploader.js,
+* nsz2ui5/cc/Geolocation.js, nsz2ui5/cc/HTMLFrame.js,
+* nsz2ui5/cc/InputExt.js, nsz2ui5/cc/MessageManager.js,
+* nsz2ui5/cc/MultiInputExt.js, nsz2ui5/cc/SmartMultiInputExt.js,
 * nsz2ui5/cc/Storage.js, nsz2ui5/cc/Tree.js, nsz2ui5/cc/UITableExt.js,
 * nsz2ui5/cc/UploadSetExt.js, nsz2ui5/cc/Websocket.js,
 * nsz2ui5/cc/lib.js
@@ -100,78 +99,6 @@ CLASS /z2ui5/cl_ui5f_cc IMPLEMENTATION.
              `eturn Env.ownClass(Dirty)});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
-             `      "nsz2ui5/cc/ExcelBridge.js": function(){sap.ui.define(["sap/ui/core/Control","nsz2ui5/core/Lib","nsz2ui5/core/Env","nsz2ui5/cc/lib"],(Control,Lib,Env,CcLib)=>{"use strict";const DEFAULT_MAX_CELL` &&
-             `S=2e4;const HARD_MAX_CELLS=1e5;const SELECTION_DEBOUNCE_MS=300;const EXCEL_EPOCH_MS=Date.UTC(1899,11,30);const DAY_MS=864e5;const EXCEL_FIRST_REAL_SERIAL=61;const ISO_DATE=/^(\d{4})-(\d{2})-(\d{2})(?:` &&
-             `T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;const CELL_ADDRESS=/^\$?[A-Za-z]{1,3}\$?[1-9][0-9]{0,6}$/;let excelReady;function excel(){if(excelReady)return excelReady;const w=window;c` &&
-             `onst Office=w.Office;if(!Office||typeof Office.onReady!=="function"){return Promise.resolve(undefined)}excelReady=Promise.resolve().then(()=>Office.onReady()).then(info=>{const host=info?.host??Office` &&
-             `.context?.host;const isExcel=host!=null&&host===Office.HostType?.Excel;return isExcel&&typeof w.Excel?.run==="function"?w.Excel:undefined},()=>undefined);return excelReady}function hasOwn(obj,name){re` &&
-             `turn Object.prototype.hasOwnProperty.call(obj,name)}function member(obj,names){if(!obj||typeof obj!=="object")return undefined;for(const name of names){if(hasOwn(obj,name)&&obj[name]!==undefined)retur` &&
-             `n obj[name];const hit=Object.keys(obj).find(k=>k.toLowerCase()===name.toLowerCase());if(hit!==undefined)return obj[hit]}return undefined}function normalizeColumns(columns,firstRow){let list=columns;if` &&
-             `(typeof list==="string"){list=list.split(",").map(s=>s.trim()).filter(Boolean)}if(!Array.isArray(list)||!list.length){if(Array.isArray(firstRow)){return firstRow.map((_v,i)=>({key:i,header:``COL${i+1}` &&
-             ```,format:""}))}return firstRow&&typeof firstRow==="object"?Object.keys(firstRow).map(k=>({key:k,header:k,format:""})):[]}return list.map(c=>{if(c&&typeof c==="object"){const key=Lib.toText(member(c,[` &&
-             `"key","name","field"]));const header=member(c,["header","text","label"]);return{key,header:Lib.toText(header)||key,format:Lib.toText(member(c,["number_format","numberFormat"]))}}const key=Lib.toText(c` &&
-             `);return{key,header:key,format:""}})}function isoToSerial(text){const m=ISO_DATE.exec(text);if(!m)return undefined;const[,y,mo,d,h="0",mi="0",s="0"]=m;if(Number(y)<1900)return undefined;const ms=Date.` &&
-             `UTC(+y,+mo-1,+d,+h,+mi,+s);const dt=new Date(ms);if(dt.getUTCFullYear()!==+y||dt.getUTCMonth()!==+mo-1||dt.getUTCDate()!==+d||dt.getUTCHours()!==+h||dt.getUTCMinutes()!==+mi||dt.getUTCSeconds()!==+s)r` &&
-             `eturn undefined;const serial=(ms-EXCEL_EPOCH_MS)/DAY_MS;return{serial:serial<EXCEL_FIRST_REAL_SERIAL?serial-1:serial,hasTime:m[4]!==undefined}}function toCell(value,format){if(typeof value==="number")` &&
-             `{return Number.isFinite(value)?{value,format:format||"General"}:{value:"",format:"@"}}if(typeof value==="boolean")return{value,format:"General"};if(value==null||typeof value==="object"){return{value:"` &&
-             `",format:"@"}}const text=String(value);const date=isoToSerial(text);if(date){const own=date.hasTime?"yyyy-mm-dd hh:mm:ss":"yyyy-mm-dd";return{value:date.serial,format:format||own}}return{value:text,fo`.
-    result = result &&
-             `rmat:"@"}}function buildMatrix({rows,columns,numberFormats,header},limit=Infinity){const list=Array.isArray(rows)?rows:[];const cols=normalizeColumns(columns,list[0]);if(!cols.length)return{values:[],` &&
-             `formats:[],columns:0};const cells=(list.length+(header?1:0))*cols.length;if(cells>limit)return{tooLarge:cells};const aliases=[];const formats=cols.map((c,i)=>{if(c.format)return c.format;if(Array.isAr` &&
-             `ray(numberFormats)){return Lib.toText(numberFormats[i])}return Lib.toText(member(numberFormats,[String(c.key)]))});const values=[];const cellFormats=[];if(header){values.push(cols.map(c=>c.header));ce` &&
-             `llFormats.push(cols.map(()=>"@"))}for(const row of list){const valueRow=[];const formatRow=[];let names;cols.forEach(({key},i)=>{let value;if(row!=null&&hasOwn(row,key)){value=row[key]}else if(row&&ty` &&
-             `peof row==="object"&&!Array.isArray(row)){const alias=aliases[i];if(alias!==undefined&&hasOwn(row,alias)){value=row[alias]}else{if(!names){names=new Map;for(const name of Object.keys(row)){const lower` &&
-             `=name.toLowerCase();if(!names.has(lower))names.set(lower,name)}}const actual=names.get(String(key).toLowerCase());if(actual!==undefined){aliases[i]=actual;value=row[actual]}}}const cell=toCell(value,f` &&
-             `ormats[i]);valueRow.push(cell.value);formatRow.push(cell.format)});values.push(valueRow);cellFormats.push(formatRow)}return{values,formats:cellFormats,columns:cols.length}}function unquotedFormat(form` &&
-             `at){return String(format??"").replace(/"[^"]*"/g,"").replace(/\\./g,"")}function formatParts(format){const unquoted=unquotedFormat(format);const bare=unquoted.replace(/\[[^\]]*\]/g,"");const elapsed=/` &&
-             `\[(h+|m+|s+)\]/i.test(unquoted);return{hasDate:/[dy]/i.test(bare),hasTime:elapsed||/[hs]/i.test(bare),elapsed}}function serialToDuration(serial){const total=Math.round(Math.abs(serial)*86400);const pa` &&
-             `d=n=>String(n).padStart(2,"0");const text=``${pad(Math.floor(total/3600))}:${pad(Math.floor(total%3600/60))}:${pad(total%60)}``;return serial<0?``-${text}``:text}function serialToIso(serial,{hasDate,h` &&
-             `asTime,elapsed}){if(elapsed&&!hasDate)return serialToDuration(serial);const shifted=serial>=1&&serial<EXCEL_FIRST_REAL_SERIAL?serial+1:serial;const ms=Math.round(shifted*DAY_MS)+EXCEL_EPOCH_MS;const i` &&
-             `so=new Date(ms).toISOString();if(hasDate&&hasTime)return iso.slice(0,19);if(hasTime)return iso.slice(11,19);return iso.slice(0,10)}function toRows(values,formats){const parsed=new Map;return(values||[` &&
-             `]).map((row,r)=>{const out={};row.forEach((v,c)=>{const format=formats?.[r]?.[c];let value=v;if(typeof v==="number"&&format){let parts=parsed.get(format);if(!parts){parts=formatParts(format);parsed.se` &&
-             `t(format,parts)}if(parts.hasDate||parts.hasTime)value=serialToIso(v,parts)}out[``COL${c+1}``]=value});return out})}function failure(e,fallback){return{message:Lib.toText(e?.message??e)||fallback,code:` &&
-             `Lib.toText(e?.code)}}const definition={metadata:{properties:{rows:{type:"any",defaultValue:null},columns:{type:"any",defaultValue:null},numberFormats:{type:"any",defaultValue:null},target:{type:"strin` &&
-             `g",defaultValue:"A1"},sheetName:{type:"string",defaultValue:""},asTable:{type:"boolean",defaultValue:true},header:{type:"boolean",defaultValue:true},maxCells:{type:"int",defaultValue:2e4},selection:{t` &&
-             `ype:"any",defaultValue:null},selectionAddress:{type:"string",defaultValue:""},readText:{type:"boolean",defaultValue:false},selectionChange:{type:"boolean",defaultValue:false},available:{type:"boolean"` &&
-             `,defaultValue:false}},events:{OnWritten:{parameters:{address:{type:"string"},rowCount:{type:"int"},columnCount:{type:"int"}}},OnRead:{parameters:{address:{type:"string"},rowCount:{type:"int"},columnCo` &&
-             `unt:{type:"int"}}},OnSelectionChange:{parameters:{address:{type:"string"}}},OnError:{parameters:{message:{type:"string"},code:{type:"string"}}}}},init(){this._queue=Promise.resolve();this._probed=fals` &&
-             `e;this._subscription=null;this._subscribing=false;this._selectionTimer=null;this._lastAddress="";this._pendingFires=new Set},exit(){clearTimeout(this._selectionTimer);this._cancelSelectionFire?.();for` &&
-             `(const cancel of this._pendingFires||[])cancel();this._pendingFires?.clear();this._unsubscribe()},setSelectionChange(val){this.setProperty("selectionChange",val,true);this._syncSubscription();return t` &&
-             `his},onAfterRendering(){if(!this._probed)this._probe();this._syncSubscription()},_probe(){const w=window;if(!w.Office)return;this._probed=true;excel().then(Excel=>{if(Lib.isDestroyed(this))return;cons` &&
-             `t available=Boolean(Excel);if(this.getProperty("available")!==available){this.setProperty("available",available,true)}})},_fail(message,code){if(Lib.isDestroyed(this))return;this._fireWhenIdle(()=>thi` &&
-             `s.fireOnError({message,code:code||""}))},_fireWhenIdle(fire){let cancel=null;let fired=false;cancel=CcLib.fireWhenIdle(this,()=>{fired=true;if(cancel)this._pendingFires.delete(cancel);fire()});if(!fir` &&
-             `ed)this._pendingFires.add(cancel)},_limit(){const max=Number(this.getProperty("maxCells"))||DEFAULT_MAX_CELLS;return Math.min(Math.max(1,max),HARD_MAX_CELLS)},_enqueue(name,op){const run=()=>excel().t` &&
-             `hen(Excel=>{if(Lib.isDestroyed(this))return undefined;if(!Excel){this._fail("Excel not available","NotAvailable");return undefined}return Promise.resolve().then(()=>op(Excel)).catch(e=>{const f=failur` &&
-             `e(e,``${name} failed``);Lib.logError(``ExcelBridge: ${name} - ${f.message}``,e);this._fail(f.message,f.code)})});this._queue=this._queue.then(run,run);return this._queue},write(){const asTable=Boolean` &&
-             `(this.getProperty("asTable"));const limit=this._limit();const matrix=buildMatrix({rows:this.getProperty("rows"),columns:this.getProperty("columns"),numberFormats:this.getProperty("numberFormats"),head` &&
-             `er:asTable||Boolean(this.getProperty("header"))},limit);const target=Lib.toText(this.getProperty("target")).trim()||"A1";const sheetName=Lib.toText(this.getProperty("sheetName")).trim();return this._e` &&
-             `nqueue("write",Excel=>{if(matrix.tooLarge){this._fail(``${matrix.tooLarge} cells exceed the limit of ${limit}``,"TooLarge");return Promise.resolve()}const rowCount=matrix.values.length;const columnCou` &&
-             `nt=matrix.columns;if(!rowCount||!columnCount){this._fail("nothing to write","NoData");return Promise.resolve()}const mode=target.toLowerCase();if(mode!=="selection"&&mode!=="newsheet"&&!CELL_ADDRESS.t` &&
-             `est(target)){this._fail(``invalid target '${target}'``,"InvalidTarget");return Promise.resolve()}return Excel.run(async context=>{const book=context.workbook;let anchor;let sheet;if(mode==="selection"` &&
-             `){anchor=book.getSelectedRange().getCell(0,0);sheet=anchor.worksheet}else if(mode==="newsheet"){sheet=book.worksheets.add(sheetName||undefined);sheet.activate();anchor=sheet.getRange("A1")}else{sheet=` &&
-             `sheetName?book.worksheets.getItem(sheetName):book.worksheets.getActiveWorksheet();anchor=sheet.getRange(target)}const range=anchor.getResizedRange(rowCount-1,columnCount-1);range.numberFormat=matrix.f` &&
-             `ormats;range.values=matrix.values;if(asTable)sheet.tables.add(range,true);range.format.autofitColumns();range.load("address");await context.sync();if(Lib.isDestroyed(this))return;const address=Lib.toT` &&
-             `ext(range.address);this._fireWhenIdle(()=>this.fireOnWritten({address,rowCount,columnCount}))})})},read(){const readText=Boolean(this.getProperty("readText"));const limit=this._limit();return this._en` &&
-             `queue("read",Excel=>Excel.run(async context=>{let range=context.workbook.getSelectedRange();range.load("address,rowCount,columnCount");await context.sync();if(range.rowCount*range.columnCount>limit){r` &&
-             `ange=range.getUsedRangeOrNullObject(true);range.load("address,rowCount,columnCount,isNullObject");await context.sync()}if(range.isNullObject){this._deliver([],"",0,0);return}const cells=range.rowCount` &&
-             `*range.columnCount;if(cells>limit){this._fail(``${cells} cells exceed the limit of ${limit}``,"TooLarge");return}range.load(readText?"text":"values,numberFormat");await context.sync();const rows=readT` &&
-             `ext?toRows(range.text,null):toRows(range.values,range.numberFormat);this._deliver(rows,Lib.toText(range.address),range.rowCount,range.columnCount)}))},_deliver(rows,address,rowCount,columnCount){if(Li` &&
-             `b.isDestroyed(this))return;this.setProperty("selection",rows,true);this.setProperty("selectionAddress",address,true);this._fireWhenIdle(()=>{if(this.getProperty("selection")!==rows)this.setProperty("s` &&
-             `election",rows,true);if(this.getProperty("selectionAddress")!==address)this.setProperty("selectionAddress",address,true);this.fireOnRead({address,rowCount,columnCount})})},_syncSubscription(){const wa` &&
-             `nted=Boolean(this.getProperty("selectionChange"))&&!Lib.isDestroyed(this);if(wanted&&!this._subscription&&!this._subscribing){this._subscribe()}else if(!wanted&&this._subscription){this._unsubscribe()` &&
-             `}},_subscribe(){this._subscribing=true;excel().then(Excel=>{if(!Excel||Lib.isDestroyed(this))return undefined;return Excel.run(async context=>{const handler=context.workbook.onSelectionChanged.add(()=` &&
-             `>this._selectionChanged(Excel));await context.sync();return handler})}).then(handler=>{this._subscribing=false;if(!handler)return;this._subscription=handler;this._syncSubscription()},e=>{this._subscri` &&
-             `bing=false;Lib.logError("ExcelBridge: selection subscription failed",e)})},_unsubscribe(){const handler=this._subscription;if(!handler)return;this._subscription=null;const Excel=window.Excel;if(typeof` &&
-             ` Excel?.run!=="function"||!handler.context)return;Excel.run(handler.context,async context=>{handler.remove();await context.sync()}).catch(e=>Lib.logError("ExcelBridge: selection unsubscribe failed",e)` &&
-             `)},_selectionChanged(Excel){clearTimeout(this._selectionTimer);this._selectionTimer=setTimeout(()=>{if(Lib.isDestroyed(this)||!this._subscription)return;Excel.run(async context=>{const range=context.w` &&
-             `orkbook.getSelectedRange();range.load("address");await context.sync();this._reportSelection(Lib.toText(range.address))}).catch(e=>Lib.logError("ExcelBridge: reading the selection failed",e))},SELECTIO` &&
-             `N_DEBOUNCE_MS)},_reportSelection(address){if(Lib.isDestroyed(this))return;this.setProperty("selectionAddress",address,true);this._cancelSelectionFire?.();this._cancelSelectionFire=null;if(address===th` &&
-             `is._lastAddress)return;this._cancelSelectionFire=CcLib.fireWhenIdle(this,()=>{this._cancelSelectionFire=null;this._lastAddress=address;if(this.getProperty("selectionAddress")!==address)this.setPropert` &&
-             `y("selectionAddress",address,true);this.fireOnSelectionChange({address})})},renderer:{apiVersion:2,render(oRm,oControl){CcLib.renderInvisibleSpan(oRm,oControl)}}};for(const name of Object.keys(definit` &&
-             `ion.metadata.properties)){const setter=``set${name[0].toUpperCase()}${name.slice(1)}``;if(definition[setter])continue;definition[setter]=function(val){this.setProperty(name,val,true);return this}}cons` &&
-             `t ExcelBridge=Control.extend("nsz2ui5.cc.ExcelBridge",definition);ExcelBridge._buildMatrix=buildMatrix;ExcelBridge._toRows=toRows;return Env.ownClass(ExcelBridge)});` && |\n| &&
-             `` && |\n| &&
-             `},` && |\n| &&
              `      "nsz2ui5/cc/FileUploader.js": function(){sap.ui.define(["sap/ui/core/Control","sap/m/Button","sap/ui/unified/FileUploader","sap/m/HBox","nsz2ui5/core/Lib","nsz2ui5/core/Env","nsz2ui5/cc/lib"],(C` &&
              `ontrol,Button,FileUploader,HBox,Lib,Env,CcLib)=>{"use strict";const FileUploaderControl=Control.extend("nsz2ui5.cc.FileUploader",{metadata:{aggregations:{_content:{type:"sap.m.HBox",multiple:false,vis` &&
              `ibility:"hidden"}},properties:{value:{type:"string",defaultValue:""},path:{type:"string",defaultValue:""},fileType:{type:"string",defaultValue:""},placeholder:{type:"string",defaultValue:""},buttonTex` &&
@@ -186,13 +113,13 @@ CLASS /z2ui5/cl_ui5f_cc IMPLEMENTATION.
              `ensureControls(directUpload){if(this._oHBox&&this._builtDirectUpload===directUpload)return;if(this._oHBox)this._oHBox.destroy();this._builtDirectUpload=directUpload;this.oUploadButton=null;if(!directU` &&
              `pload){this.oUploadButton=new Button({enabled:false,press:()=>this._uploadPendingFiles()})}this.oFileUploader=new FileUploader({uploadOnChange:false,sameFilenameAllowed:true,change:oEvent=>{const file` &&
              `s=oEvent.getParameter("files");this._pendingFiles=files?Array.from(files):[];const value=oEvent.getSource().getProperty("value");this._pendingPath=value;this.setProperty("path",value);if(directUpload)` &&
-             `this._uploadPendingFiles();else this.oUploadButton?.setEnabled(this._canUpload())},fileSizeExceed:oEvent=>{this._clearSelection();this.fireFileSizeExceed({fileName:oEvent.getParameter("fileName"),file` &&
+             `this._uploadPendingFiles();else this.oUploadButton?.setEnabled(this._canUpload())},fileSizeExceed:oEvent=>{this._clearSelection();this.fireFileSizeExceed({fileName:oEvent.getParameter("fileName"),file`.
+    result = result &&
              `Size:Number(oEvent.getParameter("fileSize"))})},typeMissmatch:oEvent=>{this._clearSelection();this.fireTypeMissmatch({fileName:Lib.toText(oEvent.getParameter("fileName")),fileType:Lib.toText(oEvent.ge` &&
              `tParameter("fileType")),mimeType:Lib.toText(oEvent.getParameter("mimeType"))})}});this._oHBox=(new HBox).addItem(this.oFileUploader);if(this.oUploadButton){this._oHBox.addItem(this.oUploadButton)}this` &&
              `.setAggregation("_content",this._oHBox,true)},_syncControls(){const u=this.oFileUploader;u.setTooltip(this.getTooltip_AsString());u.setIcon(this.getProperty("icon"));u.setIconOnly(this.getProperty("ic` &&
              `onOnly"));u.setButtonOnly(this.getProperty("buttonOnly"));u.setButtonText(this.getProperty("buttonText"));u.setStyle(this.getProperty("style"));u.setFileType(this.getProperty("fileType"));u.setVisible` &&
-             `(this.getProperty("visible"));u.setMultiple(this.getProperty("multiple"));u.setEnabled(this.getProperty("enabled"));u.setValue(this.getProperty("path"));u.setPlaceholder(this.getProperty("placeholder"`.
-    result = result &&
+             `(this.getProperty("visible"));u.setMultiple(this.getProperty("multiple"));u.setEnabled(this.getProperty("enabled"));u.setValue(this.getProperty("path"));u.setPlaceholder(this.getProperty("placeholder"` &&
              `));u.setMaximumFileSize(this.getProperty("maximumFileSize")||undefined);if(this.oUploadButton){this.oUploadButton.setText(this.getProperty("uploadButtonText"));this.oUploadButton.setEnabled(this._canU` &&
              `pload())}},renderer:{apiVersion:2,render(oRm,oControl){oControl._ensureControls(oControl.getProperty("checkDirectUpload"));oControl._syncControls();oRm.openStart("div",oControl);oRm.openEnd();oRm.rend` &&
              `erControl(oControl._oHBox);oRm.close("div")}}});return Env.ownClass(FileUploaderControl)});` && |\n| &&
@@ -252,12 +179,12 @@ CLASS /z2ui5/cl_ui5f_cc IMPLEMENTATION.
              `const removedKeys=[];const addedKeys=[];for(const[key,oMessage]of this._added){if(!wanted.has(key)){removed.push(oMessage);removedKeys.push(key)}}for(const[key,r]of wanted){if(this._added.has(key))con` &&
              `tinue;const oMessage=new Message({message:r.MESSAGE??"",description:r.DESCRIPTION??"",type:r.TYPE||"Error",target:r.TARGET??"",additionalText:r.ADDITIONALTEXT??"",code:r.CODE??"",processor:this._proce` &&
              `ssor});added.push(oMessage);addedKeys.push(key)}if(removed.length){this._messaging.removeMessages(removed);for(const key of removedKeys)this._added.delete(key)}if(added.length){this._messaging.addMess` &&
-             `ages(added);addedKeys.forEach((key,i)=>this._added.set(key,added[i]))}if(removed.length||added.length)this.fireChange()}});return Env.ownClass(MessageManager)});` && |\n| &&
+             `ages(added);addedKeys.forEach((key,i)=>this._added.set(key,added[i]))}if(removed.length||added.length)this.fireChange()}});return Env.ownClass(MessageManager)});` && |\n|.
+    result = result &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "nsz2ui5/cc/MultiInputExt.js": function(){sap.ui.define(["sap/ui/core/Control","sap/m/Token","nsz2ui5/core/Lib","nsz2ui5/core/ViewSlots","nsz2ui5/core/Env","nsz2ui5/cc/lib"],(Control,Token,Lib,V` &&
-             `iewSlots,Env,CcLib)=>{"use strict";function plainToken(key,text){const token=new Token;token.setKey(key);token.setText(text);return token}const SETTINGS_CHARS=/[\\{}]/;function freeText(text,input){co`.
-    result = result &&
+             `iewSlots,Env,CcLib)=>{"use strict";function plainToken(key,text){const token=new Token;token.setKey(key);token.setText(text);return token}const SETTINGS_CHARS=/[\\{}]/;function freeText(text,input){co` &&
              `nst given=Lib.toText(text);if(!SETTINGS_CHARS.test(given))return given;let value="";try{value=Lib.toText(input?.getValue?.()).trim()}catch(e){Lib.logError("MultiInputExt: reading the input value faile` &&
              `d",e)}if(value===given)return given;if(value&&value.replace(/[\\{}]/g,"\\$&")===given)return value;return/^(?:[^\\{}]|\\[\\{}])*$/.test(given)?given.replace(/\\([\\{}])/g,"$1"):given}const MultiInputE` &&
              `xt=Control.extend("nsz2ui5.cc.MultiInputExt",{metadata:{properties:{MultiInputId:{type:"string"},MultiInputName:{type:"string"},addedTokens:{type:"object"},checkInit:{type:"boolean",defaultValue:false` &&
@@ -273,21 +200,6 @@ CLASS /z2ui5/cl_ui5f_cc IMPLEMENTATION.
              `ed&&typeof picked.getCells==="function"){return this.tokenFromRow(picked)}if(picked){if(args.suggestedToken)return args.suggestedToken;return plainToken(typeof picked.getKey==="function"?picked.getKey` &&
              `():args.text,typeof picked.getText==="function"?picked.getText():args.text)}const text=freeText(args.text,input);return plainToken(text,text)};input.addValidator(this._validator)}catch(e){Lib.logError` &&
              `(``MultiInputExt.setControl: setup failed for MultiInputId '${this.getProperty("MultiInputId")}'``,e)}}});return Env.ownClass(MultiInputExt)});` && |\n| &&
-             `` && |\n| &&
-             `},` && |\n| &&
-             `      "nsz2ui5/cc/NativeBridgeScan.js": function(){sap.ui.define(["sap/ui/core/Control","sap/m/Button","nsz2ui5/core/Lib","nsz2ui5/core/Env","nsz2ui5/cc/lib"],(Control,Button,Lib,Env,CcLib)=>{"use str` &&
-             `ict";const READY_EVENT="abap2ui5native:ready";function bridge(){const native=window.abap2ui5Native;return native&&typeof native.scanBarcode==="function"?native:undefined}const NativeBridgeScan=Control` &&
-             `.extend("nsz2ui5.cc.NativeBridgeScan",{metadata:{properties:{value:{type:"string",defaultValue:""},text:{type:"string",defaultValue:"Scan"},icon:{type:"string",defaultValue:"sap-icon://bar-code"},enab` &&
-             `led:{type:"boolean",defaultValue:true},showInBrowser:{type:"boolean",defaultValue:false}},events:{OnScan:{parameters:{value:{type:"string"}}},OnError:{parameters:{message:{type:"string"}}}}},init(){th` &&
-             `is._onReady=()=>{this._stopWaiting();if(!Lib.isDestroyed(this))this.invalidate()};this._waiting=false},exit(){this._stopWaiting();this._cancelFire?.();if(this._oButton)this._oButton.destroy()},setValu` &&
-             `e(val){this.setProperty("value",val,true);return this},_waitForBridge(){if(this._waiting)return;this._waiting=true;window.addEventListener(READY_EVENT,this._onReady)},_stopWaiting(){if(!this._waiting)` &&
-             `return;this._waiting=false;window.removeEventListener(READY_EVENT,this._onReady)},_fail(message){if(Lib.isDestroyed(this))return;this._cancelFire=CcLib.fireWhenIdle(this,()=>this.fireOnError({message}` &&
-             `))},scan(){const native=bridge();if(!native){this._fail("native shell not available");return undefined}if(this._scanning)return undefined;this._scanning=true;let pending;try{pending=Promise.resolve(na` &&
-             `tive.scanBarcode())}catch(e){pending=Promise.reject(e)}return pending.then(value=>{this._scanning=false;if(Lib.isDestroyed(this))return;const text=Lib.toText(value);this.setProperty("value",text,true)` &&
-             `;this._cancelFire=CcLib.fireWhenIdle(this,()=>this.fireOnScan({value:text}))},e=>{this._scanning=false;const message=Lib.toText(e?.message??e)||"scan failed";if(message!=="cancelled"){Lib.logError(``N` &&
-             `ativeBridgeScan: ${message}``)}this._fail(message)})},renderer:{apiVersion:2,render(oRm,oControl){if(!bridge())oControl._waitForBridge();if(!bridge()&&!oControl.getShowInBrowser()){CcLib.renderInvisib` &&
-             `leSpan(oRm,oControl);return}if(!oControl._oButton){oControl._oButton=new Button({press:()=>{oControl.scan()}})}oControl._oButton.setText(oControl.getText());oControl._oButton.setIcon(oControl.getIcon(` &&
-             `));oControl._oButton.setEnabled(oControl.getEnabled());oRm.openStart("span",oControl);oRm.openEnd();oRm.renderControl(oControl._oButton);oRm.close("span")}}});return Env.ownClass(NativeBridgeScan)});` && |\n| &&
              `` && |\n| &&
              `},` && |\n| &&
              `      "nsz2ui5/cc/SmartMultiInputExt.js": function(){sap.ui.define(["sap/ui/core/Control","nsz2ui5/core/Lib","nsz2ui5/core/ViewSlots","nsz2ui5/core/Env","nsz2ui5/cc/lib"],(Control,Lib,ViewSlots,Env,Cc` &&
@@ -324,8 +236,7 @@ CLASS /z2ui5/cl_ui5f_cc IMPLEMENTATION.
              `` && |\n| &&
              `},` && |\n| &&
              `      "nsz2ui5/cc/Tree.js": function(){sap.ui.define(["sap/ui/core/Control","nsz2ui5/core/Lib","nsz2ui5/core/ViewSlots","nsz2ui5/core/Context","nsz2ui5/core/Env","nsz2ui5/cc/lib"],(Control,Lib,ViewSlo` &&
-             `ts,Context,Env,CcLib)=>{"use strict";const Tree=Control.extend("nsz2ui5.cc.Tree",{metadata:{properties:{tree_id:{type:"string"}}},_getTreeBinding(){const treeControl=ViewSlots.byIdOfOwner(this,this.ge`.
-    result = result &&
+             `ts,Context,Env,CcLib)=>{"use strict";const Tree=Control.extend("nsz2ui5.cc.Tree",{metadata:{properties:{tree_id:{type:"string"}}},_getTreeBinding(){const treeControl=ViewSlots.byIdOfOwner(this,this.ge` &&
              `tProperty("tree_id"));return treeControl?.getBinding("items")},_treeStates(where){const states=Context.of(this)?.state.treeStates;if(states)return states;if(!this._noContextLogged){this._noContextLogg` &&
              `ed=true;Lib.logError(``Tree.${where}: no component context, tree state not preserved``)}return null},_stateKey(){const id=this.getProperty("tree_id");if(!id)return undefined;const slot=ViewSlots.conta` &&
              `iningSlotKey(Context.of(this),this)??"MAIN";return``${slot}/${id}``},setBackend(){try{const key=this._stateKey();if(!key)return;const treeStates=this._treeStates("setBackend");if(!treeStates)return;if` &&
@@ -335,7 +246,8 @@ CLASS /z2ui5/cl_ui5f_cc IMPLEMENTATION.
              `napshot.path!==binding.getPath?.())return;if(this._appliedSnapshot===snapshot&&this._appliedBinding===binding){return}this._appliedSnapshot=snapshot;this._appliedBinding=binding;binding.setTreeState(s` &&
              `napshot.treeState);binding.refresh(true)}catch(e){Lib.logError(``Tree.onAfterRendering: setTreeState failed for tree_id '${this.getProperty("tree_id")}'``,e)}},renderer:{apiVersion:2,render:CcLib.rend` &&
              `erInvisibleSpan}});return Env.ownClass(Tree)});` && |\n| &&
-             `` && |\n| &&
+             `` && |\n|.
+    result = result &&
              `},` && |\n| &&
              `      "nsz2ui5/cc/UITableExt.js": function(){sap.ui.define(["sap/ui/core/Control","nsz2ui5/core/Lib","nsz2ui5/core/Env","nsz2ui5/core/ViewSlots","nsz2ui5/core/Context","nsz2ui5/cc/lib"],(Control,Lib,E` &&
              `nv,ViewSlots,Context,CcLib)=>{"use strict";const opSymbols={EQ:"=",NE:"!=",LT:"<",LE:"<=",GT:">",GE:">="};const filterDisplayFns={Contains:v=>``*${v??""}*``,StartsWith:v=>``${v??""}*``,EndsWith:v=>``*` &&
@@ -395,8 +307,7 @@ CLASS /z2ui5/cl_ui5f_cc IMPLEMENTATION.
              `nBudget={url,failedAttempts:0,nextAllowedAt:0}}return this._ownBudget}if(!states[url]){states[url]={failedAttempts:0,nextAllowedAt:0}}return states[url]},_resetBudget(url=this._url){const budget=this.` &&
              `_budget(url);budget.failedAttempts=0;budget.nextAllowedAt=0},_connect(due){if(this._ws||!this._url)return;const budget=this._budget(this._url);if(budget.failedAttempts>=MAX_CONNECT_ATTEMPTS)return;if(` &&
              `this._doneAfterFirst)return;const wait=budget.nextAllowedAt-Date.now();if(!due&&wait>0){this._scheduleConnect(wait);return}const url=this._url;let ws;try{ws=new WebSocket(url)}catch(err){const message` &&
-             `="Cannot open "+url+": "+(err.message||err);Lib.logError("Websocket: "+message,err);this._countFailure(url);this._report({kind:"error",code:"CONSTRUCT",message});return}this._ws=ws;this._opened=false;`.
-    result = result &&
+             `="Cannot open "+url+": "+(err.message||err);Lib.logError("Websocket: "+message,err);this._countFailure(url);this._report({kind:"error",code:"CONSTRUCT",message});return}this._ws=ws;this._opened=false;` &&
              `this._openedAt=0;ws.onopen=()=>{if(this._ws===ws){this._opened=true;this._openedAt=Date.now()}};ws.onmessage=event=>{if(Lib.isDestroyed(this)||this._ws!==ws)return;if(typeof event.data!=="string"){Lib` &&
              `.logError("Websocket: ignored a non-text message");return}this._resetBudget(url);if(!this.getProperty("checkRepeat")){this._doneAfterFirst=true;this._disconnect()}this._report({kind:"message",value:ev` &&
              `ent.data})};ws.onerror=()=>{Lib.logError("Websocket: connection error on "+url)};ws.onclose=event=>{if(this._ws!==ws)return;this._ws=null;if(Lib.isDestroyed(this))return;const cause=this._opened?"Conn` &&
@@ -408,7 +319,8 @@ CLASS /z2ui5/cl_ui5f_cc IMPLEMENTATION.
              `onnect(delay){clearTimeout(this._reconnectId);this._reconnectId=setTimeout(()=>{if(Lib.isDestroyed(this))return;if(!this.getProperty("checkActive"))return;this._connect(true)},delay)},_disconnect(){co` &&
              `nst ws=this._ws;if(!ws)return;this._ws=null;ws.onopen=null;ws.onmessage=null;ws.onerror=null;ws.onclose=null;try{ws.close()}catch(err){Lib.logError("Websocket: close failed",err)}},_report(item){if(th` &&
              `is._queue.length>=MAX_QUEUE){this._dropped+=1;Lib.logError("Websocket: queue full ("+MAX_QUEUE+"), dropped "+this._dropped+" item(s) so far");return}this._queue.push(item);this._drain()},_drain(){if(!` &&
-             `this._queue.length)return;if(Context.of(this)?.state.isBusy){this._scheduleDrain();return}const item=this._queue.shift();if(item.kind==="error"){this.fireError({code:item.code,message:item.message})}e` &&
+             `this._queue.length)return;if(Context.of(this)?.state.isBusy){this._scheduleDrain();return}const item=this._queue.shift();if(item.kind==="error"){this.fireError({code:item.code,message:item.message})}e`.
+    result = result &&
              `lse{this.setProperty("value",item.value,true);this.fireReceived()}if(this._queue.length)this._scheduleDrain()},_scheduleDrain(){this._cancelWait?.();this._cancelWait=Lib.afterRoundtrip(this,()=>{this.` &&
              `_cancelWait=null;clearTimeout(this._drainId);this._drainId=setTimeout(()=>{if(Lib.isDestroyed(this))return;this._drain()},0)})},renderer:{apiVersion:2,render:CcLib.renderInvisibleSpan}});return Env.ow` &&
              `nClass(Websocket)});` && |\n| &&
