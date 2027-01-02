@@ -844,7 +844,11 @@ sap.ui.define(
               ctx.router.failedDraft = oBody.S_FRONT.ROUTE.DRAFT;
             }
             if (status === 410) {
-              this.responseError(ctx, SESSION_EXPIRED);
+              // the summary is what stays of it when the user exit hides the
+              // error details (ErrorView.plainText)
+              this.responseError(ctx, SESSION_EXPIRED, undefined, {
+                summary: SESSION_EXPIRED,
+              });
               return;
             }
             this.responseError(
