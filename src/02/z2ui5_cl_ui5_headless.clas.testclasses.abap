@@ -193,6 +193,9 @@ CLASS ltcl_test DEFINITION FINAL
     METHODS test_nothing_yet     FOR TESTING RAISING cx_static_check.
     METHODS test_start_and_draft FOR TESTING RAISING cx_static_check.
     METHODS test_event_on_draft  FOR TESTING RAISING cx_static_check.
+    " the draft a request continued is read as it was stored, not as the
+    " request left the app
+    METHODS test_draft_read_continued FOR TESTING RAISING cx_static_check.
     " a routed app that leaves back to a plain one does not hand it its mode
     METHODS test_leave_to_plain_app FOR TESTING RAISING cx_static_check.
     " the model draft_read( ) hands out is JSON a parser takes, also with a
@@ -311,6 +314,27 @@ CLASS ltcl_test IMPLEMENTATION.
                                       msg = lv_response ).
     cl_abap_unit_assert=>assert_differs( exp = lv_id
                                          act = id_of( lv_response ) ).
+
+  ENDMETHOD.
+
+  METHOD test_draft_read_continued.
+
+    DATA(lv_id) = id_of( NEW z2ui5_cl_ui5_headless( )->request(
+        body = `{"value":{"S_FRONT":{"ORIGIN":"https://localhost","PATHNAME":"/sap/bc/z2ui5"}}}`
+        app  = NEW z2ui5_cl_ui5_app_hi_world( ) ) ).
+    DATA(lv_next) = id_of( NEW z2ui5_cl_ui5_headless( )->request(
+        |\{"value":\{"S_FRONT":\{"ID":"{ lv_id }","EVENT":"BUTTON_POST"\},"MODEL":\{"NAME":"Ada"\}\}\}| ) ).
+
+    " The request loaded the draft it continued and went on working with
+    " that very container - which the request buffer still holds under the
+    " OLD id. A second tab, a Back step or the retry of a lost response
+    " reads that draft: it is what the store holds, without the name
+    DATA(lv_before) = z2ui5_cl_ui5_headless=>draft_read( lv_id )-model.
+    cl_abap_unit_assert=>assert_false( act = xsdbool( lv_before CS `Ada` )
+                                       msg = lv_before ).
+    DATA(lv_after) = z2ui5_cl_ui5_headless=>draft_read( lv_next )-model.
+    cl_abap_unit_assert=>assert_true( act = xsdbool( lv_after CS `Ada` )
+                                      msg = lv_after ).
 
   ENDMETHOD.
 
