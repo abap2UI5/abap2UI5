@@ -4123,6 +4123,40 @@ CLASS ltcl_app_count IMPLEMENTATION.
 
 ENDCLASS.
 
+" switches its app state on in the init block, and off again on request;
+" calls itself, a second instance, or its caller back
+CLASS ltcl_app_state DEFINITION FINAL.
+  PUBLIC SECTION.
+    INTERFACES /z2ui5/if_app.
+    DATA mv_count TYPE i.
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+CLASS ltcl_app_state IMPLEMENTATION.
+
+  METHOD /z2ui5/if_app~main.
+        DATA temp78 TYPE REF TO ltcl_app_state.
+    IF client->check_on_init( ) IS NOT INITIAL.
+      client->app_state_set_active( ).
+    ENDIF.
+    CASE client->get_event( ).
+      WHEN `EV`.
+        mv_count = mv_count + 1.
+      WHEN `OFF`.
+        client->app_state_set_active( abap_false ).
+      WHEN `SELF`.
+        client->nav_app_call( me ).
+      WHEN `CALL`.
+        CREATE OBJECT temp78 TYPE ltcl_app_state.
+        client->nav_app_call( temp78 ).
+      WHEN `CALL_BACK`.
+        client->nav_app_call( client->get_app_prev( ) ).
+    ENDCASE.
+  ENDMETHOD.
+
+ENDCLASS.
+
 " arms a REPEATING START_TIMER once (its fourth t_arg) and does nothing on
 " a tick - the shape of a polling app that does not re-arm the timer
 CLASS ltcl_app_poll DEFINITION FINAL.
@@ -4135,15 +4169,15 @@ ENDCLASS.
 CLASS ltcl_app_poll IMPLEMENTATION.
 
   METHOD /z2ui5/if_app~main.
-      DATA temp78 TYPE string_table.
+      DATA temp79 TYPE string_table.
     IF client->check_on_event( `ARM` ) IS NOT INITIAL.
-      CLEAR temp78.
-      INSERT `TICK` INTO TABLE temp78.
-      INSERT `1000` INTO TABLE temp78.
-      INSERT `` INTO TABLE temp78.
-      INSERT `X` INTO TABLE temp78.
+      CLEAR temp79.
+      INSERT `TICK` INTO TABLE temp79.
+      INSERT `1000` INTO TABLE temp79.
+      INSERT `` INTO TABLE temp79.
+      INSERT `X` INTO TABLE temp79.
       client->follow_up_action( val   = client->cs_event-start_timer
-                                t_arg = temp78 ).
+                                t_arg = temp79 ).
     ENDIF.
   ENDMETHOD.
 
@@ -4225,6 +4259,8 @@ CLASS ltcl_06_draft DEFINITION FINAL INHERITING FROM ltcl_00_base
     METHODS prune_default_two         FOR TESTING RAISING cx_static_check.
     METHODS prune_keeps_app_stack     FOR TESTING RAISING cx_static_check.
     METHODS prune_keeps_share_link    FOR TESTING RAISING cx_static_check.
+    METHODS prune_not_after_call_self FOR TESTING RAISING cx_static_check.
+    METHODS mode_kept_on_call_back    FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
 
@@ -4232,9 +4268,9 @@ CLASS ltcl_06_draft IMPLEMENTATION.
 
   METHOD teardown.
 
-    DATA temp80 TYPE REF TO /z2ui5/if_ui5_exit.
-    CLEAR temp80.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp80 ).
+    DATA temp81 TYPE REF TO /z2ui5/if_ui5_exit.
+    CLEAR temp81.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp81 ).
 
   ENDMETHOD.
 
@@ -4393,19 +4429,19 @@ CLASS ltcl_06_draft IMPLEMENTATION.
 
   METHOD prune_off_keeps_chain.
 
-    DATA temp81 TYPE REF TO ltcl_exit_keep_all.
+    DATA temp82 TYPE REF TO ltcl_exit_keep_all.
     DATA lv_id TYPE /z2ui5/if_ui5_types=>ty_s_response-s_front-id.
     DATA temp31 TYPE REF TO ltcl_app_count.
-    DATA temp82 TYPE string_table.
-    DATA lt_id LIKE temp82.
-    CREATE OBJECT temp81 TYPE ltcl_exit_keep_all.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp81 ).
+    DATA temp83 TYPE string_table.
+    DATA lt_id LIKE temp83.
+    CREATE OBJECT temp82 TYPE ltcl_exit_keep_all.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp82 ).
 
     CREATE OBJECT temp31 TYPE ltcl_app_count.
     lv_id = started_with( temp31 )->ms_response-s_front-id.
-    CLEAR temp82.
-    INSERT lv_id INTO TABLE temp82.
-    lt_id = temp82.
+    CLEAR temp83.
+    INSERT lv_id INTO TABLE temp83.
+    lt_id = temp83.
     DO 4 TIMES.
       lv_id = id_after( iv_id    = lv_id
                         iv_event = `EV` ).
@@ -4421,70 +4457,70 @@ CLASS ltcl_06_draft IMPLEMENTATION.
 
   METHOD prune_keeps_two.
 
-    DATA temp84 TYPE REF TO ltcl_exit_keep.
+    DATA temp85 TYPE REF TO ltcl_exit_keep.
     DATA lv_id TYPE /z2ui5/if_ui5_types=>ty_s_response-s_front-id.
     DATA temp32 TYPE REF TO ltcl_app_count.
-    DATA temp85 TYPE string_table.
-    DATA lt_id LIKE temp85.
-    FIELD-SYMBOLS <temp87> LIKE LINE OF lt_id.
-    DATA temp88 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp89> LIKE LINE OF lt_id.
-    DATA temp90 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp91> LIKE LINE OF lt_id.
-    DATA temp92 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp93> LIKE LINE OF lt_id.
-    DATA temp94 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp95> LIKE LINE OF lt_id.
-    DATA temp96 LIKE sy-tabix.
-    CREATE OBJECT temp84 TYPE ltcl_exit_keep.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp84 ).
+    DATA temp86 TYPE string_table.
+    DATA lt_id LIKE temp86.
+    FIELD-SYMBOLS <temp88> LIKE LINE OF lt_id.
+    DATA temp89 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp90> LIKE LINE OF lt_id.
+    DATA temp91 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp92> LIKE LINE OF lt_id.
+    DATA temp93 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp94> LIKE LINE OF lt_id.
+    DATA temp95 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp96> LIKE LINE OF lt_id.
+    DATA temp97 LIKE sy-tabix.
+    CREATE OBJECT temp85 TYPE ltcl_exit_keep.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp85 ).
 
     CREATE OBJECT temp32 TYPE ltcl_app_count.
     lv_id = started_with( temp32 )->ms_response-s_front-id.
-    CLEAR temp85.
-    INSERT lv_id INTO TABLE temp85.
-    lt_id = temp85.
+    CLEAR temp86.
+    INSERT lv_id INTO TABLE temp86.
+    lt_id = temp86.
     DO 4 TIMES.
       lv_id = id_after( iv_id    = lv_id
                         iv_event = `EV` ).
       INSERT lv_id INTO TABLE lt_id.
     ENDDO.
 
-    temp88 = sy-tabix.
-    READ TABLE lt_id INDEX 1 ASSIGNING <temp87>.
-    sy-tabix = temp88.
+    temp89 = sy-tabix.
+    READ TABLE lt_id INDEX 1 ASSIGNING <temp88>.
+    sy-tabix = temp89.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = exists( <temp87> ) ).
-    temp90 = sy-tabix.
-    READ TABLE lt_id INDEX 2 ASSIGNING <temp89>.
-    sy-tabix = temp90.
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = exists( <temp88> ) ).
+    temp91 = sy-tabix.
+    READ TABLE lt_id INDEX 2 ASSIGNING <temp90>.
+    sy-tabix = temp91.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = exists( <temp89> ) ).
-    temp92 = sy-tabix.
-    READ TABLE lt_id INDEX 3 ASSIGNING <temp91>.
-    sy-tabix = temp92.
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = exists( <temp90> ) ).
+    temp93 = sy-tabix.
+    READ TABLE lt_id INDEX 3 ASSIGNING <temp92>.
+    sy-tabix = temp93.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = exists( <temp91> ) ).
-    temp94 = sy-tabix.
-    READ TABLE lt_id INDEX 4 ASSIGNING <temp93>.
-    sy-tabix = temp94.
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = exists( <temp92> ) ).
+    temp95 = sy-tabix.
+    READ TABLE lt_id INDEX 4 ASSIGNING <temp94>.
+    sy-tabix = temp95.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = exists( <temp93> ) ).
-    temp96 = sy-tabix.
-    READ TABLE lt_id INDEX 5 ASSIGNING <temp95>.
-    sy-tabix = temp96.
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = exists( <temp94> ) ).
+    temp97 = sy-tabix.
+    READ TABLE lt_id INDEX 5 ASSIGNING <temp96>.
+    sy-tabix = temp97.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = exists( <temp95> ) ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = exists( <temp96> ) ).
 
   ENDMETHOD.
 
@@ -4493,61 +4529,61 @@ CLASS ltcl_06_draft IMPLEMENTATION.
     " no exit: the chain is pruned to the minimum by default
     DATA lv_id TYPE /z2ui5/if_ui5_types=>ty_s_response-s_front-id.
     DATA temp33 TYPE REF TO ltcl_app_count.
-    DATA temp97 TYPE string_table.
-    DATA lt_id LIKE temp97.
-    FIELD-SYMBOLS <temp99> LIKE LINE OF lt_id.
-    DATA temp100 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp101> LIKE LINE OF lt_id.
-    DATA temp102 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp103> LIKE LINE OF lt_id.
-    DATA temp104 LIKE sy-tabix.
+    DATA temp98 TYPE string_table.
+    DATA lt_id LIKE temp98.
+    FIELD-SYMBOLS <temp100> LIKE LINE OF lt_id.
+    DATA temp101 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp102> LIKE LINE OF lt_id.
+    DATA temp103 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp104> LIKE LINE OF lt_id.
+    DATA temp105 LIKE sy-tabix.
     CREATE OBJECT temp33 TYPE ltcl_app_count.
     lv_id = started_with( temp33 )->ms_response-s_front-id.
-    CLEAR temp97.
-    INSERT lv_id INTO TABLE temp97.
-    lt_id = temp97.
+    CLEAR temp98.
+    INSERT lv_id INTO TABLE temp98.
+    lt_id = temp98.
     DO 4 TIMES.
       lv_id = id_after( iv_id    = lv_id
                         iv_event = `EV` ).
       INSERT lv_id INTO TABLE lt_id.
     ENDDO.
 
-    temp100 = sy-tabix.
-    READ TABLE lt_id INDEX 3 ASSIGNING <temp99>.
-    sy-tabix = temp100.
+    temp101 = sy-tabix.
+    READ TABLE lt_id INDEX 3 ASSIGNING <temp100>.
+    sy-tabix = temp101.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = abap_false act = exists( <temp99> ) ).
-    temp102 = sy-tabix.
-    READ TABLE lt_id INDEX 4 ASSIGNING <temp101>.
-    sy-tabix = temp102.
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = exists( <temp100> ) ).
+    temp103 = sy-tabix.
+    READ TABLE lt_id INDEX 4 ASSIGNING <temp102>.
+    sy-tabix = temp103.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = exists( <temp101> ) ).
-    temp104 = sy-tabix.
-    READ TABLE lt_id INDEX 5 ASSIGNING <temp103>.
-    sy-tabix = temp104.
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = exists( <temp102> ) ).
+    temp105 = sy-tabix.
+    READ TABLE lt_id INDEX 5 ASSIGNING <temp104>.
+    sy-tabix = temp105.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = exists( <temp103> ) ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = exists( <temp104> ) ).
 
   ENDMETHOD.
 
   METHOD prune_keeps_app_stack.
 
-    DATA temp105 TYPE REF TO ltcl_exit_keep.
+    DATA temp106 TYPE REF TO ltcl_exit_keep.
     DATA lv_id TYPE /z2ui5/if_ui5_types=>ty_s_response-s_front-id.
     DATA temp34 TYPE REF TO ltcl_app_count.
     DATA lo_call TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lv_callee LIKE lo_call->ms_response-s_front-id.
     DATA lv_hop TYPE /z2ui5/if_ui5_draft_store=>ty_s_draft-id_prev_app_stack.
     DATA lo_leave TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp106 TYPE REF TO ltcl_app_count.
-    CREATE OBJECT temp105 TYPE ltcl_exit_keep.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp105 ).
+    DATA temp107 TYPE REF TO ltcl_app_count.
+    CREATE OBJECT temp106 TYPE ltcl_exit_keep.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp106 ).
 
     CREATE OBJECT temp34 TYPE ltcl_app_count.
     lv_id = started_with( temp34 )->ms_response-s_front-id.
@@ -4573,10 +4609,10 @@ CLASS ltcl_06_draft IMPLEMENTATION.
                                iv_event = `LEAVE` ).
     cl_abap_unit_assert=>assert_equals( exp = lv_hop
                                         act = lo_leave->ms_response-s_front-id ).
-    temp106 ?= lo_leave->mo_action->mo_app->mo_app.
+    temp107 ?= lo_leave->mo_action->mo_app->mo_app.
     cl_abap_unit_assert=>assert_equals(
         exp = 1
-        act = temp106->mv_count ).
+        act = temp107->mv_count ).
 
     " the caller goes on after the leave; its draft chain stays whole
     lv_id = id_after( iv_id    = lv_hop
@@ -4589,12 +4625,12 @@ CLASS ltcl_06_draft IMPLEMENTATION.
 
   METHOD prune_keeps_share_link.
 
-    DATA temp107 TYPE REF TO ltcl_exit_keep.
+    DATA temp108 TYPE REF TO ltcl_exit_keep.
     DATA lv_id TYPE /z2ui5/if_ui5_types=>ty_s_response-s_front-id.
     DATA temp35 TYPE REF TO ltcl_app_count.
     DATA lv_shared TYPE string.
-    CREATE OBJECT temp107 TYPE ltcl_exit_keep.
-    /z2ui5/cl_ui5_user_exit=>set_instance( temp107 ).
+    CREATE OBJECT temp108 TYPE ltcl_exit_keep.
+    /z2ui5/cl_ui5_user_exit=>set_instance( temp108 ).
 
     CREATE OBJECT temp35 TYPE ltcl_app_count.
     lv_id = started_with( temp35 )->ms_response-s_front-id.
@@ -4608,6 +4644,53 @@ CLASS ltcl_06_draft IMPLEMENTATION.
 
     cl_abap_unit_assert=>assert_equals( exp = abap_true act = exists( lv_shared )
                                       msg = `the draft an app state link names survives the pruning` ).
+
+  ENDMETHOD.
+
+  METHOD prune_not_after_call_self.
+
+    " the app switched its app state on once, in its init block: every URL
+    " names a draft a bookmark may hold - also on the screen it reached with
+    " nav_app_call( me ), where the init block does not run again
+    DATA lv_id TYPE /z2ui5/if_ui5_types=>ty_s_response-s_front-id.
+    DATA temp36 TYPE REF TO ltcl_app_state.
+    DATA lv_bookmark TYPE string.
+    CREATE OBJECT temp36 TYPE ltcl_app_state.
+    lv_id = started_with( temp36 )->ms_response-s_front-id.
+    lv_bookmark = id_after( iv_id    = lv_id
+                                  iv_event = `SELF` ).
+    lv_bookmark = id_after( iv_id    = lv_bookmark
+                            iv_event = `EV` ).
+    lv_id = lv_bookmark.
+    DO 4 TIMES.
+      lv_id = id_after( iv_id    = lv_id
+                        iv_event = `EV` ).
+    ENDDO.
+
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = exists( lv_bookmark )
+                                      msg = `a draft the URL named was pruned after nav_app_call( me )` ).
+
+  ENDMETHOD.
+
+  METHOD mode_kept_on_call_back.
+
+    " the app in between switched its routing off - the caller it calls back
+    " keeps the mode it chose in the init block that does not run again
+    DATA lv_id TYPE /z2ui5/if_ui5_types=>ty_s_response-s_front-id.
+    DATA temp37 TYPE REF TO ltcl_app_state.
+    DATA lo_back TYPE REF TO /z2ui5/cl_ui5_handler.
+    CREATE OBJECT temp37 TYPE ltcl_app_state.
+    lv_id = started_with( temp37 )->ms_response-s_front-id.
+    lv_id = id_after( iv_id    = lv_id
+                      iv_event = `CALL` ).
+    lv_id = id_after( iv_id    = lv_id
+                      iv_event = `OFF` ).
+    lo_back = event_on( iv_id    = lv_id
+                              iv_event = `CALL_BACK` ).
+
+    cl_abap_unit_assert=>assert_equals( exp = /z2ui5/if_client=>cs_nav_mode-keep
+                                        act = lo_back->mo_action->mo_app->mv_nav_mode ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = lo_back->mo_action->mo_app->mv_app_state_active ).
 
   ENDMETHOD.
 
@@ -4628,8 +4711,8 @@ ENDCLASS.
 CLASS ltcl_app_timer IMPLEMENTATION.
 
   METHOD /z2ui5/if_app~main.
-        DATA temp108 TYPE string_table.
-        DATA temp110 TYPE REF TO ltcl_app_hop_popup.
+        DATA temp109 TYPE string_table.
+        DATA temp111 TYPE REF TO ltcl_app_hop_popup.
         DATA lo_quiet TYPE REF TO ltcl_app_timer.
     IF client->check_on_init( ) IS NOT INITIAL.
       IF mv_quiet = abap_false.
@@ -4660,20 +4743,22 @@ CLASS ltcl_app_timer IMPLEMENTATION.
         client->timer_set( event    = `REFRESH`
                            delay_ms = 1000 ).
       WHEN `EXPLICIT`.
-        CLEAR temp108.
-        INSERT `ONCE` INTO TABLE temp108.
-        INSERT `200` INTO TABLE temp108.
+        CLEAR temp109.
+        INSERT `ONCE` INTO TABLE temp109.
+        INSERT `200` INTO TABLE temp109.
         client->follow_up_action( val   = client->cs_event-start_timer
-                                  t_arg = temp108 ).
+                                  t_arg = temp109 ).
       WHEN `CALL_POPUP`.
-        CREATE OBJECT temp110 TYPE ltcl_app_hop_popup.
-        client->nav_app_call( temp110 ).
+        CREATE OBJECT temp111 TYPE ltcl_app_hop_popup.
+        client->nav_app_call( temp111 ).
       WHEN `CALL_QUIET`.
         CREATE OBJECT lo_quiet TYPE ltcl_app_timer.
         lo_quiet->mv_quiet = abap_true.
         client->nav_app_call( lo_quiet ).
       WHEN `CALL_SELF`.
         client->nav_app_call( me ).
+      WHEN `CALL_BACK`.
+        client->nav_app_call( client->get_app_prev( ) ).
       WHEN `LEAVE`.
         client->nav_app_leave( ).
     ENDCASE.
@@ -4705,6 +4790,8 @@ CLASS ltcl_07_timer DEFINITION FINAL INHERITING FROM ltcl_00_base
     METHODS stopped_for_same_class    FOR TESTING RAISING cx_static_check.
     " nav_app_call( me ) keeps the declaration of the instance
     METHODS kept_on_call_self         FOR TESTING RAISING cx_static_check.
+    " ... and so does a callee that calls its caller instead of leaving
+    METHODS kept_on_call_back         FOR TESTING RAISING cx_static_check.
     " a Back/Forward restore or an app-state link of the draft arms it
     METHODS rearmed_on_restore        FOR TESTING RAISING cx_static_check.
     " a START_TIMER the app queues itself takes the slot over
@@ -4740,11 +4827,11 @@ CLASS ltcl_07_timer IMPLEMENTATION.
   METHOD armed_once.
 
     DATA lo_start TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp36 TYPE REF TO ltcl_app_timer.
+    DATA temp38 TYPE REF TO ltcl_app_timer.
     DATA lo_event TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_same TYPE REF TO /z2ui5/cl_ui5_handler.
-    CREATE OBJECT temp36 TYPE ltcl_app_timer.
-    lo_start = started_with( temp36 ).
+    CREATE OBJECT temp38 TYPE ltcl_app_timer.
+    lo_start = started_with( temp38 ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = count_in( iv_text = lo_start->mv_response
                                                         iv_sub  = c_armed )
@@ -4770,15 +4857,15 @@ CLASS ltcl_07_timer IMPLEMENTATION.
   METHOD changed_and_stopped.
 
     DATA lo_start TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp37 TYPE REF TO ltcl_app_timer.
+    DATA temp39 TYPE REF TO ltcl_app_timer.
     DATA lo_faster TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_stop TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_again TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_zero TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_restart TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_zero_run TYPE REF TO /z2ui5/cl_ui5_handler.
-    CREATE OBJECT temp37 TYPE ltcl_app_timer.
-    lo_start = started_with( temp37 ).
+    CREATE OBJECT temp39 TYPE ltcl_app_timer.
+    lo_start = started_with( temp39 ).
 
     lo_faster = event_on( iv_id    = lo_start->ms_response-s_front-id
                                 iv_event = `FASTER` ).
@@ -4825,14 +4912,14 @@ CLASS ltcl_07_timer IMPLEMENTATION.
   METHOD rearmed_after_popup_app.
 
     DATA lo_start TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp38 TYPE REF TO ltcl_app_timer.
+    DATA temp40 TYPE REF TO ltcl_app_timer.
     DATA lo_popup TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp86 TYPE xsdboolean.
     DATA lo_back TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp87 TYPE xsdboolean.
     DATA lo_event TYPE REF TO /z2ui5/cl_ui5_handler.
-    CREATE OBJECT temp38 TYPE ltcl_app_timer.
-    lo_start = started_with( temp38 ).
+    CREATE OBJECT temp40 TYPE ltcl_app_timer.
+    lo_start = started_with( temp40 ).
 
     " the popup app answers: the caller's timer stops with the hop
     lo_popup = event_on( iv_id    = lo_start->ms_response-s_front-id
@@ -4868,11 +4955,11 @@ CLASS ltcl_07_timer IMPLEMENTATION.
   METHOD stopped_for_same_class.
 
     DATA lo_start TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp39 TYPE REF TO ltcl_app_timer.
+    DATA temp41 TYPE REF TO ltcl_app_timer.
     DATA lo_quiet TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_back TYPE REF TO /z2ui5/cl_ui5_handler.
-    CREATE OBJECT temp39 TYPE ltcl_app_timer.
-    lo_start = started_with( temp39 ).
+    CREATE OBJECT temp41 TYPE ltcl_app_timer.
+    lo_start = started_with( temp41 ).
 
     lo_quiet = event_on( iv_id    = lo_start->ms_response-s_front-id
                                iv_event = `CALL_QUIET` ).
@@ -4895,10 +4982,10 @@ CLASS ltcl_07_timer IMPLEMENTATION.
   METHOD kept_on_call_self.
 
     DATA lo_start TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp40 TYPE REF TO ltcl_app_timer.
+    DATA temp42 TYPE REF TO ltcl_app_timer.
     DATA lo_self TYPE REF TO /z2ui5/cl_ui5_handler.
-    CREATE OBJECT temp40 TYPE ltcl_app_timer.
-    lo_start = started_with( temp40 ).
+    CREATE OBJECT temp42 TYPE ltcl_app_timer.
+    lo_start = started_with( temp42 ).
     lo_self = event_on( iv_id    = lo_start->ms_response-s_front-id
                               iv_event = `CALL_SELF` ).
     cl_abap_unit_assert=>assert_equals( exp = 1
@@ -4910,16 +4997,37 @@ CLASS ltcl_07_timer IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD kept_on_call_back.
+
+    DATA lo_start TYPE REF TO /z2ui5/cl_ui5_handler.
+    DATA temp43 TYPE REF TO ltcl_app_timer.
+    DATA lo_quiet TYPE REF TO /z2ui5/cl_ui5_handler.
+    DATA lo_back TYPE REF TO /z2ui5/cl_ui5_handler.
+    CREATE OBJECT temp43 TYPE ltcl_app_timer.
+    lo_start = started_with( temp43 ).
+    lo_quiet = event_on( iv_id    = lo_start->ms_response-s_front-id
+                               iv_event = `CALL_QUIET` ).
+
+    " the caller gets the screen as a new stack entry. Its init block, the
+    " one place that declares the timer, does not run again
+    lo_back = event_on( iv_id    = lo_quiet->ms_response-s_front-id
+                              iv_event = `CALL_BACK` ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = count_in( iv_text = lo_back->mv_response
+                                                        iv_sub  = c_armed ) ).
+
+  ENDMETHOD.
+
   METHOD rearmed_on_restore.
 
     DATA lo_start TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp41 TYPE REF TO ltcl_app_timer.
+    DATA temp44 TYPE REF TO ltcl_app_timer.
     DATA lo_event TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lv_route TYPE string.
     DATA lo_restore TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA temp88 TYPE xsdboolean.
-    CREATE OBJECT temp41 TYPE ltcl_app_timer.
-    lo_start = started_with( temp41 ).
+    CREATE OBJECT temp44 TYPE ltcl_app_timer.
+    lo_start = started_with( temp44 ).
     lo_event = event_on( iv_id    = lo_start->ms_response-s_front-id
                                iv_event = `NOTHING` ).
 
@@ -4941,13 +5049,13 @@ CLASS ltcl_07_timer IMPLEMENTATION.
   METHOD explicit_action_wins.
 
     DATA lo_start TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp42 TYPE REF TO ltcl_app_timer.
+    DATA temp45 TYPE REF TO ltcl_app_timer.
     DATA lo_explicit TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_popup TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_back TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lo_restart TYPE REF TO /z2ui5/cl_ui5_handler.
-    CREATE OBJECT temp42 TYPE ltcl_app_timer.
-    lo_start = started_with( temp42 ).
+    CREATE OBJECT temp45 TYPE ltcl_app_timer.
+    lo_start = started_with( temp45 ).
 
     " the app's own START_TIMER takes the slot: no stop in front of it
     lo_explicit = event_on( iv_id    = lo_start->ms_response-s_front-id
@@ -4983,12 +5091,12 @@ CLASS ltcl_07_timer IMPLEMENTATION.
   METHOD tick_reuses_draft.
 
     DATA lo_start TYPE REF TO /z2ui5/cl_ui5_handler.
-    DATA temp43 TYPE REF TO ltcl_app_timer.
+    DATA temp46 TYPE REF TO ltcl_app_timer.
     DATA lo_first TYPE REF TO /z2ui5/cl_ui5_handler.
     DATA lv_first LIKE lo_first->ms_response-s_front-id.
     DATA lo_second TYPE REF TO /z2ui5/cl_ui5_handler.
-    CREATE OBJECT temp43 TYPE ltcl_app_timer.
-    lo_start = started_with( temp43 ).
+    CREATE OBJECT temp46 TYPE ltcl_app_timer.
+    lo_start = started_with( temp46 ).
     " the first tick still changes the app (check_on_init( ) is false from
     " now on); the second changes nothing
     CREATE OBJECT lo_first TYPE /z2ui5/cl_ui5_handler EXPORTING VAL = `{"value":{"S_FRONT":{"ID":"` && lo_start->ms_response-s_front-id && `","EVENT":"REFRESH","TIMER":true}}}`.

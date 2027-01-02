@@ -12,6 +12,7 @@ CLASS ltcl_app_startup_test DEFINITION FINAL
     METHODS test_check_precheck_hidden FOR TESTING RAISING cx_static_check.
     METHODS test_check_absolute_name FOR TESTING RAISING cx_static_check.
     METHODS test_error_text_hidden FOR TESTING RAISING cx_static_check.
+    METHODS test_config_app_text_hidden FOR TESTING RAISING cx_static_check.
     METHODS test_popup_user_exit_row FOR TESTING RAISING cx_static_check.
 
 ENDCLASS.
@@ -225,6 +226,59 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD test_config_app_text_hidden.
+
+    " an installed configuration app that fails to start: its exception text
+    " is system text like any other, so the message box shows it only while
+    " the exit does not hide error details
+    DATA lo_handler TYPE REF TO /z2ui5/cl_ui5_handler.
+    DATA lo_app TYPE REF TO /z2ui5/cl_ui5_app_start.
+    DATA lx TYPE REF TO /z2ui5/cx_ui5_util_error.
+    DATA lv_hidden TYPE string.
+    FIELD-SYMBOLS <temp1> LIKE LINE OF lo_handler->mo_action->ms_next-s_action-t_custom.
+    DATA temp2 LIKE sy-tabix.
+    DATA temp5 TYPE xsdboolean.
+    DATA temp6 TYPE xsdboolean.
+    DATA lv_shown TYPE string.
+    FIELD-SYMBOLS <temp3> LIKE LINE OF lo_handler->mo_action->ms_next-s_action-t_custom.
+    DATA temp4 LIKE sy-tabix.
+    DATA temp7 TYPE xsdboolean.
+    CREATE OBJECT lo_handler EXPORTING VAL = ``.
+    lo_app = /z2ui5/cl_ui5_app_start=>factory( ).
+    CREATE OBJECT lo_app->client TYPE /z2ui5/cl_ui5_client EXPORTING ACTION = lo_handler->mo_action.
+    CREATE OBJECT lx TYPE /z2ui5/cx_ui5_util_error EXPORTING VAL = `SECRET_TABLE detail`.
+
+    lo_app->config_app_failed( ix           = lx
+                               hide_details = abap_true ).
+    temp2 = sy-tabix.
+    READ TABLE lo_handler->mo_action->ms_next-s_action-t_custom INDEX 1 ASSIGNING <temp1>.
+    sy-tabix = temp2.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    lv_hidden = <temp1>-o_json->stringify( ).
+    temp5 = boolc( lv_hidden CS `SECRET_TABLE` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_false act = temp5
+                                       msg = lv_hidden ).
+    temp6 = boolc( lv_hidden CS `check_hide_error_details` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp6
+                                      msg = lv_hidden ).
+
+    lo_app->config_app_failed( ix           = lx
+                               hide_details = abap_false ).
+    temp4 = sy-tabix.
+    READ TABLE lo_handler->mo_action->ms_next-s_action-t_custom INDEX 2 ASSIGNING <temp3>.
+    sy-tabix = temp4.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    lv_shown = <temp3>-o_json->stringify( ).
+    temp7 = boolc( lv_shown CS `SECRET_TABLE detail` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp7
+                                      msg = lv_shown ).
+
+  ENDMETHOD.
+
   METHOD test_popup_user_exit_row.
 
     " without an exit the row is not an empty Text - that reads as a value
@@ -234,8 +288,8 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     DATA lv_exp TYPE string.
     DATA lv_xml TYPE string.
     DATA ls_action LIKE LINE OF lo_handler->mo_action->ms_next-t_action_front.
-    DATA temp4 TYPE xsdboolean.
-    DATA temp5 TYPE xsdboolean.
+    DATA temp8 TYPE xsdboolean.
+    DATA temp9 TYPE xsdboolean.
     CREATE OBJECT lo_handler EXPORTING VAL = ``.
     lo_app = /z2ui5/cl_ui5_app_start=>factory( ).
     CREATE OBJECT lo_app->client TYPE /z2ui5/cl_ui5_client EXPORTING ACTION = lo_handler->mo_action.
@@ -250,11 +304,11 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     LOOP AT lo_handler->mo_action->ms_next-t_action_front INTO ls_action.
       lv_xml = lv_xml && ls_action-xml.
     ENDLOOP.
-    temp4 = boolc( lv_xml CS |text="User Exit"| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp4
+    temp8 = boolc( lv_xml CS |text="User Exit"| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp8
                                       msg = lv_xml ).
-    temp5 = boolc( lv_xml CS |text="{ lv_exp }"| ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp5
+    temp9 = boolc( lv_xml CS |text="{ lv_exp }"| ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp9
                                       msg = lv_xml ).
 
   ENDMETHOD.
@@ -267,7 +321,7 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
     DATA lo_app TYPE REF TO /z2ui5/cl_ui5_app_start.
     DATA lo_form TYPE REF TO /z2ui5/cl_ui5_view_builder.
     DATA lv_xml TYPE string.
-    DATA temp6 TYPE xsdboolean.
+    DATA temp10 TYPE xsdboolean.
     lo_app = /z2ui5/cl_ui5_app_start=>factory( ).
     lo_form = /z2ui5/cl_ui5_view_builder=>factory( ).
 
@@ -277,8 +331,8 @@ CLASS ltcl_app_startup_test IMPLEMENTATION.
                              href = `https://sys/z2ui5?x={/A}` ).
 
     lv_xml = lo_form->stringify( ).
-    temp6 = boolc( lv_xml CS `\{/A\}` ).
-    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp6
+    temp10 = boolc( lv_xml CS `\{/A\}` ).
+    cl_abap_unit_assert=>assert_equals( exp = abap_true act = temp10
                                       msg = lv_xml ).
 
   ENDMETHOD.

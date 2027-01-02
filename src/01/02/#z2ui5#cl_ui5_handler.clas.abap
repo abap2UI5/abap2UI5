@@ -422,10 +422,10 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD request_parse_body.
-    DATA temp111 TYPE REF TO /z2ui5/if_ui5_ajs.
-    DATA lo_ajson LIKE temp111.
-    DATA temp112 TYPE string.
-    DATA lv_root LIKE temp112.
+    DATA temp112 TYPE REF TO /z2ui5/if_ui5_ajs.
+    DATA lo_ajson LIKE temp112.
+    DATA temp113 TYPE string.
+    DATA lv_root LIKE temp113.
     DATA lv_model_path TYPE string.
     DATA lv_front TYPE string.
     DATA lv_config TYPE string.
@@ -458,19 +458,19 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    temp111 ?= /z2ui5/cl_ui5_ajs=>parse( val ).
-    lo_ajson = temp111.
+    temp112 ?= /z2ui5/cl_ui5_ajs=>parse( val ).
+    lo_ajson = temp112.
 
     " standalone requests arrive wrapped as { "value": <payload> } (see
     " bundle/webapp/core/Server.js), launchpad/gateway proxies may strip the
     " envelope - a keyed lookup detects it, slicing the whole tree only to
     " unwrap it would walk and copy every node of the request
     IF lo_ajson->exists( `/value` ) = abap_true.
-      temp112 = `/value`.
+      temp113 = `/value`.
     ELSE.
-      CLEAR temp112.
+      CLEAR temp113.
     ENDIF.
-    lv_root = temp112.
+    lv_root = temp113.
 
     " the whole view model is transported back under the MODEL container
     " (symmetric to the response); the frontend ships only the edited delta.
@@ -669,7 +669,7 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
     DATA lv_arg_index TYPE i.
       DATA lv_arg_path TYPE string.
       DATA lv_node_type TYPE /z2ui5/if_ui5_ajs_types=>ty_node_type.
-          DATA temp113 LIKE LINE OF result.
+          DATA temp114 LIKE LINE OF result.
     lv_arg_index = 1.
     DO.
       lv_arg_path = |{ iv_front }/T_EVENT_ARG/{ lv_arg_index }|.
@@ -690,8 +690,8 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
           INSERT lo_front->slice( |/T_EVENT_ARG/{ lv_arg_index }| )->stringify( ) INTO TABLE result.
         WHEN /z2ui5/if_ui5_ajs_types=>node_type-boolean.
           " the string a boolean node became on the to_abap path: X or empty
-          temp113 = io_json->get_boolean( lv_arg_path ).
-          INSERT temp113 INTO TABLE result.
+          temp114 = io_json->get_boolean( lv_arg_path ).
+          INSERT temp114 INTO TABLE result.
         WHEN OTHERS.
           INSERT io_json->get_string( lv_arg_path ) INTO TABLE result.
       ENDCASE.
@@ -797,50 +797,50 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
   METHOD app_get_url.
 
     DATA lt_param TYPE /z2ui5/cl_ui5_util_context=>ty_t_name_value.
-    DATA temp114 TYPE /z2ui5/cl_ui5_util_context=>ty_s_name_value.
-    DATA temp115 TYPE string.
-    DATA lv_shell TYPE string.
+    DATA temp115 TYPE /z2ui5/cl_ui5_util_context=>ty_s_name_value.
     DATA temp116 TYPE string.
-    DATA lv_hash LIKE temp116.
+    DATA lv_shell TYPE string.
+    DATA temp117 TYPE string.
+    DATA lv_hash LIKE temp117.
     lt_param = /z2ui5/cl_ui5_util_context=>url_param_get_tab( search ).
     DELETE lt_param WHERE n = `app_start`.
-    CLEAR temp114.
-    temp114-n = `app_start`.
-    temp114-v = to_lower( classname ).
-    INSERT temp114 INTO TABLE lt_param.
+    CLEAR temp115.
+    temp115-n = `app_start`.
+    temp115-v = to_lower( classname ).
+    INSERT temp115 INTO TABLE lt_param.
 
     " only the launchpad shell part of the hash survives into the link; the
     " raw location hash is this caller's input, so a bare intent counts as
     " shell (see hash_get_shell_part's parameter comment)
-    temp115 = hash.
-    lv_shell = hash_get_shell_part( iv_hash             = temp115
+    temp116 = hash.
+    lv_shell = hash_get_shell_part( iv_hash             = temp116
                                           check_bare_is_shell = abap_true ).
     IF lv_shell IS NOT INITIAL.
-      temp116 = |#{ lv_shell }|.
+      temp117 = |#{ lv_shell }|.
     ELSE.
-      CLEAR temp116.
+      CLEAR temp117.
     ENDIF.
-    lv_hash = temp116.
+    lv_hash = temp117.
 
     result = |{ origin }{ pathname }?| && /z2ui5/cl_ui5_util_context=>url_param_create_url( lt_param ) && lv_hash.
 
   ENDMETHOD.
 
   METHOD response_abap_to_json.
-        DATA temp117 TYPE REF TO /z2ui5/if_ui5_ajs.
-        DATA li_ajson_result LIKE temp117.
+        DATA temp118 TYPE REF TO /z2ui5/if_ui5_ajs.
+        DATA li_ajson_result LIKE temp118.
         DATA lv_frontend TYPE string.
-        DATA temp118 TYPE string.
-        DATA lv_cells LIKE temp118.
         DATA temp119 TYPE string.
+        DATA lv_cells LIKE temp119.
+        DATA temp120 TYPE string.
         DATA x TYPE REF TO cx_root.
     TRY.
 
         " the shared upper-case mapping, not one built here: it is stateless,
         " and this method runs once per response - see
         " z2ui5_cl_ui5_util_json_fl, which holds the one instance
-        temp117 ?= /z2ui5/cl_ui5_ajs=>create_empty( ii_custom_mapping = /z2ui5/cl_ui5_util_json_fl=>mapper_upper( ) ).
-        li_ajson_result = temp117.
+        temp118 ?= /z2ui5/cl_ui5_ajs=>create_empty( ii_custom_mapping = /z2ui5/cl_ui5_util_json_fl=>mapper_upper( ) ).
+        li_ajson_result = temp118.
 
         " Every field by name. The generic conversion of the structure wrote
         " its two references as well - "O_VIEWS":null,"O_NAV":null on every
@@ -887,20 +887,20 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
         " change nothing bound, so this is the common case, and the frontend
         " reads a missing MODEL exactly as it read the empty one.
         IF val-model_cells IS NOT INITIAL.
-          temp118 = `,"CELLS":{` && val-model_cells && `}`.
+          temp119 = `,"CELLS":{` && val-model_cells && `}`.
         ELSE.
-          CLEAR temp118.
+          CLEAR temp119.
         ENDIF.
-        lv_cells = temp118.
+        lv_cells = temp119.
         IF ( val-model IS INITIAL OR val-model = `{}` ) AND lv_cells IS INITIAL.
-          temp119 = |\{"S_FRONT":{ lv_frontend }\}|.
+          temp120 = |\{"S_FRONT":{ lv_frontend }\}|.
         ELSEIF val-model_base IS NOT INITIAL.
-          temp119 = |\{"S_FRONT":{ lv_frontend },"MODEL_PATCH":\{| &&
+          temp120 = |\{"S_FRONT":{ lv_frontend },"MODEL_PATCH":\{| &&
 |"BASE_ID":"{ /z2ui5/cl_ui5_util_context=>c_escape_json( val-model_base ) }","SET":{ val-model }{ lv_cells }\}\}|.
         ELSE.
-          temp119 = |\{"S_FRONT":{ lv_frontend },"MODEL":{ val-model }\}|.
+          temp120 = |\{"S_FRONT":{ lv_frontend },"MODEL":{ val-model }\}|.
         ENDIF.
-        result = temp119.
+        result = temp120.
 
         " the one door to the browser's JSON.parse: a raw U+0001 in a bound
         " value would make it refuse the whole response - see escape_controls
@@ -1063,8 +1063,8 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
     DATA lv_draft TYPE string.
     DATA lv_url TYPE string.
     DATA lv_app_start TYPE string.
-    DATA temp120 TYPE string.
-    DATA temp44 TYPE string.
+    DATA temp121 TYPE string.
+    DATA temp47 TYPE string.
     DATA temp2 TYPE string.
     DATA temp1 TYPE string.
     DATA temp3 TYPE string.
@@ -1105,16 +1105,16 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
     lv_app_start = /z2ui5/cl_ui5_action=>app_start_safe( ms_request-s_control-app_start ).
 
     IF lv_app IS NOT INITIAL.
-      temp120 = | in app { lv_app }|.
+      temp121 = | in app { lv_app }|.
     ELSE.
-      CLEAR temp120.
+      CLEAR temp121.
     ENDIF.
     IF mv_request_parsed = abap_false.
-      temp44 = |, request not parsed|.
+      temp47 = |, request not parsed|.
     ELSEIF lv_event IS NOT INITIAL.
-      temp44 = |, event { lv_event }|.
+      temp47 = |, event { lv_event }|.
     ELSE.
-      temp44 = |, no event (initial rendering)|.
+      temp47 = |, no event (initial rendering)|.
     ENDIF.
     IF lv_draft IS NOT INITIAL.
       temp2 = |, draft { lv_draft }|.
@@ -1132,8 +1132,8 @@ CLASS /z2ui5/cl_ui5_handler IMPLEMENTATION.
       CLEAR temp3.
     ENDIF.
     result = |Request failed| &&
-             temp120 &&
-             temp44 &&
+             temp121 &&
+             temp47 &&
              temp2 &&
              temp1 &&
              temp3.
@@ -1362,8 +1362,8 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
   ENDMETHOD.
 
   METHOD actions_serialize.
-    DATA temp121 LIKE LINE OF t_action.
-    DATA lr_action LIKE REF TO temp121.
+    DATA temp122 LIKE LINE OF t_action.
+    DATA lr_action LIKE REF TO temp122.
 
     IF t_action IS INITIAL.
       RETURN.
@@ -1462,14 +1462,14 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
     " runs at the end of every roundtrip, nearly all of them have no timer,
     " and a frontend brings an event service with it
     DATA lo_app LIKE mo_action->mo_app.
-        DATA temp122 TYPE REF TO /z2ui5/cl_ui5_frontend.
+        DATA temp123 TYPE REF TO /z2ui5/cl_ui5_frontend.
         DATA ls_stop TYPE /z2ui5/if_ui5_types=>ty_s_queued_action.
-        FIELD-SYMBOLS <temp45> LIKE LINE OF mo_action->ms_next-s_action-t_custom.
-        DATA temp46 LIKE sy-tabix.
-    DATA temp123 TYPE string_table.
-    DATA temp47 LIKE LINE OF temp123.
-    DATA temp48 TYPE string.
-    DATA temp49 TYPE REF TO /z2ui5/cl_ui5_frontend.
+        FIELD-SYMBOLS <temp48> LIKE LINE OF mo_action->ms_next-s_action-t_custom.
+        DATA temp49 LIKE sy-tabix.
+    DATA temp124 TYPE string_table.
+    DATA temp50 LIKE LINE OF temp124.
+    DATA temp51 TYPE string.
+    DATA temp52 TYPE REF TO /z2ui5/cl_ui5_frontend.
     lo_app = mo_action->mo_app.
 
     IF lo_app->ms_timer IS INITIAL.
@@ -1480,15 +1480,15 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
       " same roundtrip still wins
       IF lo_app->ms_timer_sent IS NOT INITIAL
           OR mo_action->ms_next-check_timer_end = abap_true.
-        CREATE OBJECT temp122 TYPE /z2ui5/cl_ui5_frontend EXPORTING ACTION = mo_action.
-        temp122->queue_app_event( /z2ui5/if_client=>cs_event-stop_timer ).
-        temp46 = sy-tabix.
-        READ TABLE mo_action->ms_next-s_action-t_custom INDEX lines( mo_action->ms_next-s_action-t_custom ) ASSIGNING <temp45>.
-        sy-tabix = temp46.
+        CREATE OBJECT temp123 TYPE /z2ui5/cl_ui5_frontend EXPORTING ACTION = mo_action.
+        temp123->queue_app_event( /z2ui5/if_client=>cs_event-stop_timer ).
+        temp49 = sy-tabix.
+        READ TABLE mo_action->ms_next-s_action-t_custom INDEX lines( mo_action->ms_next-s_action-t_custom ) ASSIGNING <temp48>.
+        sy-tabix = temp49.
         IF sy-subrc <> 0.
           ASSERT 1 = 0.
         ENDIF.
-        ls_stop = <temp45>.
+        ls_stop = <temp48>.
         DELETE mo_action->ms_next-s_action-t_custom INDEX lines( mo_action->ms_next-s_action-t_custom ).
         INSERT ls_stop INTO mo_action->ms_next-s_action-t_custom INDEX 1.
         CLEAR lo_app->ms_timer_sent.
@@ -1502,21 +1502,21 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
       RETURN.
     ENDIF.
 
-    CLEAR temp123.
-    INSERT lo_app->ms_timer-event INTO TABLE temp123.
-    temp47 = |{ lo_app->ms_timer-delay_ms }|.
-    INSERT temp47 INTO TABLE temp123.
+    CLEAR temp124.
+    INSERT lo_app->ms_timer-event INTO TABLE temp124.
+    temp50 = |{ lo_app->ms_timer-delay_ms }|.
+    INSERT temp50 INTO TABLE temp124.
     IF lo_app->ms_timer-no_busy = abap_true.
-      temp48 = `X`.
+      temp51 = `X`.
     ELSE.
-      CLEAR temp48.
+      CLEAR temp51.
     ENDIF.
-    INSERT temp48 INTO TABLE temp123.
-    INSERT `X` INTO TABLE temp123.
-    CREATE OBJECT temp49 TYPE /z2ui5/cl_ui5_frontend EXPORTING ACTION = mo_action.
-    temp49->queue_app_event(
+    INSERT temp51 INTO TABLE temp124.
+    INSERT `X` INTO TABLE temp124.
+    CREATE OBJECT temp52 TYPE /z2ui5/cl_ui5_frontend EXPORTING ACTION = mo_action.
+    temp52->queue_app_event(
         val   = /z2ui5/if_client=>cs_event-start_timer
-        t_arg = temp123 ).
+        t_arg = temp124 ).
     lo_app->ms_timer_sent = lo_app->ms_timer.
 
   ENDMETHOD.
@@ -1528,11 +1528,11 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
     DATA lv_base TYPE string.
     DATA lv_cells TYPE string.
     DATA lv_check_display TYPE abap_bool.
-    DATA temp50 LIKE sy-subrc.
+    DATA temp53 LIKE sy-subrc.
     DATA temp91 TYPE xsdboolean.
     DATA li_nav TYPE REF TO /z2ui5/if_ui5_ajs.
-    DATA temp125 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
-    DATA ls_config LIKE temp125.
+    DATA temp126 TYPE /z2ui5/if_ui5_exit=>ty_s_http_config_post.
+    DATA ls_config LIKE temp126.
 
     ms_monitor_time-render_start = monitor_clock( ).
 
@@ -1553,8 +1553,8 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
     " later voided by a destroy (slot_reset) counts as no view.
     lv_model = `{}`.
     READ TABLE mo_action->ms_next-t_action_front WITH KEY method = /z2ui5/if_ui5_types=>cs_slot_action-display TRANSPORTING NO FIELDS.
-    temp50 = sy-subrc.
-    temp91 = boolc( temp50 = 0 ).
+    temp53 = sy-subrc.
+    temp91 = boolc( temp53 = 0 ).
     lv_check_display = temp91. "#EC CI_SORTSEQ
     IF lv_check_display = abap_true.
       lv_model = mo_action->mo_app->model_json_stringify( ).
@@ -1610,8 +1610,8 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
     " the request's POST config - the exit has usually answered it already
     " (the CSRF gate), then this is no call into customer code. Read before
     " the response is built: check_hide_error_details travels with it
-    CLEAR temp125.
-    ls_config = temp125.
+    CLEAR temp126.
+    ls_config = temp126.
     /z2ui5/cl_ui5_user_exit=>config_http_post( CHANGING cs_config = ls_config ).
 
     CLEAR ms_response.
@@ -1673,10 +1673,10 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
 
   METHOD main_end_save.
 
-    DATA temp126 LIKE sy-subrc.
+    DATA temp127 LIKE sy-subrc.
       DATA lv_due TYPE timestampl.
     READ TABLE mo_action->mo_app->mt_draft_keep WITH KEY table_line = mo_action->mo_app->ms_draft-id TRANSPORTING NO FIELDS.
-    temp126 = sy-subrc.
+    temp127 = sy-subrc.
     IF mv_draft_reused = abap_true.
       " nothing to write - but cleanup( ) counts a draft's age from its
       " write, and a poll that finds nothing new for longer than
@@ -1693,7 +1693,7 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
       mo_action->mo_app->db_save( ).
     ELSEIF mo_action->mo_app->mv_nav_mode = /z2ui5/if_client=>cs_nav_mode-keep
         OR mo_action->mo_app->mv_app_state_active = abap_true
-        OR temp126 = 0. "#EC CI_SORTSEQ
+        OR temp127 = 0. "#EC CI_SORTSEQ
       " a sticky app whose route (KEEP) or app-state link carries this
       " draft id: the id is written into the URL and into copied links
       " either way, and without a saved draft every Back/Forward, reload or
@@ -1728,14 +1728,14 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
 
   METHOD main_process.
 
-    DATA temp127 TYPE REF TO /z2ui5/if_client.
-    DATA li_client LIKE temp127.
-    DATA temp128 TYPE REF TO /z2ui5/if_app.
-    DATA li_app LIKE temp128.
-    CREATE OBJECT temp127 TYPE /z2ui5/cl_ui5_client EXPORTING ACTION = mo_action.
-    li_client = temp127.
-    temp128 ?= mo_action->mo_app->mo_app.
-    li_app = temp128.
+    DATA temp128 TYPE REF TO /z2ui5/if_client.
+    DATA li_client LIKE temp128.
+    DATA temp129 TYPE REF TO /z2ui5/if_app.
+    DATA li_app LIKE temp129.
+    CREATE OBJECT temp128 TYPE /z2ui5/cl_ui5_client EXPORTING ACTION = mo_action.
+    li_client = temp128.
+    temp129 ?= mo_action->mo_app->mo_app.
+    li_app = temp129.
 
     " automatic model update: snapshot the bound values AFTER the incoming
     " client deltas were applied (factory_by_frontend) and BEFORE main( )
@@ -1937,8 +1937,8 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
   ENDMETHOD.
 
   METHOD monitor_durations.
-    DATA temp129 TYPE timestampl.
-    DATA lv_render_end LIKE temp129.
+    DATA temp130 TYPE timestampl.
+    DATA lv_render_end LIKE temp130.
 
     cs_roundtrip-ms_total = /z2ui5/cl_ui5_util_context=>time_diff_milliseconds( time_from = ms_monitor_time-start
                                                                               time_to    = iv_now ).
@@ -1961,11 +1961,11 @@ OR ms_request-s_front-pathname CS `test/flpSandbox` ).
                                                                              time_to    = ms_monitor_time-render_start ).
 
     IF ms_monitor_time-render_end IS INITIAL.
-      temp129 = iv_now.
+      temp130 = iv_now.
     ELSE.
-      temp129 = ms_monitor_time-render_end.
+      temp130 = ms_monitor_time-render_end.
     ENDIF.
-    lv_render_end = temp129.
+    lv_render_end = temp130.
     cs_roundtrip-ms_render = /z2ui5/cl_ui5_util_context=>time_diff_milliseconds( time_from = ms_monitor_time-render_start
                                                                                time_to    = lv_render_end ).
 
