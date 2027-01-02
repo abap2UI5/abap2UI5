@@ -954,6 +954,17 @@ function frontendFiles(dir = sourceDir, root = repoDir) {
   return files;
 }
 
+// A folder of the frontend as git has it (frontendFiles), copied to `target` -
+// what the BSP is made of: a plain copy shipped a stray notes.txt as a page,
+// and failed on a gitignored .DS_Store.
+function copyFrontendFiles(dir, target, root = repoDir) {
+  for (const file of frontendFiles(dir, root)) {
+    const to = path.join(target, path.relative(dir, file));
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.copyFileSync(file, to);
+  }
+}
+
 // The texts the node serves, put together from the sources: the page's
 // inline script, the frontend bundle (with its tail, the node-path token
 // still in it), the devtools bundle and the custom controls bundle. main( )
@@ -1270,7 +1281,7 @@ async function generateFrontend({
         );
       }
       const bspApp = path.join(bspWork, "webapp");
-      fs.cpSync(path.join(repoDir, pageDir), bspApp, { recursive: true });
+      copyFrontendFiles(path.join(repoDir, pageDir), bspApp);
       fs.mkdirSync(path.join(bspApp, CONTROL_PATH), { recursive: true });
       fs.copyFileSync(
         path.join(repoDir, CONTROL),
@@ -1346,4 +1357,5 @@ module.exports = {
   assertNoEagerDependencyOnDeferred,
   DEVTOOLS_EAGER,
   frontendFiles,
+  copyFrontendFiles,
 };
